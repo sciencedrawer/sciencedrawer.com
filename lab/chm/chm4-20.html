@@ -1,0 +1,926 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="sdlab-version" content="2026-12-17">
+<title>CHM4-20 · 직접 그린 용해도 곡선으로 섞인 가루에서 질산 칼륨만 건지기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@700;800&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<style>
+:root{
+ color-scheme:light;box-sizing:border-box;
+ padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+ --bg:#F7F4EE;--surface:#FFFFFF;--surface-2:#FBFAF7;--ink:#0F1A2D;--muted:#565D69;--line:#E4DED3;
+ --accent:#A51E5E;--accent-soft:#F7E7EF;--ok:#1F7A55;--warn:#A55A00;--warn-soft:#FBEFDD;
+ --glass:#DCE9EE;--glass-edge:#8FA7B1;--liquid:#E9F2F5;--bench:#C9D2CE;--paper:#FFFFFF;--tint:#BCDCE7;
+ --sheet:#FFFFFF;--rule:#A9AEB6;--nbline:#EFE9DE;--plate:#E4EAE7;--plate-edge:#9AAAA3;
+ --lcd:#C9D8B6;--lcd-ink:#1E2A14;--water:#9CCBDD;--crystal:#FFFFFF;--s2:#2F5FC0;--salt:#A55A00;
+ --f-display:"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+ --f-body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+ --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+ :root:not([data-theme="light"]){
+ --bg:#0F1A2D;--surface:#17243B;--surface-2:#202C42;--ink:#F3F0EA;--muted:#A7B0BE;--line:#2B3A55;
+ --accent:#F290BC;--accent-soft:#3E3752;--ok:#5CC897;--warn:#E8A24A;--warn-soft:#33270F;
+ --glass:#24343A;--glass-edge:#6F8C97;--liquid:#2A3B42;--bench:#2A3336;--paper:#E9EEEC;--tint:#3A6270;
+ --sheet:#17243B;--rule:#2B3A55;--nbline:#1E2B44;--plate:#273236;--plate-edge:#5E7179;
+ --lcd:#3B4A2E;--lcd-ink:#E3F0CF;--water:#3F7F96;--crystal:#F2F6F8;--s2:#82A8F2;--salt:#E8A24A;color-scheme:dark;
+ }
+}
+:root[data-theme="dark"]{
+ --bg:#0F1A2D;--surface:#17243B;--surface-2:#202C42;--ink:#F3F0EA;--muted:#A7B0BE;--line:#2B3A55;
+ --accent:#F290BC;--accent-soft:#3E3752;--ok:#5CC897;--warn:#E8A24A;--warn-soft:#33270F;
+ --glass:#24343A;--glass-edge:#6F8C97;--liquid:#2A3B42;--bench:#2A3336;--paper:#E9EEEC;--tint:#3A6270;
+ --sheet:#17243B;--rule:#2B3A55;--nbline:#1E2B44;--plate:#273236;--plate-edge:#5E7179;
+ --lcd:#3B4A2E;--lcd-ink:#E3F0CF;--water:#3F7F96;--crystal:#F2F6F8;--s2:#82A8F2;--salt:#E8A24A;color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{background:var(--bg);color:var(--ink)}
+body{margin:0;font-family:var(--f-body);font-size:15px;line-height:1.6;padding-inline:16px;padding-block:20px 56px;word-break:keep-all;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.sdback{display:inline-flex;align-items:center;gap:6px;font-family:var(--f-mono);font-size:12px;letter-spacing:.06em;color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 12px;align-self:flex-start}
+.sdback:hover,.sdback:focus-visible{color:var(--ink);border-color:var(--ink)}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:20px;align-items:start}
+#app{display:flex;flex-direction:column;gap:20px;min-width:0}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.25}
+h1{font-size:clamp(24px,5vw,34px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:20px;font-weight:800}h3{font-size:15px;font-weight:700}
+p{margin:0}
+.eyebrow{font-family:var(--f-mono);font-size:11px;letter-spacing:.12em;color:var(--muted)}
+.lede{color:var(--muted);max-width:66ch}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.fine{font-size:12px;color:var(--muted)}
+header{display:flex;flex-direction:column;gap:8px}
+.brand{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.brand-mark{width:18px;height:14px;border:2px solid var(--ink);border-radius:2px;position:relative}
+.brand-mark::after{content:"";position:absolute;left:5px;right:5px;top:4px;height:2px;background:var(--accent)}
+.ver{font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{counter-increment:s;font-size:12px;color:var(--muted);border-top:3px solid var(--line);padding-top:6px;min-width:0}
+.steps li::before{content:counter(s) " ";font-family:var(--f-mono);font-weight:600}
+.steps li.on{color:var(--ink);border-color:var(--accent);font-weight:600}
+.steps li.done{color:var(--ink);border-color:var(--ink)}
+.topnav{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.topnav .btn{padding:7px 12px;font-size:13px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.shelf-title{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:8px}
+.item{all:unset;box-sizing:border-box;cursor:pointer;background:var(--surface-2);border:1.5px solid var(--line);border-radius:8px;padding:8px 10px 8px 6px;display:grid;grid-template-columns:40px minmax(0,1fr);gap:8px;align-items:center;min-width:0}
+.item .ico{width:40px;height:40px}
+.item div{display:flex;flex-direction:column;gap:1px;min-width:0}
+.item b{font-weight:600;font-size:14px;line-height:1.35}
+.item span{font-size:12px;color:var(--muted);line-height:1.4}
+.item .tag{display:inline-block;margin-top:2px;font-size:11px;color:var(--warn);font-weight:600}
+.item[aria-pressed="true"]{border-color:var(--ink);background:var(--surface);box-shadow:inset 0 0 0 1px var(--ink)}
+.item[aria-pressed="true"] b::before{content:"✓ ";color:var(--accent)}
+.item:focus-visible,.btn:focus-visible,.chip:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{all:unset;box-sizing:border-box;cursor:pointer;font-family:var(--f-body);font-weight:600;font-size:14px;padding:10px 16px;border-radius:8px;background:var(--ink);color:var(--bg);text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.accent{background:var(--accent);color:#fff}
+.btn.big{font-size:17px;padding:14px 22px}
+.btn[disabled]{opacity:.38;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row.end{justify-content:flex-end}
+.notes{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.notes li{font-size:13.5px;padding:8px 10px;border-radius:6px;background:var(--surface-2);border-left:3px solid var(--muted)}
+.notes li.block{border-color:var(--accent);background:var(--accent-soft)}
+.notes li.note,.notes li.safe{border-color:var(--warn);background:var(--warn-soft)}
+.notes li.good{border-color:var(--ok)}
+.field{display:flex;flex-direction:column;gap:8px;padding-block:12px;border-top:1px solid var(--line)}
+.field:first-of-type{border-top:0;padding-top:0}
+.help{font-size:12.5px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{all:unset;box-sizing:border-box;cursor:pointer;padding:6px 12px;border-radius:999px;border:1.5px solid var(--line);font-size:13.5px}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip[disabled]{opacity:.35;cursor:not-allowed}
+input[type=text],textarea{font:inherit;color:var(--ink);background:var(--surface-2);border:1.5px solid var(--line);border-radius:6px;padding:8px 10px;width:100%}
+textarea{min-height:72px;resize:vertical}
+input.ok{border-color:var(--ok)}input.bad{border-color:var(--warn)}
+.eq{font-family:var(--f-mono);font-size:13.5px;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow-x:auto;white-space:nowrap}
+.bench{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:680px){.bench{grid-template-columns:1fr}}
+.rig svg{width:100%;height:auto;display:block;border-radius:8px;max-height:420px}
+.controls{display:flex;flex-direction:column;gap:12px;min-width:0}
+.status{font-size:13.5px;background:var(--surface-2);border-radius:8px;padding:10px 12px;border:1px solid var(--line)}
+.status.ev{border-color:var(--warn);background:var(--warn-soft)}
+.readout{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px}
+.readout div{background:var(--lcd);color:var(--lcd-ink);border-radius:6px;padding:6px 10px;border:2px solid var(--plate-edge);display:flex;flex-direction:column}
+.readout small{font-size:11px;opacity:.8}
+.readout b{font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-size:19px;font-weight:600}
+.queue{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px;font-size:12.5px;max-height:220px;overflow:auto}
+.queue li{display:flex;justify-content:space-between;gap:8px;padding:3px 6px;border-radius:4px}
+.queue li.cur{background:var(--accent-soft);font-weight:600}
+.queue li.done{color:var(--muted)}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:480px}
+th,td{text-align:right;padding:7px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:12px}
+td:first-child,th:first-child{text-align:left}
+tr.out td{color:var(--muted);text-decoration:line-through}
+.chart svg{width:100%;height:auto;display:block}
+.qs{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px}
+.fb{font-size:13px;padding:6px 8px;border-radius:6px;background:var(--surface-2)}
+.inrow{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:8px;align-items:center}
+.inrow input{font-family:var(--f-mono);text-align:right}
+pre.report{white-space:pre-wrap;font-family:var(--f-mono);font-size:12.5px;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:12px;margin:0;max-height:300px;overflow:auto}
+.tubes{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.tubes figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11.5px;color:var(--muted)}
+.tubes figure.me{color:var(--accent);font-weight:600}
+.nb{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);max-height:calc(100vh - 24px);overflow:auto;background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:14px;
+ background-image:linear-gradient(var(--nbline) 1px,transparent 1px);background-size:100% 26px;background-position:0 12px}
+.nb-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.nb section{display:flex;flex-direction:column;gap:6px}
+.nb h3{font-size:13px}
+.kit{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.kit li{display:flex;align-items:center;gap:5px;font-size:12px;line-height:1.3;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:3px 6px 3px 3px;min-width:0}
+.kit li .ico{width:24px;height:24px;flex:none}
+.dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:12.5px;margin:0}
+.dl dt{color:var(--muted)}.dl dd{margin:0}
+.nbtable{width:100%;min-width:0;font-size:11.5px;background:var(--surface);border-radius:6px}
+.nbtable th,.nbtable td{padding:3px 4px}
+.entries{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:12.5px}
+.entries li{display:grid;grid-template-columns:38px 1fr;gap:6px;line-height:1.45}
+.entries time{font-family:var(--f-mono);color:var(--muted);font-size:11px;padding-top:1px}
+.entries li.memo span{color:var(--accent);font-weight:500}
+.entries li.ev span{color:var(--warn);font-weight:500}
+.entries small{color:var(--muted);font-size:11px}
+.memo-in{display:flex;flex-direction:column;gap:6px}
+.memo-in textarea{min-height:56px;background:var(--surface);font-size:13.5px}
+.nbtoggle,.nbclose{display:none}
+@media (max-width:900px){
+ .layout{grid-template-columns:1fr}
+ .nb{position:fixed;left:0;right:0;bottom:0;top:auto;max-height:78vh;z-index:30;border-radius:14px 14px 0 0;transform:translateY(105%);transition:transform .25s ease;box-shadow:0 -8px 30px rgba(0,0,0,.18);padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+ .nb.open{transform:none}
+ .nbtoggle{display:flex;position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:25;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+ .nbclose{display:inline-flex}
+}
+svg.ico{fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+svg.ico .f{fill:var(--tint);stroke:none}
+svg.ico .lab{fill:var(--surface);stroke-width:1}
+svg.ico .lt{fill:var(--ink);stroke:none;font:600 7px var(--f-mono)}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+.sdfoot{display:flex;align-items:center;gap:8px;margin-top:4px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.sdfoot .rev{display:none}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .sdfoot .std{display:none}:root:not([data-theme="light"]) .sdfoot .rev{display:block}}
+:root[data-theme="dark"] .sdfoot .std{display:none}:root[data-theme="dark"] .sdfoot .rev{display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <a class="sdback" href="index.html#CHM4">← SD-Lab · CHM4</a>
+ <header>
+ <div class="brand"><span class="eyebrow">과학자의 서랍 · 온라인 실험실</span><span class="ver">CHM4-20 · v2026-12-17</span></div>
+ <h1>직접 그린 용해도 곡선으로 섞인 가루에서 질산 칼륨만 건지기</h1>
+ <p class="lede">질산 칼륨에 염화 나트륨이 섞인 가루 40 g이 있어요. 질산 칼륨은 뜨거운 물에 아주 잘 녹고 찬물에는 덜 녹지만, 염화 나트륨은 온도가 달라져도 녹는 양이 거의 그대로예요. 먼저 시험관 몇 개로 질산 칼륨의 용해도 곡선을 직접 그리고, 그 곡선으로 물의 양·녹일 온도·식힐 온도를 정해 질산 칼륨만 결정으로 건져 보세요. 많이 건질수록 순도가 떨어지기 쉬운데, 그 사이에서 어디를 택할지는 Fellow가 정해요. 여기서 세운 설계를 들고 키트 실험으로 넘어가면 됩니다.</p>
+ </header>
+ <ol class="steps" id="steps"><li>준비물</li><li>실험 설계</li><li>실험</li><li>결과 분석</li></ol>
+ <div class="topnav">
+ <button class="btn ghost" id="navBack">← 이전 단계</button>
+ <button class="btn ghost" id="navReset">처음부터 다시</button>
+ </div>
+ <div class="layout">
+ <main id="app"></main>
+ <aside class="nb" id="nb" aria-label="실험 기록지">
+ <div class="nb-head"><div><span class="eyebrow">실험 기록지</span><h3 id="nbdate"></h3></div><button class="btn ghost nbclose" id="nbclose">닫기</button></div>
+ <div id="nbdyn" style="display:flex;flex-direction:column;gap:14px"></div>
+ <section class="memo-in">
+ <label class="fine" for="memo">메모 · 관찰한 것, 고민한 것, 바꾸고 싶은 것</label>
+ <textarea id="memo" placeholder="예: 젓지 않은 관은 결정이 갑자기 한꺼번에 생겼다"></textarea>
+ <button class="btn" id="memoAdd">메모 남기기</button>
+ </section>
+ </aside>
+ </div>
+ <button class="btn nbtoggle" id="nbtoggle">기록지 열기</button>
+ <footer class="sdfoot"><span class="std"><svg style="height:20px;width:auto;display:block" xmlns="http://www.w3.org/2000/svg" width="16" height="16" aria-label="과학자의 서랍 심볼" role="img" viewBox="0 0 16 16"><title>과학자의 서랍 심볼</title><!--! Science Drawer / 과학자의 서랍 symbol, final 2026-10-27: drawer front + brass cup pull + reagent droplet. 16-unit grid.--><rect width="16" height="16" fill="#0F1A2D" rx="3.5"/><path fill="#FFF" d="M2.35 7h11.3c.33 0 .6.27.6.6v5.3a.6.6 0 0 1-.6.6H2.35a.6.6 0 0 1-.6-.6V7.6c0-.33.27-.6.6-.6"/><path fill="#D4A23A" d="M5.5 9.3h5v.6c0 1.08-1.12 1.95-2.5 1.95s-2.5-.87-2.5-1.95ZM8 .9c.21 2.12 1.15 2.81 1.15 3.85 0 .64-.51 1.15-1.15 1.15s-1.15-.51-1.15-1.15c0-1.04.94-1.73 1.15-3.85"/></svg></span><span class="rev"><svg style="height:20px;width:auto;display:block" xmlns="http://www.w3.org/2000/svg" width="16" height="16" aria-label="과학자의 서랍 심볼 — 반전" role="img" viewBox="0 0 16 16"><title>과학자의 서랍 심볼 — 반전</title><!--! Science Drawer / 과학자의 서랍 symbol, final 2026-10-27: drawer front + brass cup pull + reagent droplet. 16-unit grid.--><path fill="#FFF" d="M2.35 7h11.3c.33 0 .6.27.6.6v5.3a.6.6 0 0 1-.6.6H2.35a.6.6 0 0 1-.6-.6V7.6c0-.33.27-.6.6-.6"/><path fill="#D4A23A" d="M5.5 9.3h5v.6c0 1.08-1.12 1.95-2.5 1.95s-2.5-.87-2.5-1.95ZM8 .9c.21 2.12 1.15 2.81 1.15 3.85 0 .64-.51 1.15-1.15 1.15s-1.15-.51-1.15-1.15c0-1.04.94-1.73 1.15-3.85"/></svg></span><span>과학자의 서랍</span></footer>
+</div>
+<script>
+(function(){
+"use strict";
+const $=(s,el=document)=>el.querySelector(s);
+const app=$('#app');
+const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
+const U=(a,b)=>a+Math.random()*(b-a);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fx=(n,d=2)=>Number(n).toFixed(d);
+const sgn=(n,d)=>(n>=0?'+':'')+fx(n,d);
+const rnd=(v,step)=>Math.round(v/step)*step;
+const shuffle=a=>{const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;};
+const numIn=v=>parseFloat(String(v).replace(',','.').replace(/[^\d.\-eE+]/g,''));
+const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+function fit(pts){const mx=mean(pts.map(p=>p.x)),my=mean(pts.map(p=>p.y));let sxy=0,sxx=0;pts.forEach(p=>{sxy+=(p.x-mx)*(p.y-my);sxx+=(p.x-mx)**2;});const m=sxx?sxy/sxx:0;return {m,b:my-m*mx};}
+
+/* ---------- 과학 모델 ----------
+ 용해도 (g / 100 g 물), 표준 용해도 표 값(자료 외 값, 일반 화학 자료)
+ 질산 칼륨: 0 °C 13.3 … 100 °C 246  /  염화 나트륨: 0 °C 35.7 … 100 °C 39.8
+ 표 사이는 ln s를 온도에 대해 선형 보간.
+ 두 염이 함께 녹을 때 서로의 용해도에 주는 영향은 무시(근사, 확인 필요). */
+const TT=[0,10,20,30,40,50,60,70,80,90,100];
+const KS=[13.3,20.9,31.6,45.8,63.9,85.5,110,138,169,202,246];
+const NS=[35.7,35.8,36.0,36.3,36.6,37.0,37.3,37.8,38.4,39.0,39.8];
+function sol(T,arr){T=clamp(T,0,100);const i=Math.min(9,Math.floor(T/10)),f=(T-TT[i])/10;return Math.exp(Math.log(arr[i])+f*(Math.log(arr[i+1])-Math.log(arr[i])));}
+const sK=T=>sol(T,KS),sN=T=>sol(T,NS);
+function TsatK(s){if(s<=KS[0])return 0;let a=0,b=100;for(let k=0;k<50;k++){const m=(a+b)/2;if(sK(m)<s)a=m;else b=m;}return (a+b)/2;}
+const ROOM=22, ICE=3, SAMPLE=40.00, LABEL_K=0.85;
+const MK=101.10, MN=58.44;
+const THERM={dthermo:{name:'디지털 온도계',tau:2,step:0.1,sd:0.1,dec:1},athermo:{name:'알코올 온도계',tau:6,step:0.5,sd:0.3,dec:1}};
+const EVAP={60:0.010,70:0.018,80:0.032,90:0.055};
+const WASH={none:{name:'씻지 않음',n:0},cold1:{name:'찬물 5 mL로 한 번',n:1,V:5,T:ICE},cold2:{name:'찬물 5 mL로 두 번',n:2,V:5,T:ICE},room:{name:'실온 물 15 mL로 한 번',n:1,V:15,T:ROOM}};
+const FILT={buch:{name:'감압 거름',r:0.07,eff:0.82,warm:[0.3,1.0]},funnel:{name:'중력 거름',r:0.22,eff:0.6,warm:[2,5]}};
+const COOLW={slow:{name:'실온에서 천천히 식힌 뒤 얼음물',occ:0.004},fast:{name:'뜨거운 채로 바로 얼음물',occ:0.022}};
+const STDS=[0.05,0.1,0.3,1,3,10];
+const SIM_A=10;
+
+/* ---------- 준비물 ---------- */
+const TOOLS=[
+ {id:'tube',name:'큰 시험관과 시험관대',spec:'25 × 150 mm · 8개'},
+ {id:'bath',name:'물중탕 비커와 핫플레이트',spec:'600 mL · 가열용'},
+ {id:'dthermo',name:'디지털 온도계',spec:'0.1 °C · 반응 빠름'},
+ {id:'athermo',name:'알코올 온도계',spec:'눈금 1 °C · 반응 느림'},
+ {id:'stir',name:'시험관 젓개',spec:'구부린 철사'},
+ {id:'pipette',name:'10 mL 홀 피펫',spec:'±0.02 mL'},
+ {id:'cyl10',name:'10 mL 눈금실린더',spec:'±0.1 mL'},
+ {id:'cyl100',name:'100 mL 눈금실린더',spec:'±0.5 mL'},
+ {id:'bal2',name:'전자저울',spec:'0.01 g · 최대 600 g'},
+ {id:'beaker',name:'250 mL 비커',spec:'혼합 가루 녹이기용'},
+ {id:'ice',name:'얼음 수조',spec:'얼음물 약 3 °C'},
+ {id:'buch',name:'감압 거름 장치',spec:'뷰흐너 깔때기·거름 플라스크'},
+ {id:'funnel',name:'깔때기와 거름종이',spec:'중력 거름'},
+ {id:'oven',name:'건조기',spec:'105 °C'},
+ {id:'goggle',name:'보안경과 장갑',spec:'착용 필수'},
+ {id:'sep',name:'분별 깔때기',spec:'250 mL'},
+ {id:'lamp',name:'알코올램프',spec:'가열용'},
+ {id:'mortar',name:'막자사발',spec:'가루 빻기'}
+];
+const REAGENTS=[
+ {id:'kno3',name:'질산 칼륨',spec:'시약급 · 용해도 곡선용',tag:'산화성'},
+ {id:'mix',name:'미지 혼합 가루',spec:'40 g · 질산 칼륨 85 % 내외 + 염화 나트륨'},
+ {id:'nacl',name:'염화 나트륨',spec:'시약급 · 순도 비교 표준용'},
+ {id:'water',name:'증류수',spec:'세척병'},
+ {id:'agno3',name:'질산 은 용액',spec:'0.1 M · 염화 이온 확인',tag:'피부 착색·부식성'},
+ {id:'benz',name:'벤조산',spec:'시약급'},
+ {id:'ether',name:'다이에틸 에터',spec:'재결정 용매',tag:'실험실 전용·키트 미포함'}
+];
+const DISTRACT=['sep','lamp','mortar','benz','ether'];
+const bottle=(t,c)=>`<path d="M20 3h8v6h-8zM18 9h12l4 6v27a2 2 0 0 1-2 2H16a2 2 0 0 1-2-2V15z"/><rect class="lab" x="16" y="21" width="16" height="12"/>${c?`<rect x="16" y="21" width="16" height="3" fill="${c}" stroke="none"/>`:''}<text x="24" y="31" text-anchor="middle" class="lt">${t}</text>`;
+const ICONS={
+ tube:`<path d="M14 6v32a4 4 0 0 0 8 0V6M28 6v32a4 4 0 0 0 8 0V6M10 6h30M8 44h32M10 44l2-10M38 44l-2-10"/><path class="f" d="M15 26h6v12a3 3 0 0 1-6 0z"/>`,
+ bath:`<path d="M8 12h32l-3 26H11z"/><path class="f" d="M10 22h28l-2 15H12z"/><rect x="6" y="40" width="36" height="5" rx="1"/>`,
+ dthermo:`<rect x="18" y="4" width="12" height="16" rx="2"/><path d="M24 20v22"/><text x="24" y="15" text-anchor="middle" class="lt">0.1</text>`,
+ athermo:`<path d="M22 4h4v30a5 5 0 1 1-4 0z"/><circle class="f" cx="24" cy="38" r="3"/><path d="M26 10h3M26 16h3M26 22h3M26 28h3"/>`,
+ stir:`<path d="M24 4v28M16 32h16c0 6-16 6-16 0z"/>`,
+ pipette:`<path d="M24 2v12M20 14h8l-1 8h-6zM21 22l1 4h4l1-4M24 26v18"/><path class="f" d="M21 15h6l-1 6h-4z"/>`,
+ cyl10:`<path d="M20 4h8v34h-8zM16 42h16M20 38l-4 4M28 38l4 4M28 12h-3M28 20h-3M28 28h-3"/>`,
+ cyl100:`<path d="M17 4h14v34H17zM13 42h22M17 38l-4 4M31 38l4 4M31 12h-4M31 20h-4M31 28h-4"/><path class="f" d="M18 20h12v17H18z"/>`,
+ bal2:`<rect x="5" y="26" width="38" height="16" rx="2"/><path d="M10 21h28M14 21v5M34 21v5"/><rect x="24" y="31" width="14" height="6" rx="1"/>`,
+ beaker:`<path d="M10 8h28M12 8v30a4 4 0 0 0 4 4h16a4 4 0 0 0 4-4V8"/><path class="f" d="M13 24h22v14a3 3 0 0 1-3 3H16a3 3 0 0 1-3-3z"/>`,
+ ice:`<rect x="6" y="14" width="36" height="26" rx="3"/><path class="f" d="M8 24h32v14H8z"/><rect x="12" y="18" width="8" height="8" rx="1"/><rect x="24" y="20" width="8" height="8" rx="1"/>`,
+ buch:`<path d="M10 6h28l-4 8H14zM24 14v8M14 44l4-20h12l4 20zM30 32h10"/>`,
+ funnel:`<path d="M8 8h32L26 26v16h-4V26z"/><path class="f" d="M12 10h24L25 22h-2z"/>`,
+ oven:`<rect x="6" y="8" width="36" height="32" rx="3"/><rect x="11" y="14" width="22" height="20" rx="1"/><circle cx="38" cy="18" r="1.5"/><circle cx="38" cy="26" r="1.5"/>`,
+ goggle:`<path d="M6 20h36v10a4 4 0 0 1-4 4h-9l-5-5-5 5h-9a4 4 0 0 1-4-4z"/>`,
+ sep:`<path d="M16 6h16M18 6l-4 18a10 10 0 0 0 20 0L30 6M24 34v10M20 38h8"/>`,
+ lamp:`<path d="M14 26h20l-2 16H16zM22 26v-6h4v6M24 20c-3-3-2-7 0-10 2 3 3 7 0 10z"/>`,
+ mortar:`<path d="M8 22h32a16 16 0 0 1-32 0zM30 6l-8 18"/>`,
+ kno3:bottle('KNO₃','#B8146A'),mix:bottle('MIX','#A55A00'),nacl:bottle('NaCl','#2F5FC0'),water:bottle('H₂O'),
+ agno3:bottle('AgNO₃','#565D69'),benz:bottle('PhCOOH'),ether:bottle('Et₂O')
+};
+const ico=(id,cls='ico')=>`<svg class="${cls}" viewBox="0 0 48 48" aria-hidden="true">${ICONS[id]||''}</svg>`;
+const ALL={};[...TOOLS,...REAGENTS].forEach(t=>ALL[t.id]=t);
+const TOOL_ORDER=shuffle(TOOLS),REAG_ORDER=shuffle(REAGENTS);
+
+/* ---------- 상태 ---------- */
+let S,timer=null;
+function newSession(){
+ S={step:0,picked:new Set(),checked:null,design:null,A:null,B:null,Bdraft:null,log:[],ans:{},revealed:false,concl:'',
+ hid:{fN:U(0.10,0.20)}};
+}
+newSession();
+const P=id=>S.picked.has(id);
+function stopTimer(){if(timer){clearInterval(timer);timer=null;}}
+function setSteps(){
+ [...$('#steps').children].forEach((li,i)=>{li.className=i===S.step?'on':(i<S.step?'done':'');});
+ const b=$('#navBack');b.disabled=S.step===0;
+ b.textContent=['← 이전 단계','← 준비물로','← 설계로','← 실험으로'][S.step];
+}
+function go(step){stopTimer();S.step=step;setSteps();render();window.scrollTo({top:0,behavior:'smooth'});}
+function render(){[renderPrep,renderDesign,renderRun,renderAnalysis][S.step]();renderNotebook();}
+const armed={};
+function twoTap(btn,key,label,armedLabel,fn){
+ if(armed[key]){clearTimeout(armed[key]);armed[key]=null;btn.textContent=label;fn();return;}
+ btn.textContent=armedLabel;armed[key]=setTimeout(()=>{armed[key]=null;btn.textContent=label;},3500);
+}
+$('#navBack').onclick=function(){
+ if(S.step===0)return;
+ if(S.step===2&&S.A&&S.A.trials.length){twoTap(this,'back','← 설계로','한 번 더 누르면 잰 값을 지우고 설계로 가요',()=>{log('실험을 멈추고 설계로 돌아감');S.A=null;S.B=null;go(1);});return;}
+ if(S.step===2){S.A=null;S.B=null;}
+ go(S.step-1);
+};
+$('#navReset').onclick=function(){twoTap(this,'reset','처음부터 다시','한 번 더 누르면 모든 기록이 지워져요',()=>{newSession();$('#memo').value='';go(0);});};
+
+/* ---------- 기록지 ---------- */
+function stamp(){const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
+function where(){return ['준비','설계','실험','분석'][S.step];}
+function log(text,kind='auto'){S.log.push({t:stamp(),text,kind,where:where()});}
+const aValid=()=>S.A?S.A.trials.filter(t=>!t.out&&t.T!=null):[];
+function designLine(d){
+ const a=d.A,b=d.B;
+ return `<dt>A 질산 칼륨</dt><dd>${a.masses.length?a.masses.join('/')+' g':'—'} (물 10 mL마다)</dd>
+ <dt>A 방법</dt><dd>${a.stir?'저으며':'젓지 않고'} · ${a.cool==='air'?'공기 중':'얼음물'} · ${THERM[a.therm]?THERM[a.therm].name:'—'} · ${a.reps}회</dd>
+ <dt>B 녹이기</dt><dd>물 ${b.water} mL · ${b.Td} °C</dd>
+ <dt>B 식히기</dt><dd>${b.Tc} °C까지 · ${COOLW[b.way].name}</dd>
+ <dt>B 거르기</dt><dd>${FILT[b.filter]?FILT[b.filter].name:'—'} · ${WASH[b.wash].name}</dd>
+ <dt>재결정</dt><dd>${b.re?'한 번 더 (물 '+b.w2+' mL)':'하지 않음'}</dd>
+ <dt>말리기</dt><dd>${b.dry==='oven'?'건조기 105 °C 30분':'공기 중 10분'}</dd>
+ <dt>순도 표준</dt><dd>${b.stds.length?b.stds.join(' / ')+' %':'—'}</dd>`;
+}
+function renderNotebook(){
+ const d=new Date();
+ $('#nbdate').textContent=`${d.getFullYear()}. ${d.getMonth()+1}. ${d.getDate()} · 재결정과 분별 결정`;
+ const picked=[...S.picked];
+ let h=`<section><h3>준비물 <span class="fine mono">${picked.length}</span></h3>`;
+ h+=picked.length?`<ul class="kit">${picked.map(id=>`<li>${ico(id)}<span>${esc(ALL[id].name)}</span></li>`).join('')}</ul>`:`<p class="fine">아직 고른 준비물이 없어요.</p>`;
+ h+=`</section>`;
+ if(S.design&&S.step>=1){
+ h+=`<section><h3>설계 조건</h3><dl class="dl">${designLine(S.design)}${S.design.hyp?`<dt>가설</dt><dd>${esc(S.design.hyp)}</dd>`:''}</dl></section>`;
+ }
+ if(S.A&&S.A.trials.length){
+ h+=`<section><h3>A · 결정이 처음 보인 온도</h3><table class="nbtable"><thead><tr><th>관</th><th>KNO₃ g</th><th>물 g</th><th>°C</th></tr></thead><tbody>${S.A.trials.map(t=>`<tr${t.out?' class="out"':''}><td>${t.no}</td><td class="mono">${fx(t.m,2)}</td><td class="mono">${fx(t.w,2)}</td><td class="mono">${t.T==null?'안 생김':fx(t.T,THERM[S.A.design.therm].dec)}</td></tr>`).join('')}</tbody></table></section>`;
+ }
+ if(S.B&&S.B.recs.length){
+ h+=`<section><h3>B · 혼합 가루 처리</h3><ul class="entries">${S.B.recs.map(r=>`<li><time>${esc(r.k)}</time><div><span>${esc(r.v)}</span></div></li>`).join('')}</ul></section>`;
+ }
+ h+=`<section><h3>기록</h3>${S.log.length?`<ul class="entries">${S.log.map(e=>`<li class="${e.kind}"><time>${e.t}</time><div><span>${esc(e.text)}</span> <small>· ${esc(e.where)}</small></div></li>`).join('')}</ul>`:`<p class="fine">실험하면서 생긴 일과 메모가 시간순으로 남아요.</p>`}</section>`;
+ $('#nbdyn').innerHTML=h;
+ const memos=S.log.filter(e=>e.kind==='memo').length;
+ $('#nbtoggle').textContent=`기록지 열기${memos?` · 메모 ${memos}`:''}`;
+}
+$('#memoAdd').onclick=()=>{const v=$('#memo').value.trim();if(!v){$('#memo').focus();return;}log(v,'memo');$('#memo').value='';renderNotebook();const nb=$('#nb');nb.scrollTop=nb.scrollHeight;};
+$('#nbtoggle').onclick=()=>$('#nb').classList.add('open');
+$('#nbclose').onclick=()=>$('#nb').classList.remove('open');
+
+/* ---------- 1. 준비물 ---------- */
+function itemBtn(t){
+ return `<button class="item" data-id="${t.id}" aria-pressed="${P(t.id)}">${ico(t.id)}<div><b>${esc(t.name)}</b><span>${esc(t.spec)}</span>${t.tag?`<span class="tag">${esc(t.tag)}</span>`:''}</div></button>`;
+}
+function checkPrep(){
+ const blocks=[],notes=[],safe=[];
+ if(!P('tube'))blocks.push('용해도 곡선을 그릴 시험관이 없어요.');
+ if(!P('bath'))blocks.push('녹일 때 쓸 물중탕과 핫플레이트가 없어요.');
+ if(!P('dthermo')&&!P('athermo'))blocks.push('결정이 생기는 온도를 읽을 온도계가 없어요.');
+ if(!P('pipette')&&!P('cyl10'))blocks.push('시험관에 물 10 mL를 넣을 기구(피펫이나 10 mL 눈금실린더)가 없어요.');
+ if(!P('bal2'))blocks.push('가루와 물, 얻은 결정의 질량을 잴 저울이 없어요.');
+ if(!P('kno3'))blocks.push('용해도 곡선을 그릴 순수한 질산 칼륨이 없어요.');
+ if(!P('mix'))blocks.push('분리할 미지 혼합 가루가 없어요.');
+ if(!P('water'))blocks.push('증류수가 없어요.');
+ if(!P('beaker')||!P('cyl100'))blocks.push('혼합 가루를 녹일 250 mL 비커와 물을 잴 100 mL 눈금실린더가 모두 있어야 해요.');
+ if(!P('buch')&&!P('funnel'))blocks.push('결정을 걸러 낼 장치가 없어요.');
+ if(!P('agno3')||!P('nacl'))blocks.push('결정 속 염화 나트륨을 확인하려면 질산 은 용액과, 비교 표준을 만들 염화 나트륨이 모두 있어야 해요.');
+ if(!P('goggle'))blocks.push('뜨거운 용액과 질산 은을 다루니 보안경과 장갑이 없으면 시작할 수 없어요.');
+ if(!P('ice'))notes.push('얼음 수조가 없으면 실온(약 22 °C) 아래로 식힐 수 없어요. 설계에서 고를 수 있는 온도가 줄어요.');
+ if(!P('stir'))notes.push('젓개가 없으면 시험관을 젓지 못해요. 결정이 생기는 온도에 어떤 영향을 줄지 생각해 두세요.');
+ if(!P('oven'))notes.push('건조기가 없으면 결정을 공기 중에서만 말릴 수 있어요.');
+ if(P('kno3'))safe.push('질산 칼륨은 산화제예요. 종이·알코올 같은 탈 것과 불 가까이 두지 않아요.');
+ if(P('lamp'))safe.push('질산 칼륨 옆에서 알코올램프 불꽃을 쓰지 않아요. 가열은 핫플레이트로 해요.');
+ if(P('agno3'))safe.push('질산 은이 피부에 묻으면 검게 물들고 부식될 수 있어요. 장갑을 끼고 다뤄요.');
+ if(P('ether'))safe.push('다이에틸 에터는 아주 쉽게 불이 붙고 실험실 전용이에요(키트 미포함).');
+ safe.push('혼합 가루를 끓는점 가까이 가열하면 용액이 갑자기 튈 수 있어요. 온도가 오르면 가열을 약하게 해요.');
+ const dn=DISTRACT.filter(P).length;
+ if(dn)notes.push(`고른 것 중 ${dn}개는 이 실험에 쓰이지 않아요. 왜 골랐는지 기록지에 적어 두면 좋은 기록이 돼요.`);
+ return {blocks,notes,safe};
+}
+function renderPrep(){
+ const c=S.checked;
+ app.innerHTML=`
+ <section class="panel">
+ <div><span class="eyebrow">1단계</span><h2>실험대에 올릴 준비물 고르기</h2></div>
+ <p class="lede">두 가지를 해요. 먼저 시험관에 질산 칼륨을 여러 양으로 녹였다 식히며 결정이 생기는 온도를 재서 용해도 곡선을 그리고, 그다음 미지 혼합 가루 40 g에서 질산 칼륨을 결정으로 건진 뒤 얼마나 순수한지 확인해요. 필요 없는 것도 섞여 있어요.</p>
+ <div class="shelf-title"><h3>기구 선반</h3><span class="fine mono">${TOOLS.length}종</span></div>
+ <div class="items">${TOOL_ORDER.map(itemBtn).join('')}</div>
+ <div class="shelf-title"><h3>시약장</h3><span class="fine mono">${REAGENTS.length}종</span></div>
+ <div class="items">${REAG_ORDER.map(itemBtn).join('')}</div>
+ ${c?`<ul class="notes">${c.blocks.map(b=>`<li class="block">${esc(b)}</li>`).join('')}${c.safe.map(b=>`<li class="safe">안전 · ${esc(b)}</li>`).join('')}${c.notes.map(n=>`<li class="note">${esc(n)}</li>`).join('')}${!c.blocks.length?'<li class="good">실험을 시작할 수 있어요. 노란 칸은 참고만 하세요.</li>':''}</ul>`:''}
+ <div class="row end">
+ <span class="fine">고른 준비물 <span class="mono">${S.picked.size}</span>개</span>
+ <button class="btn ghost" id="check">준비물 점검</button>
+ <button class="btn" id="next" ${c&&!c.blocks.length?'':'disabled'}>실험 설계로</button>
+ </div>
+ </section>`;
+ app.querySelectorAll('.item').forEach(b=>b.onclick=()=>{
+ const id=b.dataset.id;P(id)?S.picked.delete(id):S.picked.add(id);S.checked=null;renderPrep();
+ const nb=app.querySelector(`.item[data-id="${id}"]`);nb&&nb.focus();renderNotebook();
+ });
+ $('#check').onclick=()=>{S.checked=checkPrep();renderPrep();$('#check').focus();};
+ $('#next').onclick=()=>{log(`준비물 확정 · ${S.picked.size}개`);S.design=S.design?fixDesign(S.design):defaultDesign();go(1);};
+}
+
+/* ---------- 2. 설계 ---------- */
+function defaultDesign(){
+ return {A:{masses:[4,6,8,10],stir:P('stir'),cool:'air',therm:P('dthermo')?'dthermo':'athermo',reps:1},
+ B:{water:50,Td:70,Tc:P('ice')?5:25,way:'slow',filter:P('buch')?'buch':'funnel',wash:'cold1',re:false,w2:20,dry:P('oven')?'oven':'air',stds:[0.1,1,3]},
+ hyp:'',why:''};
+}
+function fixDesign(d){
+ if(!P(d.A.therm))d.A.therm=P('dthermo')?'dthermo':'athermo';
+ if(!P('stir'))d.A.stir=false;
+ if(!P('ice')){d.A.cool='air';if(d.B.Tc<25)d.B.Tc=25;d.B.way='slow';if(d.B.wash.startsWith('cold'))d.B.wash='room';}
+ if(!P(d.B.filter))d.B.filter=P('buch')?'buch':'funnel';
+ if(!P('oven'))d.B.dry='air';
+ return d;
+}
+function chips(name,opts,isOn,fmt,dis){
+ return `<div class="chips" role="group">${opts.map(v=>`<button class="chip" data-f="${name}" data-v="${v}" aria-pressed="${isOn(v)}" ${dis&&dis(v)?'disabled':''}>${esc(fmt(v))}</button>`).join('')}</div>`;
+}
+const aCount=d=>d.A.masses.length*d.A.reps;
+const A_MASSES=[2,3,4,6,8,10,12,14];
+function bFields(b,pre){
+ return `
+ <div class="field"><h3>B · 혼합 가루 40 g에 넣을 물</h3>
+ ${chips(pre+'water',[20,30,50,75],v=>b.water===v,v=>v+' mL')}
+ <p class="help">물이 많으면 다 잘 녹지만 식혀도 질산 칼륨이 많이 녹아 남아요. 물이 적으면 어떤 일이 생길까요?</p></div>
+ <div class="field"><h3>B · 녹일 온도와 식힐 온도</h3>
+ ${chips(pre+'Td',[60,70,80,90],v=>b.Td===v,v=>v+' °C까지 가열')}
+ ${chips(pre+'Tc',[5,15,25],v=>b.Tc===v,v=>v+' °C까지 식히기',v=>v<25&&!P('ice'))}
+ ${chips(pre+'way',['slow','fast'],v=>b.way===v,v=>COOLW[v].name,v=>!P('ice'))}</div>
+ <div class="field"><h3>B · 거르기와 씻기</h3>
+ ${chips(pre+'filter',['buch','funnel'],v=>b.filter===v,v=>FILT[v].name,v=>!P(v))}
+ ${chips(pre+'wash',Object.keys(WASH),v=>b.wash===v,v=>WASH[v].name,v=>v.startsWith('cold')&&!P('ice'))}</div>
+ <div class="field"><h3>B · 재결정과 말리기</h3>
+ ${chips(pre+'re',['no','yes'],v=>(v==='yes')===b.re,v=>v==='yes'?'얻은 결정을 한 번 더 재결정':'재결정 하지 않음')}
+ ${b.re?chips(pre+'w2',[10,15,20,30],v=>b.w2===v,v=>'재결정 물 '+v+' mL (80 °C)'):''}
+ ${chips(pre+'dry',['oven','air'],v=>b.dry===v,v=>v==='oven'?'건조기 105 °C 30분':'공기 중 10분',v=>v==='oven'&&!P('oven'))}
+ <p class="help">재결정은 같은 방법(식힐 온도·거르기·씻기)으로 한 번 더 해요.</p></div>`;
+}
+function bindB(b,pre,rerender){
+ app.querySelectorAll(`.chip[data-f^="${pre}"]`).forEach(x=>x.onclick=()=>{
+ const f=x.dataset.f.slice(pre.length),v=x.dataset.v;
+ if(['way','filter','wash','dry'].includes(f))b[f]=v;
+ else if(f==='re')b.re=v==='yes';
+ else b[f]=Number(v);
+ rerender();renderNotebook();
+ const nb=app.querySelector(`.chip[data-f="${x.dataset.f}"][data-v="${v}"]`);nb&&nb.focus();
+ });
+}
+function renderDesign(){
+ const d=S.design,a=d.A,b=d.B,n=aCount(d);
+ app.innerHTML=`
+ <section class="panel">
+ <div><span class="eyebrow">2단계</span><h2>실험 설계하기</h2></div>
+ <p class="lede">A에서는 물 10 mL에 질산 칼륨을 정한 양만큼 넣고 다 녹인 뒤, 식히면서 결정이 처음 보이는 온도를 재요. 그 온도가 바로 그 농도의 포화 온도예요. B에서는 A로 그린 곡선을 근거로 혼합 가루를 처리해요. 잘못 고른 조건도 막지 않아요. 결과에 드러나요.</p>
+ <div class="field"><h3>A · 시험관마다 넣을 질산 칼륨 (물 10 mL마다)</h3>
+ ${chips('masses',A_MASSES,v=>a.masses.includes(v),v=>v+' g')}
+ <p class="help">곡선을 그리려면 몇 점이 필요할까요? 결정이 생길 온도가 너무 낮으면 어떻게 될지도 생각해 보세요.</p></div>
+ <div class="field"><h3>A · 식히는 방법과 온도계</h3>
+ ${chips('stir',['on','off'],v=>(v==='on')===a.stir,v=>v==='on'?'저으면서 식히기':'젓지 않고 식히기',v=>v==='on'&&!P('stir'))}
+ ${chips('cool',['air','ice'],v=>a.cool===v,v=>v==='air'?'공기 중에서 식히기':'얼음물에 담가 식히기',v=>v==='ice'&&!P('ice'))}
+ ${chips('therm',['dthermo','athermo'],v=>a.therm===v,v=>THERM[v].name,v=>!P(v))}
+ ${chips('reps',[1,2],v=>a.reps===v,v=>'관마다 '+v+'회')}
+ <p class="help">온도가 빠르게 떨어질수록 온도계 눈금이 실제 온도를 따라가지 못해요. 결정이 보이는 순간 버튼을 누르는 것도 Fellow의 몫이에요.</p></div>
+ ${bFields(b,'b_')}
+ <div class="field"><h3>가설과 설계 이유</h3>
+ <label class="help" for="hyp">어느 조건에서 질산 칼륨을 가장 많이, 가장 순수하게 얻을 수 있을까요? 둘이 부딪히면 무엇을 택할까요?</label>
+ <textarea id="hyp" placeholder="예: 물을 적게 쓰고 5 °C까지 식히면 많이 얻지만 염화 나트륨이 섞일 수 있으니 한 번 더 재결정한다">${esc(d.hyp)}</textarea>
+ <label class="help" for="why">이렇게 설계한 이유</label>
+ <textarea id="why" placeholder="예: A 곡선에서 70 °C 용해도가 약 140 g이라 물 30 mL면 다 녹을 것 같다">${esc(d.why)}</textarea>
+ </div>
+ <ul class="notes">${a.masses.length<3?'<li class="block">A에서 곡선을 그리려면 질산 칼륨 양을 3가지 이상 골라요.</li>':''}${n>10?`<li class="block">A 측정이 ${n}번이에요. 10번 이하로 줄여요.</li>`:''}${!b.stds.length?'':''}</ul>
+ <div class="field"><h3>순도 확인 · 비교 표준 (질산 칼륨에 섞은 염화 나트륨 %)</h3>
+ ${chips('stds',STDS,v=>b.stds.includes(v),v=>v+' %')}
+ <p class="help">결정 1.00 g을 물에 녹여 질산 은을 넣으면 염화 이온만큼 뿌옇게 흐려져요. 같은 방법으로 만든 표준과 탁도를 견주어 순도 범위를 정해요. 표준을 몇 개, 어느 범위로 만들어야 판단할 수 있을까요?</p>
+ ${b.stds.length<2?'<ul class="notes"><li class="block">비교 표준을 2개 이상 골라요.</li></ul>':''}</div>
+ <div class="row end">
+ <span class="fine">A 측정 ${n}번 + B 처리 1번</span>
+ <button class="btn ghost" id="back">준비물 다시 고르기</button>
+ <button class="btn" id="start" ${a.masses.length>=3&&n<=10&&b.stds.length>=2?'':'disabled'}>실험 시작</button>
+ </div>
+ </section>`;
+ app.querySelectorAll('.chip[data-f]').forEach(x=>{if(x.dataset.f.startsWith('b_'))return;x.onclick=()=>{
+ const f=x.dataset.f,v=x.dataset.v;
+ if(f==='masses'){const m=Number(v);a.masses=a.masses.includes(m)?a.masses.filter(y=>y!==m):[...a.masses,m].sort((p,q)=>p-q);}
+ else if(f==='stds'){const m=Number(v);b.stds=b.stds.includes(m)?b.stds.filter(y=>y!==m):[...b.stds,m].sort((p,q)=>p-q);}
+ else if(f==='stir')a.stir=v==='on';else if(f==='cool')a.cool=v;else if(f==='therm')a.therm=v;else if(f==='reps')a.reps=Number(v);
+ renderDesign();renderNotebook();
+ const nb=app.querySelector(`.chip[data-f="${f}"][data-v="${v}"]`);nb&&nb.focus();
+ };});
+ bindB(b,'b_',renderDesign);
+ $('#hyp').oninput=e=>d.hyp=e.target.value;$('#hyp').onchange=renderNotebook;
+ $('#why').oninput=e=>d.why=e.target.value;
+ $('#back').onclick=()=>go(0);
+ $('#start').onclick=()=>{log(`설계 확정 · A ${a.masses.join('/')} g · B 물 ${b.water} mL ${b.Td}→${b.Tc} °C${b.re?' · 재결정':''}`);startA();go(2);};
+}
+
+/* ---------- 3. 실험 A ---------- */
+function startA(){
+ const a=JSON.parse(JSON.stringify(S.design.A)),list=[];
+ a.masses.forEach(m=>{for(let i=0;i<a.reps;i++)list.push({m});});
+ S.A={design:a,list,idx:0,trials:[],stage:'ready',cur:null,done:false};S.B=null;S.Bdraft=null;
+}
+function newATrial(){
+ const A=S.A,it=A.list[A.idx],d=A.design,th=THERM[d.therm];
+ const m=rnd(it.m+gauss()*0.015,0.01);
+ const wTrue=(P('pipette')?10+gauss()*0.02:10+gauss()*0.1)*0.9982;
+ const w=rnd(wTrue,0.01);
+ const evap=U(0.03,0.12)*(m>=10?1.6:1);
+ const weff=wTrue-evap;
+ const Tsat=TsatK(m/weff*100);
+ const sc=d.stir?U(0.3,1.2):U(2,7);
+ const Tenv=d.cool==='air'?ROOM:ICE,k=d.cool==='air'?0.012:0.05;
+ A.cur={no:A.trials.length+1,li:A.idx,m,w,wTrue,evap,Tsat,sc,Tcr:Tsat-sc,Tenv,k,th,
+ Tact:Math.min(98,Math.max(Tsat+6,Tenv+8)),rate:0,cryst:false,T:null,early:false,out:false,read:null};
+}
+function tubeRig(){
+ const A=S.A,c=A.cur,W=320,H=340,d=A.design;
+ let g=`<rect width="${W}" height="${H}" fill="var(--surface-2)"/>`;
+ if(d.cool==='ice'){g+=`<rect x="70" y="170" width="180" height="140" rx="6" fill="var(--water)" opacity=".45" stroke="var(--plate-edge)" stroke-width="3"/>`;for(let i=0;i<5;i++)g+=`<rect x="${86+i*32}" y="${178+(i%2)*10}" width="18" height="16" rx="3" fill="var(--surface)" opacity=".8"/>`;}
+ const tx=150,ty=40,th=230;
+ const liq=c?(c.Tact>c.Tcr||!c.cryst?'var(--liquid)':'var(--liquid)'):'var(--liquid)';
+ g+=`<path d="M${tx-18} ${ty}V${ty+th}a18 18 0 0 0 36 0V${ty}" fill="none" stroke="var(--glass-edge)" stroke-width="2.4"/>`;
+ g+=`<rect x="${tx-16}" y="${ty+150}" width="32" height="${th-150}" fill="${liq}"/><path d="M${tx-16} ${ty+th}a16 16 0 0 0 32 0z" fill="${liq}"/>`;
+ if(c&&c.cryst){const n=Math.round(clamp((c.Tcr-c.Tact)*4+8,8,60));for(let i=0;i<n;i++){const x=tx+U(-13,13),y=ty+th+U(-70,14);g+=`<path d="M${fx(x,1)} ${fx(y,1)}l2 -3l2 3l-2 3z" fill="var(--crystal)" stroke="var(--glass-edge)" stroke-width=".6"/>`;}}
+ if(c&&!c.cryst&&A.stage==='cool')g+=`<text x="${tx}" y="${ty+175}" text-anchor="middle" font-size="9" fill="var(--muted)" font-family="IBM Plex Sans KR,sans-serif">맑음</text>`;
+ g+=`<path d="M${tx+6} 20V${ty+th-6}" stroke="var(--ink)" stroke-width="2.2"/><rect x="${tx+0}" y="8" width="44" height="22" rx="3" fill="var(--plate)" stroke="var(--plate-edge)"/>`;
+ if(d.stir)g+=`<path d="M${tx-8} 26V${ty+th}M${tx-14} ${ty+th}h12" stroke="var(--muted)" stroke-width="1.6" fill="none"/>`;
+ const rd=c&&c.read!=null?fx(c.read,1):'—';
+ g+=`<rect x="200" y="60" width="104" height="44" rx="5" fill="var(--lcd)" stroke="var(--plate-edge)" stroke-width="2"/><text x="208" y="74" font-size="9" fill="var(--lcd-ink)" font-family="IBM Plex Sans KR,sans-serif">${c?esc(c.th.name):'온도계'}</text><text x="296" y="96" text-anchor="end" font-size="17" fill="var(--lcd-ink)" font-family="IBM Plex Mono,monospace">${rd} °C</text>`;
+ g+=`<text x="${W/2}" y="${H-8}" text-anchor="middle" font-size="11" fill="var(--muted)" font-family="IBM Plex Sans KR,sans-serif">${c?`질산 칼륨 ${fx(c.m,2)} g + 물 ${fx(c.w,2)} g`:'시험관'} · ${d.cool==='air'?'공기 중':'얼음물'}</text>`;
+ return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="질산 칼륨 수용액이 든 시험관과 온도계">${g}</svg>`;
+}
+function readTemp(c){
+ const raw=c.Tact+Math.abs(c.rate)*c.th.tau+gauss()*c.th.sd*0.5;
+ return rnd(raw,c.th.step);
+}
+function renderRun(){
+ stopTimer();
+ if(S.B)return renderRunB();
+ const A=S.A,c=A.cur,dec=THERM[A.design.therm].dec;
+ const queue=A.list.map((it,i)=>{const t=A.trials.find(x=>x.li===i&&!x.out);return `<li class="${i===A.idx&&!A.done?'cur':(i<A.idx?'done':'')}"><span>${i+1}번 관 · ${it.m} g</span><span class="mono">${t?(t.T==null?'안 생김':fx(t.T,dec)+' °C'):''}</span></li>`;}).join('');
+ let main='';
+ if(A.done){
+ main=`<div class="status" role="status">A 측정을 마쳤어요. 아래에서 B 조건을 다시 확인해 보세요. 기록지의 온도로 곡선을 머릿속에 그려 보면 B의 물 양과 온도가 맞는지 판단할 수 있어요.</div>`;
+ }else if(A.stage==='ready'){
+ main=`<div class="status" role="status">${A.idx+1}번 관 · 질산 칼륨 ${A.list[A.idx].m} g을 달아 시험관에 넣고, 물 10 mL를 넣어 무게를 재요. 그다음 물중탕에서 가루가 다 녹을 때까지 가열해요.</div><div class="row"><button class="btn accent" id="heat">달고 넣고 가열해 녹이기</button></div>`;
+ }else if(A.stage==='hot'){
+ main=`<div class="status" role="status">질산 칼륨 ${fx(c.m,2)} g, 물 ${fx(c.w,2)} g. 가루가 다 녹아 맑아졌어요. 이제 물중탕에서 꺼내 ${A.design.cool==='air'?'공기 중에서':'얼음물에 담가'} ${A.design.stir?'저으며 ':''}식혀요. 결정이 처음 보이는 순간 버튼을 눌러요.</div><div class="row"><button class="btn accent" id="cool">식히기 시작</button></div>`;
+ }else if(A.stage==='cool'){
+ main=`<div class="status" role="status" id="astat">${c.Tact<=c.Tenv+0.6?'더 이상 식지 않아요. 결정이 보이지 않으면 "안 생김"으로 기록해요.':'식는 중이에요. 시험관 속을 지켜보세요.'}</div><div class="row"><button class="btn accent big" id="see">결정이 보인다!</button><button class="btn ghost" id="none" ${c.Tact<=c.Tenv+0.6?'':'hidden'}>안 생김으로 기록</button></div><p class="fine">화면 1초 = 실험 ${SIM_A}초</p>`;
+ }else if(A.stage==='got'){
+ main=`<div class="status ${c.T==null?'ev':''}" role="status">${c.T==null?`${c.no}번 · 결정이 생기지 않았다고 기록했어요.`:`${c.no}번 · 결정이 처음 보인 온도 ${fx(c.T,dec)} °C로 기록했어요.`}</div><div class="row"><button class="btn" id="keep">기록하고 다음 관으로</button><button class="btn ghost" id="redo">이 관은 빼고 다시</button></div>`;
+ }
+ app.innerHTML=`
+ <section class="panel">
+ <div class="shelf-title"><div><span class="eyebrow">3단계 · A</span><h2>결정이 처음 보이는 온도 재기</h2></div><span class="fine">${A.design.stir?'저으며':'젓지 않고'} · ${A.design.cool==='air'?'공기 중':'얼음물'} · ${THERM[A.design.therm].name}</span></div>
+ <ul class="notes"><li class="safe">안전 · 보안경을 써요. 물중탕은 뜨거우니 시험관 집게로 옮겨요.</li><li class="safe">안전 · 질산 칼륨 근처에 불꽃을 두지 않아요.</li></ul>
+ <div class="bench"><div class="rig" id="rig">${tubeRig()}</div>
+ <div class="controls">${main}<ul class="queue" aria-label="측정 순서">${queue}</ul></div></div>
+ </section>
+ ${A.done?bSetupPanel():''}`;
+ const on=(id,fn)=>{const el=$('#'+id);if(el)el.onclick=fn;};
+ on('heat',()=>{newATrial();A.stage='hot';const c2=A.cur;c2.read=readTemp(c2);log(`A ${c2.no}번 · 질산 칼륨 ${fx(c2.m,2)} g + 물 ${fx(c2.w,2)} g 녹임`);renderRun();renderNotebook();});
+ on('cool',()=>{A.stage='cool';renderRun();
+ const dt=0.1*SIM_A;
+ timer=setInterval(()=>{const cc=A.cur;const r=-cc.k*(cc.Tact-cc.Tenv);cc.rate=r;cc.Tact+=r*dt;
+ if(!cc.cryst&&cc.Tact<=cc.Tcr){cc.cryst=true;cc.tCr=cc.Tact;}
+ cc.read=readTemp(cc);
+ const rg=$('#rig');if(rg)rg.innerHTML=tubeRig();
+ if(cc.Tact<=cc.Tenv+0.6){const st=$('#astat');if(st)st.textContent='더 이상 식지 않아요. 결정이 보이지 않으면 "안 생김"으로 기록해요.';const nn=$('#none');if(nn)nn.hidden=false;if(cc.Tact<=cc.Tenv+0.2)stopTimer();}
+ },100);
+ const s=$('#see');s&&s.focus();
+ });
+ on('see',()=>{stopTimer();const cc=A.cur;cc.T=cc.read;cc.early=!cc.cryst;A.stage='got';log(`A ${cc.no}번 · 결정 보임 ${fx(cc.T,dec)} °C${cc.early?'':''}`);renderRun();renderNotebook();});
+ on('none',()=>{stopTimer();const cc=A.cur;cc.T=null;A.stage='got';log(`A ${cc.no}번 · ${fx(cc.read,dec)} °C까지 식혀도 결정 안 생김`,'ev');renderRun();renderNotebook();});
+ on('keep',()=>{A.trials.push(A.cur);A.cur=null;A.idx++;A.stage='ready';if(A.idx>=A.list.length){A.done=true;log('A 측정 완료');S.Bdraft=JSON.parse(JSON.stringify(S.design.B));}renderRun();renderNotebook();});
+ on('redo',()=>{const cc=A.cur;cc.out=true;A.trials.push(cc);log(`A ${cc.no}번을 빼고 같은 관을 다시 함`);A.cur=null;A.stage='ready';renderRun();renderNotebook();});
+ if(A.done)bindSetup();
+}
+function bSetupPanel(){
+ const b=S.Bdraft;
+ return `<section class="panel"><div><span class="eyebrow">3단계 · B 준비</span><h2>혼합 가루 처리 조건 확인하기</h2></div>
+ <p class="lede">A에서 얻은 결정 온도를 보고 물의 양과 온도를 고쳐도 돼요. 예: 질산 칼륨 약 34 g을 70 °C에서 다 녹이려면 물이 몇 g 필요할까요?</p>
+ ${bFields(b,'s_')}
+ <div class="row end"><button class="btn" id="goB">이 조건으로 B 시작</button></div></section>`;
+}
+function bindSetup(){
+ bindB(S.Bdraft,'s_',renderRun);
+ $('#goB').onclick=()=>{const d=S.Bdraft,o=S.design.B;
+ const keys=['water','Td','Tc','way','filter','wash','re','w2','dry'];
+ if(keys.some(k=>d[k]!==o[k]))log(`B 조건 수정 · 물 ${d.water} mL · ${d.Td}→${d.Tc} °C · ${FILT[d.filter].name} · ${WASH[d.wash].name}${d.re?' · 재결정 '+d.w2+' mL':''}`);
+ S.design.B=JSON.parse(JSON.stringify(d));startB();renderRun();renderNotebook();};
+}
+
+/* ---------- 3. 실험 B ---------- */
+function startB(){
+ const d=JSON.parse(JSON.stringify(S.design.B)),fN=S.hid.fN;
+ const mS=SAMPLE,mK=mS*(1-fN),mN=mS*fN;
+ S.B={design:d,stage:'weigh',K:mK,N:mN,mK0:mK,mN0:mN,w:0,added:0,recs:[],loss:{bump:0,liq1:0,warm:0,wash:0,liq2:0},
+ phase:1,cryK:0,solN:0,adh:{w:0,K:0,N:0},occ:{w:0,K:0,N:0},wetW:0,bumped:false,undis:{K:0,N:0},res:null,Tread:null};
+}
+function addRec(k,v){S.B.recs.push({k,v});}
+function dissolve(B,water,Td){
+ const ev=water*(EVAP[Td]||0.03)*U(0.8,1.2);B.w=water-ev;
+ B.undis.K=Math.max(0,B.K-sK(Td)*B.w/100);B.undis.N=Math.max(0,B.N-sN(Td)*B.w/100);
+ return ev;
+}
+function coolFilterWash(B){
+ const d=B.design,Tc=d.Tc+U(-0.5,1.2);
+ const keepK=Math.min(B.K,sK(Tc)*B.w/100),keepN=Math.min(B.N,sN(Tc)*B.w/100);
+ let cryK=B.K-keepK,solN=B.N-keepN;
+ const F=FILT[d.filter],dT=U(F.warm[0],F.warm[1]);
+ const warm=Math.min(cryK,Math.max(0,(sK(Tc+dT)-sK(Tc))*B.w/100*0.5));cryK-=warm;B.loss.warm+=warm;
+ const liqK=keepK+warm,liqN=keepN,liqTot=B.w+liqK+liqN;
+ const cry=cryK+solN,occ=COOLW[d.way].occ*cry,adh=F.r*cry;
+ const fr={w:B.w/liqTot,K:liqK/liqTot,N:liqN/liqTot};
+ let a={w:adh*fr.w,K:adh*fr.K,N:adh*fr.N};const o={w:occ*fr.w,K:occ*fr.K,N:occ*fr.N};
+ const Wd=WASH[d.wash];let washK=0;
+ for(let i=0;i<Wd.n;i++){
+ a.K*=1-F.eff;a.N*=1-F.eff;
+ const dK=Math.min(cryK,U(0.3,0.45)*sK(Wd.T)*Wd.V/100);cryK-=dK;washK+=dK;
+ const dN=Math.min(solN,0.5*sN(Wd.T)*Wd.V/100);solN-=dN;
+ a.w=adh*0.95;
+ }
+ B.loss.wash+=washK;
+ const liqLeftK=liqK-(adh*fr.K)-(occ*fr.K);
+ return {Tc,cryK,solN,a,o,liqLeftK:Math.max(0,liqLeftK),keepK,keepN,dT};
+}
+function rigB(){
+ const B=S.B,d=B.design,W=320,H=340;
+ let g=`<rect width="${W}" height="${H}" fill="var(--surface-2)"/>`;
+ const st=B.stage;
+ const hot=['dissolved','undis'].includes(st);
+ g+=`<rect x="40" y="250" width="180" height="20" rx="3" fill="var(--plate)" stroke="var(--plate-edge)" stroke-width="2"/>`;
+ if(hot)g+=`<rect x="60" y="268" width="140" height="6" fill="var(--accent)" opacity=".5"/>`;
+ if(['cooled','iced'].includes(st)&&d.Tc<25)g+=`<rect x="44" y="150" width="172" height="100" rx="6" fill="var(--water)" opacity=".4" stroke="var(--plate-edge)" stroke-width="2"/>`;
+ g+=`<path d="M70 110v130a10 10 0 0 0 10 10h100a10 10 0 0 0 10-10V110" fill="none" stroke="var(--glass-edge)" stroke-width="2.4"/>`;
+ if(st!=='weigh'&&st!=='filtered'&&st!=='dried'&&st!=='weighed'&&st!=='purity'&&st!=='done')g+=`<rect x="72" y="170" width="116" height="78" fill="var(--liquid)"/>`;
+ if(st==='undis'||st==='cooled'){const n=st==='cooled'?55:12;for(let i=0;i<n;i++){const x=U(78,182),y=U(220,246);g+=`<path d="M${fx(x,1)} ${fx(y,1)}l3 -4l3 4l-3 4z" fill="var(--crystal)" stroke="var(--glass-edge)" stroke-width=".6"/>`;}}
+ if(hot)for(let i=0;i<6;i++)g+=`<circle cx="${fx(U(80,180),1)}" cy="${fx(U(200,245),1)}" r="2" fill="none" stroke="var(--glass-edge)"/>`;
+ if(['filtered','dried','weighed','purity','done'].includes(st)){g+=`<ellipse cx="130" cy="230" rx="70" ry="14" fill="none" stroke="var(--glass-edge)" stroke-width="2.2"/>`;for(let i=0;i<40;i++){const x=U(80,180),y=U(222,236);g+=`<path d="M${fx(x,1)} ${fx(y,1)}l3 -4l3 4l-3 4z" fill="var(--crystal)" stroke="var(--glass-edge)" stroke-width=".6"/>`;}}
+ g+=`<rect x="232" y="40" width="76" height="40" rx="5" fill="var(--lcd)" stroke="var(--plate-edge)" stroke-width="2"/><text x="238" y="54" font-size="9" fill="var(--lcd-ink)" font-family="IBM Plex Sans KR,sans-serif">온도</text><text x="302" y="74" text-anchor="end" font-size="15" fill="var(--lcd-ink)" font-family="IBM Plex Mono,monospace">${B.Tread!=null?fx(B.Tread,1)+' °C':'—'}</text>`;
+ g+=`<text x="${W/2}" y="${H-8}" text-anchor="middle" font-size="11" fill="var(--muted)" font-family="IBM Plex Sans KR,sans-serif">${B.phase===2?'재결정':'분별 결정'} · 물 ${d.water}${B.added?'+'+B.added:''} mL</text>`;
+ return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="혼합 가루를 녹이고 식히는 비커">${g}</svg>`;
+}
+const opac=c=>c<0.03?0.03:clamp(0.1+0.22*Math.log10(c/0.03),0.05,0.92);
+function tubeSVG(c,me){
+ const o=opac(c)*(me?1:1);
+ return `<svg viewBox="0 0 30 80" width="30" height="80" aria-hidden="true"><path d="M4 4v62a11 11 0 0 0 22 0V4" fill="none" stroke="var(--glass-edge)" stroke-width="1.6"/><path d="M5 22h20v44a10 10 0 0 1-20 0z" fill="var(--liquid)"/><path d="M5 22h20v44a10 10 0 0 1-20 0z" fill="var(--crystal)" opacity="${fx(o,2)}"/><path d="M5 22h20v44a10 10 0 0 1-20 0z" fill="var(--muted)" opacity="${fx(o*0.25,2)}"/></svg>`;
+}
+function renderRunB(){
+ const B=S.B,d=B.design,bl=0.01;
+ let main='',ro='';
+ const st=B.stage;
+ if(st==='weigh')main=`<div class="status" role="status">혼합 가루 40 g을 달고, 물 ${d.water} mL를 100 mL 눈금실린더로 재서 250 mL 비커에 넣어요.</div><div class="row"><button class="btn" id="b1">달고 물 넣기</button></div>`;
+ else if(st==='mixed')main=`<div class="status" role="status">혼합 가루 ${fx(B.mS,2)} g · 물 ${fx(B.wRead,1)} mL. 핫플레이트로 ${d.Td} °C까지 저으며 가열해요.</div><div class="row"><button class="btn accent" id="b2">${d.Td} °C까지 가열하기</button></div>`;
+ else if(st==='undis')main=`<div class="status ev" role="status">${B.phase===2?80:d.Td} °C인데도 흰 가루가 조금 남아 있어요.${B.bumped?' 가열 중에 용액이 퍽 튀어 조금 넘쳤어요.':''} 물을 더 넣을까요, 그대로 식힐까요?</div><div class="row"><button class="btn ghost" id="addw">물 5 mL 더 넣기</button><button class="btn" id="b3">그대로 식히기</button></div>`;
+ else if(st==='dissolved')main=`<div class="status ${B.bumped?'ev':''}" role="status">${B.phase===2?'결정이':'가루가'} 다 녹아 맑아졌어요.${B.bumped?' 가열 중에 용액이 퍽 튀어 조금 넘쳤어요.':''} 이제 ${d.Tc} °C까지 식혀요.</div><div class="row"><button class="btn" id="b3">${COOLW[d.way].name.replace('뜨거운 채로 ','')} 식히기</button></div>`;
+ else if(st==='cooled')main=`<div class="status" role="status">${fx(B.Tread,1)} °C까지 식혔어요. 비커 바닥에 결정이 쌓였어요. ${FILT[d.filter].name}로 거르고 ${WASH[d.wash].name==='씻지 않음'?'씻지 않아요':WASH[d.wash].name+' 씻어요'}.</div><div class="row"><button class="btn" id="b4">거르고 씻기</button></div>`;
+ else if(st==='filtered')main=d.re&&B.phase===1?`<div class="status" role="status">1차 결정을 얻었어요. 설계대로 물 ${d.w2} mL에 넣고 80 °C로 가열해 다시 녹인 뒤 같은 방법으로 식히고 걸러요.</div><div class="row"><button class="btn accent" id="b5">재결정하기</button></div>`:`<div class="status" role="status">결정을 시계 접시에 옮겼어요. ${d.dry==='oven'?'건조기 105 °C에서 30분':'공기 중에서 10분'} 말려요.</div><div class="row"><button class="btn" id="b6">말리기</button></div>`;
+ else if(st==='dried')main=`<div class="status" role="status">다 말렸어요. 저울로 질량을 재요.</div><div class="row"><button class="btn" id="b7">질량 재기</button></div>`;
+ else if(st==='weighed')main=`<div class="status" role="status">얻은 결정 ${fx(B.Pread,2)} g. 이제 결정 1.00 g과 비교 표준을 각각 물 50 mL에 녹이고 질산 은 용액을 5방울씩 넣어요.</div><div class="row"><button class="btn" id="b8">탁도 비교하기</button></div>`;
+ else if(st==='purity'||st==='done'){
+ const stds=d.stds,me=B.res.pN;
+ main=`<div class="status" role="status">검은 바탕 앞에 세워 놓고 견주어 보세요. 내 결정의 흐림은 어느 표준 사이일까요?</div>
+ <div class="tubes">${stds.map(c=>`<figure>${tubeSVG(c*(1+gauss()*0.05))}<figcaption class="mono">${c} %</figcaption></figure>`).join('')}<figure class="me">${tubeSVG(me)}<figcaption>내 결정</figcaption></figure></div>
+ ${chips('pb',bracketOpts(),v=>B.bracket===v,v=>bracketName(v))}
+ <div class="row"><button class="btn accent" id="toA" ${B.bracket?'':'disabled'}>결과 분석으로</button></div>`;
+ }
+ ro=`<div class="readout"><div><small>단계</small><b style="font-size:14px">${B.phase===2?'재결정':'분별 결정'}</b></div><div><small>온도 (°C)</small><b>${B.Tread!=null?fx(B.Tread,1):'—'}</b></div><div><small>얻은 결정 (g)</small><b>${B.Pread!=null?fx(B.Pread,2):'—'}</b></div></div>`;
+ app.innerHTML=`
+ <section class="panel">
+ <div class="shelf-title"><div><span class="eyebrow">3단계 · B</span><h2>혼합 가루에서 질산 칼륨 건지기</h2></div><span class="fine">물 ${d.water} mL · ${d.Td}→${d.Tc} °C · ${FILT[d.filter].name}</span></div>
+ <ul class="notes"><li class="safe">안전 · 끓는점 가까이 가열하면 용액이 퍽 튈 수 있어요. 온도가 오르면 가열을 약하게 해요.</li><li class="safe">안전 · 질산 은은 장갑을 끼고 다루고, 남은 용액은 정해진 폐액통에 모아요.</li></ul>
+ <div class="bench"><div class="rig" id="rig">${rigB()}</div><div class="controls">${ro}${main}</div></div>
+ </section>`;
+ const on=(id,fn)=>{const el=$('#'+id);if(el)el.onclick=fn;};
+ on('b1',()=>{B.mS=rnd(SAMPLE+gauss()*0.004,0.01);B.water0=d.water*0.9982+gauss()*0.4;B.wRead=rnd(B.water0/0.9982,0.5);B.stage='mixed';addRec('무게',`혼합 가루 ${fx(B.mS,2)} g · 물 ${fx(B.wRead,1)} mL`);log(`B · 혼합 가루 ${fx(B.mS,2)} g + 물 ${fx(B.wRead,1)} mL`);renderRunB();renderNotebook();});
+ on('b2',()=>{
+ const pb=d.Td===90?0.35:(d.Td===80?0.06:0);
+ dissolve(B,B.water0,d.Td);
+ if(Math.random()<pb){const f=U(0.02,0.05);B.loss.bump+=B.K*f;B.K*=1-f;B.N*=1-f;B.w*=1-f;B.bumped=true;log(`B · ${d.Td} °C에서 용액이 튐`,'ev');}
+ B.Tread=rnd(d.Td+gauss()*0.3,0.1);
+ const und=B.undis.K+B.undis.N;B.stage=und>0.05?'undis':'dissolved';
+ addRec('녹이기',`${d.Td} °C · ${und>0.05?'가루 조금 남음':'다 녹음'}`);log(`B · ${d.Td} °C까지 가열 · ${und>0.05?'다 녹지 않음':'다 녹음'}`,und>0.05?'ev':'auto');renderRunB();renderNotebook();});
+ on('addw',()=>{const Th=B.phase===2?80:d.Td;if(B.phase===1)B.added+=5;else B.added2=(B.added2||0)+5;const extra=5*0.9982;B.w+=extra*(1-(EVAP[Th]||0.03));B.undis.K=Math.max(0,B.K-sK(Th)*B.w/100);B.undis.N=Math.max(0,B.N-sN(Th)*B.w/100);
+ const und=B.undis.K+B.undis.N;B.stage=und>0.05?'undis':'dissolved';addRec('물 추가',`+5 mL · ${und>0.05?'아직 남음':'다 녹음'}`);log(`B · ${B.phase===2?'재결정에 ':''}물 5 mL 더 넣음`);renderRunB();renderNotebook();});
+ on('b3',()=>{const r=coolFilterWash(B);B.cur=r;B.Tread=rnd(r.Tc,0.1);B.stage='cooled';addRec('식히기',`${fx(B.Tread,1)} °C`);log(`B · ${fx(B.Tread,1)} °C까지 식힘 · 결정 생김`);renderRunB();renderNotebook();});
+ on('b4',()=>{const r=B.cur;
+ if(B.phase===1)B.loss.liq1+=r.liqLeftK;else B.loss.liq2+=r.liqLeftK;
+ B.cryK=r.cryK;B.solN=r.solN;B.adh=r.a;B.occ=r.o;B.stage='filtered';B.Tread=null;
+ addRec('거르기',`${FILT[d.filter].name} · ${WASH[d.wash].name}`);log(`B · ${B.phase===2?'재결정 ':''}결정 거름 · ${WASH[d.wash].name}`);renderRunB();renderNotebook();});
+ on('b5',()=>{B.phase=2;B.K=B.cryK+B.adh.K+B.occ.K;B.N=B.solN+B.adh.N+B.occ.N;const wat=d.w2*0.9982+B.adh.w+B.occ.w;
+ dissolve(B,wat,80);B.Tread=rnd(80+gauss()*0.3,0.1);const und=B.undis.K+B.undis.N;B.stage=und>0.05?'undis':'dissolved';
+ addRec('재결정',`물 ${d.w2} mL · 80 °C · ${und>0.05?'다 녹지 않음':'다 녹음'}`);log(`B · 재결정 · 물 ${d.w2} mL에 80 °C로 다시 녹임`);renderRunB();renderNotebook();});
+ on('b6',()=>{const wetW=d.dry==='oven'?0:(B.adh.w+B.occ.w)*U(0.45,0.7);B.wetW=wetW;
+ const K=B.cryK+B.adh.K+B.occ.K,N=B.solN+B.adh.N+B.occ.N,Pm=K+N+wetW;
+ B.res={K,N,wet:wetW,P:Pm,pN:N/Pm*100,pK:K/Pm*100};B.stage='dried';addRec('말리기',d.dry==='oven'?'건조기 105 °C 30분':'공기 중 10분');log('B · 결정 말림');renderRunB();renderNotebook();});
+ on('b7',()=>{B.Pread=rnd(B.res.P+gauss()*0.004,bl);B.stage='weighed';addRec('질량',`${fx(B.Pread,2)} g`);log(`B · 얻은 결정 ${fx(B.Pread,2)} g`);renderRunB();renderNotebook();});
+ on('b8',()=>{B.stage='purity';log('B · 질산 은으로 탁도 비교');renderRunB();renderNotebook();});
+ app.querySelectorAll('.chip[data-f="pb"]').forEach(x=>x.onclick=()=>{B.bracket=x.dataset.v;renderRunB();});
+ on('toA',()=>{addRec('순도',bracketName(B.bracket));log(`순도 판단 · 염화 나트륨 ${bracketName(B.bracket)}`);log('실험 완료');go(3);});
+}
+function bracketOpts(){const s=S.B.design.stds,o=['lt'];for(let i=0;i<s.length-1;i++)o.push('b'+i);o.push('gt');return o;}
+function bracketName(v){const s=S.B.design.stds;if(v==='lt')return s[0]+' %보다 맑음';if(v==='gt')return s[s.length-1]+' %보다 흐림';const i=Number(v.slice(1));return `${s[i]}–${s[i+1]} % 사이`;}
+function bracketRange(v){const s=S.B.design.stds;if(v==='lt')return [0,s[0]];if(v==='gt')return [s[s.length-1],100];const i=Number(v.slice(1));return [s[i],s[i+1]];}
+
+/* ---------- 4. 분석 ---------- */
+function chartXY(o){
+ const W=560,H=300,pl=56,pr=18,pt=14,pb=40;
+ const xs=o.pts.map(p=>p.x),ys=o.pts.map(p=>p.y);if(o.extraY)ys.push(...o.extraY);if(o.extraX)xs.push(...o.extraX);
+ let x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+ if(x1===x0){x0-=1;x1+=1;}if(y1===y0){y0-=1;y1+=1;}
+ const px=(x1-x0)*0.08,py=(y1-y0)*0.12;x0-=px;x1+=px;y0-=py;y1+=py;
+ if(o.y0!=null)y0=o.y0;if(o.x0!=null)x0=o.x0;if(o.x1!=null)x1=o.x1;if(o.y1!=null)y1=o.y1;
+ const X=x=>pl+(x-x0)/(x1-x0)*(W-pl-pr),Y=y=>H-pb-(y-y0)/(y1-y0)*(H-pt-pb);
+ let g='';
+ for(let i=0;i<=4;i++){const yv=y0+(y1-y0)*i/4,xv=x0+(x1-x0)*i/4;
+ g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(yv)}" y2="${Y(yv)}" stroke="var(--line)"/><text x="${pl-6}" y="${Y(yv)+4}" text-anchor="end" font-size="10" fill="var(--muted)" font-family="IBM Plex Mono,monospace">${o.yf(yv)}</text>`;
+ g+=`<text x="${X(xv)}" y="${H-pb+14}" text-anchor="middle" font-size="10" fill="var(--muted)" font-family="IBM Plex Mono,monospace">${o.xf(xv)}</text>`;}
+ if(o.curves)o.curves.forEach(cv=>{let dd='';for(let i=0;i<=60;i++){const x=x0+(x1-x0)*i/60,y=cv.f(x);if(y<y0||y>y1)continue;dd+=(dd?'L':'M')+fx(X(x),1)+' '+fx(Y(y),1);}g+=`<path d="${dd}" fill="none" stroke="${cv.c}" stroke-width="${cv.w||1.6}" ${cv.dash?`stroke-dasharray="${cv.dash}"`:''}/>`;if(cv.label){const lx=x0+(x1-x0)*0.82,ly=cv.f(lx);if(ly>=y0&&ly<=y1)g+=`<text x="${X(lx)}" y="${Y(ly)-6}" font-size="10" fill="${cv.c}" font-family="IBM Plex Sans KR,sans-serif">${cv.label}</text>`;}});
+ if(o.line){const {m,b}=o.line;g+=`<line x1="${X(x0)}" y1="${Y(m*x0+b)}" x2="${X(x1)}" y2="${Y(m*x1+b)}" stroke="var(--accent)" stroke-width="1.6" stroke-dasharray="5 4"/>`;}
+ if(o.path){g+=`<path d="${o.path.map((p,i)=>(i?'L':'M')+fx(X(p.x),1)+' '+fx(Y(p.y),1)).join('')}" fill="none" stroke="var(--warn)" stroke-width="2.2" marker-end="url(#ar)"/>`;}
+ o.pts.forEach(p=>{g+=`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="4.5" fill="${p.c||'var(--ink)'}"/>`;});
+ g+=`<text x="${(pl+W-pr)/2}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--ink)" font-family="IBM Plex Sans KR,sans-serif">${o.xl}</text>`;
+ g+=`<text x="13" y="${(pt+H-pb)/2}" text-anchor="middle" font-size="11" fill="var(--ink)" font-family="IBM Plex Sans KR,sans-serif" transform="rotate(-90 13 ${(pt+H-pb)/2})">${o.yl}</text>`;
+ return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.aria)}"><defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--warn)"/></marker></defs>${g}</svg>`;
+}
+function pathB(d,B){const c0=LABEL_K*SAMPLE/((d.water+B.added)*0.9982)*100,Ts=TsatK(c0),pts=[{x:d.Td,y:Math.min(c0,sK(d.Td))}];if(Ts>d.Tc){if(Ts<d.Td)pts.push({x:Ts,y:c0});for(let T=Math.min(Ts,d.Td);T>d.Tc;T-=2)pts.push({x:T,y:sK(T)});pts.push({x:d.Tc,y:sK(d.Tc)});}else pts.push({x:d.Tc,y:c0});return pts;}
+const FNAME={liq1:'식힌 온도에서도 물에 녹아 남은 질산 칼륨',warm:'거르는 동안 데워져 다시 녹은 질산 칼륨',wash:'씻을 때 녹아 나간 질산 칼륨',liq2:'재결정 용액에 녹아 남은 질산 칼륨',bump:'가열 중 튀어 넘친 양'};
+function sFit(fitA,T){return Math.exp(fitA.m/(T+273.15)+fitA.b);}
+function questionsFor(fitA){
+ const q=[],A=S.A,B=S.B,d=B.design,a=A.design;
+ const nones=A.trials.filter(t=>!t.out&&t.T==null);
+ if(nones.length)q.push(`${nones.map(t=>fx(t.m,0)+' g').join(', ')} 관에서는 결정이 생기지 않았어요. 그 농도의 포화 온도를 표(또는 곡선)로 예상해 보고, ${a.cool==='air'?'공기 중':'얼음물'}로 식혀서는 왜 닿을 수 없었는지 설명해 보세요.`);
+ if(!a.stir)q.push('젓지 않고 식혔더니 결정이 포화 온도보다 몇 도 낮은 곳에서 갑자기 생겼어요(과냉각). 젓는 것이 결정이 생기는 데 어떤 도움을 줄까요? 이 오차는 곡선을 위로 옮길까요, 아래로 옮길까요?');
+ if(a.therm==='athermo'||a.cool==='ice')q.push(`${a.cool==='ice'?'얼음물로 빠르게 식히면서 ':''}${THERM[a.therm].name}로 읽은 온도는 실제 용액 온도보다 높았을까요, 낮았을까요? 온도계가 늦게 따라오는 까닭을 써 보세요.`);
+ if(fitA){const sl=-fitA.m*8.314/1000;q.push(`직선의 기울기에서 구한 값은 약 ${fx(sl,0)} kJ/mol이에요. 용해도 표로 같은 계산을 하면 약 25 kJ/mol이 나와요. 이 값을 질산 칼륨이 녹을 때의 '용해 엔탈피'라고 불러도 될지, 진한 용액이라는 점과 함께 생각해 보세요.`);}
+ if(d.water===20||(d.water===30&&d.Td<=60))q.push(`물 ${d.water} mL로 ${d.Td} °C에서 질산 칼륨이 다 녹았나요? A 곡선으로 필요한 물의 양을 계산해 확인해 보세요.`);
+ if(B.solN>0.05||B.res.N>0.02*B.res.P)q.push('결정에 염화 나트륨이 꽤 섞였어요. 염화 나트륨이 결정으로 함께 나왔는지, 거름종이에 남은 용액(모액)에 녹아 묻어 왔는지 어떻게 가려낼 수 있을까요?');
+ if(d.filter==='funnel')q.push('중력 거름은 감압 거름보다 오래 걸려요. 거르는 동안 무엇이 바뀌어 질산 칼륨을 잃고, 결정에 모액이 더 많이 남았을까요?');
+ if(d.wash==='room')q.push('실온 물 15 mL로 씻었어요. 씻을 물의 온도와 양이 수득량과 순도에 각각 어떤 영향을 줬는지 표에서 찾아 보세요.');
+ if(d.wash==='none')q.push('씻지 않았을 때 결정 표면에 남은 모액은 순도를 얼마나 떨어뜨렸을까요? 찬물로 한 번 씻었다면 어떻게 달라졌을지 예상해 보세요.');
+ if(d.way==='fast')q.push('뜨거운 용액을 바로 얼음물에 넣으면 작은 결정이 빨리 생겨요. 결정 속에 모액이 갇히면 씻어도 왜 빠지지 않을까요?');
+ if(d.dry==='air')q.push('공기 중에서 10분만 말렸어요. 젖은 결정을 달면 회수율과 순도 계산이 각각 어떻게 틀어질까요?');
+ if(d.re)q.push('재결정을 한 번 더 했더니 얻은 양은 줄고 순도는 올랐어요. 두 값을 맞바꾼 정도를 숫자로 비교해 보고, 어느 쪽이 더 이득이었는지 판단해 보세요.');
+ else q.push('재결정을 하지 않았어요. 이 순도가 어떤 목적에는 충분하고 어떤 목적에는 모자랄까요? 한 번 더 한다면 물을 얼마나 쓸지 A 곡선으로 정해 보세요.');
+ if(d.Tc===25)q.push('25 °C까지만 식혔어요. 5 °C까지 식혔다면 질산 칼륨을 얼마나 더 얻었을지 A 곡선으로 계산해 보세요. 염화 나트륨은 함께 더 나왔을까요?');
+ if(d.Td===90)q.push('90 °C까지 가열할 필요가 있었나요? 녹는 데 필요한 온도와 가열이 지나쳤을 때 생기는 일을 함께 생각해 보세요.');
+ q.push('염화 나트륨은 왜 식혀도 거의 결정으로 나오지 않았을까요? 두 물질의 용해도 곡선 모양으로 설명해 보세요.');
+ return q.slice(0,7);
+}
+function renderAnalysis(){
+ const A=S.A,B=S.B;
+ if(!A||!B||!B.res||!B.bracket){app.innerHTML=`<section class="panel"><h2>분석할 값이 아직 없어요</h2><p class="lede">A 측정과 B 처리를 모두 마쳐야 해요.</p><div class="row"><button class="btn" id="b">실험으로 돌아가기</button></div></section>`;$('#b').onclick=()=>go(2);renderNotebook();return;}
+ const d=B.design,Ans=S.ans,a=A.design;
+ const pts=aValid().map(t=>({s:t.m/t.w*100,T:t.T,t}));
+ const temps=new Set(pts.map(p=>p.t.m));
+ const fitA=temps.size>=2?fit(pts.map(p=>({x:1/(p.T+273.15),y:Math.log(p.s)}))):null;
+ const p0=pts[0];
+ const fieldIn=(id,label,val,ok)=>`<div class="inrow"><label class="fine" for="${id}">${label}</label><input type="text" inputmode="decimal" id="${id}" value="${esc(val||'')}" class="${ok===undefined?'':ok?'ok':'bad'}"></div>`;
+ let h=`<section class="panel"><div><span class="eyebrow">4단계 · A</span><h2>내가 잰 점으로 용해도 곡선 세우기</h2></div>
+ <p class="lede">결정이 처음 보인 온도는 그 시험관 농도가 딱 포화되는 온도예요. 그러니 '물 100 g에 녹은 질산 칼륨'이 그 온도의 용해도예요. 곡선을 직선으로 바꾸려면 ln s를 1/T에 대해 그려요.</p>`;
+ if(!fitA){h+=`<ul class="notes"><li class="block">결정이 생긴 관이 서로 다른 농도로 2개 이상 있어야 곡선을 세울 수 있어요. 설계를 바꿔 다시 해 보세요.</li></ul>`;}
+ else{
+ h+=`<div class="field"><h3>① ${p0.t.no}번 관 바꾸기</h3>
+ <div class="eq">질산 칼륨 ${fx(p0.t.m,2)} g · 물 ${fx(p0.t.w,2)} g · 결정 온도 ${p0.T} °C</div>
+ ${fieldIn('sin','용해도 s (g / 100 g 물)',Ans.s,Ans.sOk)}${fieldIn('xin','1/T (× 10⁻³ K⁻¹)',Ans.x,Ans.xOk)}
+ <div class="row"><button class="btn ghost" id="chkS">확인</button></div>${Ans.sFb?`<p class="fb">${esc(Ans.sFb)}</p>`:''}</div>`;
+ if(Ans.sOk&&Ans.xOk){
+ const curveTrue=x=>Math.log(sK(1/(x/1000)-273.15));
+ h+=`<div class="field"><h3>② ln s – 1/T 그래프와 기울기</h3>
+ <div class="chart">${chartXY({pts:pts.map(p=>({x:1000/(p.T+273.15),y:Math.log(p.s),c:'var(--accent)'})),line:{m:fitA.m/1000,b:fitA.b},xl:'1/T (× 10⁻³ K⁻¹)',yl:'ln s',xf:v=>fx(v,2),yf:v=>fx(v,2),aria:'ln s와 1/T 그래프'})}</div>
+ <div class="eq">최소제곱 직선: ln s = (${fx(fitA.m,0)} K) × (1/T) + ${fx(fitA.b,2)}</div>
+ <p class="fine">이 식에 온도를 넣으면 잰 적 없는 온도의 용해도도 구할 수 있어요.</p>
+ ${fieldIn('cin',`s(${d.Tc} °C) · B에서 식힌 온도의 용해도`,Ans.c,Ans.cOk)}
+ <div class="row"><button class="btn ghost" id="chkC">확인</button></div>${Ans.cFb?`<p class="fb">${esc(Ans.cFb)}</p>`:''}</div>`;
+ }
+ if(Ans.cOk){
+ const wB=(d.water+B.added)*0.9982,pred=LABEL_K*SAMPLE-sFit(fitA,d.Tc)*wB/100;
+ Ans.predV=pred;
+ h+=`<div class="field"><h3>③ B에서 얻을 수 있는 최대 양 예상</h3>
+ <p>라벨대로 질산 칼륨이 85 %라면 40 g 속 질산 칼륨은 34.0 g이에요. 물 ${d.water+B.added} mL(약 ${fx(wB,1)} g)에 ${d.Tc} °C에서 녹아 남는 양을 빼면 결정으로 나올 수 있는 최대 양이에요.</p>
+ ${fieldIn('pin','예상 최대 결정 (g)',Ans.p,Ans.pOk)}
+ <div class="row"><button class="btn ghost" id="chkP">확인</button></div>${Ans.pFb?`<p class="fb">${esc(Ans.pFb)}</p>`:''}</div>`;
+ }
+ }
+ h+=`</section>`;
+ const ready=!fitA||Ans.pOk;
+ if(ready){
+ const rg=bracketRange(B.bracket);
+ h+=`<section class="panel"><div><span class="eyebrow">4단계 · B</span><h2>얼마나 건졌고, 얼마나 순수한가</h2></div>
+ <div class="chart">${chartXY({pts:[],extraX:[0,100],extraY:[0,Math.max(250,sK(d.Td)+20)],x0:0,x1:100,y0:0,curves:[{f:sK,c:'var(--accent)',label:'질산 칼륨'},{f:sN,c:'var(--s2)',label:'염화 나트륨'}].concat(fitA?[{f:T=>sFit(fitA,T),c:'var(--accent)',dash:'4 4',w:1.2}]:[]),
+ path:pathB(d,B),xl:'온도 (°C)',yl:'용해도 (g / 100 g 물)',xf:v=>fx(v,0),yf:v=>fx(v,0),aria:'두 물질의 용해도 곡선과 내 처리 경로'})}</div>
+ <p class="fine">실선은 용해도 표, 점선은 내 A 직선이에요. 주황 화살표는 라벨(85 %) 기준으로 녹인 질산 칼륨 농도가 식는 동안 어떻게 움직였는지 보여 줘요. 곡선에 닿은 뒤부터 결정이 생겨요.</p>
+ <div class="eq">혼합 가루 ${fx(B.mS,2)} g → 얻은 결정 ${fx(B.Pread,2)} g · 염화 나트륨 ${bracketName(B.bracket)}</div>
+ ${fieldIn('yin','회수율 (얻은 결정 ÷ 혼합 가루 × 100, %)',Ans.y,Ans.yOk)}
+ ${fieldIn('kin',`결정 속 질산 칼륨 (g, 염화 나트륨을 ${rg[1]>=100?rg[0]:rg[1]} %로 보고)`,Ans.k,Ans.kOk)}
+ <div class="row"><button class="btn ghost" id="chkY">확인</button></div>${Ans.yFb?`<p class="fb">${esc(Ans.yFb)}</p>`:''}`;
+ if(Ans.yOk&&Ans.kOk){
+ const opts=Object.keys(FNAME).filter(k=>k!=='liq2'||d.re).filter(k=>k!=='bump'||B.bumped);
+ h+=`<div class="field"><h3>④ 질산 칼륨을 가장 많이 잃은 곳은?</h3>${chips('cause',opts,v=>Ans.cause===v,v=>FNAME[v])}</div>`;
+ }
+ h+=`<div class="row"><button class="btn" id="reveal" ${Ans.yOk&&Ans.kOk&&Ans.cause&&!S.revealed?'':'disabled'}>${S.revealed?'정리를 열었어요':'정리 열기'}</button></div></section>`;
+ }
+ let qs=[];
+ if(S.revealed){
+ const r=B.res;qs=questionsFor(fitA);
+ const lossK=Object.entries(B.loss).filter(([k])=>k!=='liq2'||d.re).filter(([k])=>k!=='bump'||B.bumped);
+ const big=lossK.sort((x,y)=>y[1]-x[1])[0][0];
+ const ok=Ans.cause===big;
+ h+=`<section class="panel"><h3>정리 · A 결정이 생긴 온도</h3>
+ <p class="fine">시뮬레이션이라서 실제 포화 온도를 알기 때문에 보여 줄 수 있는 표예요. 실제 실험에서는 볼 수 없으니 설계로 오차를 줄여야 해요.</p>
+ <div class="tablewrap"><table><thead><tr><th>관</th><th>KNO₃ (g)</th><th>가열로 날아간 물 (g)</th><th>실제 포화 온도 (°C)</th><th>과냉각 (°C)</th><th>내 기록 (°C)</th></tr></thead><tbody>
+ ${A.trials.filter(t=>!t.out).map(t=>`<tr><td>${t.no}</td><td class="mono">${fx(t.m,2)}</td><td class="mono">${fx(t.evap,2)}</td><td class="mono">${fx(t.Tsat,1)}</td><td class="mono">${fx(t.sc,1)}</td><td class="mono">${t.T==null?'안 생김':fx(t.T,1)}${t.early?' (결정 전)':''}</td></tr>`).join('')}
+ </tbody></table></div>
+ <ul class="notes"><li>물이 조금 날아가면 실제 농도가 기록보다 진해져 포화 온도가 올라가요. 과냉각은 결정 온도를 낮추고, 온도계가 늦게 따라오면 읽은 값이 높아져요. 세 오차가 서로 다른 방향으로 작용해요.</li>${A.trials.some(t=>t.early)?'<li class="note">결정이 생기기 전에 누른 기록이 있어요. 결정이 정말 보였는지 다시 보세요.</li>':''}</ul></section>
+ <section class="panel"><h3>정리 · B 질산 칼륨은 어디로 갔나</h3>
+ <div class="eq">혼합 가루 속 실제 질산 칼륨 ${fx(B.mK0,2)} g (${fx(B.mK0/SAMPLE*100,1)} %) · 염화 나트륨 ${fx(B.mN0,2)} g</div>
+ <div class="tablewrap"><table style="min-width:0"><thead><tr><th>질산 칼륨이 간 곳</th><th>g</th><th>처음 양에 대한 %</th></tr></thead><tbody>
+ <tr><td>결정으로 얻음</td><td class="mono">${fx(r.K,2)}</td><td class="mono">${fx(r.K/B.mK0*100,1)}</td></tr>
+ ${Object.entries(B.loss).filter(([k])=>k!=='liq2'||d.re).filter(([k])=>k!=='bump'||B.bumped).map(([k,v])=>`<tr><td>${FNAME[k]}</td><td class="mono">${fx(v,2)}</td><td class="mono">${fx(v/B.mK0*100,1)}</td></tr>`).join('')}
+ </tbody></table></div>
+ <div class="tablewrap"><table style="min-width:0"><thead><tr><th>얻은 결정 ${fx(r.P,2)} g의 구성</th><th>g</th><th>%</th></tr></thead><tbody>
+ <tr><td>질산 칼륨</td><td class="mono">${fx(r.K,2)}</td><td class="mono">${fx(r.K/r.P*100,1)}</td></tr>
+ <tr><td>염화 나트륨 · 결정으로 함께 나옴</td><td class="mono">${fx(B.solN,3)}</td><td class="mono">${fx(B.solN/r.P*100,2)}</td></tr>
+ <tr><td>염화 나트륨 · 모액에 녹아 묻어 옴</td><td class="mono">${fx(B.adh.N+B.occ.N,3)}</td><td class="mono">${fx((B.adh.N+B.occ.N)/r.P*100,2)}</td></tr>
+ <tr><td>남은 물기</td><td class="mono">${fx(r.wet,2)}</td><td class="mono">${fx(r.wet/r.P*100,1)}</td></tr>
+ </tbody></table></div>
+ <ul class="notes">
+ <li class="${ok?'good':'block'}">고른 까닭 '${FNAME[Ans.cause]}' · 실제로 가장 컸던 것은 '${FNAME[big]}'(${fx(B.loss[big],2)} g)이에요.</li>
+ <li>실제 염화 나트륨은 ${fx(r.pN,2)} %예요. 내가 고른 범위(${bracketName(B.bracket)})${r.pN>=bracketRange(B.bracket)[0]&&r.pN<=bracketRange(B.bracket)[1]?'에 들어가요.':'와 달라요. 표준의 간격과 범위가 판단에 충분했는지 생각해 보세요.'}</li>
+ ${Ans.predV!=null?`<li>예상 최대 ${fx(Ans.predV,1)} g, 실제 얻은 질산 칼륨 ${fx(r.K,1)} g. 라벨(85 %)과 실제 함량(${fx(B.mK0/SAMPLE*100,1)} %)의 차이도 예상을 벗어나게 한 까닭이에요.</li>`:''}
+ </ul></section>
+ <section class="panel"><h3>생각해 볼 질문</h3>
+ <ol class="qs">${qs.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
+ <label class="fine" for="concl">나의 결론</label>
+ <textarea id="concl" placeholder="많이 건지는 것과 순수하게 건지는 것 사이에서 내가 택한 조건과 그 근거, 다음에 바꿀 설계를 적어 보세요">${esc(S.concl)}</textarea>
+ </section>
+ <section class="panel"><h3>탐구 보고서용 기록</h3>
+ <pre class="report" id="report"></pre>
+ <div class="row"><button class="btn" id="copy">기록 복사</button><button class="btn ghost" id="redesign">설계 바꿔 다시 하기</button><button class="btn ghost" id="restart">처음부터</button></div>
+ <p class="fine" id="copied" role="status"></p>
+ </section>
+ <section class="panel"><span class="eyebrow">다음 단계</span><h3>키트로 직접 해 보세요</h3>
+ <ol class="qs">
+ <li>여기서 정한 A의 질산 칼륨 양과 젓는 방법, B의 물 양·녹일 온도·식힐 온도를 그대로 들고 가요. 결정이 처음 보이는 순간은 직접 눈으로 판단해야 하니, 같은 관을 두 번 재서 차이를 확인하세요.</li>
+ <li>기록표는 "관 번호 · 질산 칼륨 g · 물 g · 결정 온도"와 "단계 · 온도 · 질량 · 관찰"로 미리 만들어 두세요.</li>
+ <li>보안경과 장갑을 쓰고, 가열은 핫플레이트로만 해요. 질산 칼륨은 탈 것과 불 가까이 두지 않아요.</li>
+ </ol></section>`;
+ }
+ app.innerHTML=h;
+ const val=id=>{const el=$('#'+id);return el?el.value:'';};
+ const keep=()=>{[['s','sin'],['x','xin'],['c','cin'],['p','pin'],['y','yin'],['k','kin']].forEach(([k,id])=>{const el=$('#'+id);if(el)Ans[k]=el.value;});};
+ ['sin','xin','cin','pin','yin','kin'].forEach(id=>{const el=$('#'+id);if(el)el.oninput=keep;});
+ const on=(id,fn)=>{const el=$('#'+id);if(el)el.onclick=fn;};
+ on('chkS',()=>{keep();const s=numIn(Ans.s),x=numIn(Ans.x),ts=p0.s,tx=1000/(p0.T+273.15);
+ Ans.sOk=isFinite(s)&&Math.abs(s-ts)<=ts*0.006;Ans.xOk=isFinite(x)&&Math.abs(x-tx)<=0.003;
+ Ans.sFb=Ans.sOk&&Ans.xOk?`맞아요. s = ${fx(ts,1)} g / 100 g 물, 1/T = ${fx(tx,4)} × 10⁻³ K⁻¹. 나머지 점도 같은 방법으로 그래프에 올렸어요.`:(!Ans.sOk?'용해도는 (질산 칼륨 g ÷ 물 g) × 100이에요. 물을 10 g이 아니라 잰 값으로 나눠 보세요.':'온도를 켈빈으로 바꾼 뒤 역수를 구하고, 1000을 곱해 × 10⁻³ 단위로 적어요.');
+ log('A 점 변환 확인');renderAnalysis();});
+ on('chkC',()=>{keep();const x=numIn(Ans.c),t=sFit(fitA,d.Tc);Ans.cOk=isFinite(x)&&Math.abs(x-t)<=t*0.03;
+ Ans.cFb=Ans.cOk?`맞아요. 내 직선으로는 ${d.Tc} °C에서 물 100 g에 약 ${fx(t,1)} g이 녹아요. 용해도 표 값은 ${fx(sK(d.Tc),1)} g이에요.`:`ln s = (${fx(fitA.m,0)}) ÷ (${d.Tc} + 273.15) + ${fx(fitA.b,2)}를 계산한 뒤 e를 거듭제곱해요.`;
+ log('A 직선으로 용해도 예측');renderAnalysis();});
+ on('chkP',()=>{keep();const x=numIn(Ans.p),t=Ans.predV;Ans.pOk=isFinite(x)&&Math.abs(x-t)<=Math.max(0.4,Math.abs(t)*0.03);
+ Ans.pFb=Ans.pOk?`맞아요. 34.0 g − ${fx(sFit(fitA,d.Tc),1)} × ${fx((d.water+B.added)*0.9982,1)} ÷ 100 = ${fx(t,1)} g. 씻기·거르기에서 잃는 양은 아직 빼지 않은 '최대' 값이에요.`:'34.0 g에서 (식힌 온도의 용해도 × 물 g ÷ 100)을 빼요.';
+ log('B 최대 결정 예상');renderAnalysis();});
+ on('chkY',()=>{keep();const y=numIn(Ans.y),k=numIn(Ans.k),ty=B.Pread/B.mS*100,rg=bracketRange(B.bracket),pn=rg[1]>=100?rg[0]:rg[1],tk=B.Pread*(1-pn/100);
+ Ans.yOk=isFinite(y)&&Math.abs(y-ty)<=0.3;Ans.kOk=isFinite(k)&&Math.abs(k-tk)<=0.05;
+ Ans.yFb=Ans.yOk&&Ans.kOk?`맞아요. 회수율 ${fx(ty,1)} %, 질산 칼륨은 많아야 ${fx(tk,2)} g이에요.`:(!Ans.yOk?'회수율 = 얻은 결정 g ÷ 혼합 가루 g × 100이에요.':`결정 질량 × (1 − ${pn} ÷ 100)이에요.`);
+ log('회수율 계산 확인');renderAnalysis();});
+ app.querySelectorAll('.chip[data-f="cause"]').forEach(x=>x.onclick=()=>{Ans.cause=x.dataset.v;log(`가장 큰 손실로 고름 · ${FNAME[Ans.cause]}`);renderAnalysis();});
+ on('reveal',()=>{S.revealed=true;log('정리 확인');renderAnalysis();});
+ if(S.revealed){
+ const fill=()=>{
+ const r=B.res,L=[
+ '[재결정과 분별 결정 · 과학자의 서랍 온라인 실험실 CHM4-20]',
+ `A 설계: 질산 칼륨 ${a.masses.join('/')} g (물 10 mL마다), ${a.stir?'저으며':'젓지 않고'}, ${a.cool==='air'?'공기 중':'얼음물'}, ${THERM[a.therm].name}, ${a.reps}회`,
+ 'A 측정(질산 칼륨 g / 물 g → 결정 온도 °C):',...A.trials.map(t=>` ${t.no}번 · ${fx(t.m,2)} / ${fx(t.w,2)} → ${t.T==null?'안 생김':fx(t.T,1)}${t.out?' (뺌)':''}`),
+ fitA?`A 직선: ln s = ${fx(fitA.m,0)}/T + ${fx(fitA.b,2)}`:'A 직선: 점 부족',
+ `B 설계: 물 ${d.water}${B.added?'+'+B.added:''} mL, ${d.Td} °C → ${d.Tc} °C (${COOLW[d.way].name}), ${FILT[d.filter].name}, ${WASH[d.wash].name}, ${d.re?'재결정 물 '+d.w2+' mL':'재결정 안 함'}, ${d.dry==='oven'?'건조기':'공기 중'} 건조`,
+ `B 결과: 혼합 가루 ${fx(B.mS,2)} g → 결정 ${fx(B.Pread,2)} g (회수율 ${fx(B.Pread/B.mS*100,1)} %), 염화 나트륨 ${bracketName(B.bracket)}`,
+ `가설: ${S.design.hyp||'(기록 없음)'}`,`설계 이유: ${S.design.why||'(기록 없음)'}`,
+ `가장 많이 잃은 곳으로 고른 것: ${FNAME[Ans.cause]}`,
+ '생각해 볼 질문:',...qs.map((x,i)=>` ${i+1}. ${x}`),
+ '실험 메모:',...S.log.filter(e=>e.kind==='memo').map(e=>` [${e.t} ${e.where}] ${e.text}`),
+ `나의 결론: ${S.concl||''}`];
+ $('#report').textContent=L.join('\n');
+ };
+ fill();
+ $('#concl').oninput=e=>{S.concl=e.target.value;fill();};
+ $('#copy').onclick=()=>{
+ const txt=$('#report').textContent,done=m=>{$('#copied').textContent=m;};
+ const sel=()=>{const rg=document.createRange();rg.selectNodeContents($('#report'));const sl=getSelection();sl.removeAllRanges();sl.addRange(rg);done('기록을 선택해 두었어요. 직접 복사해 주세요.');};
+ try{navigator.clipboard.writeText(txt).then(()=>done('복사했어요. 탐구 노트나 보고서에 붙여 넣으세요.'),sel);}catch(e){sel();}
+ };
+ $('#redesign').onclick=()=>{S.A=null;S.B=null;S.revealed=false;S.ans={};log('설계를 바꿔 다시 하기로 함');go(1);};
+ $('#restart').onclick=function(){twoTap(this,'restart2','처음부터','한 번 더 누르면 모든 기록이 지워져요',()=>{newSession();$('#memo').value='';go(0);});};
+ }
+ renderNotebook();
+}
+
+setSteps();render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,909 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="sdlab-version" content="2026-12-17"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}
+.sdback{display:inline-flex;align-items:center;gap:6px;font-family:var(--f-mono);font-size:12px;letter-spacing:.06em;color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 12px;align-self:flex-start}
+.sdback:hover,.sdback:focus-visible{color:var(--ink);border-color:var(--ink)}
+.sdfoot{display:flex;align-items:center;gap:8px;margin-top:4px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.sdfoot .rev{display:none}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .sdfoot .std{display:none}:root:not([data-theme="light"]) .sdfoot .rev{display:block}}
+:root[data-theme="dark"] .sdfoot .std{display:none}:root[data-theme="dark"] .sdfoot .rev{display:block}
+</style>
+<title>축전기 전기 용량 실험실</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@700;800&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<style>/* Layout: lab bench + sticky notebook; 4-step sequence; experiment step: capacitor rig + meter + run grid */
+:root{
+  --bg:#F7F4EE;        /* bench resin, faint green-grey */
+  --surface:#FFFFFF;
+  --surface-2:#FBFAF7;
+  --ink:#0F1A2D;
+  --muted:#565D69;
+  --line:#E4DED3;
+  --accent:#2F4AA0;    /* pendulum ink blue */
+  --accent-soft:#E7EBF7;
+  --potato:#E9D59A;
+  --s2:#B8601A;
+  --s3:#2F5FC0;
+  --ok:#1F7A55;
+  --warn:#A55A00;
+  --warn-soft:#FBEFDD;
+  --glass:#DCE9EE;
+  --glass-edge:#8FA7B1;
+  --liquid:#E9F2F5;
+  --bench:#C9D2CE;
+  --paper:#FFFFFF;
+  --tint:#BCDCE7;
+  --sheet:#FFFFFF;
+  --rule:#A9AEB6;--nbline:#EFE9DE;
+  --f-display:"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --f-body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F1A2D;--surface:#17243B;--surface-2:#202C42;--ink:#F3F0EA;--muted:#A7B0BE;--line:#2B3A55;
+    --accent:#93A9F2;--accent-soft:#2D3C5C;--potato:#BFA35E;--s2:#E8A24A;--s3:#82A8F2;--ok:#5CC897;--warn:#E8A24A;--warn-soft:#33270F;
+    --glass:#24343A;--glass-edge:#6F8C97;--liquid:#2A3B42;--bench:#2A3336;--paper:#E9EEEC;--tint:#3A6270;--sheet:#17243B;--rule:#2B3A55;--nbline:#1E2B44;color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F1A2D;--surface:#17243B;--surface-2:#202C42;--ink:#F3F0EA;--muted:#A7B0BE;--line:#2B3A55;
+  --accent:#93A9F2;--accent-soft:#2D3C5C;--potato:#BFA35E;--s2:#E8A24A;--s3:#82A8F2;--ok:#5CC897;--warn:#E8A24A;--warn-soft:#33270F;
+  --glass:#24343A;--glass-edge:#6F8C97;--liquid:#2A3B42;--bench:#2A3336;--paper:#E9EEEC;--tint:#3A6270;--sheet:#17243B;--rule:#2B3A55;--nbline:#1E2B44;color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{background:var(--bg);color:var(--ink)}
+body{font-family:var(--f-body);font-size:15px;line-height:1.6;padding-inline:16px;padding-block:20px 48px}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:20px;align-items:start}
+#app{display:flex;flex-direction:column;gap:20px;min-width:0}
+/* notebook */
+.nb{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);max-height:calc(100vh - 24px);overflow:auto;background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:14px;
+  background-image:linear-gradient(var(--nbline) 1px,transparent 1px);background-size:100% 26px;background-position:0 12px}
+.nb-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.nb section{display:flex;flex-direction:column;gap:6px}
+.nb h3{font-size:13px}
+.kit{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.kit li{display:flex;align-items:center;gap:5px;font-size:12px;line-height:1.3;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:3px 6px 3px 3px;min-width:0}
+.kit li .ico{width:26px;height:26px;flex:none}
+.kit li.off{opacity:.45;text-decoration:line-through}
+.kit li.use{border-color:var(--ink)}
+.dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:12.5px;margin:0}
+.dl dt{color:var(--muted)}.dl dd{margin:0;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.nbtable{width:100%;min-width:0;font-size:12px;background:var(--surface);border-radius:6px}
+.nbtable th,.nbtable td{padding:4px 5px}
+.entries{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:12.5px}
+.entries li{display:grid;grid-template-columns:38px 1fr;gap:6px;line-height:1.45}
+.entries time{font-family:var(--f-mono);color:var(--muted);font-size:11px;padding-top:1px}
+.entries li.memo span{color:var(--accent);font-weight:500}
+.entries small{color:var(--muted);font-size:11px}
+.memo-in{display:flex;flex-direction:column;gap:6px}
+.memo-in textarea{min-height:56px;background:var(--surface);font-size:13.5px}
+.nbtoggle{display:none}
+.nbclose{display:none}
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr}
+  .nb{position:fixed;left:0;right:0;bottom:0;top:auto;max-height:78vh;z-index:30;border-radius:14px 14px 0 0;transform:translateY(105%);transition:transform .25s ease;box-shadow:0 -8px 30px rgba(0,0,0,.18);padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+  .nb.open{transform:none}
+  .nbtoggle{display:flex;position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:25;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+  .nbclose{display:inline-flex}
+}
+/* icons */
+svg.ico{fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+svg.ico .f{fill:var(--tint);stroke:none}
+svg.ico .red{fill:#D2524A;stroke:none}
+svg.ico .lab{fill:var(--surface);stroke-width:1}
+svg.ico .lt{fill:var(--ink);stroke:none;font:600 6.5px var(--f-mono)}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.25}
+h1{font-size:clamp(24px,5vw,34px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:20px;font-weight:800}
+h3{font-size:15px;font-weight:700}
+p{margin:0}
+.eyebrow{font-family:var(--f-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.lede{color:var(--muted);max-width:60ch}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+
+header{display:flex;flex-direction:column;gap:8px}
+.brand{display:flex;align-items:center;gap:8px}
+.brand-mark{width:18px;height:14px;border:2px solid var(--ink);border-radius:2px;position:relative}
+.brand-mark::after{content:"";position:absolute;left:5px;right:5px;top:4px;height:2px;background:var(--accent)}
+
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{counter-increment:s;font-size:12px;color:var(--muted);border-top:3px solid var(--line);padding-top:6px;min-width:0}
+.steps li::before{content:counter(s) " ";font-family:var(--f-mono);font-weight:600}
+.steps li.on{color:var(--ink);border-color:var(--accent);font-weight:600}
+.steps li.done{color:var(--ink);border-color:var(--ink)}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.shelf-title{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.item{all:unset;box-sizing:border-box;cursor:pointer;background:var(--surface-2);border:1.5px solid var(--line);border-radius:8px;padding:8px 10px 8px 6px;display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-items:center;min-width:0}
+.item .ico{width:44px;height:44px}
+.item div{display:flex;flex-direction:column;gap:1px;min-width:0}
+.item b{font-weight:600;font-size:14px;line-height:1.35}
+.item span{font-size:12px;color:var(--muted);line-height:1.4}
+.topnav{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.topnav .btn{padding:7px 12px;font-size:13px}
+.item[aria-pressed="true"]{border-color:var(--ink);background:var(--surface);box-shadow:inset 0 0 0 1px var(--ink)}
+.item[aria-pressed="true"] b::before{content:"✓ ";color:var(--accent)}
+.item:focus-visible,.btn:focus-visible,.chip:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.btn{all:unset;box-sizing:border-box;cursor:pointer;font-family:var(--f-body);font-weight:600;font-size:14px;padding:10px 16px;border-radius:8px;background:var(--ink);color:var(--bg);text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.accent{background:var(--accent);color:#fff}
+.btn[disabled]{opacity:.38;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row.end{justify-content:flex-end}
+
+.notes{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.notes li{font-size:13.5px;padding:8px 10px;border-radius:6px;background:var(--surface-2);border-left:3px solid var(--muted)}
+.notes li.block{border-color:var(--accent);background:var(--accent-soft)}
+.notes li.note{border-color:var(--warn);background:var(--warn-soft)}
+
+.field{display:flex;flex-direction:column;gap:8px;padding-block:12px;border-top:1px solid var(--line)}
+.field:first-of-type{border-top:0;padding-top:0}
+.field .help{font-size:12.5px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{all:unset;box-sizing:border-box;cursor:pointer;padding:6px 12px;border-radius:999px;border:1.5px solid var(--line);font-size:13.5px;font-family:var(--f-mono)}
+.chip.txt{font-family:var(--f-body)}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+input[type=text],textarea{font:inherit;color:var(--ink);background:var(--surface-2);border:1.5px solid var(--line);border-radius:6px;padding:8px 10px;width:100%}
+textarea{min-height:72px;resize:vertical}
+.rangeval{font-family:var(--f-mono);font-weight:600}
+
+/* titration */
+.bench{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:640px){.bench{grid-template-columns:1fr}}
+.rig{max-width:400px;display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:10px;align-items:start}
+.rig svg{width:100%;height:auto;display:block}
+.zoom{display:flex;flex-direction:column;gap:4px;align-items:center}
+.zoom svg{border:1px solid var(--line);border-radius:6px;background:var(--surface-2)}
+.zoom small{font-size:11px;color:var(--muted);text-align:center;line-height:1.35}
+.controls{display:flex;flex-direction:column;gap:12px;min-width:0}
+.status{font-size:13.5px;background:var(--surface-2);border-radius:8px;padding:10px 12px;border:1px solid var(--line)}
+.meter{font-family:var(--f-mono);font-size:22px;font-weight:600;background:var(--ink);color:var(--bg);border-radius:6px;padding:6px 12px;display:flex;justify-content:space-between;align-items:baseline}
+.meter small{font-size:11px;opacity:.7}
+.cock{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.cock .btn{padding:10px 6px;font-size:13px;flex-direction:column;gap:0}
+.cock .btn small{font-family:var(--f-mono);font-weight:400;font-size:11px;opacity:.75}
+.readbox{display:flex;gap:6px;align-items:center}
+.readbox input{max-width:120px;font-family:var(--f-mono)}
+.log{font-size:13px;display:flex;flex-direction:column;gap:4px;max-height:160px;overflow:auto}
+.log div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed var(--line);padding-bottom:3px}
+
+/* analysis */
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:440px}
+th,td{text-align:right;padding:7px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+th{font-weight:600;color:var(--muted);font-size:12px}
+td:first-child,th:first-child{text-align:left}
+td.mono{font-family:var(--f-mono)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.stat{background:var(--surface-2);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.stat .k{font-size:12px;color:var(--muted)}
+.stat .v{font-family:var(--f-mono);font-size:19px;font-weight:600;font-variant-numeric:tabular-nums}
+.qs{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px}
+.qs li{padding-left:2px}
+pre.report{white-space:pre-wrap;font-family:var(--f-mono);font-size:12.5px;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:12px;margin:0;max-height:300px;overflow:auto}
+.curve svg{width:100%;height:auto;display:block}
+.fine{font-size:12px;color:var(--muted)}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+/* catalase extras */
+.sw{font-family:var(--f-mono);font-size:30px;font-weight:600;background:var(--ink);color:var(--bg);border-radius:8px;padding:8px 14px;display:flex;justify-content:space-between;align-items:baseline;font-variant-numeric:tabular-nums}
+.sw small{font-size:11px;opacity:.7;font-weight:400}
+.grid-runs{display:grid;gap:4px;font-size:12.5px}
+.grid-runs .cell{all:unset;box-sizing:border-box;cursor:pointer;border:1.5px solid var(--line);border-radius:6px;padding:5px 4px;text-align:center;font-family:var(--f-mono);background:var(--surface-2);min-width:0}
+.grid-runs .cell.done{background:var(--accent-soft);border-color:var(--accent)}
+.grid-runs .cell.sel{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.grid-runs .hd{font-size:11px;color:var(--muted);text-align:center;align-self:end}
+.grid-runs .rl{font-size:12px;font-weight:600;align-self:center;min-width:0}
+.speed{display:flex;gap:4px;align-items:center}
+.chip.sm{padding:4px 9px;font-size:12px}
+
+/* PHY4-21 capacitor extras */
+.ver{font-family:var(--f-mono);font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 8px;margin-left:4px}
+.cap-rig{display:flex;flex-direction:column;gap:10px;min-width:0}
+.cap-rig svg{width:100%;max-width:420px;height:auto;display:block;background:var(--surface-2);border:1px solid var(--line);border-radius:8px}
+.dmm{font-family:var(--f-mono);background:#1E2A22;color:#C9F2D6;border-radius:8px;padding:10px 14px;display:flex;flex-direction:column;gap:2px;max-width:420px}
+.dmm .top{display:flex;justify-content:space-between;font-size:11px;opacity:.75;letter-spacing:.06em}
+.dmm .val{font-size:30px;font-weight:600;font-variant-numeric:tabular-nums;display:flex;justify-content:space-between;align-items:baseline}
+.dmm .val small{font-size:13px;opacity:.8}
+.dmm .tag{display:inline-block;border:1px solid currentColor;border-radius:3px;padding:0 4px;margin-left:6px;font-size:10px}
+.safety{font-size:13px;background:var(--warn-soft);border-left:3px solid var(--warn);border-radius:6px;padding:8px 10px}
+.basebox{display:flex;flex-direction:column;gap:8px;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.basebox .row{justify-content:space-between}
+.formula{font-family:var(--f-mono);font-size:13px;background:var(--surface-2);border:1px dashed var(--line);border-radius:6px;padding:8px 10px}
+.ans{min-height:56px}
+.btn.nbtoggle,.btn.nbclose{display:none}
+@media (max-width:900px){.btn.nbtoggle{display:flex}.btn.nbclose{display:inline-flex}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="sdback" href="index.html#PHY4">← SD-Lab · PHY4</a>
+  <header>
+    <div class="brand"><span class="eyebrow">과학자의 서랍 · 온라인 실험실 · 물리학 · PHY4-21</span><span class="ver">v2026-12-17</span></div>
+    <h1>축전기의 전기 용량, 숨은 용량까지 재기</h1>
+    <p class="lede">Fellow, 두 도체판 사이의 거리와 그 사이를 채운 물질이 전기 용량을 어떻게 바꾸는지 직접 재 보세요. 계기에 찍히는 값에는 축전기만의 용량이 아니라 전선과 손, 판 가장자리가 보탠 '숨은 용량'도 섞여 있어요. 그래프로 그것을 갈라내는 것이 이번 과제예요. 여기서 세운 설계를 들고 키트 실험으로 넘어가면 됩니다.</p>
+  </header>
+  <ol class="steps" id="steps">
+    <li>준비물</li><li>실험 설계</li><li>실험</li><li>결과 분석</li>
+  </ol>
+  <div class="topnav">
+    <button class="btn ghost" id="navBack">← 이전 단계</button>
+    <button class="btn ghost" id="navReset">처음부터 다시</button>
+  </div>
+  <div class="layout">
+    <main id="app"></main>
+    <aside class="nb" id="nb" aria-label="실험 기록지">
+      <div class="nb-head"><div><span class="eyebrow">실험 기록지</span><h3 id="nbdate"></h3></div><button class="btn ghost nbclose" id="nbclose">닫기</button></div>
+      <div id="nbdyn" style="display:flex;flex-direction:column;gap:14px"></div>
+      <section class="memo-in">
+        <label class="fine" for="memo">메모 · 관찰한 것, 고민한 것, 바꾸고 싶은 것</label>
+        <textarea id="memo" placeholder="예: 손을 탐침에서 떼니 값이 몇 pF 내려갔다"></textarea>
+        <button class="btn" id="memoAdd">메모 남기기</button>
+      </section>
+    </aside>
+  </div>
+  <button class="btn nbtoggle" id="nbtoggle">기록지 열기</button>
+  <footer class="sdfoot"><span class="std"><svg style="height:20px;width:auto;display:block" xmlns="http://www.w3.org/2000/svg" width="16" height="16" aria-label="과학자의 서랍 심볼" role="img" viewBox="0 0 16 16"><title>과학자의 서랍 심볼</title><!--! Science Drawer / 과학자의 서랍 symbol, final 2026-10-27: drawer front + brass cup pull + reagent droplet. 16-unit grid.--><rect width="16" height="16" fill="#0F1A2D" rx="3.5"/><path fill="#FFF" d="M2.35 7h11.3c.33 0 .6.27.6.6v5.3a.6.6 0 0 1-.6.6H2.35a.6.6 0 0 1-.6-.6V7.6c0-.33.27-.6.6-.6"/><path fill="#D4A23A" d="M5.5 9.3h5v.6c0 1.08-1.12 1.95-2.5 1.95s-2.5-.87-2.5-1.95ZM8 .9c.21 2.12 1.15 2.81 1.15 3.85 0 .64-.51 1.15-1.15 1.15s-1.15-.51-1.15-1.15c0-1.04.94-1.73 1.15-3.85"/></svg></span><span class="rev"><svg style="height:20px;width:auto;display:block" xmlns="http://www.w3.org/2000/svg" width="16" height="16" aria-label="과학자의 서랍 심볼 — 반전" role="img" viewBox="0 0 16 16"><title>과학자의 서랍 심볼 — 반전</title><!--! Science Drawer / 과학자의 서랍 symbol, final 2026-10-27: drawer front + brass cup pull + reagent droplet. 16-unit grid.--><path fill="#FFF" d="M2.35 7h11.3c.33 0 .6.27.6.6v5.3a.6.6 0 0 1-.6.6H2.35a.6.6 0 0 1-.6-.6V7.6c0-.33.27-.6.6-.6"/><path fill="#D4A23A" d="M5.5 9.3h5v.6c0 1.08-1.12 1.95-2.5 1.95s-2.5-.87-2.5-1.95ZM8 .9c.21 2.12 1.15 2.81 1.15 3.85 0 .64-.51 1.15-1.15 1.15s-1.15-.51-1.15-1.15c0-1.04.94-1.73 1.15-3.85"/></svg></span><span>과학자의 서랍</span></footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+const $=(s,el=document)=>el.querySelector(s);
+const $$=(s,el=document)=>[...el.querySelectorAll(s)];
+const app=$('#app');
+const rand=(a,b)=>a+Math.random()*(b-a);
+const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fx=(n,d=2)=>Number(n).toFixed(d);
+const num=v=>parseFloat(String(v).replace(',','.').replace(/[^\d.eE+-]/g,''));
+const sig=(v,n=3)=>{if(!isFinite(v))return '–';const a=Math.abs(v);if(a===0)return '0';const d=Math.max(0,n-1-Math.floor(Math.log10(a)));return v.toFixed(Math.min(d,6));};
+const EPS0=8.854e-12; // F/m
+
+/* ---------- 준비물 ---------- */
+const TOOLS=[
+ {id:'plate',name:'평행판 축전기 장치',spec:'원판 지름 약 20 cm · 간격 조절 나사와 눈금'},
+ {id:'foil',name:'알루미늄 포일',spec:'폭 20 cm 두루마리'},
+ {id:'paper',name:'A4 복사 용지',spec:'100매 묶음'},
+ {id:'ohp',name:'OHP 필름',spec:'A4 · 투명 폴리에스터 · 20장'},
+ {id:'book',name:'두꺼운 책',spec:'약 2 kg · 눌러 고정하는 용도'},
+ {id:'dmm',name:'디지털 멀티미터',spec:'전기 용량 모드 · 2 nF 범위에서 1 pF 단위'},
+ {id:'lcr',name:'LCR 미터',spec:'전기 용량 5자리 표시'},
+ {id:'clips',name:'집게 전선 2개',spec:'악어 집게 · 길이 50 cm'},
+ {id:'caliper',name:'디지털 버니어 캘리퍼스',spec:'0.01 mm 단위 · 최대 150 mm'},
+ {id:'ruler',name:'30 cm 자',spec:'최소 눈금 1 mm'},
+ {id:'scissors',name:'가위',spec:'포일·종이 자르기'},
+ {id:'battery',name:'9 V 전지',spec:'전지 끼우개 포함'},
+ {id:'resistor',name:'저항 1 kΩ',spec:'탄소 피막'},
+ {id:'stopwatch',name:'초시계',spec:'0.01초 단위'},
+ {id:'electroscope',name:'금속박 검전기',spec:'유리병형'},
+ {id:'magnet',name:'막대자석',spec:'N·S 극 표시'},
+ {id:'thermo',name:'온도계',spec:'−10 ~ 110 ℃'}
+];
+const ALL={};TOOLS.forEach(t=>ALL[t.id]=t);
+const shuffle=a=>{const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;};
+const TOOL_ORDER=shuffle(TOOLS);
+
+const ICONS={
+ plate:`<path d="M16 6v32M30 6v32"/><path d="M16 22H8v18M30 22h8v18"/><path d="M12 44h24"/>`,
+ foil:`<rect x="6" y="14" width="36" height="16" rx="8"/><path d="M38 22h6v18H18"/><path class="f" d="M20 32h22v6H20z"/>`,
+ paper:`<path d="M12 6h18l8 8v28H12z"/><path d="M30 6v8h8M17 22h16M17 28h16M17 34h10"/>`,
+ ohp:`<path d="M12 6h24v36H12z" stroke-dasharray="3 2"/><path class="f" d="M14 8h20v32H14z" opacity=".5"/>`,
+ book:`<path d="M8 12h26a6 6 0 0 1 6 6v22H14a6 6 0 0 1-6-6z"/><path d="M14 40a6 6 0 0 1 0-12h26"/>`,
+ dmm:`<rect x="10" y="4" width="28" height="40" rx="3"/><rect class="f" x="14" y="8" width="20" height="10" rx="1"/><circle cx="24" cy="29" r="6"/><path d="M24 29l3-4"/><text x="18" y="16" class="lt">pF</text>`,
+ lcr:`<rect x="4" y="12" width="40" height="26" rx="3"/><rect class="f" x="8" y="16" width="22" height="9" rx="1"/><text x="10" y="23" class="lt">LCR</text><circle cx="37" cy="21" r="3"/><path d="M10 31h4M18 31h4M26 31h4"/>`,
+ clips:`<path d="M6 30l8-6 4 4-8 6zM42 30l-8-6-4 4 8 6z"/><path d="M16 26c4-14 12-14 16 0"/>`,
+ caliper:`<path d="M6 14h36v6H6zM10 20v16l4 6V20M30 20v12l4 6V20"/><rect class="f" x="18" y="15" width="10" height="4"/>`,
+ ruler:`<rect x="4" y="18" width="40" height="12" rx="1.5"/><path d="M9 18v5M14 18v3M19 18v5M24 18v3M29 18v5M34 18v3M39 18v5"/>`,
+ scissors:`<circle cx="12" cy="36" r="5"/><circle cx="24" cy="38" r="5"/><path d="M15 32L36 6M21 34L30 8"/>`,
+ battery:`<rect x="12" y="10" width="24" height="32" rx="2"/><path d="M18 6h4v4M28 6h4v4"/><text x="17" y="30" class="lt">9V</text>`,
+ resistor:`<path d="M4 24h8l3-6 4 12 4-12 4 12 4-12 3 6h10"/>`,
+ stopwatch:`<circle cx="24" cy="27" r="15"/><path d="M21 6h6M24 6v6M36 13l3-3M24 27l6-6"/>`,
+ electroscope:`<path d="M14 18h20v24H14z"/><path d="M24 4v20"/><circle cx="24" cy="5" r="2.5"/><path d="M24 24l-4 10M24 24l4 10"/>`,
+ magnet:`<rect x="6" y="18" width="36" height="12"/><path class="red" d="M6.8 18.8h17v10.4h-17z"/><text x="14" y="27" class="lt">N</text><text x="32" y="27" class="lt">S</text>`,
+ thermo:`<path class="red" d="M23 18h2v18h-2z"/><circle cx="24" cy="38" r="5"/><path d="M21 34V8a3 3 0 0 1 6 0v26"/>`
+};
+const ico=id=>`<svg class="ico" viewBox="0 0 48 48" aria-hidden="true">${ICONS[id]||''}</svg>`;
+
+/* ---------- 물성 (자료 외 값은 검수 요청문에 별도 표기) ---------- */
+const DIEL={
+ paper:{name:'A4 용지',t:0.102,k:2.3,gPress:0.006,gLoose:0.035},
+ ohp:{name:'OHP 필름',t:0.100,k:3.1,gPress:0.003,gLoose:0.020}
+};
+const AREAS={'10x10':{w:10,h:10},'10x20':{w:10,h:20},'20x20':{w:20,h:20},'20x28':{w:20,h:28}};
+const areaLabel=k=>`${AREAS[k].w}×${AREAS[k].h} cm`;
+const areaM2=k=>AREAS[k].w*AREAS[k].h*1e-4;
+const GAPS=[0.5,1,1.5,2,2.5,3,4,5,6,8,10];
+const NS=[1,2,3,4,5,6,8,10];
+
+/* ---------- 상태 ---------- */
+let S;
+function newSession(){
+  S={step:0,picked:new Set(),checked:null,design:null,run:null,log:[],
+     ses:{D:0.198,leadC:rand(8,13),gainD:1+rand(-0.012,0.012),gainL:1+rand(-0.003,0.003),gapBias:rand(0.08,0.18),areaErr:{}}};
+}
+newSession();
+const P=id=>S.picked.has(id);
+const hasMeter=()=>P('dmm')||P('lcr');
+const canPlate=()=>P('plate');
+const canFoil=()=>P('foil')&&(P('paper')||P('ohp'));
+
+function stamp(){const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
+function log(text,kind='auto'){S.log.push({t:stamp(),text,kind,where:['준비물','설계','실험','분석'][S.step]});}
+function setSteps(){
+  [...$('#steps').children].forEach((li,i)=>{li.className=i===S.step?'on':(i<S.step?'done':'');});
+  const b=$('#navBack');b.disabled=S.step===0;
+  b.textContent=['← 이전 단계','← 준비물로','← 설계로','← 실험으로'][S.step];
+}
+function go(step){S.step=step;setSteps();render();window.scrollTo({top:0,behavior:'smooth'});}
+function render(){[renderPrep,renderDesign,renderRun,renderAnalysis][S.step]();renderNotebook();}
+$('#navBack').onclick=()=>{if(S.step>0)go(S.step-1);};
+const armed={};
+$('#navReset').onclick=function(){
+  const b=this;
+  if(armed.reset){clearTimeout(armed.reset);armed.reset=null;b.textContent='처음부터 다시';newSession();go(0);return;}
+  b.textContent='한 번 더 누르면 모두 지워져요';armed.reset=setTimeout(()=>{armed.reset=null;b.textContent='처음부터 다시';},2500);
+};
+
+/* ---------- 1. 준비물 ---------- */
+function prepNotes(){
+  const n=[];
+  if(!P('plate')&&!P('foil')) n.push({k:'block',t:'아직 축전기가 될 물건이 없어요. 평행판 장치를 쓰거나, 포일로 직접 만들 수 있어요.'});
+  if(P('foil')&&!P('paper')&&!P('ohp')) n.push({k:'block',t:'포일 두 장 사이에 넣을 절연체가 없어요. 그대로 겹치면 두 판이 닿아 단락돼요.'});
+  if(!hasMeter()) n.push({k:'block',t:'전기 용량을 읽을 계기가 없어요.'});
+  if(hasMeter()&&!P('clips')) n.push({k:'note',t:'집게 전선이 없으면 계기 탐침을 손으로 판에 대고 재야 해요. 손과 몸도 전기 용량을 보태요.'});
+  if(P('plate')&&!P('caliper')) n.push({k:'note',t:'캘리퍼스가 없으면 판 간격을 장치 눈금으로만 맞춰요. 눈금의 0점이 정확한지 확인할 방법이 없어요.'});
+  if(!P('ruler')) n.push({k:'note',t:'자가 없으면 원판 지름이나 포일 크기를 표기값이나 눈대중으로 써야 해요.'});
+  if(P('foil')&&!P('scissors')) n.push({k:'note',t:'가위가 없으면 포일을 손으로 찢어야 해서 가장자리가 고르지 않아요.'});
+  if(P('foil')&&!P('book')) n.push({k:'note',t:'포일과 종이를 눌러 줄 무거운 물건이 없어요. 겹친 층 사이가 들뜰 수 있어요.'});
+  const rc=['battery','resistor','stopwatch'].filter(P);
+  if(rc.length>=2) n.push({k:'note',t:'전지·저항·초시계로 충전 시간을 재서 용량을 구하는 방법도 있어요. 다만 수백 pF 축전기에 1 kΩ을 달면 시간 상수가 0.3 μs쯤이라 초시계로는 잴 수 없어요.'});
+  else if(P('battery')) n.push({k:'note',t:'멀티미터의 용량 모드는 계기가 스스로 작은 신호를 보내 재요. 전지를 연결한 채 재면 값이 틀어지고 계기가 상할 수 있어요.'});
+  if(P('electroscope')) n.push({k:'note',t:'검전기로는 전하가 있는지, 많은지 적은지를 볼 수 있지만 용량을 숫자로 읽을 수는 없어요.'});
+  if(P('magnet')||P('thermo')) n.push({k:'note',t:'막대자석과 온도계는 이번 측정과 직접 관련이 없어요. 그래도 올려 둔 이유가 있다면 메모로 남겨 두세요.'});
+  return n;
+}
+function renderPrep(){
+  const c=S.checked;
+  const blocked=!c||c.some(x=>x.k==='block');
+  app.innerHTML=`
+  <section class="panel">
+    <div class="shelf-title"><div><span class="eyebrow">1단계</span><h2>실험대에 올릴 준비물 고르기</h2></div><span class="fine mono">${TOOLS.length}종</span></div>
+    <p class="lede">두 도체판 사이의 전기 용량을 재고, 측정값에 섞인 숨은 용량을 찾아내려면 무엇이 필요할까요? 필요 없는 것도 섞여 있어요.</p>
+    <div class="items">${TOOL_ORDER.map(t=>`<button class="item" data-id="${t.id}" aria-pressed="${P(t.id)}">${ico(t.id)}<div><b>${esc(t.name)}</b><span>${esc(t.spec)}</span></div></button>`).join('')}</div>
+    ${c?`<ul class="notes">${c.map(x=>`<li class="${x.k}">${esc(x.t)}</li>`).join('')}${blocked?'':'<li>실험을 시작할 수 있어요. 노트는 참고만 하세요.</li>'}</ul>`:''}
+    <div class="row end">
+      <span class="fine">고른 준비물 <span class="mono">${S.picked.size}</span>개</span>
+      <button class="btn ghost" id="check">준비물 점검</button>
+      <button class="btn" id="toDesign" ${blocked?'disabled':''}>실험 설계로 →</button>
+    </div>
+  </section>`;
+  $$('.item').forEach(b=>b.onclick=()=>{const id=b.dataset.id;if(P(id)){S.picked.delete(id);}else{S.picked.add(id);}S.checked=null;render();const nb=$(`.item[data-id="${id}"]`);if(nb)nb.focus();});
+  $('#check').onclick=()=>{S.checked=S.picked.size?prepNotes():[{k:'block',t:'아직 아무것도 고르지 않았어요. 실험대에 올릴 준비물을 먼저 골라 주세요.'}];log(`준비물 점검 · ${S.picked.size}개`);render();$('#check').focus();};
+  $('#toDesign').onclick=()=>{if(blocked)return;log(`준비물 확정 · ${S.picked.size}개`);go(1);};
+}
+
+/* ---------- 2. 설계 ---------- */
+function defaultDesign(){
+  return {sys:canPlate()?'plate':'foil',gaps:[],fiv:'n',ns:[],areas:[],diels:[],fixN:4,fixA:'20x20',fixDiel:P('paper')?'paper':'ohp',
+    rel:false,fixLead:false,handsOff:false,press:false,meter:P('dmm')?'dmm':'lcr',trials:3,hyp:'',why:''};
+}
+function fixDesign(d){
+  if(d.sys==='plate'&&!canPlate()&&canFoil())d.sys='foil';
+  if(d.sys==='foil'&&!canFoil()&&canPlate())d.sys='plate';
+  if(d.meter==='dmm'&&!P('dmm'))d.meter='lcr';
+  if(d.meter==='lcr'&&!P('lcr'))d.meter='dmm';
+  if(!P(d.fixDiel))d.fixDiel=P('paper')?'paper':'ohp';
+  d.diels=d.diels.filter(P);
+  if(d.fiv==='diel'&&!(P('paper')&&P('ohp')))d.fiv='n';
+  if(!P('book'))d.press=false;
+  if(!P('clips')){d.fixLead=false;d.handsOff=false;}
+  return d;
+}
+function designLevels(d){
+  if(d.sys==='plate')return d.gaps.slice().sort((a,b)=>a-b);
+  if(d.fiv==='n')return d.ns.slice().sort((a,b)=>a-b);
+  if(d.fiv==='A')return d.areas.slice().sort((a,b)=>areaM2(a)-areaM2(b));
+  return d.diels.slice();
+}
+function lvLabel(d,v){
+  if(d.sys==='plate')return `${v} mm`;
+  if(d.fiv==='n')return `${v}장`;
+  if(d.fiv==='A')return areaLabel(v);
+  return DIEL[v].name;
+}
+function ivName(d){return d.sys==='plate'?'판 사이 간격 d':({n:'절연체 장수 n',A:'겹친 면적 A',diel:'절연체 종류'})[d.fiv];}
+function designNotes(d){
+  const n=[];
+  if(!hasMeter())n.push({k:'block',t:'전기 용량을 읽을 계기가 없어요. 준비물로 돌아가 계기를 올려 주세요.'});
+  if(!canPlate()&&!canFoil())n.push({k:'block',t:'축전기를 만들 준비물이 부족해요. 준비물 단계에서 확인해 주세요.'});
+  const lv=designLevels(d);
+  if(!lv.length)n.push({k:'block',t:'조작 변인의 값을 하나 이상 골라 주세요.'});
+  else if(lv.length<3&&!(d.sys==='foil'&&d.fiv==='diel'))n.push({k:'note',t:`값이 ${lv.length}개뿐이에요. 점이 3개보다 적으면 그래프가 직선인지 판단하기 어려워요.`});
+  if(d.sys==='plate'&&lv.length&&Math.max(...lv)>=8)n.push({k:'note',t:'간격이 원판 반지름에 비해 커지면 판 가장자리 바깥으로 휘어 나가는 전기장의 몫이 커져요.'});
+  if(!d.hyp.trim())n.push({k:'block',t:'가설을 한 문장 이상 적어 주세요.'});
+  return n;
+}
+function chipRow(name,opts,isOn,disabled=()=>false){
+  return `<div class="chips">${opts.map(o=>`<button class="chip${o.txt?' txt':''}" data-g="${name}" data-v="${esc(o.v)}" aria-pressed="${isOn(o.v)}" ${disabled(o.v)?'disabled style="opacity:.35;cursor:not-allowed"':''}>${esc(o.l)}</button>`).join('')}</div>`;
+}
+function renderDesign(){
+  if(!S.design)S.design=defaultDesign();
+  const d=fixDesign(S.design);
+  const notes=designNotes(d);
+  const blocked=notes.some(x=>x.k==='block');
+  let iv='';
+  if(d.sys==='plate'){
+    iv=`<div class="field"><h3>조작 변인 · 판 사이 간격 d</h3><p class="help">원판 면적은 장치에 정해져 있어요. 잴 간격을 모두 골라요.</p>
+      ${chipRow('gap',GAPS.map(g=>({v:g,l:g+' mm'})),v=>d.gaps.includes(+v))}</div>`;
+  }else{
+    const bothDiel=P('paper')&&P('ohp');
+    iv=`<div class="field"><h3>조작 변인</h3><p class="help">포일 축전기에서 무엇을 바꿔 볼지 하나 골라요. 나머지는 고정해요.</p>
+      ${chipRow('fiv',[{v:'n',l:'절연체 장수 n',txt:1},{v:'A',l:'겹친 면적 A',txt:1},{v:'diel',l:'절연체 종류',txt:1}],v=>d.fiv===v,v=>v==='diel'&&!bothDiel)}
+      ${!bothDiel?`<p class="help">절연체 종류를 비교하려면 A4 용지와 OHP 필름이 둘 다 있어야 해요.</p>`:''}</div>
+    <div class="field"><h3>${esc(ivName(d))}의 값</h3>
+      ${d.fiv==='n'?chipRow('ns',NS.map(v=>({v,l:v+'장'})),v=>d.ns.includes(+v)):''}
+      ${d.fiv==='A'?chipRow('areas',Object.keys(AREAS).map(k=>({v:k,l:areaLabel(k)})),v=>d.areas.includes(v)):''}
+      ${d.fiv==='diel'?chipRow('diels',['paper','ohp'].map(k=>({v:k,l:DIEL[k].name,txt:1})),v=>d.diels.includes(v)):''}
+    </div>
+    <div class="field"><h3>고정할 조건</h3>
+      ${d.fiv!=='n'?`<p class="help">절연체 장수</p>${chipRow('fixN',NS.map(v=>({v,l:v+'장'})),v=>d.fixN===+v)}`:''}
+      ${d.fiv!=='A'?`<p class="help">겹친 면적 (포일 두 장이 마주 보는 부분)</p>${chipRow('fixA',Object.keys(AREAS).map(k=>({v:k,l:areaLabel(k)})),v=>d.fixA===v)}`:''}
+      ${d.fiv!=='diel'?`<p class="help">절연체</p>${chipRow('fixDiel',['paper','ohp'].map(k=>({v:k,l:DIEL[k].name,txt:1})),v=>d.fixDiel===v,v=>!P(v))}`:''}
+    </div>`;
+  }
+  const ctrl=[
+    {v:'rel',l:'판을 연결하기 전 REL(영점)로 전선 용량 빼기'},
+    {v:'fixLead',l:'전선 위치를 테이프로 고정해 매번 같게'},
+    {v:'handsOff',l:'손을 전선과 판에서 뗀 뒤 읽기'}
+  ];
+  if(d.sys==='foil')ctrl.push({v:'press',l:'책으로 눌러 층 사이를 밀착'});
+  const ctrlDisabled=v=>(v==='press'&&!P('book'))||((v==='fixLead'||v==='handsOff')&&!P('clips'));
+  app.innerHTML=`
+  <section class="panel">
+    <div><span class="eyebrow">2단계</span><h2>실험 설계</h2></div>
+    <div class="field"><h3>축전기</h3>
+      ${chipRow('sys',[{v:'plate',l:'평행판 장치',txt:1},{v:'foil',l:'포일 축전기 직접 만들기',txt:1}],v=>d.sys===v,v=>v==='plate'?!canPlate():!canFoil())}
+      <p class="help">${d.sys==='plate'?'원판 두 장의 간격을 나사로 바꿔요. 판 사이는 공기예요.':'포일 두 장 사이에 절연체를 끼워 축전기를 만들어요.'}</p></div>
+    ${iv}
+    <div class="field"><h3>통제와 측정 방법</h3><p class="help">측정값에 섞이는 '숨은 용량'을 어떻게 다룰지 정해요. 고르지 않아도 실험은 할 수 있어요.</p>
+      ${chipRow('ctrl',ctrl.map(c=>({v:c.v,l:c.l,txt:1})),v=>!!d[v],ctrlDisabled)}</div>
+    <div class="field"><h3>계기와 반복</h3>
+      ${chipRow('meter',[{v:'dmm',l:'디지털 멀티미터',txt:1},{v:'lcr',l:'LCR 미터',txt:1}],v=>d.meter===v,v=>!P(v))}
+      <p class="help">조건마다 몇 번 잴까요?</p>${chipRow('trials',[1,3,5].map(v=>({v,l:v+'회'})),v=>d.trials===+v)}</div>
+    <div class="field"><h3>가설</h3><textarea id="hyp" placeholder="예: 판 사이 간격을 두 배로 하면 전기 용량은 절반이 될 것이다">${esc(d.hyp)}</textarea></div>
+    <div class="field"><h3>설계 이유</h3><p class="help">값의 범위, 반복 횟수, 통제 방법을 이렇게 정한 까닭을 적어요.</p><textarea id="why">${esc(d.why)}</textarea></div>
+    ${notes.length?`<ul class="notes">${notes.map(x=>`<li class="${x.k}">${esc(x.t)}</li>`).join('')}</ul>`:''}
+    <div class="row end"><button class="btn" id="toRun" ${blocked?'disabled':''}>이 설계로 실험하기 →</button></div>
+  </section>`;
+  $$('.chip').forEach(c=>c.onclick=()=>{
+    if(c.disabled)return;
+    const g=c.dataset.g,v=c.dataset.v;
+    const tog=(arr,x)=>arr.includes(x)?arr.filter(y=>y!==x):[...arr,x];
+    if(g==='gap')d.gaps=tog(d.gaps,+v);
+    else if(g==='ns')d.ns=tog(d.ns,+v);
+    else if(g==='areas')d.areas=tog(d.areas,v);
+    else if(g==='diels')d.diels=tog(d.diels,v);
+    else if(g==='sys'||g==='fiv'||g==='fixA'||g==='fixDiel'||g==='meter')d[g]=v;
+    else if(g==='fixN'||g==='trials')d[g]=+v;
+    else if(g==='ctrl')d[v]=!d[v];
+    render();
+  });
+  $('#hyp').oninput=e=>{d.hyp=e.target.value;const blockedNow=designNotes(d).some(x=>x.k==='block');$('#toRun').disabled=blockedNow;};
+  $('#hyp').onchange=()=>render();
+  $('#why').oninput=e=>{d.why=e.target.value;};
+  $('#toRun').onclick=startRun;
+}
+function startRun(){
+  const d=JSON.parse(JSON.stringify(S.design));
+  const conds=designLevels(d);
+  S.run={design:d,conds,records:new Array(conds.length*d.trials).fill(null),sel:0,base:{},relZero:S.ses.leadC+gauss()*0.3,calc:null,areaTrue:{}};
+  log(`설계 확정: ${ivName(d)} ${conds.map(v=>lvLabel(d,v)).join(', ')} · 반복 ${d.trials}회`);
+  go(2);
+}
+
+/* ---------- 시뮬레이션 ---------- */
+// 원판 축전기(가장자리 보정 포함, Kirchhoff 근사): C = ε0πR²/d + ε0R[ln(16πR/d) − 1]
+function plateTrue(dNom){
+  let d=dNom;
+  if(P('caliper'))d+=gauss()*0.02; else d+=S.ses.gapBias+gauss()*0.10;
+  d=Math.max(d,0.2)*1e-3;
+  const R=S.ses.D/2;
+  return (EPS0*Math.PI*R*R/d+EPS0*R*(Math.log(16*Math.PI*R/d)-1))*1e12; // pF
+}
+function foilCondition(cond){
+  const d=S.run.design;
+  if(d.fiv==='n')return {n:cond,A:d.fixA,diel:d.fixDiel};
+  if(d.fiv==='A')return {n:d.fixN,A:cond,diel:d.fixDiel};
+  return {n:d.fixN,A:d.fixA,diel:cond};
+}
+function foilAreaTrue(key){
+  const r=S.run;
+  if(r.areaTrue[key]==null){
+    const sd=(P('scissors')?0.008:0.04)+(P('ruler')?0:0.03);
+    r.areaTrue[key]=areaM2(key)*(1+gauss()*sd);
+  }
+  return r.areaTrue[key];
+}
+// 층마다 공기층 g가 끼는 직렬 모형: d_eff = n·t/κ + (n+1)·g
+function foilTrue(cond){
+  const d=S.run.design,c=foilCondition(cond),m=DIEL[c.diel];
+  const g0=d.press?m.gPress:m.gLoose,spread=d.press?0.15:0.35;
+  const g=Math.max(0.001,g0*(1+gauss()*spread));
+  const deff=(c.n*m.t/m.k+(c.n+1)*g)*1e-3;
+  return EPS0*foilAreaTrue(c.A)/deff*1e12; // pF
+}
+function quantize(v,meter){
+  if(meter==='lcr'){if(v<=0)return 0;const q=Math.pow(10,Math.floor(Math.log10(v))-4);return Math.round(v/q)*q;}
+  const q=v<2000?1:v<20000?10:100;return Math.round(v/q)*q;
+}
+function measure(cond){
+  const r=S.run,d=r.design;
+  let C=d.sys==='plate'?plateTrue(cond):foilTrue(cond);
+  let lead=S.ses.leadC+(d.fixLead?gauss()*0.3:gauss()*2.0);
+  if(!P('clips'))lead+=4+Math.abs(gauss())*3;
+  if(d.rel)lead-=r.relZero;
+  let hand=0;if(!d.handsOff||!P('clips'))hand=rand(0.5,6);
+  const gain=d.meter==='lcr'?S.ses.gainL:S.ses.gainD;
+  let v=(C+lead+hand)*gain;
+  v+=gauss()*(d.meter==='lcr'?0.05:0.6);
+  return Math.max(0,quantize(v,d.meter));
+}
+function disp(v,meter){
+  if(v<1000)return {n:meter==='lcr'?sig(v,5):String(Math.round(v)),u:'pF'};
+  const nf=v/1000;
+  if(meter==='lcr')return {n:sig(nf,5),u:'nF'};
+  return {n:v<2000?nf.toFixed(3):v<20000?nf.toFixed(2):nf.toFixed(1),u:'nF'};
+}
+
+/* ---------- 3. 실험 ---------- */
+const cellIdx=(c,t)=>c*S.run.design.trials+t;
+function rigSVG(cond){
+  const d=S.run.design;
+  let g='';
+  if(d.sys==='plate'){
+    const gap=6+cond*9,cx=150,x1=cx-gap/2-6,x2=cx+gap/2;
+    g+=`<rect x="${x1}" y="30" width="6" height="130" rx="1" fill="#B9C3C9" stroke="var(--ink)"/>
+        <rect x="${x2}" y="30" width="6" height="130" rx="1" fill="#B9C3C9" stroke="var(--ink)"/>
+        <path d="M${x1-14} 160v24h${(x2+20)-(x1-14)}v-24" fill="none" stroke="var(--muted)" stroke-width="2"/>
+        <text x="${cx}" y="22" text-anchor="middle" font-size="11" fill="var(--muted)" font-family="IBM Plex Mono,monospace">d = ${cond} mm</text>
+        <path d="M${x1+3} 95H40v60" fill="none" stroke="#C0392B" stroke-width="2" ${d.fixLead?'':'stroke-dasharray="1 0"'}/>
+        <path d="M${x2+3} 95H260v60" fill="none" stroke="var(--ink)" stroke-width="2"/>
+        <text x="40" y="172" text-anchor="middle" font-size="10" fill="var(--muted)">COM</text><text x="260" y="172" text-anchor="middle" font-size="10" fill="var(--muted)">C</text>`;
+  }else{
+    const c=foilCondition(cond),A=AREAS[c.A],w=60+A.h*6.5,x=150-w/2,layer=Math.min(c.n,10),th=c.diel==='ohp'?3:5;
+    let y=150;
+    g+=`<rect x="${x-10}" y="${y}" width="${w}" height="4" fill="#B9C3C9" stroke="var(--ink)" stroke-width=".8"/>`;
+    for(let i=0;i<layer;i++){y-=th+(d.press?0:1.5);g+=`<rect x="${x}" y="${y}" width="${w-6}" height="${th}" fill="${c.diel==='ohp'?'var(--tint)':'var(--paper)'}" stroke="var(--muted)" stroke-width=".6" opacity="${c.diel==='ohp'?.7:1}"/>`;}
+    y-=5+(d.press?0:2);
+    g+=`<rect x="${x+10}" y="${y}" width="${w}" height="4" fill="#B9C3C9" stroke="var(--ink)" stroke-width=".8"/>`;
+    if(d.press)g+=`<rect x="${150-55}" y="${y-30}" width="110" height="28" rx="3" fill="var(--s2)" opacity=".85"/><text x="150" y="${y-12}" text-anchor="middle" font-size="11" fill="#fff">책</text>`;
+    g+=`<path d="M${x-10} 152H30v30" fill="none" stroke="#C0392B" stroke-width="2"/><path d="M${x+w+10} ${y+2}H270v80" fill="none" stroke="var(--ink)" stroke-width="2"/>
+        <text x="150" y="22" text-anchor="middle" font-size="11" fill="var(--muted)" font-family="IBM Plex Mono,monospace">${esc(DIEL[c.diel].name)} ${c.n}장 · ${esc(areaLabel(c.A))}</text>`;
+  }
+  if(!d.handsOff||!P('clips'))g+=`<text x="150" y="205" text-anchor="middle" font-size="11" fill="var(--warn)">${P('clips')?'손이 전선 가까이에 있어요':'탐침을 손으로 대고 있어요'}</text>`;
+  return `<svg viewBox="0 0 300 215" role="img" aria-label="실험 장치">${g}</svg>`;
+}
+function baseInfo(){
+  const r=S.run,d=r.design,b=r.base;
+  if(d.sys==='plate'){
+    return {key:'D',label:'원판 지름',btn:P('ruler')?'자로 지름 재기':'장치 표기값 쓰기',
+      val:b.D!=null?`${fx(b.D,1)} cm${b.Dsrc?' ('+b.Dsrc+')':''}`:null};
+  }
+  const diels=d.fiv==='diel'?d.diels:[d.fixDiel];
+  return {key:'t',label:'절연체 한 장 두께',btn:P('caliper')?'캘리퍼스로 10장 겹쳐 재기':P('ruler')?'자로 묶음 두께 재기':'포장 표기값 쓰기',
+    val:diels.every(k=>b['t_'+k]!=null)?diels.map(k=>`${DIEL[k].name} ${fx(b['t_'+k],3)} mm`).join(' · ')+(b.tsrc?' ('+b.tsrc+')':''):null};
+}
+function doBase(){
+  const r=S.run,d=r.design,b=r.base;
+  if(d.sys==='plate'){
+    if(P('ruler')){b.D=Math.round((S.ses.D*100+gauss()*0.04)*10)/10;b.Dsrc='자로 잼';}
+    else{b.D=20.0;b.Dsrc='장치 표기 "약 20 cm"';}
+    log(`원판 지름 ${fx(b.D,1)} cm (${b.Dsrc})`);
+  }else{
+    const diels=d.fiv==='diel'?d.diels:[d.fixDiel];
+    diels.forEach(k=>{const t=DIEL[k].t;
+      if(P('caliper')){b['t_'+k]=Math.round((10*t+gauss()*0.01)*100)/100/10;b.tsrc='10장을 캘리퍼스로 재서 10으로 나눔';}
+      else if(P('ruler')&&k==='paper'){b['t_'+k]=Math.round((100*t+gauss()*0.3)*2)/2/100;b.tsrc='100장 묶음을 자로 재서 100으로 나눔';}
+      else{b['t_'+k]=k==='paper'?0.10:0.10;b.tsrc=P('ruler')?'OHP 20장은 자로 잴 만큼 두껍지 않아 표기값 사용':'포장 표기값';}
+      log(`${DIEL[k].name} 한 장 두께 ${fx(b['t_'+k],3)} mm`);
+    });
+  }
+  renderRun();renderNotebook();
+}
+function renderRun(){
+  const r=S.run;if(!r){go(1);return;}
+  const d=r.design,bi=baseInfo();
+  const total=r.records.length,done=r.records.filter(Boolean).length;
+  const sc=Math.floor(r.sel/d.trials),st=r.sel%d.trials;
+  const last=r.lastV!=null?disp(r.lastV,d.meter):null;
+  const grid=`<div class="grid-runs" style="grid-template-columns:minmax(64px,auto) repeat(${d.trials},minmax(0,1fr))">
+    <span></span>${Array.from({length:d.trials},(_,t)=>`<span class="hd">${t+1}회</span>`).join('')}
+    ${r.conds.map((cv,c)=>`<span class="rl">${esc(lvLabel(d,cv))}</span>${Array.from({length:d.trials},(_,t)=>{const k=cellIdx(c,t),rec=r.records[k];const dd=rec?disp(rec,d.meter):null;return `<button class="cell${rec?' done':''}${k===r.sel?' sel':''}" data-k="${k}">${dd?dd.n+'<small style="opacity:.6"> '+dd.u+'</small>':'·'}</button>`;}).join('')}`).join('')}
+  </div>`;
+  const safety=d.sys==='foil'
+    ?`<div class="safety">가위로 포일을 자를 때 손가락을 날 앞에 두지 마세요. 포일 가장자리는 얇아서 베일 수 있어요.</div>`
+    :`<div class="safety">판 가장자리에 손을 베지 않게 하고, 간격 조절 나사는 판이 서로 닿기 직전까지만 돌려요.</div>`;
+  app.innerHTML=`
+  <section class="panel">
+    <div class="shelf-title"><div><span class="eyebrow">3단계</span><h2>측정하기</h2></div><span class="fine mono">${done}/${total}</span></div>
+    ${safety}
+    <div class="bench">
+      <div class="cap-rig">
+        ${rigSVG(r.conds[sc])}
+        <div class="dmm" aria-live="polite"><div class="top"><span>${d.meter==='lcr'?'LCR METER':'DMM'} · CAP${d.rel?'<span class="tag">REL</span>':''}</span><span>${esc(lvLabel(d,r.conds[sc]))} · ${st+1}회</span></div>
+          <div class="val"><span id="mv">${last?last.n:'– – –'}</span><small id="mu">${last?last.u:''}</small></div></div>
+      </div>
+      <div class="controls">
+        <div class="basebox"><div class="row"><b style="font-size:13.5px">기초 측정 · ${esc(bi.label)}</b><button class="btn ghost" id="baseBtn" style="padding:6px 10px;font-size:12.5px">${esc(bi.btn)}</button></div>
+          <span class="fine mono">${bi.val?esc(bi.val):'분석에 필요해요. 측정 전에 재 두세요.'}</span></div>
+        <div class="status" id="status">칸을 골라 측정하면 계기 값이 그 칸에 기록돼요. 값이 안정될 때까지 잠깐 기다려요.</div>
+        ${grid}
+        <div class="row"><button class="btn accent" id="mBtn">이 칸 측정</button><button class="btn ghost" id="mAll">남은 칸 이어서 측정</button></div>
+        <div class="row end"><button class="btn" id="toAna" ${done?'':'disabled'}>결과 분석으로 →</button></div>
+      </div>
+    </div>
+  </section>`;
+  $('#baseBtn').onclick=doBase;
+  $$('.cell').forEach(c=>c.onclick=()=>{r.sel=+c.dataset.k;renderRun();});
+  $('#mBtn').onclick=()=>measureCell(r.sel,false);
+  $('#mAll').onclick=()=>{const k=r.records.findIndex(x=>!x);if(k<0){$('#status').textContent='모든 칸을 다 쟀어요.';return;}r.sel=k;measureCell(k,true);};
+  $('#toAna').onclick=()=>go(3);
+}
+let busy=false;
+function measureCell(k,chain){
+  if(busy)return;const r=S.run,d=r.design;
+  const c=Math.floor(k/d.trials);
+  if(r.records[k]!=null&&!chain){$('#status').textContent='이미 기록한 칸이에요. 다시 재면 새 값으로 바뀌어요.';}
+  busy=true;
+  const v=measure(r.conds[c]);
+  let i=0;const mv=$('#mv'),mu=$('#mu');
+  const tick=setInterval(()=>{
+    if(S.step!==2||S.run!==r){clearInterval(tick);busy=false;return;}
+    i++;const jitter=v*(1+gauss()*0.02*(6-i)/6)+(!d.handsOff||!P('clips')?rand(0,4):0);
+    const dd=disp(Math.max(0,quantize(jitter,d.meter)),d.meter);if(mv){mv.textContent=dd.n;mu.textContent=dd.u;}
+    if(i>=6){clearInterval(tick);busy=false;
+      const was=r.records[k];r.records[k]=v;r.lastV=v;
+      const dd2=disp(v,d.meter);
+      log(`${lvLabel(d,r.conds[c])} ${k%d.trials+1}회: ${dd2.n} ${dd2.u}${was!=null?' (다시 잼)':''}`);
+      const nx=r.records.findIndex(x=>x==null);
+      if(nx>=0)r.sel=nx;
+      if(S.step!==2||S.run!==r)return;
+      renderRun();renderNotebook();
+      if(chain&&nx>=0)setTimeout(()=>{if(S.step===2&&S.run===r)measureCell(nx,true);},120);
+    }
+  },110);
+}
+
+/* ---------- 그래프 ---------- */
+function niceStep(range){const raw=range/4;const p=Math.pow(10,Math.floor(Math.log10(raw)));const m=raw/p;return (m<1.5?1:m<3?2:m<7?5:10)*p;}
+function fmtTick(v){const a=Math.abs(v);if(a<1e-12)return '0';if(a>=100)return v.toFixed(0);if(a>=1)return +v.toFixed(2)+'';return +v.toPrecision(2)+'';}
+let plotId=0;
+function plot({series,xLabel,yLabel,lines=[],W=360,H=240}){
+  const all=series.flatMap(s=>s.pts);
+  if(!all.length)return `<p class="fine">측정값이 생기면 여기에 점이 찍혀요.</p>`;
+  const pl=50,pr=12,pt=14,pb=40,id='pc'+(plotId++);
+  let x0=0,x1=Math.max(...all.map(p=>p.x))*1.08||1;
+  let y0=Math.min(0,...all.map(p=>p.y)),y1=Math.max(...all.map(p=>p.y))*1.15||1;
+  const X=x=>pl+(x-x0)/(x1-x0)*(W-pl-pr),Y=y=>pt+(1-(y-y0)/(y1-y0))*(H-pt-pb);
+  let g='';
+  const sy=niceStep(y1-y0);for(let v=Math.ceil(y0/sy)*sy;v<=y1+1e-12;v+=sy){g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="var(--line)"/><text x="${pl-5}" y="${(Y(v)+3.5).toFixed(1)}" font-size="10" text-anchor="end" fill="var(--muted)" font-family="IBM Plex Mono,monospace">${fmtTick(v)}</text>`;}
+  const sx=niceStep(x1-x0);for(let v=0;v<=x1+1e-12;v+=sx){g+=`<text x="${X(v).toFixed(1)}" y="${H-24}" font-size="10" text-anchor="middle" fill="var(--muted)" font-family="IBM Plex Mono,monospace">${fmtTick(v)}</text>`;}
+  g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}" stroke="var(--muted)"/><line x1="${pl}" x2="${pl}" y1="${pt}" y2="${H-pb}" stroke="var(--muted)"/>`;
+  g+=`<text x="${(pl+W-pr)/2}" y="${H-6}" font-size="10.5" text-anchor="middle" fill="var(--muted)">${esc(xLabel)}</text>`;
+  g+=`<text x="12" y="${(pt+H-pb)/2}" font-size="10.5" text-anchor="middle" fill="var(--muted)" transform="rotate(-90 12 ${(pt+H-pb)/2})">${esc(yLabel)}</text>`;
+  g+=`<clipPath id="${id}"><rect x="${pl}" y="${pt}" width="${W-pl-pr}" height="${H-pt-pb}"/></clipPath><g clip-path="url(#${id})">`;
+  lines.forEach(l=>{if(!isFinite(l.m)||!isFinite(l.b))return;g+=`<line x1="${X(x0)}" y1="${Y(l.m*x0+l.b)}" x2="${X(x1)}" y2="${Y(l.m*x1+l.b)}" stroke="${l.color}" stroke-width="1.6" ${l.dash?'stroke-dasharray="5 4" opacity=".75"':''}/>`;});
+  g+=`</g>`;
+  series.forEach(s=>{g+=s.pts.map(p=>`<circle cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="${p.small?2.4:3.8}" fill="${s.color}" ${p.small?'fill-opacity=".45"':''}/>`).join('');});
+  const legend=series.length>1?`<div class="row" style="gap:12px">${series.map(s=>`<span class="fine"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${s.color};vertical-align:-1px"></span> ${esc(s.name)}</span>`).join('')}</div>`:'';
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:480px;height:auto;display:block" role="img" aria-label="${esc(yLabel)} 대 ${esc(xLabel)} 그래프">${g}</svg>${legend}`;
+}
+function lsq(pts){const n=pts.length;if(n<2)return null;const mx=pts.reduce((a,p)=>a+p.x,0)/n,my=pts.reduce((a,p)=>a+p.y,0)/n;let sxx=0,sxy=0;pts.forEach(p=>{sxx+=(p.x-mx)**2;sxy+=(p.x-mx)*(p.y-my);});if(!sxx)return null;const m=sxy/sxx;return {m,b:my-m*mx};}
+
+/* ---------- 4. 분석 ---------- */
+function rowsOf(r){
+  const d=r.design;
+  return r.conds.map((cv,c)=>{
+    const vals=Array.from({length:d.trials},(_,t)=>r.records[cellIdx(c,t)]).filter(v=>v!=null);
+    const n=vals.length,m=n?vals.reduce((a,b)=>a+b,0)/n:NaN;
+    const sd=n>1?Math.sqrt(vals.reduce((a,b)=>a+(b-m)**2,0)/(n-1)):NaN;
+    return {cv,c,vals,n,m,sd};
+  }).filter(x=>x.n);
+}
+function areaUsed(key){return areaM2(key);} // 학생이 쓰는 면적: 자른 크기(표기)
+function analysisModel(r){
+  const d=r.design,b=r.base,rows=rowsOf(r);
+  if(d.sys==='plate'){
+    const D=b.D!=null?b.D/100:null,A=D?Math.PI*(D/2)**2:null;
+    return {kind:'plate',rows,unit:'pF',x:x=>1/x.cv,y:x=>x.m,xl:'1/d (1/mm)',yl:'C (pF)',raw:{xl:'d (mm)',yl:'C (pF)',x:x=>x.cv,y:x=>x.m},
+      A,slopeU:'pF·mm',interceptU:'pF',
+      need:D?null:'원판 지름을 아직 재지 않았어요. 실험 단계에서 기초 측정을 해 주세요.'};
+  }
+  if(d.fiv==='n'){
+    const t=b['t_'+d.fixDiel],A=areaUsed(d.fixA);
+    return {kind:'foilN',rows,unit:'nF',x:x=>x.cv,y:x=>1000/x.m,xl:'n (장)',yl:'1/C (1/nF)',raw:{xl:'n (장)',yl:'C (nF)',x:x=>x.cv,y:x=>x.m/1000},
+      A,t,slopeU:'1/nF (한 장당)',interceptU:'1/nF',need:t!=null?null:'절연체 한 장 두께를 아직 재지 않았어요. 실험 단계에서 기초 측정을 해 주세요.'};
+  }
+  if(d.fiv==='A'){
+    const t=b['t_'+d.fixDiel],dd=t!=null?t*d.fixN:null;
+    return {kind:'foilA',rows,unit:'nF',x:x=>areaM2(x.cv)*1e4,y:x=>x.m/1000,xl:'A (cm²)',yl:'C (nF)',raw:null,
+      dd,slopeU:'nF/cm²',interceptU:'nF',need:t!=null?null:'절연체 한 장 두께를 아직 재지 않았어요. 실험 단계에서 기초 측정을 해 주세요.'};
+  }
+  const ok=d.diels.every(k=>b['t_'+k]!=null);
+  return {kind:'diel',rows,unit:'nF',A:areaUsed(d.fixA),need:ok?null:'절연체 한 장 두께를 아직 재지 않았어요. 실험 단계에서 기초 측정을 해 주세요.'};
+}
+// 학생 기울기·절편 → 물리량
+function derived(M,m,b){
+  if(M.kind==='plate')return {name:'공기의 유전율 ε',unit:'pF/m',v:m*1e-3/M.A,formula:'ε = 기울기 × 10⁻³ ÷ A   (A = π(D/2)², m² 단위)',ref:8.85};
+  if(M.kind==='foilN'){const d1=m*1e9*EPS0*M.A*1e3; return {name:'겉보기 유전 상수 κ',unit:'',v:M.t/d1,formula:'한 장의 유효 두께 d₁ = 기울기 × 10⁹ × ε₀ × A (m)\nκ = t ÷ d₁   (ε₀ = 8.85×10⁻¹² F/m, A는 m²)',extra:{name:'층 사이 공기층 합',unit:'μm',v:b*1e9*EPS0*M.A*1e6}};}
+  if(M.kind==='foilA')return {name:'겉보기 유전 상수 κ',unit:'',v:m*1e-9/1e-4*(M.dd*1e-3)/EPS0,formula:'κ = 기울기(F/m²) × d ÷ ε₀   (기울기 nF/cm² × 10⁻⁵ = F/m², d = n × t)'};
+  return null;
+}
+function questions(r,M){
+  const d=r.design,q=[];
+  if(M.kind==='plate'){
+    q.push('C–d 그래프와 C–1/d 그래프 가운데 어느 쪽이 직선에 가까웠나요? 그것이 C와 d의 관계에 대해 무엇을 말해 주나요?');
+    q.push('C–1/d 직선의 y절편은 판 간격이 무한히 멀어졌을 때의 값이에요. 그런데도 0이 아닌 값이 남았다면 그 용량은 어디서 왔을까요?');
+    q.push('간격이 1 mm일 때 간격을 0.1 mm 잘못 맞추면 C는 몇 % 달라지나요? 5 mm일 때는요? 어느 쪽 점을 더 믿을 수 있나요?');
+    if(!P('caliper'))q.push('간격을 장치 눈금으로만 맞췄어요. 눈금의 0점이 실제보다 조금 어긋나 있다면 그래프의 어느 부분이 가장 크게 휘어질까요?');
+    if(!d.rel)q.push('REL(영점)을 쓰지 않았어요. 전선만 연결했을 때의 값을 알았다면 절편 해석이 어떻게 달라졌을까요?');
+    else q.push('REL로 전선 용량을 뺐는데도 절편이 남았다면, 그것은 판 가장자리 바깥으로 휘어 나가는 전기장 때문일 수 있어요. 간격이 커질수록 이 몫은 어떻게 될까요?');
+  }else if(M.kind==='foilN'){
+    q.push('C–n 그래프는 직선이 아니었어요. 왜 1/C–n 그래프를 그리면 직선이 되는지 직렬 연결된 층을 떠올려 설명해 보세요.');
+    q.push('1/C–n 직선의 y절편은 무엇을 뜻할까요? 포일과 종이 사이, 종이와 종이 사이에 무엇이 끼어 있는지 생각해 보세요.');
+    q.push(`구한 겉보기 유전 상수가 ${DIEL[d.fixDiel].name} 자체의 유전 상수보다 작게 나왔다면 그 이유는 무엇일까요?`);
+  }else if(M.kind==='foilA'){
+    q.push('C–A 그래프가 원점을 지나나요? 지나지 않는다면 어떤 용량이 더해졌을까요?');
+    q.push('포일을 자른 크기와 실제로 마주 보는 면적은 늘 같을까요? 포일이 서로 어긋나거나 구겨지면 결과가 어떻게 달라질까요?');
+  }else{
+    q.push('같은 장수, 같은 면적에서 두 절연체의 C를 비교하면 어느 쪽이 컸나요? 두께 차이까지 고려해 유전 상수를 비교해 보세요.');
+    q.push('두 절연체의 겉보기 유전 상수가 알려진 값보다 작게 나왔다면 무엇 때문일까요?');
+  }
+  if(d.sys==='foil'&&!d.press)q.push('포일 축전기를 누르지 않았어요. 같은 조건을 반복했을 때 값이 얼마나 흔들렸나요? 그 까닭은 무엇일까요?');
+  if(d.sys==='foil'&&d.press)q.push('책으로 눌렀어요. 누르지 않았다면 C가 커졌을까요, 작아졌을까요?');
+  if(!d.handsOff||!P('clips'))q.push('손이 전선이나 판 가까이 있었어요. 손이 측정값을 바꾸는 이유를 전기 용량의 정의로 설명해 보세요.');
+  if(d.trials===1)q.push('조건마다 한 번씩만 쟀어요. 측정값을 얼마나 믿을 수 있을까요?');
+  return q;
+}
+function renderAnalysis(){
+  const r=S.run;
+  if(!r||!r.records.some(v=>v!=null)){app.innerHTML=`<section class="panel"><h2>아직 기록한 측정값이 없어요</h2><div class="row"><button class="btn" id="b">실험으로 돌아가기</button></div></section>`;$('#b').onclick=()=>go(2);return;}
+  const d=r.design,M=analysisModel(r);
+  if(!r.calc)r.calc={m:'',b:'',showLsq:false,q:'',qv:{},ans:{},concl:'',checked:null};
+  const k=r.calc;
+  const isPF=M.unit==='pF';
+  const table=`<div class="tablewrap"><table><thead><tr><th>${esc(ivName(d))}</th><th>측정 횟수</th><th>평균 C (${M.unit})</th><th>표준편차</th>${M.kind==='plate'?'<th>1/d (1/mm)</th>':''}${M.kind==='foilN'?'<th>1/C (1/nF)</th>':''}</tr></thead><tbody>
+    ${M.rows.map(x=>{const m=isPF?x.m:x.m/1000,s=isPF?x.sd:x.sd/1000;return `<tr><td>${esc(lvLabel(d,x.cv))}</td><td class="mono">${x.n}</td><td class="mono">${sig(m,4)}</td><td class="mono">${isFinite(s)?sig(s,2):'–'}</td>${M.kind==='plate'?`<td class="mono">${sig(1/x.cv,3)}</td>`:''}${M.kind==='foilN'?`<td class="mono">${sig(1000/x.m,4)}</td>`:''}</tr>`;}).join('')}</tbody></table></div>`;
+  let body='';
+  if(M.need){body=`<ul class="notes"><li class="block">${esc(M.need)}</li></ul><div class="row"><button class="btn" id="back3">실험으로 돌아가기</button></div>`;}
+  else if(M.kind==='diel'){
+    const rowsK=M.rows.map(x=>{const t=r.base['t_'+x.cv],dd=t*d.fixN*1e-3;return {x,kappa:x.m*1e-12*dd/(EPS0*M.A),dd};});
+    body=`<div class="formula">κ = C × d ÷ (ε₀ × A)   · d = 장수 × 한 장 두께, A = ${esc(areaLabel(d.fixA))} = ${sig(M.A,3)} m², ε₀ = 8.85×10⁻¹² F/m</div>
+    <div class="tablewrap"><table><thead><tr><th>절연체</th><th>평균 C (nF)</th><th>d (mm)</th><th>내가 구한 κ</th></tr></thead><tbody>
+      ${rowsK.map(o=>`<tr><td>${esc(DIEL[o.x.cv].name)}</td><td class="mono">${sig(o.x.m/1000,4)}</td><td class="mono">${fx(o.dd*1e3,3)}</td><td><input type="text" class="kin" data-k="${o.x.cv}" value="${esc(k.ans[o.x.cv]||'')}" style="max-width:90px;margin-left:auto;display:block;text-align:right;font-family:var(--f-mono)"></td></tr>`).join('')}</tbody></table></div>
+    <div class="row"><button class="btn" id="chk">κ 확인</button></div>
+    ${k.checked?`<ul class="notes">${rowsK.map(o=>{const s=num(k.ans[o.x.cv]),ok=isFinite(s)&&Math.abs(s/o.kappa-1)<0.04;return `<li class="${ok?'':'block'}">${esc(DIEL[o.x.cv].name)}: ${ok?`계산이 맞아요. κ ≈ ${fx(o.kappa,2)}`:`다시 계산해 보세요. 단위(nF→F, mm→m)를 확인하세요.`}</li>`;}).join('')}</ul>`:''}`;
+  }else{
+    const pts=M.rows.map(x=>({x:M.x(x),y:M.y(x)}));
+    const L=lsq(pts);
+    const mS=num(k.m),bS=num(k.b);
+    const lines=[];if(isFinite(mS)&&isFinite(bS))lines.push({m:mS,b:bS,color:'var(--accent)'});
+    if(k.showLsq&&L)lines.push({m:L.m,b:L.b,color:'var(--s2)',dash:true});
+    const rawG=M.raw?plot({series:[{name:'평균',color:'var(--ink)',pts:M.rows.map(x=>({x:M.raw.x(x),y:M.raw.y(x)}))}],xLabel:M.raw.xl,yLabel:M.raw.yl}):'';
+    const linG=plot({series:[{name:'평균',color:'var(--accent)',pts}],xLabel:M.xl,yLabel:M.yl,lines});
+    let fb='';
+    if(k.checked&&L){
+      const okM=isFinite(mS)&&Math.abs(mS/L.m-1)<0.06;
+      const span=Math.max(...pts.map(p=>p.y))-Math.min(0,...pts.map(p=>p.y));
+      const okB=isFinite(bS)&&Math.abs(bS-L.b)<Math.max(0.06*span,Math.abs(L.b)*0.25);
+      const D=derived(M,mS,bS);
+      const vS=num(k.q),okQ=okM&&isFinite(vS)&&D&&Math.abs(vS/D.v-1)<0.03;
+      fb=`<ul class="notes">
+        <li class="${okM?'':'block'}">기울기: ${okM?'점들의 경향과 잘 맞아요.':'점들의 경향과 차이가 커요. 양 끝 점이 아니라 모든 점을 고르게 지나도록 다시 그어 보세요.'}</li>
+        <li class="${okB?'':'block'}">y절편: ${okB?'점들의 경향과 잘 맞아요.':'직선을 x = 0까지 늘였을 때 만나는 값을 다시 읽어 보세요.'}</li>
+        ${D?`<li class="${okQ?'':'block'}">${esc(D.name)}: ${okQ?'계산이 맞아요.':'내 기울기로 다시 계산해 보세요. 단위 환산을 확인하세요.'}</li>`:''}</ul>`;
+      if(okQ){
+        fb+=`<div class="stats"><div class="stat"><span class="k">${esc(D.name)}</span><span class="v">${sig(vS,3)}${D.unit?' '+D.unit:''}</span></div>`;
+        if(D.ref)fb+=`<div class="stat"><span class="k">공기의 유전율(참고)</span><span class="v">8.85 pF/m</span></div><div class="stat"><span class="k">상대 차이</span><span class="v">${(vS>=D.ref?'+':'')+fx((vS/D.ref-1)*100,1)}%</span></div>`;
+        if(M.kind!=='plate')fb+=`<div class="stat"><span class="k">${esc(DIEL[d.fixDiel].name)} 자체의 κ(참고)</span><span class="v">${d.fixDiel==='paper'?'약 2~3.5':'약 3.0~3.3'}</span></div>`;
+        if(D.extra)fb+=`<div class="stat"><span class="k">${esc(D.extra.name)}</span><span class="v">${sig(D.extra.v,2)} ${D.extra.unit}</span></div>`;
+        fb+=`<div class="stat"><span class="k">y절편 (숨은 용량 단서)</span><span class="v">${sig(bS,3)} ${esc(M.interceptU)}</span></div></div>`;
+        if(M.kind==='plate')fb+=`<p class="fine">8.85 pF/m는 진공의 유전율이고, 1기압 공기는 이보다 약 0.06% 커요. 측정값과의 차이는 대부분 간격·지름 오차와 가장자리 효과에서 와요.</p>`;
+        else fb+=`<p class="fine">겉보기 유전 상수에는 층 사이 공기층이 섞여 있어요. 절연체 자체의 값과 다른 것은 실패가 아니라 해석할 거리예요.</p>`;
+      }
+    }
+    const D0=derived(M,1,0);
+    body=`${rawG?`<div class="curve"><h3>측정한 그대로</h3>${rawG}</div>`:''}
+      <div class="curve"><h3>${M.kind==='plate'?'C – 1/d 그래프':M.kind==='foilN'?'1/C – n 그래프':'C – A 그래프'}</h3>${linG}</div>
+      <p class="fine">모든 점에 가장 잘 맞는 직선을 정해 기울기와 y절편을 넣으면 그래프에 그려져요.</p>
+      <div class="row"><label class="fine" for="lm">기울기 (${esc(M.slopeU)})</label><input type="text" id="lm" value="${esc(k.m)}" style="max-width:100px;font-family:var(--f-mono)">
+        <label class="fine" for="lb">y절편 (${esc(M.interceptU)})</label><input type="text" id="lb" value="${esc(k.b)}" style="max-width:100px;font-family:var(--f-mono)"></div>
+      <label class="fine row" style="gap:6px"><input type="checkbox" id="lsqc" ${k.showLsq?'checked':''}> 내 점들로 계산한 최소제곱 직선도 점선으로 보기</label>
+      <div class="formula" style="white-space:pre-wrap">${esc(D0.formula)}${M.kind==='plate'?`\nA = π × (${fx(r.base.D,1)} cm ÷ 2)² = ${sig(M.A,4)} m²`:M.kind==='foilN'?`\nA = ${areaLabel(d.fixA)} = ${sig(M.A,3)} m², t = ${fx(M.t,3)} mm`:`\nd = ${d.fixN}장 × ${fx(r.base['t_'+d.fixDiel],3)} mm = ${fx(M.dd,3)} mm`}</div>
+      <div class="row"><label class="fine" for="qv">${esc(D0.name)}${D0.unit?' ('+D0.unit+')':''}</label><input type="text" id="qv" value="${esc(k.q)}" style="max-width:110px;font-family:var(--f-mono)"><button class="btn" id="chk">확인</button></div>
+      ${fb}`;
+  }
+  const qs=M.need?[]:questions(r,M);
+  app.innerHTML=`
+  <section class="panel">
+    <div><span class="eyebrow">4단계</span><h2>결과 분석</h2></div>
+    ${table}
+    ${body}
+  </section>
+  ${qs.length?`<section class="panel"><h3>생각해 볼 질문</h3><ol class="qs">${qs.map((q,i)=>`<li>${esc(q)}<textarea class="ans" data-i="${i}" placeholder="내 생각">${esc(k.ans['q'+i]||'')}</textarea></li>`).join('')}</ol></section>`:''}
+  <section class="panel">
+    <h3>결론</h3><p class="fine">가설과 비교해 무엇을 알게 되었는지, 숨은 용량을 어떻게 다뤘는지 적어요.</p>
+    <textarea id="concl">${esc(k.concl)}</textarea>
+    <ul class="notes"><li class="note">키트 실험으로 넘어갈 때: 알루미늄 포일과 종이로 직접 축전기를 만들고 디지털 멀티미터의 용량 모드로 재요. 여기서 정한 조작 변인, 값의 범위, 반복 횟수, REL과 전선 고정 방법을 그대로 가져가세요. 측정 전에는 축전기의 두 단자를 잠깐 맞대 남은 전하를 없애고, 전원 장치는 연결하지 않아요. 부품 세트의 전해 축전기를 쓸 때는 극성 표시를 지키고 정격 전압을 넘기지 않아요.</li></ul>
+    <div class="row"><button class="btn ghost" id="rep">기록 요약 만들기</button></div>
+    <pre class="report" id="report" hidden></pre>
+  </section>`;
+  const b3=$('#back3');if(b3)b3.onclick=()=>go(2);
+  const bind=(sel,key)=>{const el=$(sel);if(el)el.oninput=e=>{k[key]=e.target.value;};};
+  bind('#lm','m');bind('#lb','b');bind('#qv','q');bind('#concl','concl');
+  ['#lm','#lb'].forEach(s=>{const el=$(s);if(el)el.onchange=()=>{k.checked=null;renderAnalysis();};});
+  const lc=$('#lsqc');if(lc)lc.onchange=e=>{k.showLsq=e.target.checked;if(k.showLsq)log('최소제곱 직선을 함께 봄');renderAnalysis();};
+  $$('.kin').forEach(el=>el.oninput=e=>{k.ans[el.dataset.k]=e.target.value;});
+  $$('.ans').forEach(el=>el.oninput=e=>{k.ans['q'+el.dataset.i]=e.target.value;});
+  const ck=$('#chk');if(ck)ck.onclick=()=>{k.checked=true;log('분석 값 확인');renderAnalysis();renderNotebook();};
+  $('#rep').onclick=()=>{const p=$('#report');p.hidden=false;p.textContent=report(r,M,qs);};
+}
+function report(r,M,qs){
+  const d=r.design,k=r.calc;
+  const L=[];
+  L.push(`[PHY4-21 축전기의 전기 용량] ${new Date().toLocaleDateString('ko-KR')}`);
+  L.push(`준비물: ${[...S.picked].map(id=>ALL[id].name).join(', ')}`);
+  L.push(`축전기: ${d.sys==='plate'?'평행판 장치':'포일 축전기'} · 조작 변인: ${ivName(d)} (${r.conds.map(v=>lvLabel(d,v)).join(', ')})`);
+  L.push(`통제: REL ${d.rel?'사용':'안 함'} · 전선 고정 ${d.fixLead?'함':'안 함'} · 손 떼고 읽기 ${d.handsOff?'함':'안 함'}${d.sys==='foil'?` · 책으로 누르기 ${d.press?'함':'안 함'}`:''} · 계기 ${d.meter==='lcr'?'LCR 미터':'멀티미터'} · 반복 ${d.trials}회`);
+  L.push(`가설: ${d.hyp}`);
+  if(d.why)L.push(`설계 이유: ${d.why}`);
+  L.push('측정 평균:');
+  M.rows.forEach(x=>L.push(`  ${lvLabel(d,x.cv)}: ${sig(M.unit==='pF'?x.m:x.m/1000,4)} ${M.unit}${isFinite(x.sd)?' (표준편차 '+sig(M.unit==='pF'?x.sd:x.sd/1000,2)+')':''}`));
+  if(k.m)L.push(`직선: 기울기 ${k.m} ${M.slopeU||''}, y절편 ${k.b} ${M.interceptU||''}`);
+  if(k.q)L.push(`구한 값: ${k.q}`);
+  qs.forEach((q,i)=>{if(k.ans['q'+i])L.push(`Q${i+1}. ${q}\n  → ${k.ans['q'+i]}`);});
+  if(k.concl)L.push(`결론: ${k.concl}`);
+  return L.join('\n');
+}
+
+/* ---------- 기록지 ---------- */
+function renderNotebook(){
+  const dt=new Date();
+  $('#nbdate').textContent=`${dt.getFullYear()}. ${dt.getMonth()+1}. ${dt.getDate()} · 전기 용량`;
+  const picked=[...S.picked];
+  let h=`<section><h3>준비물 <span class="fine mono">${picked.length}</span></h3>`;
+  h+=picked.length?`<ul class="kit">${picked.map(id=>`<li>${ico(id)}<span>${esc(ALL[id].name)}</span></li>`).join('')}</ul>`:`<p class="fine">고르는 대로 여기에 쌓여요.</p>`;
+  h+=`</section>`;
+  const d=S.run?S.run.design:(S.step>=1?S.design:null);
+  if(d){const lv=designLevels(d);h+=`<section><h3>설계 조건</h3><dl class="dl">
+    <dt>축전기</dt><dd>${d.sys==='plate'?'평행판':'포일'}</dd>
+    <dt>조작 변인</dt><dd>${esc(ivName(d))}</dd>
+    <dt>값</dt><dd>${lv.length?esc(lv.map(v=>lvLabel(d,v)).join(', ')):'고르는 중'}</dd>
+    ${d.sys==='foil'&&d.fiv!=='n'?`<dt>장수</dt><dd>${d.fixN}장</dd>`:''}
+    ${d.sys==='foil'&&d.fiv!=='A'?`<dt>면적</dt><dd>${esc(areaLabel(d.fixA))}</dd>`:''}
+    ${d.sys==='foil'&&d.fiv!=='diel'?`<dt>절연체</dt><dd>${esc(DIEL[d.fixDiel].name)}</dd>`:''}
+    <dt>통제</dt><dd>${[d.rel&&'REL',d.fixLead&&'전선 고정',d.handsOff&&'손 뗌',d.sys==='foil'&&d.press&&'눌러 고정'].filter(Boolean).join(' · ')||'없음'}</dd>
+    <dt>계기</dt><dd>${d.meter==='lcr'?'LCR 미터':'멀티미터'} · ${d.trials}회</dd></dl></section>`;}
+  if(S.run){const r=S.run;
+    h+=`<section><h3>측정값</h3><table class="nbtable"><thead><tr><th>조건</th>${Array.from({length:d.trials},(_,i)=>`<th>${i+1}</th>`).join('')}</tr></thead><tbody>${r.conds.map((cv,c)=>`<tr><td>${esc(lvLabel(d,cv))}</td>${Array.from({length:d.trials},(_,t)=>{const v=r.records[cellIdx(c,t)];const dd=v!=null?disp(v,d.meter):null;return `<td class="mono">${dd?dd.n+(dd.u==='nF'?'n':'p'):'·'}</td>`;}).join('')}</tr>`).join('')}</tbody></table></section>`;}
+  h+=`<section><h3>기록</h3>${S.log.length?`<ul class="entries">${S.log.map(e=>`<li class="${e.kind}"><time>${e.t}</time><div><span>${esc(e.text)}</span> <small>· ${esc(e.where)}</small></div></li>`).join('')}</ul>`:`<p class="fine">실험하면서 생긴 일과 메모가 시간순으로 남아요.</p>`}</section>`;
+  $('#nbdyn').innerHTML=h;
+  const memos=S.log.filter(e=>e.kind==='memo').length;$('#nbtoggle').textContent=`기록지 열기${memos?` · 메모 ${memos}`:''}`;
+}
+$('#memoAdd').onclick=()=>{const v=$('#memo').value.trim();if(!v){$('#memo').focus();return;}log(v,'memo');$('#memo').value='';renderNotebook();const nb=$('#nb');nb.scrollTop=nb.scrollHeight;};
+$('#nbtoggle').onclick=()=>$('#nb').classList.add('open');
+$('#nbclose').onclick=()=>$('#nb').classList.remove('open');
+
+setSteps();render();
+})();
+</script>
+</body>
+</html>

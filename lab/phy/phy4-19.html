@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="sdlab-version" content="2026-12-17">
+<title>관을 백 번 뒤집으면 알갱이는 몇 도 오를까 · PHY4-19</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@700;800&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<style>
+/* 레이아웃: 실험대 + 기록지, 4단계. 기억에 남을 요소는 뒤집힐 때마다 한 칸씩 쌓이는 ΔT–N 점 하나 */
+:root{
+ box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+ color-scheme:light;
+ --bg:#F7F4EE;--surface:#FFFFFF;--surface-2:#FBFAF7;--ink:#0F1A2D;--muted:#565D69;--line:#E4DED3;
+ --accent:#2F4AA0;--accent-soft:#E7EBF7;--s2:#B8601A;--s3:#2F5FC0;--ok:#1F7A55;--warn:#A55A00;--warn-soft:#FBEFDD;
+ --tint:#BCDCE7;--sheet:#FFFFFF;--rule:#A9AEB6;--nbline:#EFE9DE;
+ --lcd:#1E2B22;--lcd-ink:#9BE7B5;--metal:#B9C0C4;--metal-2:#8E979C;
+ --wood:#D7B98A;--wood-2:#A9844F;
+ --c-pb:#5B6470;--c-cu:#B8601A;--c-fe:#2F5FC0;
+ --f-display:"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+ --f-body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+ --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+ :root:not([data-theme="light"]){
+ --bg:#0F1A2D;--surface:#17243B;--surface-2:#202C42;--ink:#F3F0EA;--muted:#A7B0BE;--line:#2B3A55;
+ --accent:#93A9F2;--accent-soft:#2D3C5C;--s2:#E8A24A;--s3:#82A8F2;--ok:#5CC897;--warn:#E8A24A;--warn-soft:#33270F;
+ --tint:#3A6270;--sheet:#17243B;--rule:#2B3A55;--nbline:#1E2B44;--lcd:#0C130F;--lcd-ink:#8BE0A8;--metal:#6E777C;--metal-2:#9AA3A8;
+ --wood:#6B5638;--wood-2:#8C7250;
+ --c-pb:#A9B3BF;--c-cu:#E8A24A;--c-fe:#82A8F2;color-scheme:dark;
+ }
+}
+:root[data-theme="dark"]{
+ --bg:#0F1A2D;--surface:#17243B;--surface-2:#202C42;--ink:#F3F0EA;--muted:#A7B0BE;--line:#2B3A55;
+ --accent:#93A9F2;--accent-soft:#2D3C5C;--s2:#E8A24A;--s3:#82A8F2;--ok:#5CC897;--warn:#E8A24A;--warn-soft:#33270F;
+ --tint:#3A6270;--sheet:#17243B;--rule:#2B3A55;--nbline:#1E2B44;--lcd:#0C130F;--lcd-ink:#8BE0A8;--metal:#6E777C;--metal-2:#9AA3A8;
+ --wood:#6B5638;--wood-2:#8C7250;
+ --c-pb:#A9B3BF;--c-cu:#E8A24A;--c-fe:#82A8F2;color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+html,body{background:var(--bg);color:var(--ink)}
+body{margin:0;font-family:var(--f-body);font-size:15px;line-height:1.6;padding-inline:16px;padding-block:20px 48px}
+[hidden]{display:none!important}
+.sdback{display:inline-flex;align-items:center;gap:6px;font-family:var(--f-mono);font-size:12px;letter-spacing:.06em;color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 12px;align-self:flex-start}
+.sdback:hover,.sdback:focus-visible{color:var(--ink);border-color:var(--ink)}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:20px;align-items:start}
+#app{display:flex;flex-direction:column;gap:20px;min-width:0}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.25}
+h1{font-size:clamp(24px,5vw,34px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:20px;font-weight:800}
+h3{font-size:15px;font-weight:700}
+p{margin:0}
+.eyebrow{font-family:var(--f-mono);font-size:11px;letter-spacing:.08em;color:var(--muted)}
+.lede{color:var(--muted);max-width:64ch}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.fine{font-size:12px;color:var(--muted)}
+header{display:flex;flex-direction:column;gap:8px}
+.brand{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.brand-mark{width:18px;height:14px;border:2px solid var(--ink);border-radius:2px;position:relative}
+.brand-mark::after{content:"";position:absolute;left:5px;right:5px;top:4px;height:2px;background:var(--accent)}
+.ver{font-family:var(--f-mono);font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 6px}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{counter-increment:s;font-size:12px;color:var(--muted);border-top:3px solid var(--line);padding-top:6px;min-width:0}
+.steps li::before{content:counter(s) " ";font-family:var(--f-mono);font-weight:600}
+.steps li.on{color:var(--ink);border-color:var(--accent);font-weight:600}
+.steps li.done{color:var(--ink);border-color:var(--ink)}
+.topnav{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.topnav .btn{padding:7px 12px;font-size:13px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.shelf-title{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.shelf{display:flex;flex-direction:column;gap:8px}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:8px}
+.item{all:unset;box-sizing:border-box;cursor:pointer;background:var(--surface-2);border:1.5px solid var(--line);border-radius:8px;padding:8px 10px 8px 6px;display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-items:center;min-width:0}
+.item .ico{width:44px;height:44px}
+.item div{display:flex;flex-direction:column;gap:1px;min-width:0}
+.item b{font-weight:600;font-size:14px;line-height:1.35}
+.item span{font-size:12px;color:var(--muted);line-height:1.4}
+.item .lab{color:var(--warn);font-weight:600}
+.item[aria-pressed="true"]{border-color:var(--ink);background:var(--surface);box-shadow:inset 0 0 0 1px var(--ink)}
+.item[aria-pressed="true"] b::before{content:"✓ ";color:var(--accent)}
+.item:focus-visible,.btn:focus-visible,.chip:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{all:unset;box-sizing:border-box;cursor:pointer;font-family:var(--f-body);font-weight:600;font-size:14px;padding:10px 16px;border-radius:8px;background:var(--ink);color:var(--bg);text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.accent{background:var(--accent);color:#fff}
+.btn.sm{padding:6px 10px;font-size:13px}
+.btn[disabled]{opacity:.38;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row.end{justify-content:flex-end}
+.notes{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.notes li{font-size:13.5px;padding:8px 10px;border-radius:6px;background:var(--surface-2);border-left:3px solid var(--muted)}
+.notes li.block{border-color:var(--accent);background:var(--accent-soft)}
+.notes li.note{border-color:var(--warn);background:var(--warn-soft)}
+.field{display:flex;flex-direction:column;gap:8px;padding-block:12px;border-top:1px solid var(--line)}
+.field:first-of-type{border-top:0;padding-top:0}
+.help{font-size:12.5px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{all:unset;box-sizing:border-box;cursor:pointer;padding:6px 12px;border-radius:999px;border:1.5px solid var(--line);font-size:13.5px;font-family:var(--f-mono)}
+.chip.txt{font-family:var(--f-body)}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip[disabled]{opacity:.4;cursor:not-allowed}
+.chip .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0}
+textarea{font:inherit;color:var(--ink);background:var(--surface-2);border:1.5px solid var(--line);border-radius:6px;padding:8px 10px;width:100%;min-height:72px;resize:vertical}
+.safety{font-size:13px;border:1.5px solid var(--warn);background:var(--warn-soft);border-radius:8px;padding:8px 12px}
+.safety b{color:var(--warn)}
+.bench{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:760px){.bench{grid-template-columns:1fr}}
+.rigcol{display:flex;flex-direction:column;gap:8px;min-width:0}
+.rig{border:1px solid var(--line);border-radius:8px;background:var(--surface-2);overflow:hidden}
+.rig svg{width:100%;height:auto;display:block}
+#tubeG{transform-box:view-box;transform-origin:120px 110px;transition:transform .55s cubic-bezier(.5,0,.3,1)}
+.controls{display:flex;flex-direction:column;gap:10px;min-width:0}
+.status{font-size:13.5px;background:var(--surface-2);border-radius:8px;padding:10px 12px;border:1px solid var(--line)}
+.status.go{border-color:var(--accent);background:var(--accent-soft)}
+.lcd{background:var(--lcd);color:var(--lcd-ink);font-family:var(--f-mono);font-variant-numeric:tabular-nums;border-radius:8px;padding:12px 14px;display:grid;grid-template-columns:1fr 1fr;gap:6px 12px}
+.lcd .big{font-size:clamp(22px,5vw,28px);font-weight:600;letter-spacing:.02em;line-height:1.15}
+.lcd .small{font-size:11px;opacity:.8}
+.reads{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px}
+.reads li{font-family:var(--f-mono);font-size:11.5px;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:2px 6px}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:560px}
+th,td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:12px}
+td:first-child,th:first-child{text-align:left}
+td.mono{font-family:var(--f-mono)}
+.rv{display:flex;flex-wrap:wrap;gap:4px}
+.rv button{all:unset;cursor:pointer;font-family:var(--f-mono);font-size:11.5px;border:1px solid var(--line);border-radius:5px;padding:1px 6px;background:var(--surface-2)}
+.rv button[aria-pressed="false"]{text-decoration:line-through;opacity:.5}
+.rv button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.plotwrap svg{width:100%;height:auto;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%}
+.qs{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:10px}
+.qs li p{margin-bottom:6px}
+.verdict{font-size:13.5px;border-radius:8px;padding:10px 12px;border:1.5px solid var(--line);background:var(--surface-2);display:flex;flex-direction:column;gap:6px}
+.verdict.good{border-color:var(--ok)}
+.verdict.off{border-color:var(--warn);background:var(--warn-soft)}
+.nb{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);max-height:calc(100vh - 24px);overflow:auto;background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:14px;
+ background-image:linear-gradient(var(--nbline) 1px,transparent 1px);background-size:100% 26px;background-position:0 12px}
+.nb-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.nb section{display:flex;flex-direction:column;gap:6px}
+.nb h3{font-size:13px}
+.kit{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.kit li{display:flex;align-items:center;gap:5px;font-size:12px;line-height:1.3;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:3px 6px 3px 3px;min-width:0}
+.kit li .ico{width:26px;height:26px;flex:none}
+.kit li.off{opacity:.45;text-decoration:line-through}
+.kit li.use{border-color:var(--ink)}
+.dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:12.5px;margin:0}
+.dl dt{color:var(--muted)}.dl dd{margin:0;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.nbtable{width:100%;min-width:0;font-size:11.5px;background:var(--surface);border-radius:6px}
+.nbtable th,.nbtable td{padding:3px 4px}
+.entries{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:12.5px}
+.entries li{display:grid;grid-template-columns:38px 1fr;gap:6px;line-height:1.45}
+.entries time{font-family:var(--f-mono);color:var(--muted);font-size:11px;padding-top:1px}
+.entries li.memo span{color:var(--accent);font-weight:500}
+.entries small{color:var(--muted);font-size:11px}
+.memo-in{display:flex;flex-direction:column;gap:6px}
+.memo-in textarea{min-height:56px;background:var(--surface);font-size:13.5px}
+.nbtoggle{display:none}.nbclose{display:none}
+@media (max-width:900px){
+ .layout{grid-template-columns:1fr}
+ .nb{position:fixed;left:0;right:0;bottom:0;top:auto;max-height:78vh;z-index:30;border-radius:14px 14px 0 0;transform:translateY(105%);transition:transform .25s ease;box-shadow:0 -8px 30px rgba(0,0,0,.18);padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+ .nb.open{transform:none}
+ .nbtoggle{display:flex;position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:25;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+ .nbclose{display:inline-flex}
+}
+svg.ico{fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+svg.ico .f{fill:var(--tint);stroke:none}
+svg.ico .m{fill:var(--metal);stroke:none}
+svg.ico .dk{fill:var(--ink);stroke:none}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+
+.sdfoot{display:flex;align-items:center;gap:8px;margin-top:4px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.sdfoot .rev{display:none}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .sdfoot .std{display:none}:root:not([data-theme="light"]) .sdfoot .rev{display:block}}
+:root[data-theme="dark"] .sdfoot .std{display:none}:root[data-theme="dark"] .sdfoot .rev{display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <a class="sdback" href="index.html#PHY4">← SD-Lab · PHY4</a>
+ <header>
+ <div class="brand"><span class="eyebrow">PHY4-19 · 4F Advanced Research · 물리</span><span class="ver">v2026-12-17</span></div>
+ <h1>관을 백 번 뒤집으면 알갱이는 몇 도 오를까</h1>
+ <p class="lede">Fellow, 금속 알갱이를 넣은 긴 관을 뒤집을 때마다 알갱이는 관 길이 가까이 떨어지고, 바닥에 부딪히며 역학적 에너지를 잃어요. 그 에너지가 모두 열이 된다면 1 cal의 열은 몇 J의 일과 같을까요? 알갱이 재질, 관 길이, 뒤집는 빠르기, 시작 온도를 스스로 정하고, 왜 측정값이 4.19 J/cal에서 벗어나는지까지 따져 보세요. 여기서 세운 설계를 들고 키트 실험으로 넘어가면 됩니다.</p>
+ </header>
+ <ol class="steps" id="steps"><li>준비물</li><li>실험 설계</li><li>실험</li><li>결과 분석</li></ol>
+ <div class="topnav">
+ <button class="btn ghost" id="navBack">← 이전 단계</button>
+ <button class="btn ghost" id="navReset">처음부터 다시</button>
+ </div>
+ <div class="layout">
+ <main id="app"></main>
+ <aside class="nb" id="nb" aria-label="실험 기록지">
+ <div class="nb-head"><div><span class="eyebrow">실험 기록지</span><h3 id="nbdate"></h3></div><button class="btn ghost sm nbclose" id="nbclose">닫기</button></div>
+ <div id="nbdyn" style="display:flex;flex-direction:column;gap:14px"></div>
+ <section class="memo-in">
+ <label class="fine" for="memo">메모 · 관찰한 것, 고민한 것, 바꾸고 싶은 것</label>
+ <textarea id="memo" placeholder="예: 빨리 뒤집으니 알갱이가 관 벽을 타고 미끄러져 내려오는 소리가 났다"></textarea>
+ <button class="btn" id="memoAdd">메모 남기기</button>
+ </section>
+ </aside>
+ </div>
+ <button class="btn nbtoggle" id="nbtoggle">기록지 열기</button>
+ <footer class="sdfoot"><span class="std"><svg style="height:20px;width:auto;display:block" xmlns="http://www.w3.org/2000/svg" width="16" height="16" aria-label="과학자의 서랍 심볼" role="img" viewBox="0 0 16 16"><title>과학자의 서랍 심볼</title><!--! Science Drawer / 과학자의 서랍 symbol, final 2026-10-27: drawer front + brass cup pull + reagent droplet. 16-unit grid.--><rect width="16" height="16" fill="#0F1A2D" rx="3.5"/><path fill="#FFF" d="M2.35 7h11.3c.33 0 .6.27.6.6v5.3a.6.6 0 0 1-.6.6H2.35a.6.6 0 0 1-.6-.6V7.6c0-.33.27-.6.6-.6"/><path fill="#D4A23A" d="M5.5 9.3h5v.6c0 1.08-1.12 1.95-2.5 1.95s-2.5-.87-2.5-1.95ZM8 .9c.21 2.12 1.15 2.81 1.15 3.85 0 .64-.51 1.15-1.15 1.15s-1.15-.51-1.15-1.15c0-1.04.94-1.73 1.15-3.85"/></svg></span><span class="rev"><svg style="height:20px;width:auto;display:block" xmlns="http://www.w3.org/2000/svg" width="16" height="16" aria-label="과학자의 서랍 심볼" role="img" viewBox="0 0 16 16"><title>과학자의 서랍 심볼</title><!--! Science Drawer / 과학자의 서랍 symbol, final 2026-10-27: drawer front + brass cup pull + reagent droplet. 16-unit grid.--><rect width="16" height="16" fill="#0F1A2D" rx="3.5"/><path fill="#FFF" d="M2.35 7h11.3c.33 0 .6.27.6.6v5.3a.6.6 0 0 1-.6.6H2.35a.6.6 0 0 1-.6-.6V7.6c0-.33.27-.6.6-.6"/><path fill="#D4A23A" d="M5.5 9.3h5v.6c0 1.08-1.12 1.95-2.5 1.95s-2.5-.87-2.5-1.95ZM8 .9c.21 2.12 1.15 2.81 1.15 3.85 0 .64-.51 1.15-1.15 1.15s-1.15-.51-1.15-1.15c0-1.04.94-1.73 1.15-3.85"/></svg></span><span>과학자의 서랍</span></footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+/* ---------- 측정 모형 (식·상수 근거는 검수 요청문, 모두 자료 외 값) ----------
+ 한 번 뒤집을 때 알갱이 전체가 낙하 거리 L_eff = L − h 만큼 떨어진다(h = 알갱이 층 높이).
+ h = m / (ρ · φ · A), 관 안지름 5.0 cm → A = 1.963e-3 m², 채움률 φ ≈ 0.60
+ 한 번에 열로 바뀌는 에너지: η · m g L_eff (η: 끝까지 떨어진 비율, 천천히 0.98 · 보통 0.95 ·빠르게 0.85)
+ 열을 나눠 갖는 것: 알갱이 m c + 관 안쪽 벽 C_w(≈ 25 J/K)
+ 열 손실: dT/dt = −(hA)(T − T실온)/C_eff, hA ≈ 0.12 W/K. 맨손으로 잡으면 손에서 +0.15 W
+ 비열(SI): 납 128 · 구리 385 · 강철 460 J/(kg·K) = 0.0305 · 0.0920 · 0.110 cal/(g·°C)
+ g = 9.80 m/s², 1 cal = 4.186 J(비교 기준) */
+const G=9.80, JREF=4.186, AREA=Math.PI*0.025*0.025;
+const MAT={
+ pb:{name:'납 알갱이',short:'납',c:128,ccal:0.0305,rho:11340,lab:true},
+ cu:{name:'구리 알갱이',short:'구리',c:385,ccal:0.0920,rho:8960,lab:false},
+ fe:{name:'강철 구슬',short:'강철',c:460,ccal:0.110,rho:7850,lab:false}
+};
+const PACE={slow:{name:'천천히',tau:2.5,eta:0.98},mid:{name:'보통',tau:1.5,eta:0.95},fast:{name:'빠르게',tau:0.8,eta:0.85}};
+
+const $=(s,el=document)=>el.querySelector(s);
+const app=$('#app');
+const rnd=Math.random;
+const gauss=()=>{let u=0,v=0;while(!u)u=rnd();while(!v)v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fx=(n,d=1)=>Number(n).toFixed(d);
+const mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
+const shuffle=a=>{const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;};
+const rstep=(x,s)=>Math.round(x/s)*s;
+const reduceMotion=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- 준비물 ---------- */
+const TOOLS=[
+ {id:'tube1',name:'긴 관 1.0 m',spec:'PVC · 안지름 5 cm · 양끝 마개',kind:'tube'},
+ {id:'tube05',name:'짧은 관 0.5 m',spec:'PVC · 안지름 5 cm · 양끝 마개',kind:'tube'},
+ {id:'pb',name:'납 알갱이 1 kg',spec:'실험실 전용 · 키트 미포함',kind:'shot',lab:true},
+ {id:'cu',name:'구리 알갱이 1 kg',spec:'지름 약 2 mm',kind:'shot'},
+ {id:'fe',name:'강철 구슬 1 kg',spec:'지름 3 mm',kind:'shot'},
+ {id:'probe',name:'디지털 탐침 온도계',spec:'0.1 °C 단위 표시',kind:'thermo'},
+ {id:'alc',name:'알코올 온도계',spec:'0–50 °C · 최소 눈금 1 °C',kind:'thermo'},
+ {id:'tape',name:'줄자',spec:'1 m · 최소 눈금 1 mm',kind:'tool'},
+ {id:'gloves',name:'면장갑',spec:'두꺼운 면 · 한 켤레',kind:'tool'},
+ {id:'ice',name:'얼음물 비닐 봉지',spec:'알갱이를 미리 식힐 때',kind:'tool'},
+ {id:'balance',name:'전자저울',spec:'0.1 g 단위 표시',kind:'tool'},
+ {id:'watch',name:'초시계',spec:'0.01 s 단위',kind:'tool'},
+ {id:'lamp',name:'알코올램프',spec:'유리 · 심지형',kind:'tool'},
+ {id:'beaker',name:'비커 500 mL',spec:'유리',kind:'tool'}
+];
+const ALL={};TOOLS.forEach(t=>ALL[t.id]=t);
+const TOOL_ORDER=shuffle(TOOLS);
+const tubeIco=len=>`<rect x="${24-4}" y="${len?6:14}" width="8" height="${len?36:20}" rx="2"/><rect class="m" x="${21}" y="${len?32:26}" width="6" height="${len?8:6}"/><path d="M18 ${len?6:14}h12M18 ${len?42:34}h12"/>`;
+const shotIco=cls=>`<path d="M10 38h28"/>${[[16,33],[22,33],[28,33],[34,33],[19,28],[25,28],[31,28],[22,23],[28,23]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3" style="fill:var(--c-${cls});stroke:none"/>`).join('')}`;
+const ICONS={
+ tube1:tubeIco(true),tube05:tubeIco(false),pb:shotIco('pb'),cu:shotIco('cu'),fe:shotIco('fe'),
+ probe:`<rect x="18" y="6" width="12" height="16" rx="3"/><rect class="f" x="20" y="9" width="8" height="6"/><path d="M24 22v20"/>`,
+ alc:`<path d="M24 6v28"/><rect x="20" y="4" width="8" height="34" rx="4"/><circle class="dk" cx="24" cy="40" r="4"/><path d="M28 12h3M28 18h3M28 24h3"/>`,
+ tape:`<circle cx="20" cy="26" r="12"/><circle class="dk" cx="20" cy="26" r="3"/><path d="M32 30h12v-6h-12"/>`,
+ gloves:`<path d="M14 40V20c0-2 4-2 4 0v-8c0-2 4-2 4 0v-2c0-2 4-2 4 0v2c0-2 4-2 4 0v12l4-4c2-2 4 0 3 2l-7 10v8z"/>`,
+ ice:`<path d="M10 14h28l-3 26H13z"/><rect class="f" x="15" y="20" width="7" height="7"/><rect class="f" x="25" y="26" width="7" height="7"/>`,
+ balance:`<rect x="6" y="28" width="36" height="12" rx="2"/><path d="M12 24h24v4H12z"/><rect class="f" x="18" y="31" width="12" height="5"/>`,
+ watch:`<circle cx="24" cy="27" r="14"/><path d="M24 27V18M24 27l6 4M20 8h8M24 8v5"/>`,
+ lamp:`<path d="M14 40h20l-3-18H17z"/><path d="M24 22v-6"/><path d="M24 16c-3-3 0-8 0-8s3 5 0 8"/>`,
+ beaker:`<path d="M14 8h20M16 8v30a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M16 26h16"/>`
+};
+const ico=(id,cls='ico')=>`<svg class="${cls}" viewBox="0 0 48 48" aria-hidden="true">${ICONS[id]||''}</svg>`;
+
+/* ---------- 상태 ---------- */
+function newSession(){
+ return {Troom:+(21+rnd()*3).toFixed(2),Cw:25*(1+0.2*gauss()),hA:0.12*(1+0.15*gauss()),hand:0.15*(1+0.3*gauss()),
+  phi:0.60+0.02*gauss(),etaJ:{slow:0.98+0.008*gauss(),mid:0.95+0.01*gauss(),fast:0.85+0.02*gauss()}};
+}
+let S;
+function newAna(){return {fit:'origin',dist:'Lh',revealed:false,answers:{}};}
+function newState(){return {step:0,picked:new Set(),design:null,run:null,ana:newAna(),log:[],ses:newSession()};}
+S=newState();
+const P=id=>S.picked.has(id);
+const pickedOf=kind=>TOOLS.filter(t=>t.kind===kind&&P(t.id)).map(t=>t.id);
+function now(){const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
+const WHERE=['준비물','설계','실험','분석'];
+function log(text,kind='ev'){S.log.push({t:now(),text,kind,where:WHERE[S.step]});}
+
+/* ---------- 공통 ---------- */
+function render(){
+ document.querySelectorAll('#steps li').forEach((li,i)=>{li.className=i===S.step?'on':(i<S.step?'done':'');});
+ $('#navBack').disabled=S.step===0;
+ [renderPick,renderDesign,renderRun,renderAna][S.step]();
+ renderNotebook();
+}
+function go(n){S.step=n;render();window.scrollTo({top:0,behavior:'smooth'});}
+$('#navBack').onclick=()=>{if(S.step>0)go(S.step-1);};
+$('#navReset').onclick=()=>{if(confirm('처음부터 다시 할까요? 고른 준비물, 설계, 측정값이 모두 지워지고 실험실 조건도 새로 정해져요.')){S=newState();go(0);}};
+const chip=(attr,val,label,on,dis=false,txt=true)=>`<button class="chip${txt?' txt':''}" data-${attr}="${val}" aria-pressed="${on}" ${dis?'disabled':''}>${label}</button>`;
+const dot=id=>`<span class="dot" style="background:var(--c-${id})"></span>`;
+
+/* ---------- 1. 준비물 ---------- */
+function renderPick(){
+ const tubes=pickedOf('tube'),shots=pickedOf('shot'),th=pickedOf('thermo');
+ const notes=[];
+ if(!tubes.length)notes.push(['block','알갱이를 넣고 뒤집을 관이 있어야 해요.']);
+ if(!shots.length)notes.push(['block','관에 넣을 알갱이를 한 가지 이상 골라 주세요.']);
+ if(!th.length)notes.push(['block','온도 변화를 잴 온도계가 필요해요.']);
+ if(P('pb'))notes.push(['note','납은 독성 금속이에요. 이 화면에서는 고를 수 있지만 키트에는 들어 있지 않아요. 실제로는 실험실에서 장갑을 끼고 다뤄요.']);
+ if(tubes.length&&!P('tape'))notes.push(['note','줄자가 없으면 관 길이를 표시된 값으로만 쓰고, 알갱이 층 높이는 잴 수 없어요.']);
+ if(th.length===2)notes.push(['note','온도계를 두 개 골랐어요. 설계 단계에서 하나를 정해요.']);
+ const ok=tubes.length&&shots.length&&th.length;
+ app.innerHTML=`<section class="panel">
+ <div class="shelf-title"><h2>실험대에 올릴 것을 고르세요</h2><span class="fine mono">${S.picked.size}개 고름</span></div>
+ <p class="help">실험대에는 실온을 재는 벽 온도계만 있어요. 필요 없는 물건도 섞여 있으니, 무엇이 일을 하고 무엇으로 열을 잴지 생각하며 골라 보세요.</p>
+ ${[['관과 알갱이',['tube','shot']],['측정 도구',['thermo']],['기구 서랍',['tool']]].map(([title,kinds])=>`<div class="shelf"><h3>${title}</h3><div class="items">${TOOL_ORDER.filter(t=>kinds.includes(t.kind)).map(t=>`<button class="item" aria-pressed="${P(t.id)}" data-id="${t.id}">${ico(t.id)}<div><b>${esc(t.name)}</b><span class="${t.lab?'lab':''}">${esc(t.spec)}</span></div></button>`).join('')}</div></div>`).join('')}
+ ${notes.length?`<ul class="notes">${notes.map(([k,t])=>`<li class="${k}">${t}</li>`).join('')}</ul>`:''}
+ <div class="row end"><button class="btn accent" id="toDesign" ${ok?'':'disabled'}>이 준비물로 설계하기</button></div>
+ </section>`;
+ app.querySelectorAll('.item').forEach(b=>b.onclick=()=>{const id=b.dataset.id;if(P(id)){S.picked.delete(id);log(ALL[id].name+' 내려놓음');}else{S.picked.add(id);log(ALL[id].name+' 올림');}render();});
+ $('#toDesign').onclick=()=>{
+  const tubes=pickedOf('tube'),shots=pickedOf('shot'),th=pickedOf('thermo');
+  const d=S.design||{mats:[],tube:null,mass:1.0,pace:'mid',total:100,every:25,cool:0,reps:2,thermo:null,gloves:false,hyp:'',why:''};
+  d.mats=d.mats.filter(m=>shots.includes(m));if(!d.mats.length)d.mats=shots.slice(0,2);
+  if(!tubes.includes(d.tube))d.tube=tubes.includes('tube1')?'tube1':tubes[0];
+  if(!th.includes(d.thermo))d.thermo=th.includes('probe')?'probe':th[0];
+  if(!P('ice'))d.cool=0;
+  if(!P('gloves'))d.gloves=false;
+  S.design=d;
+  log('준비물 확정: '+[...S.picked].map(id=>ALL[id].name).join(', '));go(1);
+ };
+}
+
+/* ---------- 2. 설계 ---------- */
+const Lnom=id=>id==='tube1'?1.0:0.5;
+function hTrue(mat,m){return m/(MAT[mat].rho*S.ses.phi*AREA);}
+function renderDesign(){
+ const d=S.design,shots=pickedOf('shot'),tubes=pickedOf('tube');
+ const L=Lnom(d.tube);
+ const est=d.mats.map(m=>{const h=m?hTrue(m,d.mass):0;const dT=G*(L-h)*d.total/MAT[m].c;return `${MAT[m].short} 약 ${fx(dT,1)} °C`;}).join(' · ');
+ const runs=d.mats.length*d.reps,pts=d.every==='end'?1:Math.round(d.total/d.every);
+ const minutes=runs*(d.total*PACE[d.pace].tau+pts*20)/60;
+ const ok=d.mats.length>=1;
+ app.innerHTML=`<section class="panel">
+ <h2>실험 설계</h2>
+ <p class="help">알갱이가 한 번 떨어질 때 잃는 위치 에너지는 mg·L<sub>eff</sub>이고, 이것이 모두 알갱이의 열 mcΔT가 된다면 ΔT = gL<sub>eff</sub>N / c 예요. 질량 m이 약분되는 것에 주목하세요. 열의 일당량은 J = (한 일, J) ÷ (생긴 열, cal)이에요. 어떤 조건을 바꾸고 무엇을 같게 둘지 정하세요. 잘못 골라도 막지 않아요. 결과에서 드러나요.</p>
+ <div class="field"><h3>알갱이 재질</h3>
+ <div class="chips">${shots.map(m=>chip('mat',m,dot(m)+MAT[m].short,d.mats.includes(m))).join('')}</div>
+ <p class="fine">두 가지 이상 고르면 재질마다 따로 실행해서 J를 견줄 수 있어요.</p></div>
+ <div class="field"><h3>관 길이</h3>
+ <div class="chips">${chip('tube','tube1','1.0 m',d.tube==='tube1',!tubes.includes('tube1'))}${chip('tube','tube05','0.5 m',d.tube==='tube05',!tubes.includes('tube05'))}</div></div>
+ <div class="field"><h3>관에 넣을 알갱이 질량</h3>
+ <div class="chips">${[0.5,1.0].map(v=>chip('mass',v,v+' kg',d.mass===v,false,false)).join('')}</div>
+ <p class="fine">식에서는 m이 약분되지만, 질량에 따라 알갱이 층 높이가 달라져요.</p></div>
+ <div class="field"><h3>뒤집는 빠르기</h3>
+ <div class="chips">${Object.entries(PACE).map(([k,v])=>chip('pace',k,`${v.name} · 한 번에 약 ${v.tau} s`,d.pace===k)).join('')}</div></div>
+ <div class="field"><h3>뒤집는 횟수와 온도 재는 간격</h3>
+ <div class="chips">${[100,150,200].map(n=>chip('total',n,'모두 '+n+'회',d.total===n,false,false)).join('')}</div>
+ <div class="chips">${[25,50].map(n=>chip('every',n,n+'회마다 재기',d.every===n)).join('')}${chip('every','end','처음과 끝만 재기',d.every==='end')}</div>
+ <p class="fine">온도를 잴 때마다 마개를 열고 탐침을 꽂느라 약 20 s 멈춰요.</p></div>
+ <div class="field"><h3>시작 온도</h3>
+ <div class="chips">${chip('cool',0,'실온 그대로',d.cool===0)}${chip('cool',1,'실온보다 약 1 °C 낮게',d.cool===1,!P('ice'))}${chip('cool',3,'실온보다 약 3 °C 낮게',d.cool===3,!P('ice'))}</div>
+ ${!P('ice')?'<p class="fine">얼음물 봉지를 고르지 않아 미리 식힐 수 없어요.</p>':''}
+ <p class="fine mono">예상 온도 상승(손실이 없다면): ${est}</p></div>
+ <div class="field"><h3>온도계와 잡는 법</h3>
+ <div class="chips">${chip('thermo','probe','디지털 탐침 · 0.1 °C',d.thermo==='probe',!P('probe'))}${chip('thermo','alc','알코올 온도계 · 1 °C 눈금',d.thermo==='alc',!P('alc'))}</div>
+ <div class="chips"><button class="chip txt" id="cGlove" aria-pressed="${d.gloves}" ${P('gloves')?'':'disabled'}>면장갑을 끼고 관 끝만 잡기</button>${P('gloves')?'':'<span class="fine">면장갑을 고르지 않았어요. 맨손으로 관을 잡아요.</span>'}</div></div>
+ <div class="field"><h3>재질마다 몇 번 실행할까요?</h3>
+ <div class="chips">${[1,2,3].map(n=>chip('rep',n,n+'번',d.reps===n,false,false)).join('')}</div>
+ <p class="fine">실행할 때마다 알갱이를 새로 식히거나 실온에 맞춰 처음부터 뒤집어요. 모두 ${runs}번, 실제로 하면 약 ${fx(minutes,0)}분 걸려요.</p></div>
+ <div class="field"><label for="hyp"><h3>가설</h3></label>
+ <textarea id="hyp" placeholder="예: 납은 비열이 작아 온도가 많이 올라서 J를 더 정확하게 구할 수 있을 것이다">${esc(d.hyp)}</textarea></div>
+ <div class="field"><label for="why"><h3>설계 이유 · 왜 이 조건을 골랐나요?</h3></label>
+ <textarea id="why" placeholder="예: 뒤집는 동안 열이 빠져나가니 실온보다 조금 낮게 시작해 실온 위아래로 고르게 오르게 했다">${esc(d.why)}</textarea></div>
+ <div class="row end"><button class="btn accent" id="toRun" ${ok?'':'disabled'}>이 설계로 실험하기</button></div>
+ </section>`;
+ const set=(k,v)=>{d[k]=v;render();};
+ app.querySelectorAll('[data-mat]').forEach(b=>b.onclick=()=>{const m=b.dataset.mat;d.mats=d.mats.includes(m)?d.mats.filter(x=>x!==m):[...d.mats,m];render();});
+ app.querySelectorAll('[data-tube]').forEach(b=>b.onclick=()=>set('tube',b.dataset.tube));
+ app.querySelectorAll('[data-mass]').forEach(b=>b.onclick=()=>set('mass',+b.dataset.mass));
+ app.querySelectorAll('[data-pace]').forEach(b=>b.onclick=()=>set('pace',b.dataset.pace));
+ app.querySelectorAll('[data-total]').forEach(b=>b.onclick=()=>set('total',+b.dataset.total));
+ app.querySelectorAll('[data-every]').forEach(b=>b.onclick=()=>set('every',b.dataset.every==='end'?'end':+b.dataset.every));
+ app.querySelectorAll('[data-cool]').forEach(b=>b.onclick=()=>set('cool',+b.dataset.cool));
+ app.querySelectorAll('[data-thermo]').forEach(b=>b.onclick=()=>set('thermo',b.dataset.thermo));
+ app.querySelectorAll('[data-rep]').forEach(b=>b.onclick=()=>set('reps',+b.dataset.rep));
+ const gl=$('#cGlove');if(gl)gl.onclick=()=>set('gloves',!d.gloves);
+ $('#hyp').oninput=e=>d.hyp=e.target.value;
+ $('#why').oninput=e=>d.why=e.target.value;
+ $('#toRun').onclick=()=>{
+  if(!d.why.trim()&&!confirm('설계 이유를 비워 두었어요. 그대로 진행할까요?'))return;
+  if(d.every==='end'&&!confirm('처음과 끝만 재면 그래프에 실행마다 점이 하나뿐이에요. 온도가 횟수에 비례해 오르는지는 확인할 수 없어요. 그대로 진행할까요?'))return;
+  const key=JSON.stringify([d.mats,d.tube,d.mass,d.pace,d.total,d.every,d.cool,d.reps,d.thermo,d.gloves]);
+  if(!S.run||S.run.key!==key){
+   const per={};d.mats.forEach(m=>per[m]={h:null,runs:[]});
+   const old=S.run;
+   S.run={key,design:JSON.parse(JSON.stringify(d)),per,L:old&&old.design.tube===d.tube?old.L:null,cur:d.mats[0],live:null};
+   S.ana=newAna();
+  } else S.run.design=JSON.parse(JSON.stringify(d));
+  log(`설계: ${d.mats.map(m=>MAT[m].short).join('·')} · 관 ${Lnom(d.tube)} m · ${d.mass} kg · ${PACE[d.pace].name} · ${d.total}회/${d.every==='end'?'끝만':d.every+'회마다'} · 시작 ${d.cool?'−'+d.cool+' °C':'실온'} · ${d.thermo==='probe'?'탐침':'알코올'} · ${d.gloves?'장갑':'맨손'} · ${d.reps}번`);
+  go(2);
+ };
+}
+
+/* ---------- 측정 모형 ---------- */
+function readT(T){
+ const d=S.run.design;
+ if(d.thermo==='probe')return +rstep(T+0.05*gauss()+0.04*gauss(),0.1).toFixed(1);
+ return +rstep(T+0.2*gauss(),0.5).toFixed(1);
+}
+function startRun(mat){
+ const d=S.run.design,ses=S.ses;
+ const T0=d.cool?ses.Troom-d.cool*(1+0.12*gauss()):ses.Troom+0.05*gauss();
+ const run={mat,T:T0,N:0,pts:[],on:true,done:false,t:0};
+ run.pts.push({N:0,T:readT(T0)});
+ return run;
+}
+function stepRun(run,n){
+ const d=S.run.design,ses=S.ses,M=MAT[run.mat],m=d.mass;
+ const L=Lnom(d.tube),h=hTrue(run.mat,m),Le=Math.max(0,L-h);
+ const C=m*M.c+ses.Cw,pace=PACE[d.pace],eta=ses.etaJ[d.pace];
+ const hand=d.gloves?0:ses.hand;
+ const dtau=pace.tau/5;
+ for(let i=0;i<n;i++){
+  run.T+=Math.min(1,eta*(1+0.03*gauss()))*m*G*Le/C;
+  for(let k=0;k<5;k++)run.T+=(-ses.hA*(run.T-ses.Troom)+hand)/C*dtau;
+  run.N++;run.t+=pace.tau;
+ }
+ for(let k=0;k<20;k++)run.T+=(-ses.hA*(run.T-ses.Troom))/C*1.0;
+ run.t+=20;
+ run.T-=0.01*rnd();
+ run.pts.push({N:run.N,T:readT(run.T)});
+ if(run.N>=d.total)run.done=true;
+}
+const blockSize=()=>{const d=S.run.design;return d.every==='end'?d.total:d.every;};
+
+/* ---------- 3. 실험 ---------- */
+let flipTok=0,flipAngle=0;
+function rigSVG(mat,run){
+ const d=S.run.design,L=Lnom(d.tube);
+ const len=L>0.9?170:96,top=110-len/2,hpx=Math.max(10,hTrue(mat,d.mass)/L*len);
+ const fill=run&&run.N%2===1?'top':'bot';
+ let g=`<rect x="0" y="0" width="480" height="230" fill="none"/>`;
+ g+=`<g id="tubeG" style="transform:rotate(${flipAngle}deg)">`;
+ g+=`<rect x="102" y="${top}" width="36" height="${len}" rx="6" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>`;
+ g+=`<rect x="98" y="${top-6}" width="44" height="8" rx="2" fill="var(--metal-2)"/><rect x="98" y="${top+len-2}" width="44" height="8" rx="2" fill="var(--metal-2)"/>`;
+ const y0=fill==='bot'?top+len-hpx-2:top+2;
+ g+=`<rect x="106" y="${fx(y0,1)}" width="28" height="${fx(hpx,1)}" rx="3" style="fill:var(--c-${mat})" opacity=".85"/>`;
+ if(!d.gloves)g+=`<rect x="92" y="${110-16}" width="56" height="32" rx="12" fill="var(--wood)" opacity=".55"/>`;
+ else g+=`<rect x="90" y="${top-14}" width="60" height="14" rx="6" fill="var(--surface-2)" stroke="var(--ink)"/><rect x="90" y="${top+len}" width="60" height="14" rx="6" fill="var(--surface-2)" stroke="var(--ink)"/>`;
+ g+=`</g>`;
+ g+=`<path d="M60 110a60 60 0 0 1 120 0" fill="none" stroke="var(--muted)" stroke-dasharray="3 4"/><path d="M174 102l6 8 4-10" fill="none" stroke="var(--muted)"/>`;
+ g+=`<text x="230" y="40" font-size="12" fill="var(--muted)">관 ${L} m · ${MAT[mat].short} ${d.mass} kg</text>`;
+ g+=`<text x="230" y="60" font-size="12" fill="var(--muted)">${PACE[d.pace].name} · ${d.gloves?'장갑 끼고 끝만 잡음':'맨손으로 가운데 잡음'}</text>`;
+ g+=`<g transform="translate(230 84)"><rect width="190" height="34" rx="5" fill="var(--surface)" stroke="var(--line)"/><text x="10" y="22" font-size="12" fill="var(--ink)" font-family="IBM Plex Mono,monospace">벽 온도계 실온 ${fx(S.ses.Troom,1)} °C</text></g>`;
+ g+=`<text x="230" y="150" font-size="11" fill="var(--muted)">알갱이 층이 관 바닥에 쌓인 모습이에요.</text>`;
+ g+=`<text x="230" y="166" font-size="11" fill="var(--muted)">층 높이만큼 덜 떨어져요.</text>`;
+ return `<svg viewBox="0 0 480 230" role="img" aria-label="알갱이를 넣은 관과 뒤집는 방향">${g}</svg>`;
+}
+function liveSVG(mat){
+ const r=S.run,d=r.design,runs=r.per[mat].runs;
+ const W=480,H=200,pl=44,pr=14,pt=14,pb=32;
+ const all=runs.flatMap(x=>x.pts.map(p=>p.T-x.pts[0].T));
+ const ymax=Math.max(1,Math.ceil((Math.max(0.5,...all)+0.3)*2)/2),ymin=Math.min(0,Math.floor(Math.min(0,...all)*2)/2);
+ const X=n=>pl+n/d.total*(W-pl-pr),Y=v=>pt+(1-(v-ymin)/(ymax-ymin))*(H-pt-pb);
+ let g='';const step=ymax-ymin>6?2:ymax-ymin>3?1:0.5;
+ for(let v=ymin;v<=ymax+1e-9;v+=step)g+=`<line x1="${pl}" x2="${W-pr}" y1="${fx(Y(v),1)}" y2="${fx(Y(v),1)}" stroke="var(--rule)"/><text x="${pl-6}" y="${fx(Y(v)+3.5,1)}" font-size="10" text-anchor="end" fill="var(--muted)" font-family="IBM Plex Mono,monospace">${fx(v,1)}</text>`;
+ for(let n=0;n<=d.total;n+=d.total>=150?50:25)g+=`<text x="${fx(X(n),1)}" y="${H-pb+14}" font-size="10" text-anchor="middle" fill="var(--muted)" font-family="IBM Plex Mono,monospace">${n}</text>`;
+ g+=`<line x1="${pl}" x2="${pl}" y1="${pt}" y2="${H-pb}" stroke="var(--muted)"/><line x1="${pl}" x2="${W-pr}" y1="${fx(Y(0),1)}" y2="${fx(Y(0),1)}" stroke="var(--muted)"/>`;
+ g+=`<text x="${W-pr}" y="${H-4}" font-size="10.5" text-anchor="end" fill="var(--muted)">뒤집은 횟수 N</text><text x="${pl+6}" y="${pt+10}" font-size="10.5" fill="var(--muted)">ΔT (°C)</text>`;
+ runs.forEach((x,i)=>{const T0=x.pts[0].T;const pl2=x.pts.map(p=>`${fx(X(p.N),1)},${fx(Y(p.T-T0),1)}`).join(' ');
+  g+=`<polyline points="${pl2}" fill="none" stroke="var(--c-${mat})" stroke-width="1.2" opacity="${0.4+0.6*(i===runs.length-1)}"/>`;
+  x.pts.forEach(p=>g+=`<circle cx="${fx(X(p.N),1)}" cy="${fx(Y(p.T-T0),1)}" r="3.4" fill="var(--c-${mat})"/>`);});
+ if(!runs.length)g+=`<text x="${W/2}" y="${H/2}" font-size="12" text-anchor="middle" fill="var(--muted)">시작 온도를 재면 ΔT–N 점이 여기에 쌓여요</text>`;
+ return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="뒤집은 횟수에 따른 온도 변화">${g}</svg>`;
+}
+function animateFlip(n){
+ const el=$('#tubeG');if(!el||reduceMotion)return;
+ const tok=++flipTok,k=Math.min(n,4);let i=0;
+ const one=()=>{if(tok!==flipTok)return;flipAngle+=180;el.style.transform=`rotate(${flipAngle}deg)`;if(++i<k)setTimeout(one,560);};
+ one();
+}
+function renderRun(){
+ const r=S.run,d=r.design,mat=r.cur,pr=r.per[mat];
+ const live=r.live&&r.live.mat===mat?r.live:null;
+ const doneRuns=pr.runs.filter(x=>x.done).length;
+ const allDone=d.mats.every(m=>r.per[m].runs.filter(x=>x.done).length>=d.reps);
+ const tot=d.mats.length*d.reps,totDone=d.mats.reduce((s,m)=>s+Math.min(d.reps,r.per[m].runs.filter(x=>x.done).length),0);
+ const hasTape=P('tape');
+ const last=live?live.pts[live.pts.length-1]:(pr.runs.length?pr.runs[pr.runs.length-1].pts.slice(-1)[0]:null);
+ const first=live?live.pts[0]:(pr.runs.length?pr.runs[pr.runs.length-1].pts[0]:null);
+ const bs=blockSize();
+ app.innerHTML=`<section class="panel">
+ <div class="shelf-title"><h2>실험 · 뒤집고 온도 재기</h2><span class="fine mono">${totDone}/${tot} 실행</span></div>
+ <div class="chips">${d.mats.map(m=>`<button class="chip txt" data-tab="${m}" aria-pressed="${m===mat}">${dot(m)}${MAT[m].short} <span class="mono">${Math.min(d.reps,r.per[m].runs.filter(x=>x.done).length)}/${d.reps}</span></button>`).join('')}</div>
+ <div class="safety"><b>안전</b> 뒤집기 전에 양쪽 마개가 단단히 닫혔는지 확인하고, 관을 휘두르지 않게 주변 1 m를 비워요. 관은 머리 높이 아래에서 돌려요.${mat==='pb'?' 납 알갱이는 장갑을 끼고 다루고, 끝나면 손을 씻어요. 실험실 전용·키트 미포함이에요.':''}</div>
+ <div class="bench">
+ <div class="rigcol"><div class="rig">${rigSVG(mat,live)}</div><div class="rig">${liveSVG(mat)}</div></div>
+ <div class="controls">
+ <div class="row"><button class="btn ghost sm" id="measL" ${hasTape?'':'disabled'}>${r.L===null?'줄자로 관 안쪽 길이 재기':'관 길이 다시 재기'}</button><span class="mono">${r.L===null?(hasTape?'아직 안 잼':'표시값 '+Lnom(d.tube)+' m'):fx(r.L,3)+' m'}</span></div>
+ <div class="row"><button class="btn ghost sm" id="measH" ${hasTape?'':'disabled'}>${pr.h===null?'알갱이 층 높이 재기':'층 높이 다시 재기'}</button><span class="mono">${pr.h===null?(hasTape?'아직 안 잼':'잴 수 없음'):fx(pr.h*100,1)+' cm'}</span></div>
+ <div class="lcd"><div><div class="small">뒤집은 횟수</div><div class="big">${live?live.N:(last?last.N:'—')}</div></div><div><div class="small">알갱이 온도 (°C)</div><div class="big">${last?fx(last.T,1):'—'}</div></div><div class="small" style="grid-column:1/-1">시작 ${first?fx(first.T,1)+' °C':'—'} · ΔT ${last&&first?fx(last.T-first.T,1):'—'} °C · ${d.thermo==='probe'?'디지털 탐침':'알코올 온도계(0.5 °C까지 어림)'}</div></div>
+ ${live?`<div class="status">${live.N}회 뒤집었어요. 남은 ${d.total-live.N}회.</div>
+ <div class="row"><button class="btn accent" id="flip">${bs}회 뒤집고 온도 재기</button><button class="btn ghost" id="finish">이 실행 끝까지</button></div>`:
+ doneRuns>=d.reps?`<div class="status go">${MAT[mat].short} 실행을 모두 마쳤어요.${allDone?' 결과 분석으로 넘어가세요.':' 다른 재질을 눌러 이어 가요.'}</div>${doneRuns<6?`<div class="row"><button class="btn ghost" id="start">한 번 더 실행하기</button></div>`:''}`:
+ `<div class="status">${doneRuns+1}번째 실행 · ${d.cool?`얼음물 봉지로 알갱이를 실온보다 약 ${d.cool} °C 낮게 식힌 다음`:'알갱이를 실온에 충분히 둔 다음'} 관에 넣고 시작 온도를 재요.</div>
+ <div class="row"><button class="btn accent" id="start">시작 온도 재기</button></div>`}
+ </div>
+ </div>
+ <div><h3>${MAT[mat].short} 기록 · N회: 온도 (°C)</h3><ul class="reads">${pr.runs.map((x,i)=>`<li>#${i+1} ${x.pts.map(p=>p.N+':'+fx(p.T,1)).join(' ')}${x.done?'':' …'}</li>`).join('')||'<li>아직 없음</li>'}</ul></div>
+ <p class="fine">같은 조건이라도 실행마다 값이 조금씩 달라요. 이상해 보이는 실행도 지우지 말고 남겨 두세요. 뺄지 말지는 분석 단계에서 정해요.</p>
+ <div class="row end"><button class="btn accent" id="toAna" ${allDone&&!r.live?'':'disabled'}>결과 분석으로</button></div>
+ </section>`;
+ app.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{if(r.live&&!r.live.done&&!confirm('진행 중인 실행이 있어요. 다른 재질로 바꾸면 이 실행은 여기까지 기록돼요. 바꿀까요?'))return;if(r.live){r.live.done=true;r.live.partial=true;r.live=null;}r.cur=b.dataset.tab;render();});
+ const mL=$('#measL');if(mL)mL.onclick=()=>{r.L=+(Lnom(d.tube)-0.004+0.0015*gauss()).toFixed(3);log(`관 안쪽 길이 ${fx(r.L,3)} m`);render();};
+ const mH=$('#measH');if(mH)mH.onclick=()=>{pr.h=+(rstep(hTrue(mat,d.mass)+0.003*gauss(),0.001)).toFixed(3);log(`${MAT[mat].short} 층 높이 ${fx(pr.h*100,1)} cm`);render();};
+ const st=$('#start');if(st)st.onclick=()=>{const x=startRun(mat);pr.runs.push(x);r.live=x;log(`${MAT[mat].short} #${pr.runs.length} 시작 ${fx(x.pts[0].T,1)} °C`);render();};
+ const fl=$('#flip');if(fl)fl.onclick=()=>{const x=r.live,n=Math.min(bs,d.total-x.N);stepRun(x,n);const p=x.pts[x.pts.length-1];log(`${MAT[mat].short} ${p.N}회 ${fx(p.T,1)} °C`);if(x.done)r.live=null;render();animateFlip(n);};
+ const fi=$('#finish');if(fi)fi.onclick=()=>{const x=r.live;while(!x.done)stepRun(x,Math.min(bs,d.total-x.N));log(`${MAT[mat].short} #${pr.runs.length} 끝: ${x.N}회 ${fx(x.pts[x.pts.length-1].T,1)} °C`);r.live=null;render();animateFlip(4);};
+ $('#toAna').onclick=()=>{log('측정 마침');go(3);};
+}
+
+/* ---------- 4. 분석 ---------- */
+function fitLine(pts,type){
+ const n=pts.length;if(!n)return null;
+ const distinct=new Set(pts.map(p=>p.x)).size;
+ if(type==='origin'||distinct<2){
+  const sxx=pts.reduce((s,p)=>s+p.x*p.x,0);if(!sxx)return null;
+  const b=pts.reduce((s,p)=>s+p.x*p.y,0)/sxx;
+  let se=null;if(n>1){const s2=pts.reduce((s,p)=>s+(p.y-b*p.x)**2,0)/(n-1);se=Math.sqrt(s2/sxx);}
+  return {b,a:0,se,n,origin:true};
+ }
+ const xm=mean(pts.map(p=>p.x)),ym=mean(pts.map(p=>p.y));
+ const sxx=pts.reduce((s,p)=>s+(p.x-xm)**2,0),b=pts.reduce((s,p)=>s+(p.x-xm)*(p.y-ym),0)/sxx,a=ym-b*xm;
+ let se=null;if(n>2){const s2=pts.reduce((s,p)=>s+(p.y-a-b*p.x)**2,0)/(n-2);se=Math.sqrt(s2/sxx);}
+ return {b,a,se,n,origin:false};
+}
+function Lread(){return S.run.L===null?Lnom(S.run.design.tube):S.run.L;}
+function compute(){
+ const r=S.run,an=S.ana,out={};
+ r.design.mats.forEach(m=>{
+  const runs=r.per[m].runs.filter(x=>x.on);
+  const pts=runs.flatMap(x=>x.pts.slice(1).map(p=>({x:p.N,y:p.T-x.pts[0].T})));
+  const f=fitLine(pts,an.fit);
+  const hh=r.per[m].h;
+  const useH=an.dist==='Lh'&&hh!==null;
+  const Ld=Lread()-(useH?hh:0);
+  let J=null,Jse=null,cSI=null;
+  if(f&&f.b>0){J=G*Ld/(MAT[m].ccal*1000*f.b);Jse=f.se!=null?J*f.se/f.b:null;cSI=G*Ld/f.b;}
+  out[m]={pts,f,Ld,useH,J,Jse,cSI,nRuns:runs.length};
+ });
+ return out;
+}
+function plotSVG(C){
+ const d=S.run.design;
+ const W=480,H=280,pl=44,pr=14,pt=14,pb=36;
+ const all=d.mats.flatMap(m=>C[m].pts);if(!all.length)return '';
+ const ymax=Math.max(...all.map(p=>p.y))*1.15,ymin=Math.min(0,...all.map(p=>p.y));
+ const X=v=>pl+v/(d.total*1.05)*(W-pl-pr),Y=v=>pt+(1-(v-ymin)/(ymax-ymin))*(H-pt-pb);
+ let g='';const sy=ymax-ymin>6?2:ymax-ymin>3?1:0.5;
+ for(let v=0;v<=ymax;v+=sy)g+=`<line x1="${pl}" x2="${W-pr}" y1="${fx(Y(v),1)}" y2="${fx(Y(v),1)}" stroke="var(--rule)"/><text x="${pl-6}" y="${fx(Y(v)+3.5,1)}" font-size="10" text-anchor="end" fill="var(--muted)" font-family="IBM Plex Mono,monospace">${fx(v,1)}</text>`;
+ for(let n=0;n<=d.total;n+=d.total>=150?50:25)g+=`<text x="${fx(X(n),1)}" y="${H-pb+14}" font-size="10" text-anchor="middle" fill="var(--muted)" font-family="IBM Plex Mono,monospace">${n}</text>`;
+ g+=`<line x1="${pl}" x2="${pl}" y1="${pt}" y2="${H-pb}" stroke="var(--muted)"/><line x1="${pl}" x2="${W-pr}" y1="${fx(Y(0),1)}" y2="${fx(Y(0),1)}" stroke="var(--muted)"/>`;
+ g+=`<text x="${W-pr}" y="${H-6}" font-size="10.5" text-anchor="end" fill="var(--muted)">뒤집은 횟수 N</text><text x="8" y="${pt+4}" font-size="10.5" fill="var(--muted)">ΔT (°C)</text>`;
+ d.mats.forEach(m=>{const c=C[m],col=`var(--c-${m})`;
+  if(c.f){const x2=d.total*1.02;g+=`<line x1="${fx(X(0),1)}" y1="${fx(Y(c.f.a),1)}" x2="${fx(X(x2),1)}" y2="${fx(Y(c.f.a+c.f.b*x2),1)}" stroke="${col}" stroke-width="1.5" opacity=".85"/>`;
+   const ideal=G*Lread()/MAT[m].c;g+=`<line x1="${fx(X(0),1)}" y1="${fx(Y(0),1)}" x2="${fx(X(x2),1)}" y2="${fx(Y(ideal*x2),1)}" stroke="${col}" stroke-width="1" stroke-dasharray="4 4" opacity=".6"/>`;}
+  c.pts.forEach(p=>g+=`<circle cx="${fx(X(p.x),1)}" cy="${fx(Y(p.y),1)}" r="3.6" fill="${col}"/>`);
+ });
+ return `<div class="plotwrap"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="재질별 온도 변화–뒤집은 횟수 그래프">${g}</svg></div>
+ <div class="legend">${d.mats.map(m=>`<span><i style="background:var(--c-${m})"></i>${MAT[m].short}</span>`).join('')}<span>실선 · 내 측정의 직선</span><span>점선 · 손실이 없을 때 ΔT = gLN/c</span></div>`;
+}
+function renderAna(){
+ const r=S.run,d=r.design,an=S.ana,C=compute();
+ const hasH=d.mats.some(m=>r.per[m].h!==null);
+ const rows=d.mats.map(m=>{const c=C[m];return `<tr><td>${dot(m)}${MAT[m].short}<br><span class="fine mono">c = ${MAT[m].ccal} cal/(g·°C)</span></td><td class="mono">${c.nRuns}</td><td class="mono">${c.f?fx(c.f.b*100,3)+(c.f.se!=null?' ± '+fx(c.f.se*100,3):''):'—'}</td>${an.fit==='line'?`<td class="mono">${c.f&&!c.f.origin?fx(c.f.a,2):'—'}</td>`:''}<td class="mono">${fx(c.Ld,3)}</td><td class="mono">${c.J?fx(c.J,2)+(c.Jse!=null?' ± '+fx(c.Jse,2):''):'—'}</td><td class="mono">${c.J?(c.J>JREF?'+':'')+fx((c.J/JREF-1)*100,0)+' %':'—'}</td></tr>`;}).join('');
+ const warns=[];
+ if(an.dist==='L')warns.push('낙하 거리로 관 길이 L을 그대로 썼어요. 알갱이는 바닥에 쌓인 층 높이만큼 덜 떨어지니, 한 일을 실제보다 크게 잡은 셈이에요.');
+ if(an.dist==='Lh'&&!hasH)warns.push('알갱이 층 높이를 재지 않아서 L − h로 계산할 수 없었어요. 관 길이 L을 그대로 썼어요.');
+ if(r.L===null)warns.push('관 길이를 재지 않고 표시값을 썼어요.');
+ if(d.every==='end')warns.push('처음과 끝만 쟀어요. ΔT가 N에 비례하는지, 중간에 기울기가 줄어드는지(열 손실) 볼 수 없어요.');
+ if(d.reps===1)warns.push('재질마다 한 번만 실행했어요. 실행 사이의 흩어짐을 알 수 없어요.');
+ if(d.thermo==='alc')warns.push('알코올 온도계는 0.5 °C까지만 어림할 수 있어요. 온도 상승이 몇 °C밖에 안 되면 상대 불확도가 커요.');
+ if(d.pace==='fast')warns.push('빠르게 뒤집었어요. 알갱이가 다 떨어지기 전에 관이 다시 뒤집히면, 계산에 넣은 일보다 실제 일이 작아요.');
+ if(!d.gloves)warns.push('맨손으로 관을 잡았어요. 손의 체온이 관을 통해 알갱이로 들어가요.');
+ if(!d.cool)warns.push('실온에서 시작했어요. 알갱이가 데워질수록 실온과의 차이가 커져 열이 빠져나가요.');
+ if(an.fit==='line'&&d.every==='end')warns.push('처음과 끝만 재서 일반 직선의 절편을 믿기 어려워요.');
+ app.innerHTML=`<section class="panel">
+ <h2>결과 분석 · ΔT–N 그래프로 J 구하기</h2>
+ <p class="help">기울기 k = ΔT/N (°C/회)를 구하면, 한 번에 한 일은 mgL<sub>d</sub>, 생긴 열은 m·c·k(cal, c는 cal/(g·°C) 값에 1000을 곱해 kg 단위로)예요. 따라서 J = gL<sub>d</sub> / (c·k). g = 9.80 m/s². 낙하 거리 L<sub>d</sub>와 직선을 무엇으로 할지 고르세요.</p>
+ <div class="chips">${chip('dist','L','낙하 거리 = 관 길이 L',an.dist==='L')}${chip('dist','Lh','낙하 거리 = L − 층 높이 h',an.dist==='Lh')}</div>
+ <div class="chips">${chip('fit','origin','원점을 지나는 직선',an.fit==='origin')}${chip('fit','line','일반 직선 ΔT = kN + b',an.fit==='line')}</div>
+ ${plotSVG(C)}
+ <div class="tablewrap"><table><thead><tr><th>재질</th><th>실행</th><th>k × 100 (°C/회)</th>${an.fit==='line'?'<th>절편 b (°C)</th>':''}<th>L<sub>d</sub> (m)</th><th>J (J/cal)</th><th>4.186과 차이</th></tr></thead><tbody>${rows}</tbody></table></div>
+ ${warns.length?`<ul class="notes">${warns.map(t=>`<li class="note">${t}</li>`).join('')}</ul>`:''}
+ </section>
+ <section class="panel">
+ <h2>실행 고르기</h2>
+ <p class="help">실행을 누르면 계산에서 빼거나 다시 넣을 수 있어요. 중간에 끊긴 실행이나 시작이 이상했던 실행은 빼도 되지만, 왜 뺐는지 기록지에 남겨 두세요.</p>
+ ${d.mats.map(m=>`<div><span class="fine">${dot(m)}${MAT[m].short}</span><div class="rv">${r.per[m].runs.map((x,i)=>`<button data-ex="${m}:${i}" aria-pressed="${x.on}">#${i+1} ${x.N}회 ΔT ${fx(x.pts[x.pts.length-1].T-x.pts[0].T,1)}${x.partial?' (끊김)':''}</button>`).join('')}</div></div>`).join('')}
+ </section>
+ <section class="panel">
+ <h2>내 J는 왜 4.186에서 벗어났을까</h2>
+ <p class="help">오차 원인마다 J를 키우는지 줄이는지 먼저 스스로 따져 본 다음, 이 실험대의 숨은 조건을 확인하세요.</p>
+ <div class="row"><button class="btn" id="reveal">실험대의 숨은 조건 확인하기</button></div>
+ ${an.revealed?revealHTML(C):''}
+ </section>
+ <section class="panel">
+ <h2>생각해 볼 질문</h2>
+ <ol class="qs">${QS().map(([k,q])=>`<li><p>${q}</p><textarea data-q="${k}">${esc(an.answers[k]||'')}</textarea></li>`).join('')}</ol>
+ </section>
+ <section class="panel">
+ <h2>키트 실험으로 넘어갈 때</h2>
+ <ul class="notes">
+ <li>키트에는 1.0 m 관(양끝 마개), 강철 구슬 1 kg, 면장갑, 디지털 탐침 온도계가 들어 있어요. 구리 알갱이는 선택 구성이고, 납 알갱이는 넣지 않아요.</li>
+ <li>강철은 비열이 커서 100회 뒤집어도 약 2 °C밖에 오르지 않아요. 0.1 °C 탐침으로 그 차이를 잡으려면 몇 회까지 뒤집어야 할지, 여기서 얻은 기울기로 미리 계산해 가세요.</li>
+ <li>여기서 정한 시작 온도, 재는 간격, 잡는 법, 뒤집는 빠르기를 그대로 들고 가세요. 실제 ΔT–N 그래프가 위로 휘거나 아래로 휜다면 그 모양이 무엇을 말하는지가 좋은 탐구 질문이 돼요.</li>
+ <li>관을 돌릴 때는 마개를 테이프로 한 번 더 감고, 주변을 비워요. 구슬이 쏟아지면 미끄러우니 바로 쓸어 담아요.</li>
+ </ul>
+ <div class="row"><button class="btn ghost" id="copy">분석 내용 복사</button></div>
+ </section>`;
+ app.querySelectorAll('[data-dist]').forEach(b=>b.onclick=()=>{an.dist=b.dataset.dist;log('낙하 거리: '+(an.dist==='L'?'L':'L − h'));render();});
+ app.querySelectorAll('[data-fit]').forEach(b=>b.onclick=()=>{an.fit=b.dataset.fit;log('직선: '+(an.fit==='origin'?'원점 통과':'일반 직선'));render();});
+ app.querySelectorAll('[data-ex]').forEach(b=>b.onclick=()=>{const [m,i]=b.dataset.ex.split(':');const x=r.per[m].runs[+i];x.on=!x.on;log(`${MAT[m].short} #${+i+1} ${x.on?'다시 넣음':'계산에서 뺌'}`);render();});
+ $('#reveal').onclick=()=>{an.revealed=true;log('숨은 조건 확인');render();};
+ app.querySelectorAll('[data-q]').forEach(t=>t.oninput=e=>an.answers[t.dataset.q]=e.target.value);
+ $('#copy').onclick=()=>{
+  const lines=['PHY4-19 관을 백 번 뒤집으면 알갱이는 몇 도 오를까',`설계: 관 ${Lnom(d.tube)} m · ${d.mass} kg · ${PACE[d.pace].name} · ${d.total}회/${d.every==='end'?'끝만':d.every+'회마다'} · 시작 ${d.cool?'−'+d.cool+' °C':'실온'} · ${d.thermo==='probe'?'탐침':'알코올'} · ${d.gloves?'장갑':'맨손'} · 낙하 거리 ${an.dist==='L'?'L':'L − h'} · ${an.fit==='origin'?'원점 통과':'일반 직선'}`];
+  d.mats.forEach(m=>{const c=C[m];lines.push(`${MAT[m].short}: k = ${c.f?fx(c.f.b,5):'—'} °C/회, Ld = ${fx(c.Ld,3)} m, J = ${c.J?fx(c.J,2):'—'} J/cal`);
+   r.per[m].runs.forEach((x,i)=>lines.push(` #${i+1}${x.on?'':'(뺌)'} `+x.pts.map(p=>p.N+':'+fx(p.T,1)).join(' ')));});
+  lines.push('');QS().forEach(([k],i)=>lines.push(`Q${i+1}. ${an.answers[k]||''}`));
+  const txt=lines.join('\n');
+  (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>{$('#copy').textContent='복사했어요';},()=>{prompt('아래 내용을 복사하세요',txt);});
+ };
+}
+function revealHTML(C){
+ const r=S.run,d=r.design,ses=S.ses,an=S.ana;
+ const eta=ses.etaJ[d.pace];
+ const items=d.mats.map(m=>{
+  const M=MAT[m],mc=d.mass*M.c,wall=ses.Cw/mc;
+  const h=hTrue(m,d.mass),L=Lnom(d.tube);
+  const c=C[m];
+  return `<li><b>${M.short}</b> · 알갱이 열용량 mc ${fx(mc,0)} J/K에 관 벽 ${fx(ses.Cw,0)} J/K가 더해져 열을 나눠 가졌어요(J를 약 ${fx(wall*100,0)} % 키움). 실제 층 높이 ${fx(h*100,1)} cm${c.useH?'':`, L을 그대로 쓰면 J를 약 ${fx(h/(L-h)*100,0)} % 키움`}. 측정 J = ${c.J?fx(c.J,2):'—'} J/cal.</li>`;}).join('');
+ const C0=d.mass*MAT[d.mats[0]].c+ses.Cw;
+ return `<div class="verdict off"><span>이 실험대: 실온 ${fx(ses.Troom,2)} °C · 관 벽이 함께 데워지는 열용량 ${fx(ses.Cw,0)} J/K · 관과 공기 사이 열 전달 ${fx(ses.hA,3)} W/K · ${d.gloves?'장갑으로 손의 열을 막음':`손에서 들어온 열 ${fx(ses.hand,2)} W`} · ${PACE[d.pace].name} 뒤집기에서 알갱이가 끝까지 떨어진 비율 ${fx(eta*100,0)} %(J를 약 ${fx((1/eta-1)*100,0)} % 키움).</span>
+ <ul class="notes">${items}</ul>
+ <span>열 손실은 ${d.cool?'시작이 실온보다 낮아서 처음에는 열을 얻고 나중에 잃어 상당 부분 상쇄됐어요.':`알갱이가 실온보다 따뜻해질수록 커져 ΔT를 줄였어요(J를 키움). ${MAT[d.mats[0]].short}이면 1 °C 높을 때 1분에 약 ${fx(ses.hA*60/C0,2)} °C씩 식는 정도예요.`} 손의 열은 반대로 ΔT를 키워 J를 줄여요. 이 값들은 자료 외 값으로 정한 모형 값이에요.</span></div>`;
+}
+function QS(){
+ const d=S.run.design;
+ const q=[
+  ['q1','내 J는 4.186 J/cal보다 컸나요, 작았나요? 관 벽이 함께 데워짐, 알갱이가 다 떨어지지 않음, 공기로 빠져나간 열, 손의 체온, 낙하 거리를 L로 잡음 가운데 J를 키우는 것과 줄이는 것을 나누어 보세요.'],
+  ['q2','식 ΔT = gLN/c에는 질량이 없어요. 그런데 알갱이를 0.5 kg으로 줄이면 측정한 J가 달라질 수 있어요. 어떤 두 가지 이유 때문인지 설명해 보세요.'],
+  ['q3',d.mats.length>1?`${d.mats.map(m=>MAT[m].short).join('과 ')}의 결과를 견주어 보세요. 비열이 작은 재질은 온도가 많이 올라 읽기 쉬운데, 관 벽의 영향은 어떻게 달라졌나요? 키트에 어느 재질이 더 알맞은지 근거를 들어 적어 보세요.`:'다른 재질(비열이 더 작은 것 또는 더 큰 것)을 썼다면 온도 상승과 관 벽의 영향이 어떻게 달라졌을지 예상해 보세요.'],
+  ['q4',d.cool?'실온보다 낮게 시작했어요. 열 손실을 가장 잘 상쇄하려면 실온보다 얼마나 낮게 시작해야 하는지, 예상 온도 상승 ΔT와 관련지어 설명해 보세요.':'실온에서 시작했어요. 알갱이를 실온보다 조금 낮게 식혀서 시작하면 왜 열 손실이 줄어드는지, 얼마나 낮게 시작하면 좋을지 설명해 보세요.'],
+  ['q5','관 뒤집기 대신 구리 원통에 줄을 감고 손잡이를 돌려 마찰로 데우는 장치도 있어요. 그 장치에서 한 일과 생긴 열을 어떻게 잴지, 이 실험의 어떤 오차가 줄고 어떤 오차가 새로 생길지 설계해 보세요.']
+ ];
+ return q;
+}
+
+/* ---------- 기록지 ---------- */
+function renderNotebook(){
+ const dt=new Date();
+ $('#nbdate').textContent=`${dt.getFullYear()}. ${dt.getMonth()+1}. ${dt.getDate()} · 열의 일당량`;
+ const d=S.run?S.run.design:(S.step>=1?S.design:null);
+ let used=null;
+ if(d){used=new Set([...d.mats,d.tube,d.thermo]);if(d.cool)used.add('ice');if(d.gloves)used.add('gloves');if(P('tape'))used.add('tape');}
+ const picked=[...S.picked].sort((a,b)=>used?(used.has(b)-used.has(a)):0);
+ let h=`<section><h3>준비물 <span class="fine mono">${picked.length}</span></h3><ul class="kit">${picked.map(id=>`<li class="${used?(used.has(id)?'use':'off'):''}">${ico(id)}<span>${esc(ALL[id].name)}</span></li>`).join('')||'<li>아직 없음</li>'}</ul>`;
+ if(used)h+=`<p class="fine">테두리가 진한 것이 이번 설계에서 쓰는 준비물이에요.</p>`;
+ h+=`</section>`;
+ if(d){h+=`<section><h3>설계 조건</h3><dl class="dl">
+ <dt>재질</dt><dd>${d.mats.map(m=>MAT[m].short).join(', ')}</dd>
+ <dt>관</dt><dd>${Lnom(d.tube)} m · ${d.mass} kg</dd>
+ <dt>빠르기</dt><dd>${PACE[d.pace].name}</dd>
+ <dt>횟수</dt><dd>${d.total}회 · ${d.every==='end'?'끝만':d.every+'회마다'}</dd>
+ <dt>시작</dt><dd>${d.cool?'실온 −'+d.cool+' °C':'실온'}</dd>
+ <dt>온도계</dt><dd>${d.thermo==='probe'?'탐침 0.1 °C':'알코올 1 °C'}</dd>
+ <dt>잡기</dt><dd>${d.gloves?'장갑':'맨손'}</dd>
+ <dt>반복</dt><dd>${d.reps}번</dd></dl>
+ ${d.hyp?`<p class="fine">가설: ${esc(d.hyp)}</p>`:''}</section>`;}
+ if(S.run){const r=S.run;const rowsH=r.design.mats.filter(m=>r.per[m].runs.length).map(m=>{const v=r.per[m].runs;return `<tr><td>${MAT[m].short}</td><td class="mono">${r.per[m].h!==null?fx(r.per[m].h*100,1):'—'}</td><td class="mono">${v.length}</td><td class="mono">${v.map(x=>fx(x.pts[x.pts.length-1].T-x.pts[0].T,1)).join(' / ')}</td></tr>`;}).join('');
+  if(rowsH)h+=`<section><h3>측정값 요약</h3><table class="nbtable"><thead><tr><th>재질</th><th>h cm</th><th>수</th><th>ΔT °C</th></tr></thead><tbody>${rowsH}</tbody></table>${r.L!==null?`<p class="fine mono">관 길이 ${fx(r.L,3)} m</p>`:''}</section>`;}
+ h+=`<section><h3>기록</h3>${S.log.length?`<ul class="entries">${S.log.slice(-40).map(e=>`<li class="${e.kind}"><time>${e.t}</time><div><span>${esc(e.text)}</span> <small>· ${esc(e.where)}</small></div></li>`).join('')}</ul>`:`<p class="fine">실험하면서 생긴 일과 메모가 시간순으로 남아요.</p>`}</section>`;
+ $('#nbdyn').innerHTML=h;
+ const memos=S.log.filter(e=>e.kind==='memo').length;$('#nbtoggle').textContent=`기록지 열기${memos?` · 메모 ${memos}`:''}`;
+}
+$('#memoAdd').onclick=()=>{const v=$('#memo').value.trim();if(!v){$('#memo').focus();return;}log(v,'memo');$('#memo').value='';renderNotebook();const nb=$('#nb');nb.scrollTop=nb.scrollHeight;};
+$('#nbtoggle').onclick=()=>$('#nb').classList.add('open');
+$('#nbclose').onclick=()=>$('#nb').classList.remove('open');
+
+render();
+})();
+</script>
+</body>
+</html>

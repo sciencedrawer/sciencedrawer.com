@@ -1,0 +1,732 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="sdlab-version" content="2026-12-17">
+<title>CHM4-13 · 불꽃 속 미지 가루, 선 스펙트럼으로 정체와 에너지 간격 밝히기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@700;800&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<style>
+:root{
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#F7F4EE;--surface:#FFFFFF;--surface-2:#FBFAF7;--ink:#0F1A2D;--muted:#565D69;--line:#E4DED3;
+  --accent:#A51E5E;--accent-soft:#F7E7EF;--ok:#1F7A55;--warn:#A55A00;--warn-soft:#FBEFDD;
+  --glass:#DCE9EE;--glass-edge:#8FA7B1;--liquid:#E9F2F5;--bench:#C9D2CE;--paper:#FFFFFF;--tint:#BCDCE7;
+  --sheet:#FFFFFF;--rule:#A9AEB6;--nbline:#EFE9DE;--plate:#E4EAE7;--plate-edge:#9AAAA3;
+  --lcd:#C9D8B6;--lcd-ink:#1E2A14;
+  --scope:#05070A;--scope-ink:#C9D3DC;--scope-dim:#56616B;
+  --f-display:"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --f-body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F1A2D;--surface:#17243B;--surface-2:#202C42;--ink:#F3F0EA;--muted:#A7B0BE;--line:#2B3A55;
+    --accent:#F290BC;--accent-soft:#3E3752;--ok:#5CC897;--warn:#E8A24A;--warn-soft:#33270F;
+    --glass:#24343A;--glass-edge:#6F8C97;--liquid:#2A3B42;--bench:#2A3336;--paper:#E9EEEC;--tint:#3A6270;
+    --sheet:#17243B;--rule:#2B3A55;--nbline:#1E2B44;--plate:#273236;--plate-edge:#5E7179;
+    --lcd:#3B4A2E;--lcd-ink:#E3F0CF;color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F1A2D;--surface:#17243B;--surface-2:#202C42;--ink:#F3F0EA;--muted:#A7B0BE;--line:#2B3A55;
+  --accent:#F290BC;--accent-soft:#3E3752;--ok:#5CC897;--warn:#E8A24A;--warn-soft:#33270F;
+  --glass:#24343A;--glass-edge:#6F8C97;--liquid:#2A3B42;--bench:#2A3336;--paper:#E9EEEC;--tint:#3A6270;
+  --sheet:#17243B;--rule:#2B3A55;--nbline:#1E2B44;--plate:#273236;--plate-edge:#5E7179;
+  --lcd:#3B4A2E;--lcd-ink:#E3F0CF;color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{background:var(--bg);color:var(--ink)}
+body{margin:0;font-family:var(--f-body);font-size:15px;line-height:1.6;padding-inline:16px;padding-block:20px 48px}
+[hidden]{display:none!important}
+.sdback{display:inline-flex;align-items:center;gap:6px;font-family:var(--f-mono);font-size:12px;letter-spacing:.06em;color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 12px;align-self:flex-start}
+.sdback:hover,.sdback:focus-visible{color:var(--ink);border-color:var(--ink)}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:20px;align-items:start}
+#app{display:flex;flex-direction:column;gap:20px;min-width:0}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.25}
+h1{font-size:clamp(24px,5vw,34px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:20px;font-weight:800}h3{font-size:15px;font-weight:700}
+p{margin:0}
+.eyebrow{font-family:var(--f-mono);font-size:11px;letter-spacing:.12em;color:var(--muted)}
+.lede{color:var(--muted);max-width:62ch}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.fine{font-size:12px;color:var(--muted)}
+header{display:flex;flex-direction:column;gap:8px}
+.brand{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ver{font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{counter-increment:s;font-size:12px;color:var(--muted);border-top:3px solid var(--line);padding-top:6px;min-width:0}
+.steps li::before{content:counter(s) " ";font-family:var(--f-mono);font-weight:600}
+.steps li.on{color:var(--ink);border-color:var(--accent);font-weight:600}
+.steps li.done{color:var(--ink);border-color:var(--ink)}
+.topnav{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.shelf-title{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:8px}
+.item{all:unset;box-sizing:border-box;cursor:pointer;background:var(--surface-2);border:1.5px solid var(--line);border-radius:8px;padding:8px 10px 8px 6px;display:grid;grid-template-columns:40px minmax(0,1fr);gap:8px;align-items:center;min-width:0}
+.item .ico{width:40px;height:40px}
+.item div{display:flex;flex-direction:column;gap:1px;min-width:0}
+.item b{font-weight:600;font-size:14px;line-height:1.35}
+.item span{font-size:12px;color:var(--muted);line-height:1.4}
+.item[aria-pressed="true"]{border-color:var(--ink);background:var(--surface);box-shadow:inset 0 0 0 1px var(--ink)}
+.item[aria-pressed="true"] b::before{content:"✓ ";color:var(--accent)}
+.item:focus-visible,.btn:focus-visible,.chip:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{all:unset;box-sizing:border-box;cursor:pointer;font-family:var(--f-body);font-weight:600;font-size:14px;padding:10px 16px;border-radius:8px;background:var(--ink);color:var(--bg);text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.accent{background:var(--accent);color:#fff}
+.btn.small{padding:6px 10px;font-size:13px}
+.btn[disabled]{opacity:.38;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row.end{justify-content:flex-end}
+.notes{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.notes li{font-size:13.5px;padding:8px 10px;border-radius:6px;background:var(--surface-2);border-left:3px solid var(--muted)}
+.notes li.block{border-color:var(--accent);background:var(--accent-soft)}
+.notes li.note,.notes li.safe{border-color:var(--warn);background:var(--warn-soft)}
+.notes li.good{border-color:var(--ok)}
+.field{display:flex;flex-direction:column;gap:8px;padding-block:12px;border-top:1px solid var(--line)}
+.field:first-of-type{border-top:0;padding-top:0}
+.help{font-size:12.5px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{all:unset;box-sizing:border-box;cursor:pointer;padding:6px 12px;border-radius:999px;border:1.5px solid var(--line);font-size:13.5px}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip[disabled]{opacity:.35;cursor:not-allowed}
+input[type=text],textarea,select{font:inherit;color:var(--ink);background:var(--surface-2);border:1.5px solid var(--line);border-radius:6px;padding:8px 10px;width:100%}
+select{padding:5px 8px;font-size:13px}
+textarea{min-height:72px;resize:vertical}
+input.ok{border-color:var(--ok)}input.bad{border-color:var(--warn)}
+.status{font-size:13.5px;background:var(--surface-2);border-radius:8px;padding:10px 12px;border:1px solid var(--line)}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:480px}
+th,td{text-align:right;padding:7px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;vertical-align:middle}
+th{font-weight:600;color:var(--muted);font-size:12px}
+td:first-child,th:first-child{text-align:left}
+td input[type=text]{max-width:110px;margin-left:auto;display:block;font-family:var(--f-mono);text-align:right;padding:5px 8px}
+td select{max-width:170px;margin-left:auto;display:block}
+.chart svg{width:100%;height:auto;display:block}
+.qs{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:10px}
+.fb{font-size:13px;padding:6px 8px;border-radius:6px;background:var(--surface-2)}
+pre.report{white-space:pre-wrap;font-family:var(--f-mono);font-size:12.5px;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:12px;margin:0;max-height:300px;overflow:auto}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.grid2 label{display:flex;flex-direction:column;gap:4px;font-size:13px}
+.setrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px}
+.setrow > span{color:var(--muted);min-width:96px}
+details summary{cursor:pointer}
+/* 실험: 분광기 접안 화면 */
+.srcs{display:flex;flex-wrap:wrap;gap:6px}
+.src{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:8px;border:1.5px solid var(--line);font-size:13px;background:var(--surface-2)}
+.src i{width:12px;height:12px;border-radius:50%;flex:none;border:1px solid rgba(0,0,0,.25)}
+.src[aria-pressed="true"]{border-color:var(--ink);background:var(--surface);box-shadow:inset 0 0 0 1px var(--ink)}
+.src small{font-family:var(--f-mono);color:var(--muted)}
+.bench{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;align-items:stretch}
+.flamebox{border-radius:10px;background:var(--scope);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:10px 8px;gap:6px;min-height:170px}
+.flamebox svg{width:70px;height:auto}
+.flamebox span{font-size:11.5px;color:var(--scope-ink);text-align:center;line-height:1.35}
+.scope{background:var(--scope);border-radius:12px;padding:12px 12px 8px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.scope svg{width:100%;height:auto;display:block;touch-action:manipulation;cursor:crosshair}
+.scope .cap{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--scope-ink);font-family:var(--f-mono)}
+.reader{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center}
+.reader input[type=range]{width:100%;accent-color:var(--accent)}
+.lcd{font-family:var(--f-mono);font-variant-numeric:tabular-nums;background:var(--lcd);color:var(--lcd-ink);border-radius:6px;padding:6px 10px;font-size:18px;border:2px solid var(--plate-edge);min-width:96px;text-align:right}
+.marks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.marks li{display:grid;grid-template-columns:28px 70px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:13px;padding:4px 6px;border-radius:6px;background:var(--surface-2)}
+.marks li .mono{font-size:13px}
+.card{border:1px dashed var(--line);border-radius:8px;padding:8px 10px;font-size:12.5px;display:flex;flex-direction:column;gap:4px}
+.card .ln{display:flex;flex-wrap:wrap;gap:4px 10px;font-family:var(--f-mono)}
+.card .ln span{display:inline-flex;align-items:center;gap:4px}
+.card .ln i{width:9px;height:9px;border-radius:2px;display:inline-block}
+@media (max-width:620px){.bench{grid-template-columns:1fr}.flamebox{min-height:0;flex-direction:row;justify-content:flex-start}.flamebox svg{width:42px}}
+/* 기록지 */
+.nb{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);max-height:calc(100vh - 24px);overflow:auto;background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:14px;
+  background-image:linear-gradient(var(--nbline) 1px,transparent 1px);background-size:100% 26px;background-position:0 12px}
+.nb-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.nb section{display:flex;flex-direction:column;gap:6px}
+.nb h3{font-size:13px}
+.kit{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.kit li{display:flex;align-items:center;gap:5px;font-size:12px;line-height:1.3;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:3px 6px 3px 3px;min-width:0}
+.kit li .ico{width:24px;height:24px;flex:none}
+.dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:12.5px;margin:0}
+.dl dt{color:var(--muted)}.dl dd{margin:0}
+.entries{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:12.5px}
+.entries li{display:grid;grid-template-columns:40px 1fr;gap:6px;line-height:1.45}
+.entries time{font-family:var(--f-mono);color:var(--muted);font-size:11px;padding-top:1px}
+.entries li.memo span{color:var(--accent);font-weight:500}
+.memo-in{display:flex;flex-direction:column;gap:6px}
+.memo-in textarea{min-height:56px;background:var(--surface);font-size:13.5px}
+.nbtoggle,.nbclose{display:none}
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr}
+  .nb{position:fixed;left:0;right:0;bottom:0;top:auto;max-height:78vh;z-index:30;border-radius:14px 14px 0 0;transform:translateY(105%);transition:transform .25s ease;box-shadow:0 -8px 30px rgba(0,0,0,.18);padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+  .nb.open{transform:none}
+  .nbtoggle{display:flex;position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:25;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+  .nbclose{display:inline-flex}
+}
+svg.ico{fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+svg.ico .f{fill:var(--tint);stroke:none}
+svg.ico .lab{fill:var(--surface);stroke-width:1}
+svg.ico .lt{fill:var(--ink);stroke:none;font:600 7px var(--f-mono)}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+.sdfoot{display:flex;align-items:center;gap:8px;margin-top:4px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.sdfoot .rev{display:none}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .sdfoot .std{display:none}:root:not([data-theme="light"]) .sdfoot .rev{display:block}}
+:root[data-theme="dark"] .sdfoot .std{display:none}:root[data-theme="dark"] .sdfoot .rev{display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="sdback" href="index.html#CHM4">← SD-Lab · CHM4</a>
+  <header>
+    <div class="brand"><span class="eyebrow">과학자의 서랍 · 온라인 실험실</span><span class="ver">CHM4-13 · v2026-12-17</span></div>
+    <h1>불꽃 속 미지 가루, 선 스펙트럼으로 정체와 에너지 간격 밝히기</h1>
+    <p class="lede">라벨이 떨어진 염화물 가루 X가 있어요. 한 가지일 수도, 두 가지가 섞였을 수도 있어요. 분광기 눈금은 믿을 만한지부터 확인하고, 기준 시료와 X의 선 스펙트럼을 읽어 X에 든 원소를 가려내 보세요. 읽어 낸 파장은 원자 안 전자의 에너지 간격으로 바꿔 봅니다. 여기서 세운 설계를 들고 키트 실험으로 넘어가면 됩니다.</p>
+  </header>
+  <ol class="steps" id="steps"><li>준비물</li><li>실험 설계</li><li>실험</li><li>결과 분석</li></ol>
+  <div class="topnav">
+    <button class="btn ghost" id="navBack">← 이전 단계</button>
+    <button class="btn ghost" id="navReset">처음부터 다시</button>
+  </div>
+  <div class="layout">
+    <main id="app"></main>
+    <aside class="nb" id="nb" aria-label="실험 기록지">
+      <div class="nb-head"><div><span class="eyebrow">실험 기록지</span><h3 id="nbdate"></h3></div><button class="btn ghost nbclose" id="nbclose">닫기</button></div>
+      <div id="nbdyn" style="display:flex;flex-direction:column;gap:14px"></div>
+      <section class="memo-in">
+        <label class="fine" for="memo">메모 · 관찰한 것, 고민한 것, 바꾸고 싶은 것</label>
+        <textarea id="memo" placeholder="예: 노란 선이 모든 시료에서 보인다. 니크롬선을 더 헹궈야 할까?"></textarea>
+        <button class="btn" id="memoAdd">메모 남기기</button>
+      </section>
+    </aside>
+  </div>
+  <button class="btn nbtoggle" id="nbtoggle">기록지 열기</button>
+  <footer class="sdfoot"><span class="std"><svg style="height:20px;width:auto;display:block" xmlns="http://www.w3.org/2000/svg" width="16" height="16" aria-label="과학자의 서랍 심볼" role="img" viewBox="0 0 16 16"><title>과학자의 서랍 심볼</title><!--! Science Drawer / 과학자의 서랍 symbol, final 2026-10-27: drawer front + brass cup pull + reagent droplet. 16-unit grid.--><rect width="16" height="16" fill="#0F1A2D" rx="3.5"/><path fill="#FFF" d="M2.35 7h11.3c.33 0 .6.27.6.6v5.3a.6.6 0 0 1-.6.6H2.35a.6.6 0 0 1-.6-.6V7.6c0-.33.27-.6.6-.6"/><path fill="#D4A23A" d="M5.5 9.3h5v.6c0 1.08-1.12 1.95-2.5 1.95s-2.5-.87-2.5-1.95ZM8 .9c.21 2.12 1.15 2.81 1.15 3.85 0 .64-.51 1.15-1.15 1.15s-1.15-.51-1.15-1.15c0-1.04.94-1.73 1.15-3.85"/></svg></span><span class="rev"><svg style="height:20px;width:auto;display:block" xmlns="http://www.w3.org/2000/svg" width="16" height="16" aria-label="과학자의 서랍 심볼 — 반전" role="img" viewBox="0 0 16 16"><title>과학자의 서랍 심볼 — 반전</title><!--! Science Drawer / 과학자의 서랍 symbol, final 2026-10-27: drawer front + brass cup pull + reagent droplet. 16-unit grid.--><path fill="#FFF" d="M2.35 7h11.3c.33 0 .6.27.6.6v5.3a.6.6 0 0 1-.6.6H2.35a.6.6 0 0 1-.6-.6V7.6c0-.33.27-.6.6-.6"/><path fill="#D4A23A" d="M5.5 9.3h5v.6c0 1.08-1.12 1.95-2.5 1.95s-2.5-.87-2.5-1.95ZM8 .9c.21 2.12 1.15 2.81 1.15 3.85 0 .64-.51 1.15-1.15 1.15s-1.15-.51-1.15-1.15c0-1.04.94-1.73 1.15-3.85"/></svg></span><span>과학자의 서랍</span></footer>
+</div>
+<script>
+(function(){
+"use strict";
+const $=(s,el=document)=>el.querySelector(s);
+const app=$('#app');
+const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
+const U=(a,b)=>a+Math.random()*(b-a);
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fx=(n,d=2)=>Number(n).toFixed(d).replace(/^-/,'−');
+const numIn=v=>parseFloat(String(v).replace(/[−–]/g,'-').replace(',','.').replace(/[^\d.\-eE+]/g,''));
+const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- 과학 모델 (근거·자료 외 값은 검수 요청문에 정리) ----------
+ 파장 → 몰당 에너지: ΔE(kJ/mol) = hc·N_A/λ = 1.19627×10⁵ / λ(nm)
+ 수소 원자: E_n = −1312.04 / n² kJ/mol
+ 원소 선(nm, 공기 중): Li 670.8·610.4 / Na 589.0·589.6(분광기로는 한 선) / K 766.5·769.9·404.4 / Ca 원자 422.7
+ Ca 불꽃의 주황·초록 빛은 원자 선이 아니라 CaOH 분자 띠(약 554 nm, 600~630 nm)
+ 방전관 선: 표준 원자 선 파장(H 발머 계열, He, Ne, Ar). 상대 밝기는 눈으로 본 정도를 정한 근삿값(자료 외 값)
+ 분광기 눈금: s = s0 + (λ−360)/4.4 + q(λ−550)², s0는 실험마다 무작위(슬릿·눈금판 어긋남), q는 약한 비선형
+*/
+const ELEM={
+ Li:{name:'리튬',salt:'LiCl',lines:[[670.8,3.0,0],[610.4,0.15,0]],eye:'진한 빨강'},
+ Na:{name:'소듐',salt:'NaCl',lines:[[589.3,8.0,0]],eye:'노랑'},
+ K:{name:'포타슘',salt:'KCl',lines:[[766.5,1.4,0],[769.9,0.9,0],[404.4,0.25,0]],eye:'연보라'},
+ Ca:{name:'칼슘',salt:'CaCl₂',lines:[[622,1.6,7],[554.5,0.9,3],[422.7,0.25,0]],eye:'주황빛 빨강'}
+};
+const LIT={Li:'670.8 · 610.4(약함)',Na:'589.0 · 589.6 (붙어 있어 한 선으로 보임)',K:'766.5 · 769.9 · 404.4(약함)',Ca:'422.7(원자 선, 약함) · 약 554와 600~630(CaOH 분자 띠)'};
+const TUBES={
+ H:{name:'수소',glow:'#E58AC8',lines:[[656.3,3.0],[486.1,1.2],[434.0,0.5],[410.2,0.25]]},
+ He:{name:'헬륨',glow:'#F2CFA0',lines:[[706.5,0.8],[667.8,0.9],[587.6,3.0],[501.6,0.7],[492.2,0.3],[471.3,0.35],[447.1,0.8]]},
+ Ne:{name:'네온',glow:'#FF6A3D',lines:[[540.1,0.3],[585.2,2.0],[588.2,1.0],[594.5,1.0],[597.6,0.5],[603.0,0.5],[607.4,0.9],[609.6,1.0],[614.3,1.2],[616.4,0.5],[621.7,0.6],[626.6,1.0],[630.5,0.6],[633.4,1.2],[638.3,1.2],[640.2,2.0],[650.7,1.2],[659.9,0.7],[667.8,0.6],[671.7,0.5],[692.9,0.8],[703.2,0.9]]},
+ Ar:{name:'아르곤',glow:'#B79CE6',lines:[[415.9,0.6],[419.8,0.4],[420.1,0.5],[425.9,0.6],[427.2,0.4],[430.0,0.3],[451.1,0.2],[696.5,0.9],[706.7,0.8],[727.3,0.4],[738.4,0.7],[750.4,1.2],[763.5,1.5]]}
+};
+const AMBIENT=[[435.8,0.3,0],[546.1,0.4,0],[611.6,0.25,1.5],[543.6,0.15,1],[487.7,0.1,1.5]];
+const INNER=[[431.4,0.25,1.5],[516.5,0.3,2],[473.7,0.15,2]];
+const NA_RES=[0.9,0.35,0.12,0.06];
+const CARRY=[0.5,0.15,0.035,0.01];
+const WASH=[0,1,3,5];
+const DIST={'0.3':1.7,'0.75':1,'1.5':0.3};
+const INS={scope:{name:'손분광기',sig:0.9,par:0.25,q:3e-5},film:{name:'회절격자 필름 + 자',sig:3.2,par:0.8,q:6e-5}};
+const XSETS=[['Li','K'],['Na','K'],['Li','Ca'],['K','Ca'],['Li'],['K'],['Na','Ca'],['Li','Na']];
+const KJ=1.19627e5;
+const eyeS=l=>Math.exp(-Math.pow((l-560)/170,4));
+const coT=l=>0.05+0.65*Math.exp(-Math.pow((l-450)/50,2))+0.7/(1+Math.exp(-(l-665)/12));
+function wl2rgb(l){
+  let r=0,g=0,b=0;
+  if(l<440){r=-(l-440)/60;b=1;}else if(l<490){g=(l-440)/50;b=1;}else if(l<510){g=1;b=-(l-510)/20;}
+  else if(l<580){r=(l-510)/70;g=1;}else if(l<645){r=1;g=-(l-645)/65;}else{r=1;}
+  let f=1;if(l<420)f=0.3+0.7*(l-380)/40;else if(l>700)f=0.3+0.7*(780-l)/80;
+  const c=v=>Math.round(255*Math.pow(clamp(v*f,0,1),0.8));
+  return `rgb(${c(r)},${c(g)},${c(b)})`;
+}
+
+/* ---------- 준비물 ---------- */
+const TOOLS=[
+ {id:'scope',name:'손분광기',spec:'회절격자 · 눈금 0~100'},
+ {id:'film',name:'회절격자 필름 + 자',spec:'1000선/mm · 종이 슬릿'},
+ {id:'prism',name:'유리 프리즘',spec:'삼각 기둥 · 눈금 없음'},
+ {id:'burner',name:'가스버너',spec:'겉불꽃 약 1500 °C'},
+ {id:'lamp',name:'알코올램프',spec:'불꽃이 작고 어두움'},
+ {id:'wire',name:'니크롬선',spec:'5 cm · 손잡이 포함'},
+ {id:'beaker',name:'250 mL 비커 2개',spec:'헹굼용'},
+ {id:'cobalt',name:'코발트 유리',spec:'푸른 유리 필터'},
+ {id:'dark',name:'검은 천 · 암막 상자',spec:'주변 빛 가리기'},
+ {id:'power',name:'방전관 전원 장치',spec:'고전압 · 5 kV'},
+ {id:'tH',name:'수소 방전관',spec:'H₂ 저압 기체'},
+ {id:'tHe',name:'헬륨 방전관',spec:'He 저압 기체'},
+ {id:'tNe',name:'네온 방전관',spec:'Ne 저압 기체'},
+ {id:'tAr',name:'아르곤 방전관',spec:'Ar 저압 기체'},
+ {id:'bulb',name:'백열전구',spec:'필라멘트 전구'},
+ {id:'atlas',name:'원소 선 스펙트럼 자료집',spec:'원소별 문헌 파장'},
+ {id:'goggles',name:'보안경',spec:'눈 보호'},
+ {id:'thermo',name:'온도계',spec:'−10~110 °C'},
+ {id:'cyl',name:'10 mL 눈금실린더',spec:'부피 측정'}
+];
+const REAG=[
+ {id:'hcl',name:'0.1 M 염산',spec:'니크롬선 세척'},
+ {id:'dw',name:'증류수',spec:'씻기병'},
+ {id:'tap',name:'수돗물',spec:'비커에 받은 물'},
+ {id:'sLi',name:'염화 리튬',spec:'LiCl · 기준 시료'},
+ {id:'sNa',name:'염화 소듐',spec:'NaCl · 기준 시료'},
+ {id:'sK',name:'염화 포타슘',spec:'KCl · 기준 시료'},
+ {id:'sCa',name:'염화 칼슘',spec:'CaCl₂ · 기준 시료'},
+ {id:'X',name:'미지 시료 X',spec:'흰 가루 · 염화물'},
+ {id:'sugar',name:'설탕',spec:'흰 가루'}
+];
+const ALL=[...TOOLS,...REAG];
+const IP={
+ scope:'<path d="M6 30l26-14 4 7-26 14z"/><path class="f" d="M30 18l4-2 4 7-4 2z"/><path d="M8 36l-3 6M36 22l6-3"/>',
+ film:'<rect x="8" y="10" width="20" height="16" rx="1"/><path class="f" d="M12 14h12v8H12z"/><path d="M6 36h36M10 33v6M18 33v3M26 33v6M34 33v3"/>',
+ prism:'<path d="M24 8l16 30H8z"/><path d="M4 26l12-2M30 24l14-4M30 26l14 2"/>',
+ burner:'<path d="M20 42h8l-1-20h-6z"/><path d="M14 42h20"/><path class="f" d="M24 6c5 6 6 10 0 16-6-6-5-10 0-16z"/><path d="M24 6c5 6 6 10 0 16-6-6-5-10 0-16z"/>',
+ lamp:'<path d="M14 40c0-8 4-12 10-12s10 4 10 12z"/><path d="M24 28v-6"/><path class="f" d="M24 10c3 4 3 8 0 12-3-4-3-8 0-12z"/>',
+ wire:'<path d="M6 40l22-22"/><circle cx="32" cy="14" r="4"/><path d="M4 42l4-4"/>',
+ beaker:'<path d="M12 8h22M14 8v30a3 3 0 0 0 3 3h12a3 3 0 0 0 3-3V8"/><path class="f" d="M15 24h16v14H15z"/>',
+ cobalt:'<rect x="10" y="8" width="26" height="32" rx="2"/><path class="f" d="M12 10h22v28H12z" style="fill:#3C5BB8"/>',
+ dark:'<path d="M6 14h36v26H6z"/><path d="M6 14l6-6h24l6 6"/><circle cx="24" cy="27" r="4"/>',
+ power:'<rect x="6" y="12" width="36" height="24" rx="3"/><path d="M14 24h6l2-5 4 10 2-5h6"/>',
+ bulb:'<path d="M24 6a11 11 0 0 1 6 20v6H18v-6A11 11 0 0 1 24 6z"/><path d="M19 36h10M20 40h8M21 20l3 4 3-4"/>',
+ atlas:'<path d="M10 8h24v32H10z"/><path d="M14 16h3M18 16h1M21 16h4M14 22h2M18 22h5M14 28h4M20 28h2"/>',
+ goggles:'<path d="M5 20h38v10a4 4 0 0 1-4 4h-9l-3-4h-6l-3 4H9a4 4 0 0 1-4-4z"/>',
+ thermo:'<path d="M22 6h4v26a5 5 0 1 1-4 0z"/><path d="M24 14v20"/>',
+ cyl:'<path d="M17 6h14v34H17z"/><path d="M15 40h18M17 14h4M17 22h4M17 30h4"/>'
+};
+const tubeIco=t=>`<path d="M8 20h32v8H8z"/><path class="f" d="M10 21h28v6H10z" style="fill:${TUBES[t].glow}"/><path d="M4 24h4M40 24h4"/><text class="lt" x="24" y="38" text-anchor="middle">${t}</text>`;
+const bottle=(t,c)=>`<path d="M20 3h8v6h-8zM18 9h12l4 6v27a2 2 0 0 1-2 2H16a2 2 0 0 1-2-2V15z"/><rect class="lab" x="15.5" y="21" width="17" height="12"/>${c?`<rect x="15.5" y="21" width="17" height="3" fill="${c}" stroke="none"/>`:''}<text class="lt" x="24" y="31" text-anchor="middle">${t}</text>`;
+const REAGIC={hcl:['HCl','#B8146A'],dw:['H₂O','#1F6FA8'],tap:['tap',''],sLi:['Li',''],sNa:['Na',''],sK:['K',''],sCa:['Ca',''],X:['X','#A55A00'],sugar:['당','']};
+function icon(id){
+  let p=IP[id];
+  if(!p&&id[0]==='t'&&TUBES[id.slice(1)])p=tubeIco(id.slice(1));
+  if(!p&&REAGIC[id])p=bottle(REAGIC[id][0],REAGIC[id][1]);
+  return `<svg class="ico" viewBox="0 0 48 48" aria-hidden="true">${p||''}</svg>`;
+}
+
+/* ---------- 상태 ---------- */
+const fresh=()=>({step:0,kit:new Set(),
+  cfg:{inst:'scope',tubes:[],dist:'0.75',wash:3,wet:'dw',zone:'outer',fuel:'burner',cobalt:'none',reps:2},
+  hyp:'',why:'',obs:{},order:[],lastFlame:null,cur:null,cursor:50,memos:[],
+  truth:{X:pick(XSETS),s0:{scope:U(-3,3),film:U(-4.5,4.5)}},
+  ana:{c1:'',c1ok:false,e3:'',e3ok:false,pick:{},sel:{Li:false,Na:false,K:false,Ca:false},ev:'',done:false},answers:{}});
+let S=fresh();
+const has=id=>S.kit.has(id);
+const tubesInKit=()=>['H','He','Ne','Ar'].filter(t=>has('t'+t));
+const saltsInKit=()=>['Li','Na','K','Ca'].filter(e=>has('s'+e));
+
+/* ---------- 공통 ---------- */
+function setSteps(){[...document.querySelectorAll('#steps li')].forEach((li,i)=>{li.className=i===S.step?'on':(i<S.step?'done':'');});$('#navBack').disabled=S.step===0;}
+function go(step){S.step=step;setSteps();render();renderNb();window.scrollTo({top:0,behavior:reduced?'auto':'smooth'});}
+function render(){[renderPrep,renderDesign,renderRun,renderAnalysis][S.step]();}
+function rerenderKeep(){const y=window.scrollY;render();renderNb();window.scrollTo(0,y);}
+const note=(cls,html)=>`<li class="${cls}">${html}</li>`;
+
+/* ---------- 1. 준비물 ---------- */
+function prepChecks(){
+  const o=[];
+  if(!has('scope')&&!has('film'))o.push(['block','빛을 파장별로 나누고 <b>눈금으로 위치를 읽을</b> 기구가 있어야 해요.'+(has('prism')?' 유리 프리즘은 빛을 나누지만 슬릿과 눈금이 없어 선의 위치를 숫자로 읽을 수 없어요.':'')]);
+  if(!has('X'))o.push(['block','이번 실험의 대상인 <b>미지 시료 X</b>를 실험대에 올려 주세요.']);
+  if(!has('wire'))o.push(['block','가루를 불꽃에 넣을 <b>니크롬선</b>이 필요해요.']);
+  if(!has('burner')&&!has('lamp'))o.push(['block','가루를 가열할 불꽃(가스버너 또는 알코올램프)이 없어요.']);
+  if(!has('goggles'))o.push(['block','불꽃 반응에서는 가루가 튀거나 염산이 튈 수 있어요. 보안경 없이 시작하지 않아요.']);
+  if(tubesInKit().length&&!has('power'))o.push(['block','방전관만으로는 빛이 나지 않아요. <b>방전관 전원 장치</b>가 필요해요.']);
+  if(!has('dw')&&!has('tap'))o.push(['block','니크롬선 끝을 적셔 가루를 묻힐 물이 없어요.']);
+  if(has('scope')&&has('film'))o.push(['note','분광기 두 가지를 골랐어요. 설계 단계에서 한 가지를 정해요.']);
+  if(has('prism')&&(has('scope')||has('film')))o.push(['note','유리 프리즘은 이번 측정에 쓰지 않아요. 눈금이 없어서 위치를 기록할 수 없으니까요.']);
+  if(!tubesInKit().length&&(has('scope')||has('film')))o.push(['note','방전관이 없으면 분광기 눈금이 맞는지 확인할 방법이 없어요. 제조사 눈금(0칸 = 360 nm, 1칸 = 4.4 nm)을 그대로 믿고 읽게 돼요.']);
+  if(!has('hcl'))o.push(['note','염산이 없으면 니크롬선에 남은 앞 시료와 소듐을 벗겨 내기 어려워요. 물로만 헹구게 돼요.']);
+  if(has('tap')&&!has('dw'))o.push(['note','수돗물로 니크롬선을 적시게 돼요. 수돗물에 녹아 있는 것도 불꽃에 들어가요.']);
+  if(!has('dark'))o.push(['note','주변 빛을 가릴 것이 없어요. 실험실 형광등 빛도 분광기 안으로 들어와요.']);
+  if(!saltsInKit().length)o.push(['note','기준 시료가 하나도 없어요. X의 선이 무슨 원소인지 비교할 대상이 '+(has('atlas')?'자료집뿐이에요.':'없어요. 자료집도 없으면 원소를 판정할 근거가 부족해요.')]);
+  if(has('sugar'))o.push(['note','설탕은 불꽃에서 타며 그을음만 남기고, 금속 원소가 없어 정체를 가리는 데 도움이 되지 않아요. 이번 실험에 쓰지 않아요.']);
+  if(has('thermo')||has('cyl'))o.push(['note','온도계·눈금실린더는 이번 측정에 쓰이지 않아요.']);
+  if(has('bulb'))o.push(['note','백열전구는 비교용 광원으로 볼 수 있어요. 선이 아닌 빛이 어떻게 보이는지 확인해 보세요.']);
+  o.push(['safe','가스버너 불꽃 가까이에서 분광기를 들여다볼 때 머리카락과 소매를 조심해요. 방전관 전원은 수천 볼트라 켜진 상태로 관이나 단자를 만지지 않아요.']);
+  return o;
+}
+function renderPrep(){
+  const card=x=>`<button class="item" data-id="${x.id}" aria-pressed="${has(x.id)}">${icon(x.id)}<div><b>${esc(x.name)}</b><span>${esc(x.spec)}</span></div></button>`;
+  const checks=prepChecks(),blocked=checks.some(c=>c[0]==='block');
+  app.innerHTML=`<section class="panel">
+    <div class="shelf-title"><h2>1. 준비물 고르기</h2><span class="fine">Fellow, 기구 선반과 시약장에서 실험대에 올릴 것을 골라요. 필요 없는 물건도 섞여 있어요.</span></div>
+    <h3>기구 선반</h3><div class="items">${TOOLS.map(card).join('')}</div>
+    <h3>시약장</h3><div class="items">${REAG.map(card).join('')}</div>
+    <ul class="notes">${checks.map(c=>note(c[0],c[1])).join('')}</ul>
+    <div class="row end"><button class="btn accent" id="toDesign" ${blocked?'disabled':''}>실험 설계로</button></div>
+  </section>`;
+  app.querySelectorAll('.item').forEach(b=>b.onclick=()=>{const id=b.dataset.id;S.kit.has(id)?S.kit.delete(id):S.kit.add(id);rerenderKeep();});
+  $('#toDesign').onclick=()=>{syncCfg();go(1);};
+}
+function syncCfg(){
+  const c=S.cfg;
+  if(!has(c.inst))c.inst=has('scope')?'scope':'film';
+  c.tubes=c.tubes.filter(t=>has('t'+t));
+  if(!c.tubes.length)c.tubes=tubesInKit().slice(0,1);
+  if(!has('hcl')&&c.wash>1)c.wash=1;
+  if(!has(c.wet))c.wet=has('dw')?'dw':'tap';
+  if(!has(c.fuel))c.fuel=has('burner')?'burner':'lamp';
+  if(!has('cobalt'))c.cobalt='none';
+}
+
+/* ---------- 2. 설계 ---------- */
+function designIssues(){
+  const o=[];
+  if(S.hyp.trim().length<6)o.push('가설을 한 문장 이상 써 주세요.');
+  if(S.why.trim().length<6)o.push('설계 이유를 써 주세요.');
+  return o;
+}
+function designWarns(){
+  const c=S.cfg,w=[];
+  if(c.dist==='0.3')w.push('광원에 30 cm까지 다가가면 밝은 선이 번져 보이고, 불꽃 열에 얼굴이 가까워져요.');
+  if(c.dist==='1.5')w.push('1.5 m 떨어지면 들어오는 빛이 크게 줄어요. 약한 선은 안 보일 수 있어요.');
+  if(c.zone==='inner')w.push('속불꽃은 온도가 낮고, 연료가 타며 내는 푸른빛이 섞여요.');
+  if(tubesInKit().length&&!c.tubes.length)w.push('보정용 방전관을 고르지 않았어요. 제조사 눈금을 그대로 믿게 돼요.');
+  if(c.wash===0)w.push('니크롬선을 헹구지 않으면 앞 시료와 손때(소듐)가 그대로 남아요.');
+  if(S.sig)w.push('이미 측정한 기록이 있어요. 조건을 바꾸고 실험을 다시 시작하면 측정 기록이 지워져요.');
+  return w;
+}
+function renderDesign(){
+  const c=S.cfg;
+  const chip=(g,v,label,on,dis)=>`<button class="chip" data-g="${g}" data-v="${v}" aria-pressed="${on}" ${dis?'disabled':''}>${label}</button>`;
+  const tubes=tubesInKit();
+  const iss=designIssues(),warns=designWarns();
+  app.innerHTML=`<section class="panel">
+    <h2>2. 실험 설계</h2>
+    <p class="fine">통제 변인: 같은 분광기, 같은 니크롬선, 시료마다 같은 세척 방법, 같은 관찰 거리. 무엇을 바꾸고 무엇을 같게 둘지 정해요. 잘못 고른 조건도 그대로 측정돼요.</p>
+    <div class="field"><h3>분광기</h3><div class="chips">${chip('inst','scope','손분광기',c.inst==='scope',!has('scope'))}${chip('inst','film','회절격자 필름 + 자',c.inst==='film',!has('film'))}</div></div>
+    <div class="field"><h3>눈금 보정에 쓸 방전관</h3>
+      ${tubes.length?`<div class="chips">${tubes.map(t=>chip('tube',t,TUBES[t].name+' ('+t+')',c.tubes.includes(t))).join('')}</div><p class="help">고른 방전관의 선을 읽고, 안내 카드의 파장과 짝지어 눈금 → 파장 관계를 직접 만들어요. 여러 개 골라도 돼요.</p>`:'<p class="help">방전관이 없어 제조사 눈금(0칸 = 360 nm, 1칸 = 4.4 nm)을 그대로 써요.</p>'}</div>
+    <div class="field"><h3>분광기와 광원 사이 거리</h3><div class="chips">${['0.3','0.75','1.5'].map(v=>chip('dist',v,v+' m',c.dist===v)).join('')}</div></div>
+    <div class="field"><h3>니크롬선 세척 (시료를 바꿀 때마다)</h3><div class="chips">${WASH.map((n,i)=>chip('wash',i,i===0?'헹구지 않음':(has('hcl')?`염산에 헹구고 굽기 ${n}회`:`물에 헹구기 ${n}회`),c.wash===i,!has('hcl')&&i>1)).join('')}</div>
+      <p class="help">${has('hcl')?'불꽃에 넣었을 때 색이 없어질 때까지 헹구고 굽기를 되풀이하는 횟수예요.':'염산이 없어 물로만 헹궈요. 여러 번 헹궈도 금속 염이 잘 떨어지지 않아요.'}</p></div>
+    <div class="field"><h3>가루를 묻힐 때 니크롬선 적시는 물</h3><div class="chips">${chip('wet','dw','증류수',c.wet==='dw',!has('dw'))}${chip('wet','tap','수돗물',c.wet==='tap',!has('tap'))}</div></div>
+    <div class="field"><h3>불꽃</h3><div class="chips">${chip('fuel','burner','가스버너',c.fuel==='burner',!has('burner'))}${chip('fuel','lamp','알코올램프',c.fuel==='lamp',!has('lamp'))}</div>
+      <div class="chips">${chip('zone','outer','겉불꽃에 넣기',c.zone==='outer')}${chip('zone','inner','속불꽃에 넣기',c.zone==='inner')}</div></div>
+    ${has('cobalt')?`<div class="field"><h3>코발트 유리</h3><div class="chips">${chip('cobalt','none','쓰지 않음',c.cobalt==='none')}${chip('cobalt','X','X를 볼 때만 대기',c.cobalt==='X')}${chip('cobalt','all','모든 불꽃에 대기',c.cobalt==='all')}</div><p class="help">분광기 앞을 푸른 유리로 가리고 봐요.</p></div>`:''}
+    <div class="field"><h3>시료마다 들여다보는 횟수</h3><div class="chips">${[1,2,3].map(n=>chip('reps',n,n+'번',c.reps===n)).join('')}</div><p class="help">들여다볼 때마다 눈 위치가 조금씩 달라져요. 같은 선을 여러 번 읽으면 흔들림을 확인할 수 있어요.</p></div>
+    <div class="field"><h3>가설</h3><input type="text" id="hyp" value="${esc(S.hyp)}" placeholder="예: X에서 670 nm 근처 빨간 선이 보이면 리튬이 들어 있다."></div>
+    <div class="field"><h3>설계 이유</h3><textarea id="why" placeholder="보정 기체, 거리, 세척 횟수, 코발트 유리를 왜 이렇게 정했나요?">${esc(S.why)}</textarea></div>
+    <ul class="notes" id="dnotes">${warns.map(t=>note('note',t)).join('')}${iss.map(t=>note('block',t)).join('')}</ul>
+    <div class="row end"><button class="btn accent" id="toRun" ${iss.length?'disabled':''}>실험 시작</button></div>
+  </section>`;
+  app.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{
+    const g=b.dataset.g,v=b.dataset.v;
+    if(g==='tube'){const i=c.tubes.indexOf(v);i>=0?c.tubes.splice(i,1):c.tubes.push(v);}
+    else if(g==='wash'||g==='reps')c[g]=Number(v);
+    else c[g]=v;
+    rerenderKeep();
+  });
+  $('#hyp').oninput=e=>{S.hyp=e.target.value;refreshDesign();};
+  $('#why').oninput=e=>{S.why=e.target.value;refreshDesign();};
+  $('#hyp').onchange=$('#why').onchange=()=>renderNb();
+  $('#toRun').onclick=()=>{const sig=JSON.stringify([c.inst,c.tubes.slice().sort(),c.dist,c.wash,c.wet,c.fuel,c.zone,c.cobalt,c.reps,[...S.kit].sort()]);if(S.sig&&S.sig!==sig){S.obs={};S.lastFlame=null;S.cur=null;S.ana=fresh().ana;}S.sig=sig;buildSources();go(2);};
+}
+function refreshDesign(){const iss=designIssues();$('#toRun').disabled=iss.length>0;$('#dnotes').innerHTML=designWarns().map(t=>note('note',t)).join('')+iss.map(t=>note('block',t)).join('');}
+
+/* ---------- 3. 실험 ---------- */
+let SOURCES=[];
+function buildSources(){
+  SOURCES=[];
+  S.cfg.tubes.forEach(t=>SOURCES.push({id:'t'+t,kind:'tube',t,label:TUBES[t].name+' 방전관',dot:TUBES[t].glow}));
+  if(has('bulb'))SOURCES.push({id:'bulb',kind:'bulb',label:'백열전구',dot:'#F2C46B'});
+  saltsInKit().forEach(e=>SOURCES.push({id:'s'+e,kind:'salt',el:e,label:ELEM[e].salt+' 불꽃',dot:'#888'}));
+  SOURCES.push({id:'X',kind:'X',label:'미지 시료 X 불꽃',dot:'#A55A00'});
+  SOURCES.forEach(s=>{if(!S.obs[s.id])S.obs[s.id]=[];});
+  if(!S.cur||!SOURCES.find(s=>s.id===S.cur))S.cur=SOURCES[0].id;
+}
+const ins=()=>INS[S.cfg.inst];
+const sTrue=l=>S.truth.s0[S.cfg.inst]+(l-360)/4.4+ins().q*Math.pow(l-550,2);
+function flameBase(src){
+  const comps=src.kind==='X'?S.truth.X:[src.el];const k=src.kind==='X'?0.8:1;const F=[];
+  comps.forEach(e=>ELEM[e].lines.forEach(([l,I,w])=>F.push([l,I*k,w])));
+  if(!comps.includes('Na'))F.push([589.3,0.15,0]);
+  return F;
+}
+/* 한 번 들여다볼 때 분광기에 들어오는 빛 */
+function viewFeatures(src){
+  const c=S.cfg,F=[];let cont=null;const df=DIST[c.dist];
+  if(src.kind==='tube')TUBES[src.t].lines.forEach(([l,I])=>F.push([l,I*df,0]));
+  if(src.kind==='bulb')cont=l=>0.7*df*Math.exp((l-700)/230);
+  if(src.kind==='salt'||src.kind==='X'){
+    let G=flameBase(src).slice();
+    const w=(!has('hcl')&&c.wash>1)?1:c.wash;
+    G.push([589.3,NA_RES[w],0]);
+    if(S.lastFlame&&S.lastFlame.id!==src.id)S.lastFlame.F.forEach(([l,I,ww])=>G.push([l,I*CARRY[w],ww]));
+    if(c.wet==='tap'){G.push([589.3,0.4,0]);ELEM.Ca.lines.forEach(([l,I,ww])=>G.push([l,I*0.12,ww]));}
+    const zf=(c.zone==='inner'?0.35:1)*(c.fuel==='lamp'?0.5:1);
+    G=G.map(([l,I,ww])=>[l,I*zf,ww]);
+    if(c.zone==='inner')INNER.forEach(q=>G.push(q.slice()));
+    const useCo=c.cobalt==='all'||(c.cobalt==='X'&&src.kind==='X');
+    G.forEach(([l,I,ww])=>F.push([l,I*df*(useCo?coT(l):1),ww]));
+    const wireGlow=0.07*(c.fuel==='lamp'?0.6:1);
+    cont=l=>wireGlow*df*Math.exp((l-780)/110)*(useCo?coT(l):1);
+  }
+  if(!has('dark')){AMBIENT.forEach(q=>F.push(q.slice()));const old=cont;cont=l=>(old?old(l):0)+0.03;}
+  return {F,cont};
+}
+function newView(src){
+  const vf=viewFeatures(src);
+  const v={p:gauss()*ins().par,F:vf.F,hasCont:!!vf.cont,cont:null,marks:[]};
+  if(vf.cont){v.cont=[];for(let l=380;l<=780;l+=4)v.cont.push([l,vf.cont(l)]);}
+  if(src.kind==='salt'||src.kind==='X')S.lastFlame={id:src.id,F:flameBase(src)};
+  S.obs[src.id].push(v);
+  return v;
+}
+/* 접안 화면 SVG: 눈금 0~100 */
+const VW=640,X0=20,X1=620,sx=s=>X0+(s/100)*(X1-X0);
+function scopeSVG(v){
+  const g=S.cfg.dist==='0.3';const sig=ins().sig*(g?1.8:1);
+  let body='';
+  if(v.cont)v.cont.forEach(([l,I])=>{const b=I*eyeS(l);if(b<0.01)return;const x1=sx(sTrue(l)+v.p),x2=sx(sTrue(l+4)+v.p);body+=`<rect x="${fx(x1,1)}" y="30" width="${fx(Math.max(1,x2-x1+0.6),1)}" height="56" fill="${wl2rgb(l)}" opacity="${fx(clamp(b/0.5,0,0.9),2)}"/>`;});
+  v.F.forEach(([l,I,w])=>{
+    const b=I*eyeS(l);if(b<0.035||l<380||l>780)return;
+    const s=sTrue(l)+v.p;const wd=Math.sqrt(sig*sig+w*w)*2.4/4.4*(X1-X0)/100;
+    const op=clamp(b/0.5,0.08,1);const col=wl2rgb(l);
+    if(b>1.4)body+=`<rect x="${fx(sx(s)-wd*2.2,1)}" y="30" width="${fx(wd*4.4,1)}" height="56" fill="${col}" opacity=".22"/>`;
+    body+=`<rect x="${fx(sx(s)-wd/2,1)}" y="30" width="${fx(Math.max(1.2,wd),1)}" height="56" fill="${col}" opacity="${fx(op,2)}"/>`;
+  });
+  let ticks='';for(let i=0;i<=100;i++){const x=sx(i);const h=i%10===0?12:(i%5===0?8:5);ticks+=`<line x1="${fx(x,1)}" x2="${fx(x,1)}" y1="92" y2="${92+h}" stroke="#C9D3DC" stroke-width="${i%10===0?1.2:.7}"/>`;if(i%10===0)ticks+=`<text x="${fx(x,1)}" y="118" text-anchor="middle" font-size="11" fill="#C9D3DC" font-family="IBM Plex Mono,monospace">${i}</text>`;}
+  const marks=v.marks.map((m,i)=>`<line x1="${fx(sx(m.s),1)}" x2="${fx(sx(m.s),1)}" y1="22" y2="30" stroke="#fff" stroke-width="1.6"/><text x="${fx(sx(m.s),1)}" y="18" text-anchor="middle" font-size="10" fill="#fff" font-family="IBM Plex Mono,monospace">${i+1}</text>`).join('');
+  const cur=`<line id="curl" x1="${fx(sx(S.cursor),1)}" x2="${fx(sx(S.cursor),1)}" y1="26" y2="104" stroke="#FFFFFF" stroke-width="1" stroke-dasharray="3 3" opacity=".85"/>`;
+  return `<svg viewBox="0 0 ${VW} 124" role="img" aria-label="분광기 접안 화면. 아래 눈금 0부터 100"><rect width="${VW}" height="124" fill="#05070A"/><rect x="${X0}" y="30" width="${X1-X0}" height="56" fill="#0B0F14"/>${body}${ticks}${marks}${cur}<rect class="hit" x="0" y="0" width="${VW}" height="124" fill="transparent"/></svg>`;
+}
+function flameColor(src){
+  if(src.kind==='tube')return TUBES[src.t].glow;
+  if(src.kind==='bulb')return '#F7D58A';
+  const v=S.obs[src.id].slice(-1)[0];if(!v)return '#2a3a5a';
+  let r=0,g=0,b=0,t=0;v.F.forEach(([l,I])=>{const e=I*eyeS(l);const m=wl2rgb(l).match(/\d+/g).map(Number);r+=m[0]*e;g+=m[1]*e;b+=m[2]*e;t+=e;});
+  if(t<0.05)return '#2a3a5a';
+  const k=255/Math.max(r/t,g/t,b/t,1);return `rgb(${Math.round(r/t*k)},${Math.round(g/t*k)},${Math.round(b/t*k)})`;
+}
+function srcVisual(src){
+  const col=flameColor(src);
+  if(src.kind==='tube')return `<svg viewBox="0 0 70 120" aria-hidden="true"><rect x="28" y="8" width="14" height="96" rx="6" fill="${col}" opacity=".85"/><rect x="24" y="2" width="22" height="10" rx="2" fill="#56616B"/><rect x="24" y="100" width="22" height="10" rx="2" fill="#56616B"/></svg>`;
+  if(src.kind==='bulb')return `<svg viewBox="0 0 70 120" aria-hidden="true"><circle cx="35" cy="48" r="26" fill="${col}" opacity=".9"/><rect x="26" y="74" width="18" height="18" fill="#56616B"/></svg>`;
+  const lit=S.obs[src.id].length>0;
+  return `<svg viewBox="0 0 70 120" aria-hidden="true"><path d="M35 ${lit?10:40}c14 22 16 40 0 62-16-22-14-40 0-62z" fill="${lit?col:'#3B6BC4'}" opacity="${lit?.9:.5}"/><path d="M35 70c5 8 5 14 0 22-5-8-5-14 0-22z" fill="#3B6BC4" opacity=".8"/><rect x="28" y="96" width="14" height="22" fill="#56616B"/><path d="M58 60L40 74" stroke="#9AAAB0" stroke-width="2"/></svg>`;
+}
+function tubeCard(t){
+  const L=TUBES[t].lines;
+  return `<div class="card"><b>안내 카드 · ${TUBES[t].name} 방전관에서 나오는 주요 선(nm)</b><div class="ln">${L.map(([l,I])=>`<span><i style="background:${wl2rgb(l)}"></i>${l.toFixed(1)}${I>=1.5?' 매우 밝음':(I>=0.8?' 밝음':(I<=0.35?' 약함':''))}</span>`).join('')}</div><span class="fine">카드는 실험실 표준 자료예요. 분광기에서 보이는 순서와 밝기로 짝을 찾아요.</span></div>`;
+}
+function renderRun(){
+  const src=SOURCES.find(s=>s.id===S.cur);const views=S.obs[src.id];const reps=S.cfg.reps;
+  const v=views[views.length-1];
+  const nViews=SOURCES.reduce((a,s)=>a+S.obs[s.id].length,0);
+  const marks=v?v.marks:[];
+  const isTube=src.kind==='tube';
+  const useCo=S.cfg.cobalt==='all'||(S.cfg.cobalt==='X'&&src.kind==='X');
+  app.innerHTML=`<section class="panel">
+    <h2>3. 실험</h2>
+    <ul class="notes">${note('safe','니크롬선을 염산에 헹굴 때는 얼굴을 비커 위로 숙이지 않아요. 달군 니크롬선은 식을 때까지 시계 접시 위에 둬요.')}${isTube?note('safe','방전관 전원을 켠 채 관을 바꾸지 않아요. 관은 켜 둔 동안 뜨거워져요.'):''}</ul>
+    <div class="field"><h3>광원 고르기</h3><div class="srcs">${SOURCES.map(s=>`<button class="src" data-src="${s.id}" aria-pressed="${s.id===S.cur}"><i style="background:${s.dot}"></i>${esc(s.label)} <small>${S.obs[s.id].length}/${reps}</small></button>`).join('')}</div>
+      <p class="help">기준 시료와 X를 보는 순서도 기록돼요. 앞에서 본 시료가 니크롬선에 남아 있을 수 있어요.</p></div>
+    <div class="bench">
+      <div class="flamebox">${srcVisual(src)}<span>${esc(src.label)}${(src.kind==='salt'||src.kind==='X')&&v?`<br>눈으로 본 색`:''}${useCo&&v?'<br>코발트 유리 사이로':''}</span></div>
+      <div class="scope">
+        <div class="cap"><span>${esc(ins().name)} · 거리 ${S.cfg.dist} m</span><span>${v?`관찰 ${views.length}회째`:'아직 보지 않음'}</span></div>
+        ${v?scopeSVG(v):`<svg viewBox="0 0 ${VW} 124" aria-hidden="true"><rect width="${VW}" height="124" fill="#05070A"/><text x="${VW/2}" y="66" text-anchor="middle" font-size="13" fill="#56616B" font-family="IBM Plex Sans KR,sans-serif">‘들여다보기’를 누르면 분광기 안이 보여요</text></svg>`}
+      </div>
+    </div>
+    <div class="row"><button class="btn accent" id="look" ${views.length>=reps?'disabled':''}>${views.length?'한 번 더 들여다보기':'들여다보기'}</button><span class="fine">${views.length>=reps?`설계한 ${reps}번을 모두 봤어요.`:`남은 횟수 ${reps-views.length}`}</span></div>
+    ${v?`<div class="field"><h3>선 위치 읽기</h3>
+      <p class="help">접안 화면을 누르거나 막대를 움직여 점선을 선 한가운데에 맞추고 기록해요. 눈금은 0.1칸까지 어림해요.</p>
+      <div class="reader"><input type="range" id="cur" min="0" max="100" step="0.1" value="${S.cursor}" aria-label="읽는 위치"><span class="lcd" id="curv">${S.cursor.toFixed(1)}</span><button class="btn" id="addMark">이 눈금 기록</button></div>
+      ${isTube?tubeCard(src.t):''}
+      ${marks.length?`<ol class="marks">${marks.map((m,i)=>`<li><span class="mono">${i+1}</span><span class="mono">${m.s.toFixed(1)}칸</span>${isTube?`<select data-as="${i}" aria-label="${i+1}번 선의 카드 파장"><option value="">카드 파장과 짝짓기</option>${TUBES[src.t].lines.map(([l])=>`<option value="${l}" ${m.as===l?'selected':''}>${l.toFixed(1)} nm</option>`).join('')}</select>`:'<span></span>'}<button class="btn ghost small" data-del="${i}">지우기</button></li>`).join('')}</ol>`:'<p class="fine">아직 기록한 선이 없어요.</p>'}
+    </div>`:''}
+    <div class="row end"><span class="fine">${nViews?`지금까지 ${nViews}번 들여다봤어요.`:''}</span><button class="btn accent" id="toAna" ${S.obs.X.some(q=>q.marks.length)?'':'disabled'}>결과 분석으로</button></div>
+    ${S.obs.X.some(q=>q.marks.length)?'':'<p class="fine" style="text-align:right">X의 선을 하나 이상 기록해야 분석할 수 있어요.</p>'}
+  </section>`;
+  app.querySelectorAll('[data-src]').forEach(b=>b.onclick=()=>{S.cur=b.dataset.src;rerenderKeep();});
+  $('#look').onclick=()=>{newView(src);rerenderKeep();};
+  if(!v){$('#toAna').onclick=()=>go(3);return;}
+  const svg=app.querySelector('.scope svg');
+  const setCur=val=>{S.cursor=clamp(Math.round(val*10)/10,0,100);$('#cur').value=S.cursor;$('#curv').textContent=S.cursor.toFixed(1);const l=$('#curl');if(l){l.setAttribute('x1',sx(S.cursor));l.setAttribute('x2',sx(S.cursor));}};
+  svg.querySelector('.hit').onclick=e=>{const bx=svg.getBoundingClientRect();const px=(e.clientX-bx.left)/bx.width*VW;setCur((px-X0)/(X1-X0)*100);};
+  $('#cur').oninput=e=>setCur(Number(e.target.value));
+  $('#addMark').onclick=()=>{v.marks.push({s:S.cursor,as:null});rerenderKeep();};
+  app.querySelectorAll('[data-as]').forEach(sl=>sl.onchange=()=>{v.marks[+sl.dataset.as].as=sl.value?Number(sl.value):null;renderNb();});
+  app.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{v.marks.splice(+b.dataset.del,1);rerenderKeep();});
+  $('#toAna').onclick=()=>go(3);
+}
+
+/* ---------- 4. 결과 분석 ---------- */
+function calPairs(){const P=[];SOURCES.filter(s=>s.kind==='tube').forEach(s=>S.obs[s.id].forEach(v=>v.marks.forEach(m=>{if(m.as)P.push({s:m.s,l:m.as,t:s.t});})));return P;}
+function fit(){
+  const P=calPairs();const distinct=new Set(P.map(p=>p.l)).size;
+  if(P.length<2||distinct<2)return {ok:false,a:360,b:4.4,P,n:P.length};
+  const n=P.length,mx=P.reduce((a,p)=>a+p.s,0)/n,my=P.reduce((a,p)=>a+p.l,0)/n;
+  let sxx=0,sxy=0;P.forEach(p=>{sxx+=(p.s-mx)**2;sxy+=(p.s-mx)*(p.l-my);});
+  if(sxx<1e-9)return {ok:false,a:360,b:4.4,P,n};
+  const b=sxy/sxx,a=my-b*mx;const res=P.map(p=>p.l-(a+b*p.s));const rms=Math.sqrt(res.reduce((q,r)=>q+r*r,0)/n);
+  return {ok:true,a,b,P,res,rms,smin:Math.min(...P.map(p=>p.s)),smax:Math.max(...P.map(p=>p.s)),n};
+}
+const lamOf=(s,F)=>F.a+F.b*s;
+function xLines(){const L=[];S.obs.X.forEach((v,vi)=>v.marks.forEach(m=>L.push({vi,s:m.s,p:v.p})));return L;}
+function refLines(e){const L=[];(S.obs['s'+e]||[]).forEach(v=>v.marks.forEach(m=>L.push(m.s)));return L;}
+const trueLam=(s,p)=>{let lo=360,hi=800;for(let i=0;i<40;i++){const m=(lo+hi)/2;if(sTrue(m)+p<s)lo=m;else hi=m;}return (lo+hi)/2;};
+function calChart(F){
+  const W=520,H=250,L=52,R=14,T=14,B=40;const P=F.P;
+  const s0=0,s1=100,l0=360,l1=800;
+  const X=s=>L+(s-s0)/(s1-s0)*(W-L-R),Y=l=>H-B-(l-l0)/(l1-l0)*(H-T-B);
+  let g='';for(let l=400;l<=780;l+=100)g+=`<line x1="${L}" x2="${W-R}" y1="${Y(l)}" y2="${Y(l)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(l)+4}" text-anchor="end" font-size="11" fill="var(--muted)" font-family="var(--f-mono)">${l}</text>`;
+  for(let s=0;s<=100;s+=20)g+=`<text x="${X(s)}" y="${H-B+15}" text-anchor="middle" font-size="11" fill="var(--muted)" font-family="var(--f-mono)">${s}</text>`;
+  const ln=`<line x1="${X(0)}" y1="${Y(lamOf(0,F))}" x2="${X(100)}" y2="${Y(lamOf(100,F))}" stroke="${F.ok?'var(--accent)':'var(--muted)'}" stroke-width="1.6" ${F.ok?'':'stroke-dasharray="5 4"'}/>`;
+  const pts=P.map(p=>`<circle cx="${fx(X(p.s),1)}" cy="${fx(Y(p.l),1)}" r="4" fill="${wl2rgb(p.l)}" stroke="var(--ink)" stroke-width="1"/>`).join('');
+  const xs=xLines().map(q=>`<line x1="${fx(X(q.s),1)}" x2="${fx(X(q.s),1)}" y1="${H-B}" y2="${H-B-8}" stroke="var(--warn)" stroke-width="2"/>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="눈금과 파장의 관계 그래프">${g}<line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" stroke="var(--ink)"/><line x1="${L}" x2="${L}" y1="${T}" y2="${H-B}" stroke="var(--ink)"/>${ln}${pts}${xs}<text x="${(L+W-R)/2}" y="${H-6}" text-anchor="middle" font-size="12" fill="var(--ink)">분광기 눈금 (칸) · 주황 눈금 = X에서 읽은 선</text><text x="13" y="${(T+H-B)/2}" text-anchor="middle" font-size="12" fill="var(--ink)" transform="rotate(-90 13 ${(T+H-B)/2})">파장 (nm)</text></svg>`;
+}
+const QS=[
+ {id:'q1',q:'기준 시료 대부분과 X에서 약한 노란 선(589 nm 근처)이 보였나요? 그 선이 X의 성분인지 불순물인지 어떻게 가를 수 있을까요?',a:'소듐 선은 아주 적은 양으로도 밝게 보여요. 손때, 수돗물, 시약 속 미량 소듐, 앞 시료가 니크롬선에 남아 들어가요. 성분인지 가르려면 같은 세척 조건에서 기준 시료(예: LiCl)에 보이는 노란 선과 X의 노란 선 밝기를 비교하고, 염산 세척을 늘려도 X에서만 강하게 남는지 확인해요. 헹군 니크롬선만 넣어 보는 빈 시험(바탕 측정)을 하면 기준이 생겨요.'},
+ {id:'q2',q:'보정에 쓴 방전관이 결과에 어떤 영향을 줬나요? 보정 선이 한쪽(예: 빨강)에만 몰려 있으면 X의 보라색 선을 읽을 때 무슨 일이 생길까요?',a:'눈금과 파장의 관계는 완전한 직선이 아니에요. 보정 선이 600~700 nm에만 있으면 그 구간 밖(400 nm 근처)은 직선을 연장해 추정하게 되어 오차가 커져요. 수소처럼 보라~빨강에 고르게 퍼진 선을 쓰거나, 두 기체를 함께 써서 측정 범위를 감싸게 보정해야 해요. 짝을 잘못 지은 점은 그래프에서 직선과 크게 어긋난 점으로 드러나요.'},
+ {id:'q3',q:'불꽃 색만 눈으로 보고 X를 판정했다면 어떤 실수를 할 수 있었을까요?',a:'소듐의 노란빛은 다른 색을 덮어 포타슘의 연보라를 가려요. 리튬과 칼슘은 둘 다 붉게 보여 눈으로는 헷갈려요. 분광기로 보면 리튬은 670.8 nm 한 줄, 칼슘은 600~630 nm의 넓은 띠와 554 nm 근처 초록 띠로 모양이 달라요. 코발트 유리는 노란빛을 거의 막아 포타슘의 보라·진빨강을 보이게 해요.'},
+ {id:'q4',q:'염화 칼슘의 스펙트럼은 다른 시료와 무엇이 다르게 보였나요? 왜 그럴까요?',a:'칼슘 불꽃의 주황빛은 가는 선이 아니라 폭이 넓은 띠로 보여요. 불꽃 속에서 칼슘이 산소·수소와 만나 생긴 CaOH 분자가 빛을 내기 때문이에요. 분자는 전자 준위 위에 진동·회전 준위가 촘촘히 겹쳐 있어 여러 파장이 모인 띠가 생겨요. 원자인 칼슘의 선(422.7 nm)은 보라색 쪽에 약하게 보여요.'},
+ {id:'q5',q:'원자 안 전자의 에너지가 연속적인 값을 가질 수 있다면 불꽃 스펙트럼은 어떻게 보였을까요? 이번 결과에서 무엇이 그렇지 않다는 증거인가요?',a:'에너지가 연속이라면 전이 에너지도 아무 값이나 가능해 백열전구처럼 끊김 없는 무지개 띠가 보였을 거예요. 실제로는 원소마다 정해진 몇 개의 파장에서만 선이 보이고, 여러 번 다시 봐도 같은 자리에 나타나요. 수소 선에서 거꾸로 구한 n이 정수에 가까운 것도 에너지 준위가 띄엄띄엄 정해져 있다는 증거예요.'}
+];
+function renderAnalysis(){
+  const F=fit(),A=S.ana,XL=xLines();
+  const E3=-1312.04/9;
+  const xRows=XL.map((q,i)=>{const l=lamOf(q.s,F);return {i,s:q.s,l,dE:KJ/l,vi:q.vi};});
+  const c1row=xRows[0];
+  let html=`<section class="panel"><h2>4. 결과 분석</h2>`;
+  /* ① 보정 */
+  html+=`<div class="field"><h3>① 분광기 눈금 보정</h3>
+    ${F.ok?`<p class="help">방전관 선 ${F.n}개(안내 카드 파장과 짝지은 것)로 최소제곱 직선을 그렸어요.</p>
+      <div class="eq">λ(nm) = ${fx(F.a,1)} + ${fx(F.b,3)} × 눈금</div>
+      <div class="chart">${calChart(F)}</div>
+      <div class="tablewrap"><table><thead><tr><th>방전관</th><th>읽은 눈금</th><th>카드 파장 (nm)</th><th>직선으로 구한 파장</th><th>차이 (nm)</th></tr></thead><tbody>${F.P.map((p,i)=>`<tr><td>${TUBES[p.t].name}</td><td class="mono">${p.s.toFixed(1)}</td><td class="mono">${p.l.toFixed(1)}</td><td class="mono">${fx(lamOf(p.s,F),1)}</td><td class="mono" style="${Math.abs(F.res[i])>3?'color:var(--warn);font-weight:600':''}">${fx(F.res[i],1)}</td></tr>`).join('')}</tbody></table></div>
+      <ul class="notes">${F.res.some(r=>Math.abs(r)>3)?note('note','차이가 3 nm를 넘는 점이 있어요. 카드 파장과 짝을 잘못 지었거나 선 한가운데를 읽지 못했을 수 있어요. 3단계로 돌아가 확인해도 돼요.'):note('good',`보정 점들이 직선에서 평균 ${fx(F.rms,1)} nm 안쪽으로 모였어요.`)}${xRows.some(r=>r.s<F.smin-3||r.s>F.smax+3)?note('note',`X에서 읽은 선 중 보정 범위(눈금 ${F.smin.toFixed(1)}~${F.smax.toFixed(1)}) 밖에 있는 것이 있어요. 그 선은 직선을 연장해 추정한 값이라 오차가 더 클 수 있어요.`):''}</ul>`
+     :`<p class="help">짝지은 방전관 선이 2개(서로 다른 파장) 미만이라 보정 직선을 만들 수 없어요. 제조사 눈금 λ = 360 + 4.4 × 눈금을 그대로 써요.</p><div class="chart">${calChart(F)}</div>`}
+  </div>`;
+  /* ② X의 선 */
+  html+=`<div class="field"><h3>② X에서 읽은 선을 파장과 에너지로</h3>
+    <p class="help">ΔE(kJ/mol) = 1.19627 × 10⁵ ÷ λ(nm). 플랑크 상수·빛의 속력·아보가드로수를 곱한 값을 nm 단위로 바꾼 상수예요. 첫 번째 선은 직접 계산해 확인해요.</p>
+    <div class="grid2"><label>${c1row?`X 1번 선 λ = ${fx(c1row.l,1)} nm 일 때 ΔE (kJ/mol)`:'X 선 없음'}<input type="text" id="c1" value="${esc(A.c1)}" inputmode="decimal"></label></div>
+    <div class="row"><button class="btn" id="c1b">확인</button><span class="fine" id="c1f">${A.c1ok?'맞아요.':''}</span></div>
+    ${A.c1ok?`<div class="tablewrap"><table><thead><tr><th>선</th><th>관찰</th><th>눈금</th><th>파장 (nm)</th><th>ΔE (kJ/mol)</th>${has('atlas')?'<th>자료집에서 가까운 선</th>':''}</tr></thead><tbody>${xRows.map(r=>`<tr><td>${r.i+1}</td><td>${r.vi+1}회째</td><td class="mono">${r.s.toFixed(1)}</td><td class="mono">${fx(r.l,1)}</td><td class="mono">${fx(r.dE,1)}</td>${has('atlas')?`<td style="text-align:left">${nearestLit(r.l)}</td>`:''}</tr>`).join('')}</tbody></table></div>
+    ${saltsInKit().length?`<p class="help">기준 시료에서 읽은 선(같은 보정 직선 적용)</p><div class="tablewrap"><table><thead><tr><th>기준 시료</th><th>읽은 선의 파장 (nm)</th></tr></thead><tbody>${saltsInKit().map(e=>`<tr><td>${ELEM[e].salt}</td><td style="text-align:left" class="mono">${refLines(e).length?refLines(e).map(s=>fx(lamOf(s,F),1)).join(' · '):'읽은 선 없음'}</td></tr>`).join('')}</tbody></table></div>`:''}`:''}
+  </div>`;
+  if(A.c1ok){
+    /* ③ 판정 */
+    html+=`<div class="field"><h3>③ X에 든 원소 판정</h3>
+      <p class="help">들어 있다고 판단한 원소를 모두 골라요. 소듐은 불순물과 성분을 구분해 판단해요.</p>
+      <div class="chips">${['Li','Na','K','Ca'].map(e=>`<button class="chip" data-sel="${e}" aria-pressed="${A.sel[e]}" ${A.done?'disabled':''}>${ELEM[e].name} (${e})</button>`).join('')}</div>
+      <textarea id="ev" placeholder="근거: 어떤 파장의 선이 어느 기준 시료와 겹쳤는지, 노란 선은 왜 성분(또는 불순물)으로 봤는지 써요." ${A.done?'readonly':''}>${esc(A.ev)}</textarea>
+      ${A.done?reveal(F):`<div class="row"><button class="btn" id="judge" ${A.ev.trim().length>=10&&Object.values(A.sel).some(Boolean)?'':'disabled'}>판정 제출</button><span class="fine">원소를 하나 이상 고르고 근거를 10자 이상 쓰면 제출할 수 있어요.</span></div>`}
+    </div>`;
+  }
+  if(A.done){
+    /* ④ 수소 에너지 준위 */
+    const hP=F.ok?S.cfg.tubes.includes('H')?calPairs().filter(p=>p.t==='H'):[]:[];
+    html+=`<div class="field"><h3>④ 수소 원자의 에너지 준위</h3>
+      <p class="help">수소 원자 전자의 에너지는 E<sub>n</sub> = −1312.04 ÷ n² (kJ/mol)이에요. 먼저 n = 3일 때를 계산해요.</p>
+      <div class="grid2"><label>E₃ (kJ/mol)<input type="text" id="e3" value="${esc(A.e3)}" inputmode="decimal"></label></div>
+      <div class="row"><button class="btn" id="e3b">확인</button><span class="fine" id="e3f">${A.e3ok?'맞아요.':''}</span></div>
+      ${A.e3ok?`<div class="tablewrap"><table><thead><tr><th>n</th><th>E<sub>n</sub> (kJ/mol)</th><th>n → 2 전이 ΔE</th><th>예상 파장 (nm)</th></tr></thead><tbody>${[3,4,5,6].map(n=>{const d=1312.04*(1/4-1/(n*n));return `<tr><td>${n}</td><td class="mono">${fx(-1312.04/(n*n),1)}</td><td class="mono">${fx(d,1)}</td><td class="mono">${fx(KJ/d,1)}</td></tr>`;}).join('')}</tbody></table></div>
+      ${hP.length?`<p class="help">수소 방전관에서 직접 읽은 선의 파장(보정 직선 적용)으로 위쪽 준위 n을 거꾸로 구했어요. n = 1 ÷ √(1/4 − 1.19627×10⁵ ÷ (1312.04 × λ))</p><div class="tablewrap"><table><thead><tr><th>읽은 눈금</th><th>파장 (nm)</th><th>구한 n</th></tr></thead><tbody>${hP.map(p=>{const l=lamOf(p.s,F);const x=0.25-KJ/(1312.04*l);return `<tr><td class="mono">${p.s.toFixed(1)}</td><td class="mono">${fx(l,1)}</td><td class="mono">${x>0?fx(1/Math.sqrt(x),2):'계산 불가'}</td></tr>`;}).join('')}</tbody></table></div><ul class="notes">${note('good','구한 n이 정수에 가깝다면, 전자가 띄엄띄엄 정해진 준위 사이에서만 옮겨 간다는 뜻이에요. n이 클수록(파장이 짧을수록) 읽기 오차 1 nm에도 n이 크게 흔들리는 것도 확인해 보세요.')}</ul>`:`<p class="fine">수소 방전관 선을 보정에 쓰지 않아 직접 측정한 값과는 비교하지 못했어요. 키트 실험에서 수소 선을 읽어 이 표와 맞춰 보세요.</p>`}`:''}
+    </div>`;
+    /* ⑤ 알칼리 */
+    const alk=['Li','Na','K'].filter(e=>refLines(e).length);
+    html+=`<div class="field"><h3>⑤ 원소마다 다른 에너지 간격</h3>
+      ${alk.length?`<p class="help">기준 시료마다 가장 밝게 보였던 선을 골라요. 그 선의 에너지가 그 원자에서 바깥 전자가 처음 들뜨는 간격이에요.</p>
+      <div class="tablewrap"><table><thead><tr><th>시료</th><th>가장 밝은 선</th><th>파장 (nm)</th><th>ΔE (kJ/mol)</th></tr></thead><tbody>${alk.map(e=>{const L=refLines(e);const k=A.pick[e];const l=k!=null&&L[k]!=null?lamOf(L[k],F):null;return `<tr><td>${ELEM[e].salt}</td><td><select data-pick="${e}"><option value="">고르기</option>${L.map((s,i)=>`<option value="${i}" ${String(k)===String(i)?'selected':''}>${fx(lamOf(s,F),1)} nm</option>`).join('')}</select></td><td class="mono">${l?fx(l,1):'—'}</td><td class="mono">${l?fx(KJ/l,1):'—'}</td></tr>`;}).join('')}</tbody></table></div>
+      <p class="fine">문헌값: Li 670.8 nm(178.3 kJ/mol) · Na 589.3 nm(203.0) · K 766.5 nm(156.1). 리튬 → 소듐 → 포타슘 순으로 간격이 고르게 줄지 않아요. 원자마다 바깥 전자가 들어 있는 준위와 들뜨는 준위가 달라서예요.</p>`:'<p class="fine">리튬·소듐·포타슘 기준 시료의 선을 읽지 않아 비교할 수 없어요. 키트 실험에서는 기준 시료부터 읽어 두세요.</p>'}
+    </div>`;
+    html+=`<div class="field"><h3>생각해 보기</h3><ol class="qs">${QS.map(q=>`<li><p>${q.q}</p><textarea data-q="${q.id}" placeholder="내 생각">${esc(S.answers[q.id]||'')}</textarea>${(S.answers[q.id]||'').trim().length>=10?`<details><summary class="fine">예시 설명 보기</summary><p class="fb">${q.a}</p></details>`:'<p class="fine">10자 이상 쓰면 예시 설명을 볼 수 있어요.</p>'}</li>`).join('')}</ol></div>
+    <div class="field"><h3>키트 실험으로 넘어갈 때</h3><ul class="notes">
+      ${note('good','순서는 같아요. 분광기 눈금 보정 → 기준 시료 → 미지 시료. 여기서 정한 보정 광원, 관찰 거리, 니크롬선 세척 횟수를 기록지에 적어 가세요.')}
+      ${note('good','시료를 바꾸기 전에 헹군 니크롬선만 불꽃에 넣어 보는 바탕 측정을 한 번 넣어 보세요. 노란 선이 성분인지 불순물인지 가르는 기준이 돼요.')}
+      ${note('safe','불꽃과 염산을 쓰는 단계는 보안경을 쓰고 지도하는 선생님과 함께 해요.')}
+    </ul></div>
+    <div class="field"><h3>보고서 초안</h3><pre class="report">${esc(reportText(F))}</pre></div>`;
+  }
+  html+='</section>';
+  app.innerHTML=html;
+  const c1b=$('#c1b');if(c1b)c1b.onclick=()=>{A.c1=$('#c1').value;if(!c1row)return;const t=c1row.dE;A.c1ok=Math.abs(numIn(A.c1)-t)/t<=0.01;if(A.c1ok){rerenderKeep();return;}$('#c1').className='bad';$('#c1f').textContent='1.19627 × 10⁵를 nm 단위 파장으로 나눠요. 1 % 안으로 맞춰 보세요.';};
+  app.querySelectorAll('[data-sel]').forEach(b=>b.onclick=()=>{A.sel[b.dataset.sel]=!A.sel[b.dataset.sel];rerenderKeep();});
+  const ev=$('#ev');if(ev)ev.oninput=e=>{A.ev=e.target.value;const j=$('#judge');if(j)j.disabled=!(A.ev.trim().length>=10&&Object.values(A.sel).some(Boolean));};
+  const j=$('#judge');if(j)j.onclick=()=>{A.done=true;rerenderKeep();};
+  const e3b=$('#e3b');if(e3b)e3b.onclick=()=>{A.e3=$('#e3').value;A.e3ok=Math.abs(numIn(A.e3)-E3)<=0.2;if(A.e3ok){rerenderKeep();return;}$('#e3').className='bad';$('#e3f').textContent='−1312.04를 3²으로 나눠요. 부호도 확인해요.';};
+  app.querySelectorAll('[data-pick]').forEach(s=>s.onchange=()=>{A.pick[s.dataset.pick]=s.value===''?null:Number(s.value);rerenderKeep();});
+  app.querySelectorAll('textarea[data-q]').forEach(t=>{t.oninput=e=>{S.answers[t.dataset.q]=e.target.value;};t.onblur=()=>rerenderKeep();});
+}
+function nearestLit(l){
+  const L=[];Object.keys(ELEM).forEach(e=>ELEM[e].lines.forEach(([x,,w])=>L.push([x,e,w])));
+  L.sort((a,b)=>Math.abs(a[0]-l)-Math.abs(b[0]-l));const [x,e,w]=L[0];
+  return `${ELEM[e].name} ${w?'약 '+x+' (분자 띠)':x.toFixed(1)} · 차이 ${fx(Math.abs(x-l),1)} nm`;
+}
+/* 판정 공개: 실제 성분, X를 볼 때 각 원소 선이 보였는지(모델 기준) */
+function reveal(F){
+  const T=S.truth.X,A=S.ana;const pickd=Object.keys(A.sel).filter(e=>A.sel[e]);
+  const right=pickd.length===T.length&&T.every(e=>A.sel[e]);
+  const tips=[];
+  const vs=S.obs.X;
+  T.forEach(e=>{
+    const main=ELEM[e].lines[0][0];
+    const seen=vs.some(v=>v.F.some(([l,I])=>Math.abs(l-main)<0.5&&I*eyeS(l)>=0.035));
+    const marked=vs.some(v=>v.marks.some(m=>Math.abs(m.s-(sTrue(main)+v.p))<1.6));
+    if(!A.sel[e])tips.push(`${ELEM[e].name}이 들어 있었어요. ${seen?(marked?'선은 기록했지만 판정에서 빠졌어요.':`${main} nm 선이 분광기에 보였지만 기록하지 않았어요.`):`이번 조건에서는 ${main} nm 선이 너무 약해 보이지 않았어요.`}`);
+  });
+  pickd.filter(e=>!T.includes(e)).forEach(e=>{
+    if(e==='Na')tips.push('소듐은 X의 성분이 아니었어요. 노란 선은 니크롬선·물·시약에 섞인 미량 소듐에서 나왔어요.');
+    else if(e==='Ca'&&S.cfg.wet==='tap')tips.push('칼슘은 X의 성분이 아니었어요. 수돗물로 니크롬선을 적셔 수돗물 속 칼슘이 약하게 들어갔어요.');
+    else tips.push(`${ELEM[e].name}은 X의 성분이 아니었어요. 앞에서 본 기준 시료가 니크롬선에 남았거나, 다른 선과 위치를 헷갈렸을 수 있어요.`);
+  });
+  if(T.includes('K')&&!T.includes('Na')&&S.cfg.cobalt==='none'&&has('cobalt'))tips.push('코발트 유리를 쓰면 노란 소듐 빛을 걸러 포타슘의 진빨강·보라 선이 더 잘 보여요.');
+  if(T.includes('K')&&T.includes('Na'))tips.push('소듐과 포타슘이 함께 있으면 눈에는 노란색만 보여요. 분광기로 766~770 nm의 두 줄을 찾거나 코발트 유리로 노란빛을 거르는 게 열쇠예요.');
+  if(!has('dark'))tips.push('암막이 없어 형광등의 수은 선(436·546 nm)과 형광체 빛(약 612 nm)이 모든 스펙트럼에 섞여 있었어요.');
+  if(S.cfg.zone==='inner')tips.push('속불꽃에서는 연료가 내는 푸른 띠(431·516 nm 근처)가 섞이고 금속 선은 어두웠어요.');
+  return `<ul class="notes">${note(right?'good':'block',`X의 실제 성분: <b>${T.map(e=>ELEM[e].salt).join(' + ')}</b>. ${right?'판정이 맞아요.':'판정이 실제와 달라요.'}`)}${note('good','문헌 파장(nm) — '+T.map(e=>`${ELEM[e].name}: ${LIT[e]}`).join(' / '))}${tips.map(t=>note('note',t)).join('')}</ul>`;
+}
+function reportText(F){
+  const c=S.cfg,L=[`[CHM4-13] 불꽃 속 미지 가루, 선 스펙트럼으로 정체와 에너지 간격 밝히기`,`가설: ${S.hyp}`,`설계 이유: ${S.why}`,
+   `조건: ${ins().name}, 보정 ${c.tubes.length?c.tubes.map(t=>TUBES[t].name).join('·'):'안 함'}, 거리 ${c.dist} m, 세척 ${c.wash?WASH[c.wash]+'회':'안 함'}(${has('hcl')?'염산':'물'}), 적시는 물 ${c.wet==='dw'?'증류수':'수돗물'}, ${c.fuel==='burner'?'가스버너':'알코올램프'} ${c.zone==='outer'?'겉불꽃':'속불꽃'}, 코발트 유리 ${({none:'안 씀',X:'X만',all:'모두'})[c.cobalt]}, 반복 ${c.reps}회`,
+   F.ok?`보정 직선: λ = ${fx(F.a,1)} + ${fx(F.b,3)} × 눈금 (점 ${F.n}개, 평균 차이 ${fx(F.rms,1)} nm)`:'보정: 제조사 눈금 사용 (λ = 360 + 4.4 × 눈금)'];
+  xLines().forEach((q,i)=>{const l=lamOf(q.s,F);L.push(`X 선 ${i+1}: 눈금 ${q.s.toFixed(1)} → ${fx(l,1)} nm, ΔE ${fx(KJ/l,1)} kJ/mol`);});
+  saltsInKit().forEach(e=>{const r=refLines(e);if(r.length)L.push(`${ELEM[e].salt}: ${r.map(s=>fx(lamOf(s,F),1)).join(', ')} nm`);});
+  if(S.ana.done)L.push(`판정: ${Object.keys(S.ana.sel).filter(e=>S.ana.sel[e]).map(e=>ELEM[e].name).join('·')} (실제 ${S.truth.X.map(e=>ELEM[e].name).join('·')}) · 근거: ${S.ana.ev}`);
+  S.memos.forEach(m=>L.push(`메모 ${m.t}: ${m.text}`));
+  return L.join('\n');
+}
+
+/* ---------- 기록지 ---------- */
+function renderNb(){
+  const kit=[...S.kit],c=S.cfg;
+  const F=S.step>=3?fit():null;
+  $('#nbdyn').innerHTML=`<section><h3>고른 준비물 (${kit.length})</h3>${kit.length?`<ul class="kit">${kit.map(id=>`<li>${icon(id)}<span>${esc(ALL.find(a=>a.id===id).name)}</span></li>`).join('')}</ul>`:'<p class="fine">아직 고르지 않았어요.</p>'}</section>
+   ${S.step>=1?`<section><h3>설계</h3><dl class="dl"><dt>분광기</dt><dd>${esc(ins().name)}</dd><dt>보정</dt><dd>${c.tubes.length?c.tubes.map(t=>TUBES[t].name).join(' · '):'제조사 눈금'}</dd><dt>거리</dt><dd>${c.dist} m</dd><dt>세척</dt><dd>${c.wash?(has('hcl')?'염산 ':'물 ')+WASH[c.wash]+'회':'안 함'}</dd><dt>적시는 물</dt><dd>${c.wet==='dw'?'증류수':'수돗물'}</dd><dt>불꽃</dt><dd>${c.fuel==='burner'?'가스버너':'알코올램프'} · ${c.zone==='outer'?'겉불꽃':'속불꽃'}</dd>${has('cobalt')?`<dt>코발트</dt><dd>${({none:'안 씀',X:'X만',all:'모두'})[c.cobalt]}</dd>`:''}<dt>반복</dt><dd>${c.reps}번</dd><dt>가설</dt><dd>${esc(S.hyp)||'—'}</dd></dl></section>`:''}
+   ${S.step>=2?`<section><h3>읽은 선 (눈금)</h3><ul class="entries">${SOURCES.filter(s=>S.obs[s.id].length).map(s=>`<li><time>${s.kind==='tube'?s.t:(s.kind==='X'?'X':(s.kind==='bulb'?'전구':s.el))}</time><span>${S.obs[s.id].map((v,i)=>`${i+1}회: ${v.marks.length?v.marks.map(m=>m.s.toFixed(1)+(m.as?`(${m.as})`:'')).join(', '):'기록 없음'}`).join(' / ')}</span></li>`).join('')||'<li><time>—</time><span>아직 들여다보지 않았어요.</span></li>'}</ul></section>`:''}
+   ${F?`<section><h3>보정</h3><p class="fine mono">${F.ok?`λ = ${fx(F.a,1)} + ${fx(F.b,3)} s`:'제조사 눈금'}</p></section>`:''}
+   ${S.memos.length?`<section><h3>메모</h3><ul class="entries">${S.memos.map(m=>`<li class="memo"><time>${m.t}</time><span>${esc(m.text)}</span></li>`).join('')}</ul></section>`:''}`;
+}
+$('#memoAdd').onclick=()=>{const t=$('#memo').value.trim();if(!t)return;const n=new Date();S.memos.push({t:`${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}`,text:t});$('#memo').value='';renderNb();};
+$('#nbtoggle').onclick=()=>$('#nb').classList.add('open');
+$('#nbclose').onclick=()=>$('#nb').classList.remove('open');
+$('#navBack').onclick=()=>{if(S.step>0)go(S.step-1);};
+$('#navReset').onclick=()=>{if(confirm('처음부터 다시 할까요? 기록지 내용도 지워지고 X도 새로 정해져요.')){S=fresh();SOURCES=[];go(0);}};
+const dd=new Date();$('#nbdate').textContent=`${dd.getFullYear()}. ${dd.getMonth()+1}. ${dd.getDate()} · 불꽃 스펙트럼`;
+setSteps();render();renderNb();
+})();
+</script>
+</body>
+</html>

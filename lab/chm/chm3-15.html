@@ -1,0 +1,907 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="sdlab-version" content="2026-12-17">
+<title>CHM3-15 · 10배씩 묽히면 pH는 끝없이 1씩 변할까?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@700;800&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<style>
+:root{
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#F7F4EE;--surface:#FFFFFF;--surface-2:#FBFAF7;--ink:#0F1A2D;--muted:#565D69;--line:#E4DED3;
+  --accent:#A51E5E;--accent-soft:#F7E7EF;--ok:#1F7A55;--warn:#A55A00;--warn-soft:#FBEFDD;
+  --glass:#DCE9EE;--glass-edge:#8FA7B1;--liquid:#E9F2F5;--bench:#C9D2CE;--paper:#FFFFFF;--tint:#BCDCE7;
+  --sheet:#FFFFFF;--rule:#A9AEB6;--nbline:#EFE9DE;--plate:#E4EAE7;--plate-edge:#9AAAA3;
+  --lcd:#C9D8B6;--lcd-ink:#1E2A14;--soln:#9CCBDD;
+  --s-hcl:#B8146A;--s-naoh:#1F6FA8;--s-ac:#A55A00;
+  --f-display:"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --f-body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F1A2D;--surface:#17243B;--surface-2:#202C42;--ink:#F3F0EA;--muted:#A7B0BE;--line:#2B3A55;
+    --accent:#F290BC;--accent-soft:#3E3752;--ok:#5CC897;--warn:#E8A24A;--warn-soft:#33270F;
+    --glass:#24343A;--glass-edge:#6F8C97;--liquid:#2A3B42;--bench:#2A3336;--paper:#E9EEEC;--tint:#3A6270;
+    --sheet:#17243B;--rule:#2B3A55;--nbline:#1E2B44;--plate:#273236;--plate-edge:#5E7179;
+    --lcd:#3B4A2E;--lcd-ink:#E3F0CF;--soln:#3F7F96;
+    --s-hcl:#F0609F;--s-naoh:#6FB4E8;--s-ac:#E8A24A;color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F1A2D;--surface:#17243B;--surface-2:#202C42;--ink:#F3F0EA;--muted:#A7B0BE;--line:#2B3A55;
+  --accent:#F290BC;--accent-soft:#3E3752;--ok:#5CC897;--warn:#E8A24A;--warn-soft:#33270F;
+  --glass:#24343A;--glass-edge:#6F8C97;--liquid:#2A3B42;--bench:#2A3336;--paper:#E9EEEC;--tint:#3A6270;
+  --sheet:#17243B;--rule:#2B3A55;--nbline:#1E2B44;--plate:#273236;--plate-edge:#5E7179;
+  --lcd:#3B4A2E;--lcd-ink:#E3F0CF;--soln:#3F7F96;
+  --s-hcl:#F0609F;--s-naoh:#6FB4E8;--s-ac:#E8A24A;color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{background:var(--bg);color:var(--ink)}
+body{margin:0;font-family:var(--f-body);font-size:15px;line-height:1.6;padding-inline:16px;padding-block:20px 48px}
+[hidden]{display:none!important}
+.sdback{display:inline-flex;align-items:center;gap:6px;font-family:var(--f-mono);font-size:12px;letter-spacing:.06em;color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 12px;align-self:flex-start}
+.sdback:hover,.sdback:focus-visible{color:var(--ink);border-color:var(--ink)}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:20px;align-items:start}
+#app{display:flex;flex-direction:column;gap:20px;min-width:0}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.25}
+h1{font-size:clamp(24px,5vw,34px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:20px;font-weight:800}h3{font-size:15px;font-weight:700}
+p{margin:0}
+.eyebrow{font-family:var(--f-mono);font-size:11px;letter-spacing:.12em;color:var(--muted)}
+.lede{color:var(--muted);max-width:62ch}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.fine{font-size:12px;color:var(--muted)}
+header{display:flex;flex-direction:column;gap:8px}
+.brand{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ver{font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{counter-increment:s;font-size:12px;color:var(--muted);border-top:3px solid var(--line);padding-top:6px;min-width:0}
+.steps li::before{content:counter(s) " ";font-family:var(--f-mono);font-weight:600}
+.steps li.on{color:var(--ink);border-color:var(--accent);font-weight:600}
+.steps li.done{color:var(--ink);border-color:var(--ink)}
+.topnav{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.topnav .btn{padding:7px 12px;font-size:13px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.shelf-title{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:8px}
+.item{all:unset;box-sizing:border-box;cursor:pointer;background:var(--surface-2);border:1.5px solid var(--line);border-radius:8px;padding:8px 10px 8px 6px;display:grid;grid-template-columns:40px minmax(0,1fr);gap:8px;align-items:center;min-width:0}
+.item .ico{width:40px;height:40px}
+.item div{display:flex;flex-direction:column;gap:1px;min-width:0}
+.item b{font-weight:600;font-size:14px;line-height:1.35}
+.item span{font-size:12px;color:var(--muted);line-height:1.4}
+.item .tag{display:inline-block;margin-top:2px;font-size:11px;color:var(--warn);font-weight:600}
+.item[aria-pressed="true"]{border-color:var(--ink);background:var(--surface);box-shadow:inset 0 0 0 1px var(--ink)}
+.item[aria-pressed="true"] b::before{content:"✓ ";color:var(--accent)}
+.item:focus-visible,.btn:focus-visible,.chip:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{all:unset;box-sizing:border-box;cursor:pointer;font-family:var(--f-body);font-weight:600;font-size:14px;padding:10px 16px;border-radius:8px;background:var(--ink);color:var(--bg);text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.accent{background:var(--accent);color:#fff}
+.btn.small{padding:6px 10px;font-size:13px}
+.btn[disabled]{opacity:.38;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row.end{justify-content:flex-end}
+.notes{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.notes li{font-size:13.5px;padding:8px 10px;border-radius:6px;background:var(--surface-2);border-left:3px solid var(--muted)}
+.notes li.block{border-color:var(--accent);background:var(--accent-soft)}
+.notes li.note,.notes li.safe{border-color:var(--warn);background:var(--warn-soft)}
+.notes li.good{border-color:var(--ok)}
+.field{display:flex;flex-direction:column;gap:8px;padding-block:12px;border-top:1px solid var(--line)}
+.field:first-of-type{border-top:0;padding-top:0}
+.field .help{font-size:12.5px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{all:unset;box-sizing:border-box;cursor:pointer;padding:6px 12px;border-radius:999px;border:1.5px solid var(--line);font-size:13.5px}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip[disabled]{opacity:.35;cursor:not-allowed}
+input[type=text],textarea{font:inherit;color:var(--ink);background:var(--surface-2);border:1.5px solid var(--line);border-radius:6px;padding:8px 10px;width:100%}
+textarea{min-height:72px;resize:vertical}
+input.ok{border-color:var(--ok)}input.bad{border-color:var(--warn)}
+.eq{font-family:var(--f-mono);font-size:13.5px;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow-x:auto;white-space:nowrap}
+.bench{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:680px){.bench{grid-template-columns:1fr}}
+.rig svg{width:100%;height:auto;display:block}
+.controls{display:flex;flex-direction:column;gap:12px;min-width:0}
+.status{font-size:13.5px;background:var(--surface-2);border-radius:8px;padding:10px 12px;border:1px solid var(--line)}
+.lcd{font-family:var(--f-mono);font-variant-numeric:tabular-nums;background:var(--lcd);color:var(--lcd-ink);border-radius:6px;padding:10px 14px;font-size:30px;letter-spacing:.04em;text-align:right;border:2px solid var(--plate-edge);display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.lcd small{font-size:13px;letter-spacing:0}
+.lcd .t{font-size:12px;opacity:.75}
+.queue{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px;font-size:12.5px;max-height:220px;overflow:auto}
+.queue li{display:flex;justify-content:space-between;gap:8px;padding:3px 6px;border-radius:4px}
+.queue li.cur{background:var(--accent-soft);font-weight:600}
+.queue li.done{color:var(--muted)}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:560px}
+th,td{text-align:right;padding:7px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:12px}
+td:first-child,th:first-child{text-align:left}
+td input[type=text]{max-width:120px;margin-left:auto;display:block;font-family:var(--f-mono);text-align:right;padding:5px 8px}
+.sub{display:block;font-size:11.5px;color:var(--muted)}
+.chart svg{width:100%;height:auto;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.qs{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px}
+.fb{font-size:13px;padding:6px 8px;border-radius:6px;background:var(--surface-2)}
+pre.report{white-space:pre-wrap;font-family:var(--f-mono);font-size:12.5px;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:12px;margin:0;max-height:300px;overflow:auto}
+.nb{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);max-height:calc(100vh - 24px);overflow:auto;background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:14px;
+  background-image:linear-gradient(var(--nbline) 1px,transparent 1px);background-size:100% 26px;background-position:0 12px}
+.nb-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.nb section{display:flex;flex-direction:column;gap:6px}
+.nb h3{font-size:13px}
+.kit{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.kit li{display:flex;align-items:center;gap:5px;font-size:12px;line-height:1.3;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:3px 6px 3px 3px;min-width:0}
+.kit li .ico{width:24px;height:24px;flex:none}
+.dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:12.5px;margin:0}
+.dl dt{color:var(--muted)}.dl dd{margin:0}
+.nbtable{width:100%;min-width:0;font-size:12px;background:var(--surface);border-radius:6px}
+.nbtable th,.nbtable td{padding:3px 5px}
+.entries{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:12.5px}
+.entries li{display:grid;grid-template-columns:38px 1fr;gap:6px;line-height:1.45}
+.entries time{font-family:var(--f-mono);color:var(--muted);font-size:11px;padding-top:1px}
+.entries li.memo span{color:var(--accent);font-weight:500}
+.entries small{color:var(--muted);font-size:11px}
+.memo-in{display:flex;flex-direction:column;gap:6px}
+.memo-in textarea{min-height:56px;background:var(--surface);font-size:13.5px}
+.nbtoggle,.nbclose{display:none}
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr}
+  .nb{position:fixed;left:0;right:0;bottom:0;top:auto;max-height:78vh;z-index:30;border-radius:14px 14px 0 0;transform:translateY(105%);transition:transform .25s ease;box-shadow:0 -8px 30px rgba(0,0,0,.18);padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+  .nb.open{transform:none}
+  .nbtoggle{display:flex;position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:25;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+  .nbclose{display:inline-flex}
+}
+svg.ico{fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+svg.ico .f{fill:var(--tint);stroke:none}
+svg.ico .lab{fill:var(--surface);stroke-width:1}
+svg.ico .lt{fill:var(--ink);stroke:none;font:600 7px var(--f-mono)}
+.sdfoot{display:flex;align-items:center;gap:8px;margin-top:4px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.sdfoot .rev{display:none}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .sdfoot .std{display:none}:root:not([data-theme="light"]) .sdfoot .rev{display:block}}
+:root[data-theme="dark"] .sdfoot .std{display:none}:root[data-theme="dark"] .sdfoot .rev{display:block}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="sdback" href="index.html#CHM3">← SD-Lab · CHM3</a>
+  <header>
+    <div class="brand"><span class="eyebrow">과학자의 서랍 · 온라인 실험실</span><span class="ver">CHM3-15 · v2026-12-17</span></div>
+    <h1>10배씩 묽히면 pH는 끝없이 1씩 변할까?</h1>
+    <p class="lede">0.1 M 염산을 10배 묽히면 pH가 1 커져요. 그럼 열 번 묽히면 pH 11이 될까요? 희석 계획과 측정 방법을 직접 세우고, pH 미터가 보여 주는 값으로 확인해 봐요, Researcher. 여기서 세운 설계를 들고 키트 실험으로 넘어가면 됩니다.</p>
+  </header>
+  <ol class="steps" id="steps"><li>준비물</li><li>실험 설계</li><li>실험</li><li>결과 분석</li></ol>
+  <div class="topnav">
+    <button class="btn ghost" id="navBack">← 이전 단계</button>
+    <button class="btn ghost" id="navReset">처음부터 다시</button>
+  </div>
+  <div class="layout">
+    <main id="app"></main>
+    <aside class="nb" id="nb" aria-label="실험 기록지">
+      <div class="nb-head"><div><span class="eyebrow">실험 기록지</span><h3 id="nbdate"></h3></div><button class="btn ghost nbclose" id="nbclose">닫기</button></div>
+      <div id="nbdyn" style="display:flex;flex-direction:column;gap:14px"></div>
+      <section class="memo-in">
+        <label class="fine" for="memo">메모 · 관찰한 것, 고민한 것, 바꾸고 싶은 것</label>
+        <textarea id="memo" placeholder="예: 10⁻⁶ M부터 숫자가 계속 흔들린다"></textarea>
+        <button class="btn" id="memoAdd">메모 남기기</button>
+      </section>
+    </aside>
+  </div>
+  <button class="btn nbtoggle" id="nbtoggle">기록지 열기</button>
+  <footer class="sdfoot"><span class="std"><svg style="height:20px;width:auto;display:block" xmlns="http://www.w3.org/2000/svg" width="16" height="16" aria-label="과학자의 서랍 심볼" role="img" viewBox="0 0 16 16"><title>과학자의 서랍 심볼</title><!--! Science Drawer / 과학자의 서랍 symbol, final 2026-10-27: drawer front + brass cup pull + reagent droplet. 16-unit grid.--><rect width="16" height="16" fill="#0F1A2D" rx="3.5"/><path fill="#FFF" d="M2.35 7h11.3c.33 0 .6.27.6.6v5.3a.6.6 0 0 1-.6.6H2.35a.6.6 0 0 1-.6-.6V7.6c0-.33.27-.6.6-.6"/><path fill="#D4A23A" d="M5.5 9.3h5v.6c0 1.08-1.12 1.950-2.5 1.95s-2.5-.87-2.5-1.95ZM8 .9c.21 2.12 1.15 2.81 1.15 3.85 0 .64-.51 1.15-1.15 1.15s-1.15-.51-1.15-1.15c0-1.04.94-1.730 1.15-3.85"/></svg></span><span class="rev"><!--SYMBOL-REV--></span><span>과학자의 서랍</span></footer>
+</div>
+<script>
+(function(){
+"use strict";
+const $=(s,el=document)=>el.querySelector(s);
+const app=$('#app');
+const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
+const U=(a,b)=>a+Math.random()*(b-a);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fx=(n,d=2)=>Number(n).toFixed(d);
+const shuffle=a=>{const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;};
+const numIn=v=>parseFloat(String(v).replace(/[−–]/g,'-').replace(',','.').replace(/[^\d.\-eE+]/g,''));
+const SUPD={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+const sup=n=>String(n).split('').map(c=>SUPD[c]||c).join('');
+const cLabel=k=>`1.0×10${sup(-(k+1))} M`;
+const cShort=k=>`10${sup(-(k+1))}`;
+
+/* ---------- 과학 모델 (근거는 검수 요청문에 정리) ----------
+   25 °C. Kw = 1.0×10⁻¹⁴, 아세트산 Ka = 1.75×10⁻⁵,
+   탄산 Ka1 = 4.45×10⁻⁷, Ka2 = 4.69×10⁻¹¹ (자료 외 값, 일반 화학 상수)
+   공기 중 CO₂ 420 ppm, 헨리 상수 0.034 mol/(L·atm) → [H₂CO₃*] = 1.4×10⁻⁵ M (공기와 평형인 물 pH ≈ 5.6)
+   전하 균형 [H⁺] + [Na⁺] = [OH⁻] + [Cl⁻] + [CH₃COO⁻] + [HCO₃⁻] + 2[CO₃²⁻] 을 이분법으로 풂
+   활동도 계수: 데이비스 식 log γ = −0.51 z²(√I/(1+√I) − 0.3 I), pH = −log(γ[H⁺]) */
+const KW=1.0e-14,KA_AC=1.75e-5,KA1=4.45e-7,KA2=4.69e-11,H2CO3_AIR=1.40e-5;
+const SUBS={
+  hcl:{name:'염산',f:'HCl',kind:'강산',stock:{Cl:0.1,Na:0,Ac:0,CT:0},col:'var(--s-hcl)'},
+  naoh:{name:'수산화 나트륨',f:'NaOH',kind:'강염기',stock:{Cl:0,Na:0.1,Ac:0,CT:0},col:'var(--s-naoh)'},
+  ac:{name:'아세트산',f:'CH₃COOH',kind:'약산',stock:{Cl:0,Na:0,Ac:0.1,CT:0},col:'var(--s-ac)'}
+};
+const SUB_IDS=['hcl','naoh','ac'];
+const WATERS={
+  dw:{name:'증류수 (공기 중에 둔 것)',short:'증류수',comp:{Cl:0,Na:0,Ac:0,CT:1.65e-5}},
+  bdw:{name:'끓여 식힌 증류수',short:'끓여 식힌 증류수',comp:{Cl:0,Na:0,Ac:0,CT:1e-8}},
+  tap:{name:'수돗물',short:'수돗물',comp:{Cl:0,Na:5.0e-4,Ac:0,CT:5.4e-4}}
+};
+const WATER_IDS=['dw','bdw','tap'];
+const TRANS={vp10:{name:'홀 피펫 10 mL',rel:0.002},gp10:{name:'눈금 피펫 10 mL',rel:0.005},cyl10:{name:'눈금실린더 10 mL',rel:0.02}};
+const VESS={vf100:{name:'부피 플라스크 100 mL',rel:0.001},cyl100:{name:'눈금실린더 100 mL',rel:0.01},bk:{name:'비커 눈금 100 mL',rel:0.05}};
+const BUF={b4:4.01,b7:7.00,b10:10.01};
+const CALN={none:'보정 안 함',one:'1점 (pH 7)',two:'2점 (pH 4·7)',three:'3점 (pH 4·7·10)'};
+
+function speciate(c,h,k){
+  const D=h*h+k.k1*h+k.k1*k.k2;
+  return {oh:k.kw/h,ac:c.Ac*k.ka/(k.ka+h),hco3:c.CT*k.k1*h/D,co3:c.CT*k.k1*k.k2/D,h2co3:c.CT*h*h/D};
+}
+function solve(c){
+  let g1=1,g2=1,h=1e-7,sp;
+  for(let it=0;it<5;it++){
+    const k={kw:KW/(g1*g1),ka:KA_AC/(g1*g1),k1:KA1/(g1*g1),k2:KA2/g2};
+    let lo=-15,hi=1;
+    for(let i=0;i<70;i++){
+      const m=(lo+hi)/2,hh=Math.pow(10,m),s=speciate(c,hh,k);
+      const f=hh+c.Na-s.oh-c.Cl-s.ac-s.hco3-2*s.co3;
+      if(f>0)hi=m;else lo=m;
+    }
+    h=Math.pow(10,(lo+hi)/2);sp=speciate(c,h,k);
+    const I=0.5*(h+c.Na+sp.oh+c.Cl+sp.ac+sp.hco3+4*sp.co3);
+    const sI=Math.sqrt(I);
+    g1=Math.pow(10,-0.51*(sI/(1+sI)-0.3*I));g2=Math.pow(g1,4);
+    sp.I=I;
+  }
+  return {pH:-Math.log10(g1*h),h,I:sp.I,h2co3:sp.h2co3,g:g1};
+}
+const mixC=(a,b,f)=>({Cl:a.Cl*(1-f)+b.Cl*f,Na:a.Na*(1-f)+b.Na*f,Ac:a.Ac*(1-f)+b.Ac*f,CT:a.CT*(1-f)+b.CT*f});
+function addCO2(c,add){
+  // 공기에서 CO₂를 흡수: 녹은 H₂CO₃*가 공기 평형값을 넘지 않을 때까지만
+  const t={...c,CT:c.CT+add};
+  if(solve(t).h2co3<=H2CO3_AIR)return t;
+  let lo=c.CT,hi=c.CT+add;
+  if(solve({...c}).h2co3>H2CO3_AIR)return c;
+  for(let i=0;i<30;i++){const m=(lo+hi)/2;solve({...c,CT:m}).h2co3>H2CO3_AIR?hi=m:lo=m;}
+  return {...c,CT:lo};
+}
+/* pH 미터: 유리 전극은 기울기가 이론값(59.16 mV/pH, 25 °C)보다 조금 작고, pH 7에서 어긋남이 있음.
+   이 실험실에서는 기울기 95~98.5 %, 어긋남 ±0.25 pH, pH 7 위쪽 기울기 0.5~1.5 % 추가 감소,
+   Na⁺가 많은 강염기에서 알칼리 오차(값이 낮게 나옴)를 넣음 (모두 자료 외 값, 확인 필요) */
+let E;
+function newElectrode(){E={s:U(0.95,0.985),off:U(0.08,0.25)*(Math.random()<0.5?-1:1),dhi:-U(0.005,0.015)};}
+function rawOf(pH,Na){
+  let r=7+E.off+E.s*(pH-7)+(pH>7?E.dhi*(pH-7):0);
+  if(Na>0.005&&pH>11.5)r-=0.04*(pH-11.5)*Math.min(1,Na/0.1);
+  return r;
+}
+function calApply(raw,cal){
+  if(!cal||cal.kind==='none')return raw;
+  if(cal.kind==='one')return raw-(cal.r7-7.00);
+  const lowM=(cal.r7-cal.r4)/(7.00-4.01);
+  if(cal.kind==='two'||raw<=cal.r7)return 7.00+(raw-cal.r7)/lowM;
+  const hiM=(cal.r10-cal.r7)/(10.01-7.00);
+  return 7.00+(raw-cal.r7)/hiM;
+}
+function tauOf(I){return I>1e-3?5:(I>1e-5?15:40);}
+function wobOf(I){return I>1e-3?0.003:(I>1e-5?0.01:0.03);}
+const PAPER=['#C8102E','#E2412B','#EE7A24','#F2A51F','#E9C31C','#B8C428','#6FAE3A','#2E9E57','#1F8C88','#2479A6','#3A5DA8','#4E449C','#5E3590','#4B2770'];
+
+/* ---------- 준비물 ---------- */
+const TOOLS=[
+ {id:'phm',name:'pH 미터',spec:'유리 전극 · 0.01 단위'},
+ {id:'paper',name:'만능 pH 시험지',spec:'1~14 · 색 비교'},
+ {id:'vp10',name:'홀 피펫',spec:'10 mL · 표선 하나'},
+ {id:'gp10',name:'눈금 피펫',spec:'10 mL · 0.1 mL 눈금'},
+ {id:'filler',name:'피펫 필러',spec:'피펫 위에 끼우는 고무'},
+ {id:'cyl10',name:'눈금실린더',spec:'10 mL'},
+ {id:'vf100',name:'부피 플라스크',spec:'100 mL · 여러 개'},
+ {id:'cyl100',name:'눈금실린더',spec:'100 mL'},
+ {id:'bk',name:'비커',spec:'100 mL · 눈금 · 여러 개'},
+ {id:'wash',name:'세척병',spec:'증류수'},
+ {id:'tissue',name:'실험용 티슈',spec:'전극 물기 닦기'},
+ {id:'film',name:'덮개 필름',spec:'입구를 덮어 공기 막기'},
+ {id:'thermo',name:'온도계',spec:'0 ~ 100 °C'},
+ {id:'goggles',name:'보안경',spec:'눈 보호'},
+ {id:'gloves',name:'실험용 장갑',spec:'니트릴'},
+ {id:'waste',name:'폐액통',spec:'산·염기 폐액'},
+ {id:'burner',name:'알코올램프',spec:'가열용'},
+ {id:'balance',name:'전자저울',spec:'0.01 g'},
+ {id:'buret',name:'뷰렛',spec:'50 mL'}
+];
+const REAGENTS=[
+ {id:'hcl',name:'염산 표준 용액',spec:'0.1000 M',tag:'부식성'},
+ {id:'naoh',name:'수산화 나트륨 용액',spec:'0.1000 M · 표준화됨',tag:'부식성'},
+ {id:'ac',name:'아세트산 용액',spec:'0.1000 M',tag:'자극성'},
+ {id:'dw',name:'증류수',spec:'뚜껑 연 채 둔 것'},
+ {id:'bdw',name:'끓여 식힌 증류수',spec:'방금 식혀 마개 막음'},
+ {id:'tap',name:'수돗물',spec:'실험실 수도'},
+ {id:'b4',name:'완충 용액 pH 4',spec:'보정용 · 4.01'},
+ {id:'b7',name:'완충 용액 pH 7',spec:'보정용 · 7.00'},
+ {id:'b10',name:'완충 용액 pH 10',spec:'보정용 · 10.01'},
+ {id:'php',name:'페놀프탈레인 용액',spec:'지시약'}
+];
+const DISTRACT=['burner','balance','buret','php'];
+const bottle=(t,c)=>`<path d="M20 3h8v6h-8zM18 9h12l4 6v27a2 2 0 0 1-2 2H16a2 2 0 0 1-2-2V15z"/><rect class="lab" x="16" y="21" width="16" height="12"/>${c?`<rect x="16" y="21" width="16" height="3" fill="${c}" stroke="none"/>`:''}<text x="24" y="31" text-anchor="middle" class="lt">${t}</text>`;
+const ICONS={
+ phm:`<rect x="6" y="6" width="22" height="30" rx="3"/><rect x="9" y="10" width="16" height="8" rx="1" class="f"/><path d="M28 24c6 0 8 2 8 6v12M34 42h4"/><circle cx="12" cy="27" r="1.5"/><circle cx="20" cy="27" r="1.5"/>`,
+ paper:`<rect x="10" y="6" width="10" height="36" rx="1"/><rect x="11" y="30" width="8" height="5" fill="#E9C31C" stroke="none"/><rect x="11" y="35" width="8" height="5" fill="#2E9E57" stroke="none"/><rect x="26" y="10" width="12" height="28" rx="1"/><path d="M26 17h12M26 24h12M26 31h12"/>`,
+ vp10:`<path d="M24 2v12M20 14h8l-1 10h-6zM24 24v18M23 42h2"/><path d="M21 8h6"/>`,
+ gp10:`<path d="M22 3h4v38l-1 3h-2l-1-3zM22 10h2M22 16h2M22 22h2M22 28h2M22 34h2"/>`,
+ filler:`<circle cx="24" cy="16" r="9" class="f"/><circle cx="24" cy="16" r="9"/><path d="M22 25h4v8h-4zM23 33v10"/>`,
+ cyl10:`<path class="f" d="M21 26h6v14h-6z"/><path d="M18 5h12M20 5v35h8V5M15 40h18v4H15zM20 12h3M20 18h3M20 24h3M20 30h3"/>`,
+ vf100:`<path class="f" d="M14 32a10 10 0 0 0 20 0c0-4-2-7-6-9v-1h-8v1c-4 2-6 5-6 9z"/><path d="M21 4h6M22 4v15c-6 2-10 6-10 12a12 12 0 0 0 24 0c0-6-4-10-10-12V4M21 11h6"/>`,
+ cyl100:`<path class="f" d="M19 22h10v18H19z"/><path d="M16 5h14l2 2M18 5v35h12V5M13 40h22v4H13zM18 12h4M18 18h4M18 24h4M18 30h4M18 36h4"/>`,
+ bk:`<path class="f" d="M13 26h22v14H13z"/><path d="M10 8h28M12 8v32a2 2 0 0 0 2 2h20a2 2 0 0 0 2-2V8M30 18h4M30 26h4M30 34h4"/>`,
+ wash:`<path d="M16 20h16v20a2 2 0 0 1-2 2H18a2 2 0 0 1-2-2zM20 14h8v6h-8zM24 14V8h10l4 4"/><path class="f" d="M17 30h14v10H17z"/>`,
+ tissue:`<path d="M8 18h32v20H8zM18 18c0-6 4-10 6-12 2 2 6 6 6 12"/>`,
+ film:`<rect x="8" y="14" width="32" height="10" rx="5"/><path d="M14 24v12h20V24"/>`,
+ thermo:`<circle cx="24" cy="38" r="4.5" fill="#D2524A" stroke="none"/><path d="M21 6a3 3 0 0 1 6 0v26a7 7 0 1 1-6 0z"/>`,
+ goggles:`<path d="M5 20c0-4 4-6 8-6h22c4 0 8 2 8 6v6c0 4-3 6-7 6h-6l-3-4h-6l-3 4h-6c-4 0-7-2-7-6z"/><path class="f" d="M9 20h11v7H9zM28 20h11v7H28z"/>`,
+ gloves:`<path d="M16 44V24l-4-6v-6l3-1 3 6V8h3v10V6h3v12V7h3v11l2-8h3l-2 14v20z"/>`,
+ waste:`<path d="M12 12h24l-2 30H14zM10 12h28M20 6h8v6h-8z"/><path class="f" d="M15 28h18l-1 12H16z"/>`,
+ burner:`<path d="M14 26h20l-2 16H16zM22 26v-6h4v6M24 20c-3-3-2-7 0-10 2 3 3 7 0 10z"/>`,
+ balance:`<rect x="5" y="26" width="38" height="16" rx="2"/><path d="M10 21h28M14 21v5M34 21v5"/><rect x="24" y="31" width="14" height="6" rx="1"/>`,
+ buret:`<path d="M21 2h6v34l-2 4h-2l-2-4zM18 30h12M21 10h3M21 16h3M21 22h3"/><path d="M24 40v4"/>`,
+ hcl:bottle('HCl','#D2524A'),naoh:bottle('NaOH','#3E7FB8'),ac:bottle('AcOH','#D99A3A'),
+ dw:bottle('H₂O'),bdw:bottle('H₂O','#8FA7B1'),tap:`<path d="M10 14h18v6H10zM28 16h8v14M14 20v6M36 34c-2 3-2 5 0 7 2-2 2-4 0-7z"/>`,
+ b4:bottle('pH4','#E2412B'),b7:bottle('pH7','#2E9E57'),b10:bottle('pH10','#3A5DA8'),php:bottle('PhP','#E79AC0')
+};
+const ico=(id,cls='ico')=>`<svg class="${cls}" viewBox="0 0 48 48" aria-hidden="true">${ICONS[id]||''}</svg>`;
+const ALL={};[...TOOLS,...REAGENTS].forEach(t=>ALL[t.id]=t);
+const TOOL_ORDER=shuffle(TOOLS),REAG_ORDER=shuffle(REAGENTS);
+
+/* ---------- 상태 ---------- */
+let S;
+function newSession(){S={step:0,picked:new Set(),checked:null,design:null,run:null,log:[],ans:{},revealed:false,concl:''};newElectrode();}
+newSession();
+const P=id=>S.picked.has(id);
+function setSteps(){
+  [...$('#steps').children].forEach((li,i)=>{li.className=i===S.step?'on':(i<S.step?'done':'');});
+  const b=$('#navBack');b.disabled=S.step===0;
+  b.textContent=['← 이전 단계','← 준비물로','← 설계로','← 실험으로'][S.step];
+}
+function go(step){S.step=step;setSteps();render();window.scrollTo({top:0,behavior:'smooth'});}
+function render(){[renderPrep,renderDesign,renderRun,renderAnalysis][S.step]();renderNotebook();}
+const armed={};
+function twoTap(btn,key,label,armedLabel,fn){
+  if(armed[key]){clearTimeout(armed[key]);armed[key]=null;btn.textContent=label;fn();return;}
+  btn.textContent=armedLabel;armed[key]=setTimeout(()=>{armed[key]=null;btn.textContent=label;},3500);
+}
+$('#navBack').onclick=function(){
+  if(S.step===0)return;
+  if(S.step===2&&S.run&&S.run.queue.some(q=>q.reps.length)){
+    twoTap(this,'back','← 설계로','한 번 더 누르면 측정 기록을 지우고 설계로 가요',()=>{log('실험을 멈추고 설계로 돌아감');S.run=null;go(1);});return;
+  }
+  if(S.step===2)S.run=null;
+  go(S.step-1);
+};
+$('#navReset').onclick=function(){twoTap(this,'reset','처음부터 다시','한 번 더 누르면 모든 기록이 지워져요',()=>{newSession();$('#memo').value='';go(0);});};
+
+/* ---------- 기록지 ---------- */
+function stamp(){const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
+function where(){return ['준비','설계','실험','분석'][S.step];}
+function log(text,kind='auto'){S.log.push({t:stamp(),text,kind,where:where()});}
+function renderNotebook(){
+  const d=new Date();
+  $('#nbdate').textContent=`${d.getFullYear()}. ${d.getMonth()+1}. ${d.getDate()} · 묽힘과 pH`;
+  const picked=[...S.picked];
+  let h=`<section><h3>준비물 <span class="fine mono">${picked.length}</span></h3>`;
+  h+=picked.length?`<ul class="kit">${picked.map(id=>`<li>${ico(id)}<span>${esc(ALL[id].name)}</span></li>`).join('')}</ul>`:`<p class="fine">아직 고른 준비물이 없어요.</p>`;
+  h+=`</section>`;
+  const ds=S.run?S.run.design:(S.step>=1?S.design:null);
+  if(ds){
+    h+=`<section><h3>설계 조건</h3><dl class="dl">
+      <dt>시료</dt><dd>${ds.subs.map(s=>SUBS[s].f).join(', ')||'—'}</dd>
+      <dt>희석</dt><dd>10배씩 ${ds.steps}번 (최저 ${cLabel(ds.steps)})</dd>
+      <dt>옮기기</dt><dd>${TRANS[ds.tr]?TRANS[ds.tr].name:'—'}</dd>
+      <dt>맞추기</dt><dd>${VESS[ds.vs]?VESS[ds.vs].name:'—'}</dd>
+      <dt>물</dt><dd>${WATERS[ds.water]?WATERS[ds.water].short:'—'}</dd>
+      <dt>측정</dt><dd>${ds.meas==='phm'?'pH 미터 · '+CALN[ds.cal]:'만능 pH 시험지'}</dd>
+      <dt>순서</dt><dd>${ds.order==='dilute'?'묽은 것부터':'진한 것부터'}</dd>
+      <dt>헹굼</dt><dd>${ds.rinse?'매번 증류수로 헹굼':'헹구지 않음'}</dd>
+      <dt>덮개</dt><dd>${ds.cover?'측정 전까지 덮음':'열어 둠'}</dd>
+      <dt>반복</dt><dd>용액마다 ${ds.reps}번</dd>
+      ${ds.hyp?`<dt>가설</dt><dd>${esc(ds.hyp)}</dd>`:''}
+    </dl></section>`;
+  }
+  if(S.run&&S.run.queue.some(q=>q.reps.length)){
+    h+=`<section><h3>측정값</h3><table class="nbtable"><thead><tr><th>용액</th><th>농도</th><th>pH</th></tr></thead><tbody>${S.run.queue.filter(q=>q.reps.length).map(q=>`<tr><td>${SUBS[q.sub].f}</td><td class="mono">${cShort(q.k)}</td><td class="mono">${q.reps.map(r=>S.run.design.meas==='phm'?fx(r.v,2):r.v).join(' / ')}</td></tr>`).join('')}</tbody></table></section>`;
+  }
+  h+=`<section><h3>기록</h3>${S.log.length?`<ul class="entries">${S.log.map(e=>`<li class="${e.kind}"><time>${e.t}</time><div><span>${esc(e.text)}</span> <small>· ${esc(e.where)}</small></div></li>`).join('')}</ul>`:`<p class="fine">실험하면서 생긴 일과 메모가 시간순으로 남아요.</p>`}</section>`;
+  $('#nbdyn').innerHTML=h;
+  const memos=S.log.filter(e=>e.kind==='memo').length;
+  $('#nbtoggle').textContent=`기록지 열기${memos?` · 메모 ${memos}`:''}`;
+}
+$('#memoAdd').onclick=()=>{const v=$('#memo').value.trim();if(!v){$('#memo').focus();return;}log(v,'memo');$('#memo').value='';renderNotebook();const nb=$('#nb');nb.scrollTop=nb.scrollHeight;};
+$('#nbtoggle').onclick=()=>$('#nb').classList.add('open');
+$('#nbclose').onclick=()=>$('#nb').classList.remove('open');
+
+/* ---------- 1. 준비물 ---------- */
+function itemBtn(t){
+  return `<button class="item" data-id="${t.id}" aria-pressed="${P(t.id)}">${ico(t.id)}<div><b>${esc(t.name)}</b><span>${esc(t.spec)}</span>${t.tag?`<span class="tag">${esc(t.tag)}</span>`:''}</div></button>`;
+}
+function checkPrep(){
+  const blocks=[],notes=[],safe=[];
+  if(!SUB_IDS.some(P))blocks.push('묽힐 산이나 염기가 없어요. 시약장에서 시료를 하나 이상 골라야 해요.');
+  if(!P('phm')&&!P('paper'))blocks.push('pH를 잴 도구가 없어요.');
+  if(!['vp10','gp10','cyl10'].some(P))blocks.push('용액 10 mL를 정확히 덜어 옮길 기구가 없어요.');
+  if(!['vf100','cyl100','bk'].some(P))blocks.push('묽힌 용액의 부피를 맞출 기구가 없어요.');
+  if(!WATER_IDS.some(P))blocks.push('묽힐 때 쓸 물이 없어요.');
+  if((P('vp10')||P('gp10'))&&!P('filler'))blocks.push('피펫을 입으로 빨아올리면 안 돼요. 피펫 필러를 함께 골라 주세요.');
+  if(P('phm')&&!['b4','b7','b10'].some(P))notes.push('완충 용액이 없으면 pH 미터를 보정할 수 없어요. 보정하지 않은 값이 얼마나 믿을 만할지 생각해 두세요.');
+  if(P('phm')&&P('b7')&&!P('b4')&&!P('b10'))notes.push('pH 7 완충 용액 하나로는 영점만 맞출 수 있어요. 기울기는 어떻게 확인할까요?');
+  if(!P('wash'))notes.push('세척병이 없으면 측정 사이에 전극을 헹굴 수 없어요.');
+  if(P('wash')&&P('phm')&&!P('tissue'))notes.push('헹군 전극의 물방울을 닦을 티슈가 없어요. 다음 용액이 아주 조금 묽어져요.');
+  if(!P('film'))notes.push('덮개가 없으면 만든 용액이 측정할 때까지 공기와 닿아 있어요.');
+  if(P('vf100')&&!P('bk'))notes.push('비커가 없으면 부피 플라스크 입구에 전극을 넣어 재야 해요. 가능은 하지만 불편해요.');
+  if(!P('thermo'))notes.push('온도계가 없으면 측정 온도를 기록할 수 없어요. 이 실험실은 25 °C로 가정해요.');
+  const strong=P('hcl')||P('naoh');
+  if(strong){
+    if(!P('goggles')||!P('gloves'))safe.push('0.1 M 염산과 수산화 나트륨은 눈과 피부를 상하게 해요. 보안경과 장갑을 함께 갖추세요.');
+    if(!P('waste'))safe.push('산·염기 폐액을 모을 폐액통이 없어요. 개수대에 바로 버리지 않아요.');
+  }
+  const dn=DISTRACT.filter(P).length;
+  if(dn)notes.push(`고른 것 중 ${dn}개는 이 실험에 쓰지 않아요. 왜 골랐는지 노트에 적어 두면 좋은 기록이 돼요.`);
+  return {blocks,notes,safe};
+}
+function renderPrep(){
+  const c=S.checked;
+  app.innerHTML=`
+  <section class="panel">
+    <div><span class="eyebrow">1단계</span><h2>실험대에 올릴 준비물 고르기</h2></div>
+    <p class="lede">진한 용액을 정확히 10배씩 묽히고, 그 pH를 믿을 만하게 재는 데 필요한 것을 고르세요. 필요 없는 것도 섞여 있어요.</p>
+    <div class="shelf-title"><h3>기구 선반</h3><span class="fine mono">${TOOLS.length}종</span></div>
+    <div class="items">${TOOL_ORDER.map(itemBtn).join('')}</div>
+    <div class="shelf-title"><h3>시약장</h3><span class="fine mono">${REAGENTS.length}종</span></div>
+    <div class="items">${REAG_ORDER.map(itemBtn).join('')}</div>
+    ${c?`<ul class="notes">${c.blocks.map(b=>`<li class="block">${esc(b)}</li>`).join('')}${c.safe.map(b=>`<li class="safe">안전 · ${esc(b)}</li>`).join('')}${c.notes.map(n=>`<li class="note">${esc(n)}</li>`).join('')}${!c.blocks.length?'<li class="good">실험을 시작할 수 있어요. 노란 칸은 참고만 하세요.</li>':''}</ul>`:''}
+    <div class="row end">
+      <span class="fine">고른 준비물 <span class="mono">${S.picked.size}</span>개</span>
+      <button class="btn ghost" id="check">준비물 점검</button>
+      <button class="btn" id="next" ${c&&!c.blocks.length?'':'disabled'}>실험 설계로</button>
+    </div>
+  </section>`;
+  app.querySelectorAll('.item').forEach(b=>b.onclick=()=>{
+    const id=b.dataset.id;P(id)?S.picked.delete(id):S.picked.add(id);S.checked=null;renderPrep();
+    const nb=app.querySelector(`.item[data-id="${id}"]`);nb&&nb.focus();renderNotebook();
+  });
+  $('#check').onclick=()=>{S.checked=checkPrep();renderPrep();$('#check').focus();};
+  $('#next').onclick=()=>{log(`준비물 확정 · ${S.picked.size}개`);S.design=S.design?fixDesign(S.design):defaultDesign();go(1);};
+}
+
+/* ---------- 2. 설계 ---------- */
+function calAvail(c){
+  if(!P('phm'))return false;
+  if(c==='none')return true;
+  if(c==='one')return P('b7');
+  if(c==='two')return P('b4')&&P('b7');
+  return P('b4')&&P('b7')&&P('b10');
+}
+function bestCal(){return ['three','two','one','none'].find(calAvail)||'none';}
+function defaultDesign(){
+  return {subs:SUB_IDS.filter(P).slice(0,1),steps:6,tr:['vp10','gp10','cyl10'].find(P),vs:['vf100','cyl100','bk'].find(P),
+    water:WATER_IDS.find(P),meas:P('phm')?'phm':'paper',cal:P('phm')?bestCal():'none',order:'dilute',rinse:P('wash'),cover:false,reps:2,hyp:'',why:''};
+}
+function fixDesign(d){
+  d.subs=d.subs.filter(P);if(!d.subs.length)d.subs=SUB_IDS.filter(P).slice(0,1);
+  if(!P(d.tr))d.tr=['vp10','gp10','cyl10'].find(P);
+  if(!P(d.vs))d.vs=['vf100','cyl100','bk'].find(P);
+  if(!P(d.water))d.water=WATER_IDS.find(P);
+  if(!P(d.meas))d.meas=P('phm')?'phm':'paper';
+  if(d.meas!=='phm')d.cal='none';else if(!calAvail(d.cal))d.cal=bestCal();
+  if(!P('wash'))d.rinse=false;
+  if(!P('film'))d.cover=false;
+  return d;
+}
+function chips(name,opts,isOn,fmt,dis){
+  return `<div class="chips" role="group">${opts.map(v=>`<button class="chip" data-f="${name}" data-v="${v}" aria-pressed="${isOn(v)}" ${dis&&dis(v)?'disabled':''}>${esc(fmt(v))}</button>`).join('')}</div>`;
+}
+function renderDesign(){
+  const d=S.design;
+  app.innerHTML=`
+  <section class="panel">
+    <div><span class="eyebrow">2단계</span><h2>실험 설계하기</h2></div>
+    <p class="lede">무엇을 몇 번 묽힐지, 어떤 물로 묽히고 어떻게 잴지 정하세요. 0.1 M에서 시작해 10배씩 묽혀요. 설계가 결과를 바꿔요.</p>
+    <div class="field"><h3>무엇을 묽힐까요 (여러 개 가능)</h3>
+      ${chips('subs',SUB_IDS,v=>d.subs.includes(v),v=>`${SUBS[v].name} (${SUBS[v].f}) · ${SUBS[v].kind}`,v=>!P(v))}
+      <p class="help">몇 번 묽힐까요</p>
+      ${chips('steps',[4,6,8],v=>d.steps===v,v=>`${v}번 · 가장 묽은 것 ${cLabel(v)}`)}
+      <div class="eq">c<sub>n</sub> = 0.1 M × (1/10)<sup>n</sup>　　10 mL를 덜어 100 mL로 맞추면 10배 희석</div>
+    </div>
+    <div class="field"><h3>묽히는 방법</h3>
+      <p class="help">10 mL를 덜어 옮길 기구</p>
+      ${chips('tr',Object.keys(TRANS),v=>d.tr===v,v=>TRANS[v].name,v=>!P(v))}
+      <p class="help">100 mL로 맞출 기구</p>
+      ${chips('vs',Object.keys(VESS),v=>d.vs===v,v=>VESS[v].name,v=>!P(v))}
+      <p class="help">묽힐 때 넣는 물</p>
+      ${chips('water',WATER_IDS,v=>d.water===v,v=>WATERS[v].name,v=>!P(v))}
+      <div class="chips"><button class="chip" data-t="cover" aria-pressed="${d.cover}" ${P('film')?'':'disabled'}>잴 때까지 덮개로 입구 덮기</button></div>
+    </div>
+    <div class="field"><h3>재는 방법</h3>
+      ${chips('meas',['phm','paper'],v=>d.meas===v,v=>v==='phm'?'pH 미터':'만능 pH 시험지',v=>!P(v))}
+      ${d.meas==='phm'?`<p class="help">pH 미터 보정</p>${chips('cal',Object.keys(CALN),v=>d.cal===v,v=>CALN[v],v=>!calAvail(v))}`:''}
+      <p class="help">재는 순서</p>
+      ${chips('order',['dilute','conc'],v=>d.order===v,v=>v==='dilute'?'가장 묽은 것부터':'가장 진한 것부터')}
+      <div class="chips"><button class="chip" data-t="rinse" aria-pressed="${d.rinse}" ${P('wash')?'':'disabled'}>용액을 바꿀 때마다 ${d.meas==='phm'?'전극을':'유리 막대를'} 증류수로 헹구기</button></div>
+      <p class="help">한 용액을 몇 번 잴까요</p>
+      ${chips('reps',[1,2,3],v=>d.reps===v,v=>v+'번')}
+    </div>
+    <div class="field"><h3>가설과 설계 이유</h3>
+      <label class="help" for="hyp">가장 묽은 용액의 pH는 얼마쯤 나올까요? 10배 묽힐 때마다 pH가 끝까지 1씩 변할까요?</label>
+      <textarea id="hyp" placeholder="예: 염산을 8번 묽히면 pH 9가 될 것이다">${esc(d.hyp)}</textarea>
+      <label class="help" for="why">이렇게 설계한 이유</label>
+      <textarea id="why" placeholder="예: 묽은 쪽은 조금만 섞여도 크게 변할 것 같아 묽은 것부터 잰다">${esc(d.why)}</textarea>
+    </div>
+    <div class="row end">
+      <button class="btn ghost" id="back">준비물 다시 고르기</button>
+      <button class="btn" id="start" ${d.subs.length?'':'disabled'}>실험 시작</button>
+    </div>
+  </section>`;
+  app.querySelectorAll('.chip[data-f]').forEach(b=>b.onclick=()=>{
+    const f=b.dataset.f;let v=b.dataset.v;
+    if(['steps','reps'].includes(f))v=Number(v);
+    if(f==='subs'){d.subs=d.subs.includes(v)?d.subs.filter(x=>x!==v):SUB_IDS.filter(x=>x===v||d.subs.includes(x));}
+    else d[f]=v;
+    if(f==='meas'){d.cal=v==='phm'?bestCal():'none';}
+    renderDesign();renderNotebook();
+    const nb=app.querySelector(`.chip[data-f="${f}"][data-v="${b.dataset.v}"]`);nb&&nb.focus();
+  });
+  app.querySelectorAll('.chip[data-t]').forEach(b=>b.onclick=()=>{const t=b.dataset.t;d[t]=!d[t];renderDesign();renderNotebook();const nb=app.querySelector(`.chip[data-t="${t}"]`);nb&&nb.focus();});
+  $('#hyp').oninput=e=>d.hyp=e.target.value;$('#hyp').onchange=renderNotebook;
+  $('#why').oninput=e=>d.why=e.target.value;
+  $('#back').onclick=()=>go(0);
+  $('#start').onclick=()=>{log(`설계 확정 · ${d.subs.map(s=>SUBS[s].f).join(', ')} · ${d.steps}번 희석 · ${WATERS[d.water].short}`);startRun();go(2);};
+}
+
+/* ---------- 3. 실험 ---------- */
+function startRun(){
+  const d=JSON.parse(JSON.stringify(S.design));
+  S.run={design:d,stage:d.meas==='phm'?'cal':'prep',cal:{kind:d.meas==='phm'?d.cal:'none'},calDone:false,
+    sysT:gauss()*TRANS[d.tr].rel*0.5,sysV:gauss()*VESS[d.vs].rel*0.5,made:false,queue:[],qi:0,prevComp:null,lastRead:7.00};
+}
+function doCal(){
+  const r=S.run,c=r.cal,n=()=>gauss()*0.004;
+  if(c.kind!=='none'){c.r7=rawOf(7.00,0)+n();}
+  if(c.kind==='two'||c.kind==='three')c.r4=rawOf(4.01,0)+n();
+  if(c.kind==='three')c.r10=rawOf(10.01,0)+n();
+  c.check=['b4','b7','b10'].filter(P).map(b=>({b,v:calApply(rawOf(BUF[b],0)+n(),c)}));
+  r.calDone=true;r.lastRead=c.check.length?c.check[c.check.length-1].v:7.00;
+  const sl=(c.kind==='two'||c.kind==='three')?((c.r7-c.r4)/(7.00-4.01)*100):100;
+  c.slope=sl;
+  log(c.kind==='none'?'보정 없이 진행':`보정 · ${CALN[c.kind]} · 기울기 ${fx(sl,1)} %`);
+}
+function makeSeries(){
+  const r=S.run,d=r.design,W=WATERS[d.water].comp;
+  const rate=d.cover?0.02e-6:1.5e-6; // 공기 중 CO₂ 흡수 속도, M/분 (자료 외 값)
+  const q=[];
+  d.subs.forEach((s,si)=>{
+    const ser=[{...SUBS[s].stock}];
+    for(let k=1;k<=d.steps;k++){
+      const vt=10*(1+r.sysT+gauss()*TRANS[d.tr].rel*0.3),vv=100*(1+r.sysV+gauss()*VESS[d.vs].rel*0.3);
+      ser.push(mixC(W,ser[k-1],vt/vv));
+    }
+    const ks=Array.from({length:d.steps+1},(_,k)=>k);
+    if(d.order==='dilute')ks.reverse();
+    ks.forEach((k,j)=>{
+      const min=3+1.5*(si*(d.steps+1)+j);
+      q.push({sub:s,k,comp:addCO2(ser[k],rate*min),min,reps:[],mc:null,sol:null,dipped:false,t:0});
+    });
+  });
+  r.queue=q;r.made=true;
+  log(`희석 계열 완성 · ${d.subs.map(s=>SUBS[s].f).join(', ')} · 각 ${d.steps+1}개`);
+}
+function dip(q){
+  const r=S.run,d=r.design;
+  if(!q.mc){
+    const f=r.prevComp?(d.meas==='phm'?(d.rinse?(P('tissue')?5e-6:2e-5):2.5e-3):(d.rinse?0:1e-3)):0;
+    q.mc=r.prevComp?mixC(q.comp,r.prevComp,f):q.comp;
+    q.sol=solve(q.mc);
+  }
+  q.t=0;q.dipped=true;
+  if(d.meas==='phm'){q.start=r.lastRead;q.target=calApply(rawOf(q.sol.pH,q.mc.Na),r.cal);q.cur=readNow(q);}
+  else{q.cur=Math.max(1,Math.min(14,Math.round(q.sol.pH+gauss()*0.35)));}
+}
+function readNow(q){const I=q.sol.I;return q.target+(q.start-q.target)*Math.exp(-q.t/tauOf(I))+gauss()*wobOf(I);}
+const curQ=()=>S.run.queue[S.run.qi];
+
+function rigSVG(){
+  const r=S.run,d=r.design,q=curQ(),W=420,H=250;
+  const sub=q?q.sub:d.subs[d.subs.length-1],n=d.steps+1;
+  const gap=Math.min(44,(W-30)/n),x0=(W-gap*n)/2+gap/2;
+  let g='';
+  for(let k=0;k<n;k++){
+    const x=x0+k*gap,it=r.queue.find(z=>z.sub===sub&&z.k===k);
+    const done=it&&it.reps.length>=d.reps,cur=q&&q.sub===sub&&q.k===k;
+    const op=r.made?0.55:0;
+    g+=`<g transform="translate(${x},0)">
+      <path d="M-4 14V36C-12 39-15 45-15 51a15 15 0 0 0 30 0c0-6-3-12-11-15V14z" fill="var(--soln)" fill-opacity="${op*(0.35+0.65*(1-k/n))}" stroke="${cur?'var(--accent)':'var(--glass-edge)'}" stroke-width="${cur?2.4:1.6}"/>
+      <text y="${84}" text-anchor="middle" font-size="10.5" fill="var(--muted)" font-family="IBM Plex Mono,monospace">${cShort(k)}</text>
+      ${done?`<text y="9" text-anchor="middle" font-size="11" fill="var(--ok)">✓</text>`:''}
+    </g>`;
+  }
+  const liquid=q&&q.dipped;
+  const bx=110,by=118,bw=120,bh=110;
+  g+=`<text x="${W/2}" y="104" text-anchor="middle" font-size="11" fill="var(--muted)" font-family="IBM Plex Sans KR,sans-serif">${SUBS[sub].f} 희석 계열 · 단위 M</text>
+    <rect x="${bx}" y="${by+38}" width="${bw}" height="${bh-38}" fill="var(--soln)" opacity="${q?0.45:0}"/>
+    <path d="M${bx-4} ${by}h${bw+8}M${bx} ${by}v${bh}h${bw}v-${bh}" fill="none" stroke="var(--glass-edge)" stroke-width="2.2"/>
+    ${d.meas==='phm'?`<g transform="translate(${liquid?bx+bw/2:bx+bw+26},${by+20})">
+      <rect x="-7" y="-60" width="14" height="96" rx="6" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.6"/>
+      <circle cx="0" cy="40" r="8" fill="var(--glass)" stroke="var(--ink)" stroke-width="1.6"/>
+      <path d="M0 -60C0 -80 40 -86 90 -70" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
+    </g>
+    <rect x="300" y="128" width="96" height="60" rx="6" fill="var(--plate)" stroke="var(--plate-edge)" stroke-width="1.6"/>
+    <rect x="308" y="138" width="80" height="24" rx="3" fill="var(--lcd)"/>
+    <text x="384" y="156" text-anchor="end" font-size="14" fill="var(--lcd-ink)" font-family="IBM Plex Mono,monospace">${q&&q.dipped?fx(q.cur,2):'--.--'}</text>
+    <path d="M${(liquid?bx+bw/2:bx+bw+26)+90} ${by-50}C330 60 340 100 348 128" fill="none" stroke="var(--ink)" stroke-width="1.6"/>`
+    :`<path d="M${bx+bw/2+20} ${liquid?by+90:by-30}L${bx+bw/2+44} ${liquid?by-20:by-120}" stroke="var(--glass-edge)" stroke-width="4" stroke-linecap="round"/>
+    <rect x="300" y="120" width="26" height="80" rx="2" fill="var(--paper)" stroke="var(--line)"/>
+    <rect x="302" y="168" width="22" height="20" fill="${q&&q.dipped?PAPER[q.cur-1]:'var(--paper)'}"/>`}`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="희석 계열과 측정 장치 그림">${g}</svg>`;
+}
+function renderRun(){
+  const r=S.run,d=r.design;
+  const safety=[];
+  if(d.subs.includes('hcl')||d.subs.includes('naoh'))safety.push('0.1 M 염산·수산화 나트륨이 피부나 눈에 닿으면 바로 흐르는 물로 15분 이상 씻어요. 보안경과 장갑을 벗지 않아요.');
+  if(d.tr!=='cyl10')safety.push('피펫은 반드시 피펫 필러로 빨아올려요. 입으로 빨지 않아요.');
+  safety.push('남은 용액과 헹군 물은 폐액통에 모아요.');
+  let main='',head='';
+  if(r.stage==='cal'){
+    const c=r.cal;
+    head='pH 미터 보정';
+    main=`<div class="status" role="status">${c.kind==='none'?'보정하지 않고 쓰기로 했어요. 공장에서 맞춘 값 그대로 읽어요.':`${CALN[c.kind]}로 보정해요. 전극을 증류수로 헹구고 완충 용액에 차례로 담가 값이 멈추면 맞춰요.`}</div>
+      ${r.calDone?`<ul class="notes">${c.kind!=='none'?`<li class="good">보정 완료 · 기울기 <b class="mono">${fx(c.slope,1)} %</b>${c.kind==='one'?' (한 점 보정은 기울기를 100 %로 가정해요)':''}</li>`:''}
+        ${c.check.length?`<li>보정 뒤 완충 용액을 다시 재면: ${c.check.map(x=>`pH ${fx(BUF[x.b],2)} → <b class="mono">${fx(x.v,2)}</b>`).join(' · ')}</li>`:''}</ul>`:''}
+      <div class="row">${r.calDone?`<button class="btn" id="toPrep">희석하러 가기</button>`:`<button class="btn accent" id="cal">${c.kind==='none'?'보정 없이 진행':'완충 용액으로 보정하기'}</button>`}</div>`;
+  }else if(r.stage==='prep'){
+    head='희석 계열 만들기';
+    main=`<div class="status" role="status">${r.made?'희석 계열을 다 만들었어요.':`${TRANS[d.tr].name}로 앞 용액 10 mL를 덜어 ${VESS[d.vs].name}에 넣고, ${WATERS[d.water].short}${d.water==='tap'?'을':'를'} 표선까지 채운 뒤 섞어요. 이것을 ${d.steps}번 이어서 해요.`}</div>
+      ${r.made?`<p class="fine">${d.cover?'만든 용액은 덮개로 덮어 두었어요.':'만든 용액은 입구를 연 채 두었어요.'} 재는 순서: ${d.order==='dilute'?'가장 묽은 것부터':'가장 진한 것부터'}</p>`:''}
+      <div class="row">${r.made?`<button class="btn" id="toMeas">측정 시작</button>`:`<button class="btn accent" id="make">희석 계열 만들기</button>`}</div>`;
+  }else if(r.stage==='meas'){
+    const q=curQ(),pos=r.qi+1,total=r.queue.length;
+    head=`${pos} / ${total} · ${SUBS[q.sub].f} ${cLabel(q.k)}`;
+    const left=d.reps-q.reps.length;
+    if(d.meas==='phm'){
+      main=`<div class="status" role="status">${q.dipped?`${SUBS[q.sub].f} ${cLabel(q.k)}에 전극을 담갔어요. 숫자가 멈출 때까지 기다렸다가 기록하세요.`:(q.reps.length?`${q.reps.length}번 기록했어요. ${left?`${left}번 더 재요.`:'이 용액은 끝났어요.'}`:`${r.prevComp?(d.rinse?'전극을 증류수로 헹구고 닦았어요. ':'전극을 헹구지 않았어요. '):''}다음 용액은 ${SUBS[q.sub].f} ${cLabel(q.k)}예요.`)}</div>
+        <div class="lcd" aria-live="off"><span class="t">${q.dipped?`t = ${q.t} s`:''}</span><span>${q.dipped?fx(q.cur,2):'--.--'}<small>pH</small></span></div>
+        <div class="row">
+          ${!q.dipped&&left?`<button class="btn" id="dip">${q.reps.length?'꺼냈다가 다시 담그기':'전극 담그기'}</button>`:''}
+          ${q.dipped?`<button class="btn ghost small" data-w="5">5초 기다리기</button><button class="btn ghost small" data-w="15">15초</button><button class="btn ghost small" data-w="60">1분</button><button class="btn accent" id="rec">지금 값 기록</button>`:''}
+          ${!left?`<button class="btn" id="nextQ">${pos<total?'다음 용액':'측정 마치기'}</button>`:''}
+        </div>`;
+    }else{
+      main=`<div class="status" role="status">${q.dipped?'시험지 색을 표준 색표와 비교하세요.':`${SUBS[q.sub].f} ${cLabel(q.k)}에 유리 막대를 담갔다가 시험지에 찍어요.`}</div>
+        ${q.dipped?`<div class="row" aria-label="표준 색표">${PAPER.map((c,i)=>`<span style="display:inline-flex;flex-direction:column;align-items:center;font-size:10px" class="mono"><span style="width:20px;height:20px;border-radius:3px;background:${c};${i+1===q.cur?'outline:2px solid var(--ink);outline-offset:2px':''}"></span>${i+1}</span>`).join('')}</div>
+          <p class="fine">시험지 색이 테두리 친 칸과 가장 비슷해요.</p>`:''}
+        <div class="row">
+          ${!q.dipped&&left?`<button class="btn" id="dip">${q.reps.length?'새 시험지로 다시':'시험지 적시기'}</button>`:''}
+          ${q.dipped?`<button class="btn accent" id="rec">pH ${q.cur}로 기록</button>`:''}
+          ${!left?`<button class="btn" id="nextQ">${pos<total?'다음 용액':'측정 마치기'}</button>`:''}
+        </div>`;
+    }
+    const qlist=r.queue.map((z,i)=>`<li class="${i===r.qi?'cur':(i<r.qi?'done':'')}"><span>${SUBS[z.sub].f} ${cShort(z.k)}</span><span class="mono">${z.reps.map(x=>d.meas==='phm'?fx(x.v,2):x.v).join(' / ')}</span></li>`).join('');
+    main+=`<ul class="queue" aria-label="측정 순서">${qlist}</ul>`;
+  }else{
+    head='측정 완료';
+    main=`<div class="status" role="status">모든 용액을 쟀어요. 결과를 그래프로 그려 봐요.</div><div class="row"><button class="btn" id="toAn">결과 분석으로</button></div>`;
+  }
+  app.innerHTML=`
+  <section class="panel">
+    <div class="shelf-title"><div><span class="eyebrow">3단계 · ${esc(head)}</span><h2>실험</h2></div><span class="fine">${d.subs.map(s=>SUBS[s].f).join(', ')} · ${WATERS[d.water].short} · ${d.meas==='phm'?CALN[d.cal]:'pH 시험지'}</span></div>
+    <ul class="notes">${safety.map(s=>`<li class="safe">안전 · ${esc(s)}</li>`).join('')}</ul>
+    <div class="bench"><div class="rig">${rigSVG()}</div><div class="controls">${main}</div></div>
+  </section>`;
+  const on=(id,fn)=>{const el=$('#'+id);if(el)el.onclick=fn;};
+  on('cal',()=>{doCal();renderRun();renderNotebook();});
+  on('toPrep',()=>{r.stage='prep';renderRun();});
+  on('make',()=>{makeSeries();renderRun();renderNotebook();});
+  on('toMeas',()=>{r.stage='meas';renderRun();});
+  on('dip',()=>{const q=curQ();dip(q);renderRun();const b=$('#rec');b&&b.focus();});
+  app.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{const q=curQ();q.t+=Number(b.dataset.w);q.cur=readNow(q);renderRun();const nb=app.querySelector(`[data-w="${b.dataset.w}"]`);nb&&nb.focus();});
+  on('rec',()=>{
+    const q=curQ();const v=d.meas==='phm'?Math.round(q.cur*100)/100:q.cur;
+    q.reps.push({v,t:q.t});q.dipped=false;r.lastRead=d.meas==='phm'?v:r.lastRead;
+    log(`${SUBS[q.sub].f} ${cShort(q.k)} M · pH ${d.meas==='phm'?fx(v,2):v}${d.meas==='phm'?` (${q.t}초 뒤)`:''}`);
+    renderRun();renderNotebook();const b=$('#dip')||$('#nextQ');b&&b.focus();
+  });
+  on('nextQ',()=>{const q=curQ();r.prevComp=q.mc;
+    if(r.qi+1<r.queue.length){r.qi++;}else{r.stage='done';log('측정 완료');}
+    renderRun();renderNotebook();const b=$('#dip')||$('#toAn');b&&b.focus();});
+  on('toAn',()=>go(3));
+}
+
+/* ---------- 4. 분석 ---------- */
+const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
+const sd=a=>a.length<2?null:Math.sqrt(a.reduce((s,x)=>s+(x-mean(a))**2,0)/(a.length-1));
+function dataRows(){
+  const r=S.run,d=r.design,out={};
+  d.subs.forEach(s=>{out[s]=[];for(let k=0;k<=d.steps;k++){const q=r.queue.find(z=>z.sub===s&&z.k===k);
+    if(q&&q.reps.length){const v=q.reps.map(x=>x.v);out[s].push({k,m:mean(v),sd:sd(v),n:v.length,q});}}});
+  return out;
+}
+const ideal=(s,k)=>s==='hcl'?k+1:(s==='naoh'?13-k:null);
+function exactPH(s,c){const h=s==='naoh'?KW/(c/2+Math.sqrt(c*c/4+KW)):c/2+Math.sqrt(c*c/4+KW);return -Math.log10(h);}
+function chartSVG(rows,d){
+  const W=560,H=330,pl=46,pr=16,pt=14,pb=44,xmax=d.steps+1;
+  const X=x=>pl+(x-1)/(xmax-1)*(W-pl-pr),Y=y=>pt+(14-y)/14*(H-pt-pb);
+  let g='';
+  for(let y=0;y<=14;y+=2)g+=`<line x1="${pl}" y1="${Y(y)}" x2="${W-pr}" y2="${Y(y)}" stroke="var(--rule)"/><text x="${pl-6}" y="${Y(y)+3}" text-anchor="end" font-size="10" fill="var(--muted)" font-family="IBM Plex Mono,monospace">${y}</text>`;
+  for(let x=1;x<=xmax;x++)g+=`<text x="${X(x)}" y="${H-pb+16}" text-anchor="middle" font-size="10" fill="var(--muted)" font-family="IBM Plex Mono,monospace">${x}</text>`;
+  g+=`<line x1="${pl}" y1="${Y(7)}" x2="${W-pr}" y2="${Y(7)}" stroke="var(--muted)" stroke-dasharray="2 4"/>`;
+  if(d.subs.includes('hcl'))g+=`<line x1="${X(1)}" y1="${Y(1)}" x2="${X(Math.min(xmax,14))}" y2="${Y(Math.min(xmax,14))}" stroke="var(--s-hcl)" stroke-dasharray="5 5" opacity=".6"/>`;
+  if(d.subs.includes('naoh'))g+=`<line x1="${X(1)}" y1="${Y(13)}" x2="${X(xmax)}" y2="${Y(14-xmax)}" stroke="var(--s-naoh)" stroke-dasharray="5 5" opacity=".6"/>`;
+  Object.entries(rows).forEach(([s,arr])=>{
+    const pts=arr.map(z=>`${X(z.k+1)},${Y(z.m)}`).join(' ');
+    g+=`<polyline points="${pts}" fill="none" stroke="${SUBS[s].col}" stroke-width="1.6"/>`;
+    arr.forEach(z=>{g+=`<circle cx="${X(z.k+1)}" cy="${Y(z.m)}" r="4.5" fill="var(--surface)" stroke="${SUBS[s].col}" stroke-width="2"/>`;});
+  });
+  g+=`<text x="${(pl+W-pr)/2}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--ink)" font-family="IBM Plex Sans KR,sans-serif">−log c  (c = 묽히기 전 계획 농도, M)</text>
+     <text x="12" y="${(pt+H-pb)/2}" text-anchor="middle" font-size="11" fill="var(--ink)" font-family="IBM Plex Sans KR,sans-serif" transform="rotate(-90 12 ${(pt+H-pb)/2})">측정 pH</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="−log c에 따른 측정 pH 그래프">${g}</svg>`;
+}
+function devStart(arr,s){
+  const bad=arr.find(z=>z.k>0&&Math.abs(z.m-ideal(s,z.k))>0.3);
+  if(!bad)return 'none';
+  return bad.k<=2?'early':(bad.k<=4?'k45':(bad.k===5?'k6':'k7'));
+}
+const DEVL={early:'10⁻³ M보다 진할 때부터',k45:'10⁻⁴~10⁻⁵ M 사이',k6:'10⁻⁶ M 근처',k7:'10⁻⁷ M보다 묽을 때',none:'끝까지 거의 1씩 변했다'};
+function questionsFor(rows){
+  const d=S.run.design,q=[];
+  if(d.water==='dw')q.push('공기 중에 둔 증류수는 CO₂가 녹아 pH가 약 5.6이에요. 묽은 염기가 기대보다 낮게 나온 까닭, 묽은 산이 7까지 못 간 까닭을 이 사실로 설명해 보세요.');
+  if(d.water==='tap')q.push('수돗물에는 탄산수소 이온(HCO₃⁻)이 들어 있어요. 묽은 용액의 pH가 왜 생각보다 일찍 7.4 근처로 모였을까요? 수돗물이 하는 일을 한 단어로 말해 보세요.');
+  if(d.water==='bdw')q.push('끓여 식힌 물로 묽혀도 10⁻⁸ M 염산은 pH 8이 되지 않아요. 물 자신이 내놓는 H₃O⁺를 넣어 [H₃O⁺]를 다시 계산해 보세요.');
+  if(d.meas==='phm'&&(d.cal==='none'||d.cal==='one'))q.push(`${d.cal==='none'?'보정을 하지 않았어요':'pH 7 한 점만 보정했어요'}. 그렇다면 pH 1 근처와 pH 13 근처 값은 어느 쪽으로 얼마나 틀렸을 수 있을까요? 완충 용액 두 개로 기울기를 맞추면 무엇이 달라질까요?`);
+  if(d.meas==='phm'&&d.cal==='two'&&d.subs.includes('naoh'))q.push('pH 4·7로만 보정하고 염기 쪽을 쟀어요. pH 10 완충 용액으로 한 번 더 맞추면 13 근처 값이 어떻게 달라질지 예상해 보세요.');
+  if(d.order==='conc'&&!d.rinse)q.push('진한 것부터, 헹구지 않고 쟀어요. 전극에 0.05 mL가 묻어 20 mL 시료에 들어갔다면 10⁻⁵ M 용액의 농도는 얼마나 바뀌었을까요?');
+  else if(!d.rinse)q.push('헹구지 않고 쟀어요. 묽은 것부터 쟀을 때와 진한 것부터 쟀을 때, 어느 쪽이 묻어 온 용액의 영향을 더 크게 받을까요?');
+  if(!d.cover&&d.subs.includes('naoh'))q.push('묽은 수산화 나트륨을 열어 둔 채 기다렸어요. 공기 중 CO₂가 녹아 OH⁻와 어떻게 반응하는지 반응식으로 써 보세요.');
+  if(d.tr==='cyl10'||d.vs==='bk'||d.vs==='cyl100')q.push(`10배 희석을 ${d.steps}번 하면서 매번 같은 방향으로 2 % 틀렸다면 마지막 농도는 몇 % 틀릴까요? 그 오차가 pH로는 얼마인지도 구해 보세요.`);
+  if(d.meas==='paper')q.push('시험지는 1 단위로만 읽혀요. 10⁻⁶ M과 10⁻⁷ M 염산을 시험지로 구별할 수 있었나요? 이 실험에 꼭 필요한 정밀도는 얼마일까요?');
+  if(d.subs.includes('ac'))q.push('아세트산은 10배 묽힐 때 pH가 약 몇씩 변했나요? 강산과 다른 까닭을 이온화 정도로 설명해 보세요.');
+  if(d.reps===1)q.push('용액마다 한 번만 쟀어요. 묽은 용액에서 값이 흔들렸다면, 한 번 잰 값을 얼마나 믿을 수 있을까요?');
+  q.push('pH 미터가 7.00을 보여 줬다면 그 용액에 산이 하나도 없다고 말할 수 있을까요?');
+  return q.slice(0,6);
+}
+function renderAnalysis(){
+  const r=S.run;
+  if(!r||!r.queue.some(q=>q.reps.length)){app.innerHTML=`<section class="panel"><h2>아직 잰 용액이 없어요</h2><div class="row"><button class="btn" id="b">실험으로 돌아가기</button></div></section>`;$('#b').onclick=()=>go(2);renderNotebook();return;}
+  const d=r.design,A=S.ans,rows=dataRows();
+  const s0=['hcl','naoh'].find(s=>d.subs.includes(s)&&rows[s].length)||d.subs.find(s=>rows[s].length);
+  const arr0=rows[s0];
+  const tbl=`<div class="tablewrap"><table><thead><tr><th>용액</th><th>계획 농도 c</th><th>−log c</th><th>측정 pH${d.reps>1?' (평균)':''}</th>${d.reps>1?'<th>표준 편차</th>':''}<th>농도만으로 계산한 pH</th></tr></thead><tbody>
+    ${Object.entries(rows).map(([s,a])=>a.map(z=>`<tr><td>${SUBS[s].f}</td><td class="mono">${cLabel(z.k)}</td><td class="mono">${z.k+1}</td><td class="mono">${fx(z.m,2)}</td>${d.reps>1?`<td class="mono">${z.sd==null?'—':fx(z.sd,2)}</td>`:''}<td class="mono">${ideal(s,z.k)==null?'—':fx(ideal(s,z.k),2)}</td></tr>`).join('')).join('')}
+  </tbody></table></div>`;
+  const legend=`<div class="legend">${d.subs.filter(s=>rows[s].length).map(s=>`<span><i style="background:${SUBS[s].col}"></i>${SUBS[s].f} 측정값</span>`).join('')}<span>점선: pH = −log c (산) · pH = 14 + log c (염기)</span><span>가는 점선: pH 7</span></div>`;
+  // ① 직선 구간 기울기
+  const p1=arr0.find(z=>z.k===1),p2=arr0.find(z=>z.k===2);
+  const slopeT=p1&&p2?p2.m-p1.m:null;
+  const q1=slopeT==null?'':`<div class="field"><h3>① 진한 쪽에서 10배 묽힐 때 pH 변화</h3>
+    <p class="fine">${SUBS[s0].f} ${cLabel(1)}과 ${cLabel(2)}의 측정 pH로 ΔpH = pH(${cShort(2)}) − pH(${cShort(1)})를 구해 적으세요. 소수 둘째 자리까지.</p>
+    <div class="row"><input type="text" inputmode="decimal" id="in1" style="max-width:140px" value="${esc(A.s1||'')}" class="${A.s1ok===undefined?'':A.s1ok?'ok':'bad'}" aria-label="ΔpH"><button class="btn ghost" id="chk1">확인</button></div>
+    ${A.s1fb?`<p class="fb">${esc(A.s1fb)}</p>`:''}</div>`;
+  // ② 물의 자동 이온화를 넣은 계산
+  const s2=s0==='naoh'?'naoh':'hcl',ex7=exactPH(s2,1e-7);
+  const q2=(A.s1ok||slopeT==null)?`<div class="field"><h3>② 1.0×10⁻⁷ M ${SUBS[s2].f}의 pH 계산하기</h3>
+    <p class="fine">이 농도에서는 물이 스스로 내놓는 이온을 무시할 수 없어요. 25 °C에서 K<sub>w</sub> = [H₃O⁺][OH⁻] = 1.0×10⁻¹⁴, 전하 균형 ${s2==='hcl'?'[H₃O⁺] = c + [OH⁻]':'[OH⁻] = c + [H₃O⁺]'}을 함께 쓰면 이차 방정식이 돼요. pH를 소수 둘째 자리까지 적으세요.</p>
+    <div class="eq">${s2==='hcl'?'[H₃O⁺]':'[OH⁻]'} = c/2 + √(c²/4 + K<sub>w</sub>)</div>
+    <div class="row"><input type="text" inputmode="decimal" id="in2" style="max-width:140px" value="${esc(A.s2||'')}" class="${A.s2ok===undefined?'':A.s2ok?'ok':'bad'}" aria-label="pH 계산값"><button class="btn ghost" id="chk2">확인</button></div>
+    ${A.s2fb?`<p class="fb">${esc(A.s2fb)}</p>`:''}</div>`:'';
+  // ③ 어디서부터 어긋났나
+  const canQ3=A.s2ok&&ideal(s0,1)!=null;
+  const q3=canQ3?`<div class="field"><h3>③ 내 그래프에서 10배당 pH 1씩의 규칙이 깨지기 시작한 곳은?</h3>
+    <p class="fine">${SUBS[s0].f} 측정값이 점선에서 0.3 넘게 벗어나기 시작한 농도를 고르세요. 0.1 M 점은 빼고 보세요.</p>
+    ${chips('dev',Object.keys(DEVL),v=>A.dev===v,v=>DEVL[v])}${A.devFb?`<p class="fb">${esc(A.devFb)}</p>`:''}</div>`:'';
+  // ④ 0.1 M 점
+  const z0=arr0.find(z=>z.k===0);
+  const q4=canQ3&&A.dev&&z0&&ideal(s0,0)!=null?`<div class="field"><h3>④ 0.1 M ${SUBS[s0].name}은 왜 정확히 ${s0==='hcl'?'1.00':'13.00'}이 아닐까요?</h3>
+    <p class="fine">내 측정값은 <b class="mono">${fx(z0.m,2)}</b>이에요.</p>
+    ${chips('act',['err','act','ion'],v=>A.act===v,v=>({err:'눈금 읽기나 기기 오차 때문',act:'이온끼리 끌어당겨 실제로 작용하는 농도(활동도)가 몰농도보다 작아서',ion:`${SUBS[s0].name}이 일부만 이온화해서`})[v])}${A.actFb?`<p class="fb">${esc(A.actFb)}</p>`:''}</div>`:'';
+  const ready=(slopeT==null||A.s1ok)&&A.s2ok&&(!canQ3||(A.dev&&(!(z0&&ideal(s0,0)!=null)||A.act)));
+  const qs=S.revealed?questionsFor(rows):[];
+  const hasAc=d.subs.includes('ac')&&rows.ac.length;
+  app.innerHTML=`
+  <section class="panel">
+    <div><span class="eyebrow">4단계</span><h2>결과 분석</h2></div>
+    <p class="lede">가로축에 −log c, 세로축에 측정 pH를 놓았어요. 점선은 “10배 묽히면 pH가 1씩 변한다”고 계산한 값이에요. 내 점들이 어디까지 점선을 따라가는지 보세요.</p>
+    <div class="chart">${chartSVG(rows,d)}</div>${legend}
+    ${tbl}
+    ${q1}${q2}${q3}${q4}
+    <div class="row"><button class="btn" id="reveal" ${ready&&!S.revealed?'':'disabled'}>${S.revealed?'정리를 열었어요':'정리 열기'}</button></div>
+  </section>
+  ${S.revealed?`
+  <section class="panel">
+    <h3>정리</h3>
+    <ul class="notes">
+      <li>강산·강염기는 물에서 거의 모두 이온화해요. 그래서 진한 쪽에서는 10배 묽히면 [H₃O⁺](또는 [OH⁻])도 1/10이 되고 pH가 1씩 변해요.</li>
+      <li>아주 묽어지면 물이 스스로 이온화해서 내놓는 H₃O⁺와 OH⁻(25 °C에서 각각 약 1×10⁻⁷ M)를 무시할 수 없어요. 그래서 산을 아무리 묽혀도 pH는 7에 다가갈 뿐 7을 넘지 않아요. 1.0×10⁻⁸ M 염산의 pH는 8이 아니라 약 6.98이에요.</li>
+      <li>실제로는 그보다 앞에서 규칙이 깨질 때가 많아요. 공기 중 CO₂가 녹은 물(pH 약 5.6)이나 수돗물의 이온이 묽은 용액에서는 산·염기만큼 많아지기 때문이에요. 묽힐 물을 고르는 일이 곧 실험 설계예요.</li>
+      <li>pH 미터는 몰농도가 아니라 이온이 실제로 작용하는 정도(활동도)를 읽어요. 0.1 M 염산에서 이온끼리 끌어당기는 효과 때문에 1.00보다 조금 큰 약 1.1이 나와요. 묽어질수록 이 차이는 사라져요.</li>
+      ${hasAc?'<li>약산인 아세트산은 일부만 이온화해서, 10배 묽힐 때 pH가 1이 아니라 약 0.5씩 변해요. 묽어질수록 이온화하는 비율이 커지기 때문이에요.</li>':''}
+    </ul>
+  </section>
+  <section class="panel">
+    <h3>생각해 볼 질문</h3>
+    <ol class="qs">${qs.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
+    <label class="fine" for="concl">나의 결론</label>
+    <textarea id="concl" placeholder="몇 번째 희석까지 1씩 변했는지, 그 뒤로 어긋난 까닭이 무엇인지 근거와 함께 적어 보세요">${esc(S.concl)}</textarea>
+  </section>
+  <section class="panel">
+    <h3>탐구 보고서용 기록</h3>
+    <pre class="report" id="report"></pre>
+    <div class="row">
+      <button class="btn" id="copy">기록 복사</button>
+      <button class="btn ghost" id="redesign">설계 바꿔 다시 하기</button>
+      <button class="btn ghost" id="restart">처음부터</button>
+    </div>
+    <p class="fine" id="copied" role="status"></p>
+  </section>
+  <section class="panel">
+    <span class="eyebrow">다음 단계</span>
+    <h3>키트로 직접 재 보세요</h3>
+    <ol class="qs">
+      <li>여기서 정한 희석 횟수·물·보정 방법·재는 순서를 그대로 들고 키트 실험으로 가져가세요.</li>
+      <li>규칙이 깨진 농도 근처는 실제 실험에서 두 번 이상 재고, 값이 멈출 때까지 기다린 시간도 함께 적어 두세요.</li>
+      <li>키트 실험은 0.1 M 염산·수산화 나트륨을 다뤄요. 보안경과 장갑을 끼고, 피펫은 피펫 필러로만 쓰고, 폐액은 폐액통에 모아요.</li>
+      <li>이 실험은 강산·강염기를 써서, 키트 구성은 원장 검토 후 확정이에요.</li>
+    </ol>
+  </section>`:''}`;
+  const val=id=>{const el=$('#'+id);return el?el.value:'';};
+  const keep=()=>{A.s1=val('in1')||A.s1;A.s2=val('in2')||A.s2;};
+  ['in1','in2'].forEach(id=>{const el=$('#'+id);if(el)el.oninput=keep;});
+  const on=(id,fn)=>{const el=$('#'+id);if(el)el.onclick=fn;};
+  on('chk1',()=>{keep();const x=numIn(A.s1);A.s1ok=isFinite(x)&&Math.abs(x-slopeT)<=0.02;
+    const exp=s0==='hcl'?'+1':(s0==='naoh'?'−1':'+0.5 안팎');
+    A.s1fb=A.s1ok?`맞아요. 내 값은 ${fx(slopeT,2)}예요. 이론으로는 ${exp}이에요. ${Math.abs(Math.abs(slopeT)-(s0==='ac'?0.5:1))<=0.05?'진한 쪽은 규칙대로 움직였어요.':'이론값과 차이가 있다면 보정이나 희석 오차를 의심해 보세요.'}`:`다시 해 보세요. 표에서 ${cShort(2)} M의 pH에서 ${cShort(1)} M의 pH를 빼면 돼요.`;
+    log('① 기울기 확인');renderAnalysis();});
+  on('chk2',()=>{keep();const x=numIn(A.s2);A.s2ok=isFinite(x)&&Math.abs(x-ex7)<=0.02;
+    A.s2fb=A.s2ok?`맞아요. ${s2==='hcl'?'[H₃O⁺]':'[OH⁻]'} = 0.5×10⁻⁷ + √(0.25×10⁻¹⁴ + 1.0×10⁻¹⁴) = 1.62×10⁻⁷ M, pH = ${fx(ex7,2)}. −log c로만 계산한 ${s2==='hcl'?'7.00':'7.00'}과 달라요. 물이 내놓은 ${s2==='hcl'?'H₃O⁺':'OH⁻'}까지 더해졌기 때문이에요.`:`다시 해 보세요. c = 1.0×10⁻⁷을 식에 넣어 ${s2==='hcl'?'[H₃O⁺]':'[OH⁻]'}를 먼저 구하고${s2==='naoh'?', [H₃O⁺] = K_w/[OH⁻]로 바꾼 뒤':''} pH = −log[H₃O⁺]를 계산해요.`;
+    log('② 묽은 용액 pH 계산');renderAnalysis();});
+  app.querySelectorAll('.chip[data-f="dev"]').forEach(b=>b.onclick=()=>{A.dev=b.dataset.v;const t=devStart(arr0,s0);
+    const why={dw:'공기 중 CO₂가 녹은 증류수와',bdw:'끓여 식힌 증류수와',tap:'수돗물과'}[d.water];
+    A.devFb=(A.dev===t?'맞아요. ':`표를 다시 보세요. 0.3 넘게 벗어나기 시작한 곳은 “${DEVL[t]}”예요. `)+(t==='none'?'끝까지 규칙대로 나왔다면 희석 횟수가 적었을 수 있어요. 더 묽혀 보면 어떻게 될까요?':`이론상으로는 10⁻⁶ M보다 묽어져야 물의 자동 이온화 때문에 어긋나기 시작해요. 내 결과가 그보다 ${t==='early'||t==='k45'?'앞에서':'비슷한 곳에서'} 깨졌다면, ${why} 측정 방법이 어떤 역할을 했는지 생각해 보세요.`);
+    log(`③ 규칙이 깨진 곳 · ${DEVL[A.dev]}`);renderAnalysis();});
+  app.querySelectorAll('.chip[data-f="act"]').forEach(b=>b.onclick=()=>{A.act=b.dataset.v;
+    A.actFb=A.act==='act'?'맞아요. 진한 용액에서는 이온 주위를 반대 전하 이온이 둘러싸서, 실제로 작용하는 농도(활동도)가 몰농도보다 작아져요. pH 미터는 활동도를 읽어요.':(A.act==='ion'?`${SUBS[s0].name}은 ${SUBS[s0].kind==='강염기'?'강염기라':'강산이라'} 물에서 거의 다 이온화해요. 다른 까닭을 찾아보세요.`:'기기 오차도 있지만, 보정을 잘해도 0.1 M에서는 늘 비슷한 방향(1보다 크게, 13보다 작게)으로 어긋나요. 방향이 늘 같다면 무작위 오차가 아니에요.');
+    log('④ 0.1 M 점 판단');renderAnalysis();});
+  on('reveal',()=>{S.revealed=true;log('정리 확인');renderAnalysis();});
+  if(S.revealed){
+    const fill=()=>{
+      const L=[
+        '[묽힘과 pH · 과학자의 서랍 온라인 실험실 CHM3-15]',
+        `시료: ${d.subs.map(s=>`${SUBS[s].name}(${SUBS[s].f}) 0.1 M`).join(', ')} · 10배씩 ${d.steps}번`,
+        `희석: ${TRANS[d.tr].name} → ${VESS[d.vs].name} · 물: ${WATERS[d.water].name} · ${d.cover?'덮개 덮음':'열어 둠'}`,
+        `측정: ${d.meas==='phm'?`pH 미터, ${CALN[d.cal]}${r.cal&&r.cal.slope&&d.cal!=='none'?` (기울기 ${fx(r.cal.slope,1)} %)`:''}`:'만능 pH 시험지'} · ${d.order==='dilute'?'묽은 것부터':'진한 것부터'} · ${d.rinse?'매번 헹굼':'헹구지 않음'} · ${d.reps}번씩`,
+        `가설: ${d.hyp||'(기록 없음)'}`,`설계 이유: ${d.why||'(기록 없음)'}`,
+        '측정값 (−log c : pH):',
+        ...Object.entries(rows).map(([s,a])=>`  ${SUBS[s].f}  `+a.map(z=>`${z.k+1}: ${fx(z.m,2)}`).join('  ')),
+        slopeT!=null?`① 진한 쪽 10배당 ΔpH: ${fx(slopeT,2)}`:'',
+        `② 1.0×10⁻⁷ M ${SUBS[s2].f} 계산 pH: ${fx(ex7,2)}`,
+        A.dev?`③ 규칙이 깨진 곳: ${DEVL[A.dev]}`:'',
+        '생각해 볼 질문:',...qs.map((x,i)=>`  ${i+1}. ${x}`),
+        '실험 메모:',...S.log.filter(e=>e.kind==='memo').map(e=>`  [${e.t} ${e.where}] ${e.text}`),
+        `나의 결론: ${S.concl||''}`
+      ].filter(x=>x!=='');
+      $('#report').textContent=L.join('\n');
+    };
+    fill();
+    $('#concl').oninput=e=>{S.concl=e.target.value;fill();};
+    $('#copy').onclick=()=>{
+      const txt=$('#report').textContent,done=m=>{$('#copied').textContent=m;};
+      const sel=()=>{const rg=document.createRange();rg.selectNodeContents($('#report'));const sl=getSelection();sl.removeAllRanges();sl.addRange(rg);done('기록을 선택해 두었어요. 직접 복사해 주세요.');};
+      try{navigator.clipboard.writeText(txt).then(()=>done('복사했어요. 탐구 노트나 보고서에 붙여 넣으세요.'),sel);}catch(e){sel();}
+    };
+    $('#redesign').onclick=()=>{S.design=JSON.parse(JSON.stringify(d));S.run=null;S.revealed=false;S.ans={};log('설계를 바꿔 다시 하기로 함');go(1);};
+    $('#restart').onclick=function(){twoTap(this,'restart2','처음부터','한 번 더 누르면 모든 기록이 지워져요',()=>{newSession();$('#memo').value='';go(0);});};
+  }
+  renderNotebook();
+}
+
+setSteps();render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,997 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
+.sdfoot{display:flex;align-items:center;gap:8px;margin-top:4px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.sdfoot .rev{display:none}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .sdfoot .std{display:none}:root:not([data-theme="light"]) .sdfoot .rev{display:block}}
+:root[data-theme="dark"] .sdfoot .std{display:none}:root[data-theme="dark"] .sdfoot .rev{display:block}
+</style></head><body>
+<meta name="sdlab-version" content="2026-12-17">
+<title>여과 실험실</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@700;800&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<style>
+/* Layout: lab bench + sticky notebook; 4-step sequence (shared with BIO301/PHY301-02) · filtration rig + V–t readout */
+:root{
+  --bg:#F7F4EE;        /* bench resin, faint green-grey */
+  --surface:#FFFFFF;
+  --surface-2:#FBFAF7;
+  --ink:#0F1A2D;
+  --muted:#565D69;
+  --line:#E4DED3;
+  --accent:#A51E5E;    /* chemistry: phenolphthalein endpoint (CHM301-01) */
+  --accent-soft:#F7E7EF;
+  --potato:#E9D59A;
+  --s2:#B8601A;
+  --s3:#2F5FC0;
+  --ok:#1F7A55;
+  --warn:#A55A00;
+  --warn-soft:#FBEFDD;
+  --glass:#DCE9EE;
+  --glass-edge:#8FA7B1;
+  --liquid:#E9F2F5;
+  --bench:#C9D2CE;
+  --paper:#FFFFFF;
+  --tint:#BCDCE7;
+  --sheet:#FFFFFF;
+  --rule:#A9AEB6;--nbline:#EFE9DE;
+  --f-display:"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --f-body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F1A2D;--surface:#17243B;--surface-2:#202C42;--ink:#F3F0EA;--muted:#A7B0BE;--line:#2B3A55;
+    --accent:#F290BC;--accent-soft:#3E3752;--potato:#BFA35E;--s2:#E8A24A;--s3:#82A8F2;--ok:#5CC897;--warn:#E8A24A;--warn-soft:#33270F;
+    --glass:#24343A;--glass-edge:#6F8C97;--liquid:#2A3B42;--bench:#2A3336;--paper:#E9EEEC;--tint:#3A6270;--sheet:#17243B;--rule:#2B3A55;--nbline:#1E2B44;color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F1A2D;--surface:#17243B;--surface-2:#202C42;--ink:#F3F0EA;--muted:#A7B0BE;--line:#2B3A55;
+  --accent:#F290BC;--accent-soft:#3E3752;--potato:#BFA35E;--s2:#E8A24A;--s3:#82A8F2;--ok:#5CC897;--warn:#E8A24A;--warn-soft:#33270F;
+  --glass:#24343A;--glass-edge:#6F8C97;--liquid:#2A3B42;--bench:#2A3336;--paper:#E9EEEC;--tint:#3A6270;--sheet:#17243B;--rule:#2B3A55;--nbline:#1E2B44;color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{background:var(--bg);color:var(--ink)}
+body{font-family:var(--f-body);font-size:15px;line-height:1.6;padding-inline:16px;padding-block:20px 48px}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:20px;align-items:start}
+#app{display:flex;flex-direction:column;gap:20px;min-width:0}
+/* notebook */
+.nb{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);max-height:calc(100vh - 24px);overflow:auto;background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:14px;
+  background-image:linear-gradient(var(--nbline) 1px,transparent 1px);background-size:100% 26px;background-position:0 12px}
+.nb-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.nb section{display:flex;flex-direction:column;gap:6px}
+.nb h3{font-size:13px}
+.kit{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.kit li{display:flex;align-items:center;gap:5px;font-size:12px;line-height:1.3;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:3px 6px 3px 3px;min-width:0}
+.kit li .ico{width:26px;height:26px;flex:none}
+.kit li.off{opacity:.45;text-decoration:line-through}
+.kit li.use{border-color:var(--ink)}
+.dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:12.5px;margin:0}
+.dl dt{color:var(--muted)}.dl dd{margin:0;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.nbtable{width:100%;min-width:0;font-size:12px;background:var(--surface);border-radius:6px}
+.nbtable th,.nbtable td{padding:4px 5px}
+.entries{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:12.5px}
+.entries li{display:grid;grid-template-columns:38px 1fr;gap:6px;line-height:1.45}
+.entries time{font-family:var(--f-mono);color:var(--muted);font-size:11px;padding-top:1px}
+.entries li.memo span{color:var(--accent);font-weight:500}
+.entries small{color:var(--muted);font-size:11px}
+.memo-in{display:flex;flex-direction:column;gap:6px}
+.memo-in textarea{min-height:56px;background:var(--surface);font-size:13.5px}
+.nbtoggle{display:none}
+.nbclose{display:none}
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr}
+  .nb{position:fixed;left:0;right:0;bottom:0;top:auto;max-height:78vh;z-index:30;border-radius:14px 14px 0 0;transform:translateY(105%);transition:transform .25s ease;box-shadow:0 -8px 30px rgba(0,0,0,.18);padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+  .nb.open{transform:none}
+  .nbtoggle{display:flex;position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:25;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+  .nbclose{display:inline-flex}
+}
+/* icons */
+svg.ico{fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+svg.ico .f{fill:var(--tint);stroke:none}
+svg.ico .red{fill:#D2524A;stroke:none}
+svg.ico .lab{fill:var(--surface);stroke-width:1}
+svg.ico .lt{fill:var(--ink);stroke:none;font:600 6.5px var(--f-mono)}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.25}
+h1{font-size:clamp(24px,5vw,34px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:20px;font-weight:800}
+h3{font-size:15px;font-weight:700}
+p{margin:0}
+.eyebrow{font-family:var(--f-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.lede{color:var(--muted);max-width:60ch}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+
+header{display:flex;flex-direction:column;gap:8px}
+.brand{display:flex;align-items:center;gap:8px}
+.brand-mark{width:18px;height:14px;border:2px solid var(--ink);border-radius:2px;position:relative}
+.brand-mark::after{content:"";position:absolute;left:5px;right:5px;top:4px;height:2px;background:var(--accent)}
+
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{counter-increment:s;font-size:12px;color:var(--muted);border-top:3px solid var(--line);padding-top:6px;min-width:0}
+.steps li::before{content:counter(s) " ";font-family:var(--f-mono);font-weight:600}
+.steps li.on{color:var(--ink);border-color:var(--accent);font-weight:600}
+.steps li.done{color:var(--ink);border-color:var(--ink)}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.shelf-title{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.item{all:unset;box-sizing:border-box;cursor:pointer;background:var(--surface-2);border:1.5px solid var(--line);border-radius:8px;padding:8px 10px 8px 6px;display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-items:center;min-width:0}
+.item .ico{width:44px;height:44px}
+.item div{display:flex;flex-direction:column;gap:1px;min-width:0}
+.item b{font-weight:600;font-size:14px;line-height:1.35}
+.item span{font-size:12px;color:var(--muted);line-height:1.4}
+.topnav{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.topnav .btn{padding:7px 12px;font-size:13px}
+.item[aria-pressed="true"]{border-color:var(--ink);background:var(--surface);box-shadow:inset 0 0 0 1px var(--ink)}
+.item[aria-pressed="true"] b::before{content:"✓ ";color:var(--accent)}
+.item:focus-visible,.btn:focus-visible,.chip:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.btn{all:unset;box-sizing:border-box;cursor:pointer;font-family:var(--f-body);font-weight:600;font-size:14px;padding:10px 16px;border-radius:8px;background:var(--ink);color:var(--bg);text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.accent{background:var(--accent);color:#fff}
+.btn[disabled]{opacity:.38;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row.end{justify-content:flex-end}
+
+.notes{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.notes li{font-size:13.5px;padding:8px 10px;border-radius:6px;background:var(--surface-2);border-left:3px solid var(--muted)}
+.notes li.block{border-color:var(--accent);background:var(--accent-soft)}
+.notes li.note{border-color:var(--warn);background:var(--warn-soft)}
+
+.field{display:flex;flex-direction:column;gap:8px;padding-block:12px;border-top:1px solid var(--line)}
+.field:first-of-type{border-top:0;padding-top:0}
+.field .help{font-size:12.5px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{all:unset;box-sizing:border-box;cursor:pointer;padding:6px 12px;border-radius:999px;border:1.5px solid var(--line);font-size:13.5px;font-family:var(--f-mono)}
+.chip.txt{font-family:var(--f-body)}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+input[type=text],textarea{font:inherit;color:var(--ink);background:var(--surface-2);border:1.5px solid var(--line);border-radius:6px;padding:8px 10px;width:100%}
+textarea{min-height:72px;resize:vertical}
+.rangeval{font-family:var(--f-mono);font-weight:600}
+
+/* analysis */
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:440px}
+th,td{text-align:right;padding:7px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+th{font-weight:600;color:var(--muted);font-size:12px}
+td:first-child,th:first-child{text-align:left}
+td.mono{font-family:var(--f-mono)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.stat{background:var(--surface-2);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.stat .k{font-size:12px;color:var(--muted)}
+.stat .v{font-family:var(--f-mono);font-size:19px;font-weight:600;font-variant-numeric:tabular-nums}
+.qs{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px}
+.qs li{padding-left:2px}
+pre.report{white-space:pre-wrap;font-family:var(--f-mono);font-size:12.5px;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:12px;margin:0;max-height:300px;overflow:auto}
+.curve svg{width:100%;height:auto;display:block}
+.fine{font-size:12px;color:var(--muted)}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+.chip.sm{padding:4px 9px;font-size:12px}
+.ver{font-size:10.5px;letter-spacing:.04em;color:var(--muted);text-transform:none;margin-left:6px}
+.btn.nbtoggle,.btn.nbclose{display:none}
+@media (max-width:900px){.btn.nbtoggle{display:flex}.btn.nbclose{display:inline-flex}}
+.safety{font-size:13px;border-left:3px solid var(--warn);background:var(--warn-soft);padding:8px 10px;border-radius:6px}
+body{word-break:keep-all;overflow-wrap:anywhere}.shelf-title{flex-wrap:wrap}
+.sdback{display:inline-flex;align-items:center;gap:6px;font-family:var(--f-mono);font-size:12px;letter-spacing:.06em;color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 12px;align-self:flex-start}
+.sdback:hover,.sdback:focus-visible{color:var(--ink);border-color:var(--ink)}
+.cond{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.cond div{background:var(--surface-2);border-radius:6px;padding:6px 9px;font-size:12.5px;display:flex;flex-direction:column}
+.cond div b{font-family:var(--f-mono);font-weight:600;font-size:13px}
+.cond div.iv{background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
+.cond div span{color:var(--muted);font-size:11.5px}
+.trial-wrap{display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:640px){.trial-wrap{grid-template-columns:1fr}.trial-wrap .vessel{max-width:200px;margin:0 auto}}
+.vessel svg{width:100%;height:auto;display:block}
+.readout{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.readout .lcd{font-family:var(--f-mono);font-size:26px;font-weight:600;background:#1E2A22;color:#B9F5C8;padding:4px 12px;border-radius:6px;letter-spacing:.04em}
+.proc{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:3px;font-size:13px}
+.proc li.warn{color:var(--warn)}
+.tag{display:inline-block;font-size:11.5px;padding:1px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.tag.bad{border-color:var(--warn);color:var(--warn)}
+tr.ex td{opacity:.45;text-decoration:line-through}
+.calc input{max-width:90px;text-align:right;font-family:var(--f-mono);padding:5px 6px}
+.calc .row{gap:6px}
+input.bad{border-color:var(--warn);background:var(--warn-soft)}
+input.good{border-color:var(--ok)}
+.chart svg{width:100%;max-width:560px;height:auto;display:block}
+.stainbox{display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:13px}
+.stainbox svg{width:120px;height:auto}
+.levelchips .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.timebar{height:8px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);overflow:hidden}
+.timebar i{display:block;height:100%;background:var(--accent)}
+.kv{display:flex;justify-content:space-between;gap:8px;font-size:13px}
+.kv b{font-family:var(--f-mono);font-weight:600}
+/* CHM4-17 extras */
+:root{--sand:#D9B97A;--chalk:#F4F1EA;--cloud:#E3DED2;--s4:#1F7A55}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--sand:#B8975A;--chalk:#D8D4CB;--cloud:#5B574E;--s4:#5CC897}}
+:root[data-theme="dark"]{--sand:#B8975A;--chalk:#D8D4CB;--cloud:#5B574E;--s4:#5CC897}
+.scene{display:flex;flex-direction:column;gap:8px;min-width:0}
+.scene svg{width:100%;height:auto;display:block}
+.trial-wrap.chm{grid-template-columns:minmax(0,220px) minmax(0,1fr)}
+@media (max-width:640px){.trial-wrap.chm{grid-template-columns:1fr}.trial-wrap.chm .scene{max-width:240px;margin:0 auto}}
+.notes li.ok{border-color:var(--ok)}
+.massgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px}
+.massgrid div{background:var(--surface-2);border-radius:6px;padding:6px 9px;display:flex;flex-direction:column;font-size:12.5px}
+.massgrid div span{color:var(--muted);font-size:11.5px}
+.massgrid div b{font-family:var(--f-mono);font-weight:600;font-size:15px}
+.marks{display:flex;flex-wrap:wrap;gap:4px;font-family:var(--f-mono);font-size:12px}
+.marks span{background:var(--surface-2);border-radius:4px;padding:2px 6px}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+</style>
+
+<div class="wrap">
+  <a class="sdback" href="index.html#CHM4">← SD-Lab · CHM4</a>
+  <header>
+    <div class="brand"><span class="eyebrow">과학자의 서랍 · 온라인 실험실 · 화학 · CHM4-17<span class="ver">v2026-12-17</span></span></div>
+    <h1>여과로 미지 혼합물의 조성 밝히기</h1>
+    <p class="lede">Fellow, 모래·탄산 칼슘 가루·염화 나트륨이 섞인 시료가 있어요. 비율은 아무도 알려 주지 않아요. 물에 녹여 거르고, 거른 액을 증발시켜 각 성분의 질량을 되찾아 보세요. 거르는 방법에 따라 걸리는 시간도, 되찾은 질량도 달라져요. 거르는 동안 모인 부피와 시간을 기록해 여과를 늦추는 원인까지 그래프로 가려내 보세요. 여기서 세운 설계를 들고 키트 실험으로 넘어가면 됩니다.</p>
+  </header>
+  <ol class="steps" id="steps">
+    <li>준비물</li><li>실험 설계</li><li>실험</li><li>결과 분석</li>
+  </ol>
+  <div class="topnav">
+    <button class="btn ghost" id="navBack">← 이전 단계</button>
+    <button class="btn ghost" id="navReset">처음부터 다시</button>
+  </div>
+  <div class="layout">
+    <main id="app"></main>
+    <aside class="nb" id="nb" aria-label="실험 기록지">
+      <div class="nb-head"><div><span class="eyebrow">실험 기록지</span><h3 id="nbdate"></h3></div><button class="btn ghost nbclose" id="nbclose">닫기</button></div>
+      <div id="nbdyn" style="display:flex;flex-direction:column;gap:14px"></div>
+      <section class="memo-in">
+        <label class="fine" for="memo">메모 · 관찰한 것, 고민한 것, 바꾸고 싶은 것</label>
+        <textarea id="memo" placeholder="예: 거른 액이 처음에는 뿌옇다가 점점 맑아졌다"></textarea>
+        <button class="btn" id="memoAdd">메모 남기기</button>
+      </section>
+    </aside>
+  </div>
+  <button class="btn nbtoggle" id="nbtoggle">기록지 열기</button>
+  <footer class="sdfoot"><span class="std"><svg style="height:20px;width:auto;display:block" xmlns="http://www.w3.org/2000/svg" width="16" height="16" aria-label="과학자의 서랍 심볼" role="img" viewBox="0 0 16 16"><title>과학자의 서랍 심볼</title><!--! Science Drawer / 과학자의 서랍 symbol, final 2026-10-27: drawer front + brass cup pull + reagent droplet. 16-unit grid.--><rect width="16" height="16" fill="#0F1A2D" rx="3.5"/><path fill="#FFF" d="M2.35 7h11.3c.33 0 .6.27.6.6v5.3a.6.6 0 0 1-.6.6H2.35a.6.6 0 0 1-.6-.6V7.6c0-.33.27-.6.6-.6"/><path fill="#D4A23A" d="M5.5 9.3h5v.6c0 1.08-1.12 1.95-2.5 1.95s-2.5-.87-2.5-1.95ZM8 .9c.21 2.12 1.15 2.81 1.15 3.85 0 .64-.51 1.15-1.15 1.15s-1.15-.51-1.15-1.15c0-1.04.94-1.73 1.15-3.85"/></svg></span><span class="rev"><svg style="height:20px;width:auto;display:block" xmlns="http://www.w3.org/2000/svg" width="16" height="16" aria-label="과학자의 서랍 심볼 — 반전" role="img" viewBox="0 0 16 16"><title>과학자의 서랍 심볼 — 반전</title><!--! Science Drawer / 과학자의 서랍 symbol, final 2026-10-27: drawer front + brass cup pull + reagent droplet. 16-unit grid.--><path fill="#FFF" d="M2.35 7h11.3c.33 0 .6.27.6.6v5.3a.6.6 0 0 1-.6.6H2.35a.6.6 0 0 1-.6-.6V7.6c0-.33.27-.6.6-.6"/><path fill="#D4A23A" d="M5.5 9.3h5v.6c0 1.08-1.12 1.95-2.5 1.95s-2.5-.87-2.5-1.95ZM8 .9c.21 2.12 1.15 2.81 1.15 3.85 0 .64-.51 1.15-1.15 1.15s-1.15-.51-1.15-1.15c0-1.04.94-1.73 1.15-3.85"/></svg></span><span>과학자의 서랍</span></footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+const $=(s,el=document)=>el.querySelector(s);
+const app=$('#app');
+const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fx=(n,d=1)=>Number(n).toFixed(d);
+const num=v=>parseFloat(String(v).replace(',','.').replace(/[^\d.eE-]/g,''));
+const rand=(a,b)=>a+Math.random()*(b-a);
+const rnd=(x,step)=>Math.round(x/step)*step;
+const sum=a=>a.reduce((x,y)=>x+y,0);
+const mean=a=>a.length?sum(a)/a.length:NaN;
+const sd=a=>{if(a.length<2)return NaN;const m=mean(a);return Math.sqrt(sum(a.map(x=>(x-m)*(x-m)))/(a.length-1));};
+function linfit(pts){
+  const n=pts.length;if(n<2)return null;
+  const mx=mean(pts.map(p=>p[0])),my=mean(pts.map(p=>p[1]));
+  let sxx=0,sxy=0;pts.forEach(p=>{sxx+=(p[0]-mx)*(p[0]-mx);sxy+=(p[0]-mx)*(p[1]-my);});
+  if(!sxx)return null;const k=sxy/sxx;return {k,b:my-k*mx};
+}
+
+/* ---------- 준비물 ---------- */
+const ITEMS={
+ funnel:{name:'유리 깔때기',spec:'지름 7.5 cm · 중력 여과용'},
+ stand:{name:'스탠드와 깔때기대',spec:'깔때기 고정'},
+ buchner:{name:'뷰흐너 깔때기',spec:'구멍 뚫린 판 · 지름 5.5 cm'},
+ flask:{name:'흡인병',spec:'250 mL · 20 mL 간격 눈금'},
+ trap:{name:'안전병',spec:'흡인병과 펌프 사이에 둠'},
+ tube:{name:'두꺼운 고무관',spec:'감압해도 찌그러지지 않음'},
+ aspir:{name:'아스피레이터',spec:'수돗물 흐름으로 공기를 빼냄'},
+ cyl:{name:'눈금실린더',spec:'100 mL · 최소 눈금 1 mL'},
+ beaker:{name:'비커',spec:'250 mL · 2개'},
+ rod:{name:'유리 막대',spec:'젓기·따르기'},
+ washb:{name:'세척병',spec:'증류수 · 가는 물줄기'},
+ dish:{name:'증발 접시',spec:'사기 · 지름 9 cm'},
+ hot:{name:'핫플레이트',spec:'가열 세기 조절'},
+ thermo:{name:'온도계',spec:'0~100 °C · 최소 눈금 1 °C'},
+ oven:{name:'건조기',spec:'105 °C 유지'},
+ bal:{name:'전자저울',spec:'0.01 g 단위'},
+ watch:{name:'초시계',spec:'랩 기록 · 0.01 s'},
+ sep:{name:'분액 깔때기',spec:'100 mL · 꼭지 달림'},
+ buret:{name:'뷰렛',spec:'50 mL · 최소 눈금 0.1 mL'},
+ mortar:{name:'막자사발',spec:'고체 갈기'},
+ magnet:{name:'막대자석',spec:'N·S 극 표시'},
+ pA:{name:'거름종이 A',spec:'거친 결 · 약 20 μm보다 큰 입자를 거름'},
+ pB:{name:'거름종이 B',spec:'보통 결 · 약 10 μm'},
+ pC:{name:'거름종이 C',spec:'고운 결 · 약 2.5 μm'},
+ sample:{name:'미지 혼합물 시료',spec:'모래+탄산 칼슘 가루+염화 나트륨 · 비율 모름 · 8 g씩'},
+ water:{name:'증류수',spec:'1 L'},
+ hcl:{name:'묽은 염산',spec:'0.1 M'},
+ etoh:{name:'에탄올',spec:'95 %'}
+};
+const TOOL_ORDER=['funnel','stand','buchner','flask','trap','tube','aspir','cyl','beaker','rod','washb','dish','hot','thermo','oven','bal','watch','sep','buret','mortar','magnet'];
+const PAPER_ORDER=['pA','pB','pC'];
+const REAG_ORDER=['sample','water','hcl','etoh'];
+const DISTRACT=['sep','buret','mortar','magnet'];
+
+/* ---------- 가상 시료와 모형 (분석 단계에서 실제 값 공개) ---------- */
+const TRUE=(()=>{const s=rnd(rand(3.40,4.40),0.01),f=rnd(rand(0.90,1.40),0.01);return {s,f,n:+(8-s-f).toFixed(2)};})();
+const MU={20:1.002e-3,60:0.467e-3};   /* 물의 점성 Pa·s */
+const MUF=1.05;                       /* 염화 나트륨 약 3 % 용액 보정 (자료 외 값) */
+const RM={pA:3.6e8,pB:1.5e9,pC:1.8e10};   /* 거름종이 저항 1/m */
+const P0={pA:0.45,pB:0.08,pC:0.005};      /* 케이크가 생기기 전 고운 입자가 빠져나가는 비율 */
+const ALPHA_F=2.0e10,ALPHA_S=1.0e8,NCOMP=0.35; /* 비케이크 저항 m/kg, 압축성 지수 */
+const PAPERM={pA:0.86,pB:0.90,pC:0.95};   /* 지름 11 cm 한 장 질량 g */
+
+/* ---------- 변인 ---------- */
+const METHOD={g4:'중력 여과 · 네 겹 접기',gf:'중력 여과 · 주름 접기',vac:'감압 여과 · 뷰흐너 깔때기'};
+const VARS={
+ method:{label:'여과 방법',short:'방법',opts:()=>[...(gravOK()?['g4','gf']:[]),...(vacOK()?['vac']:[])],fmt:v=>METHOD[v],why:'액체를 거름종이 너머로 미는 압력 차와, 액체가 지나가는 거름종이 넓이가 방법마다 달라요.'},
+ paper:{label:'거름종이 결',short:'거름종이',opts:()=>PAPER_ORDER.filter(P),fmt:v=>ITEMS[v].name+' ('+({pA:'거친',pB:'보통',pC:'고운'})[v]+')',why:'결이 고울수록 작은 입자까지 붙잡지만, 액체가 지나가기도 어려워져요.'},
+ temp:{label:'녹일 물의 온도',short:'물 온도',opts:()=>P('hot')&&P('thermo')?[20,60]:[20],fmt:v=>v===20?'실온 (약 20 °C)':'데운 물 (약 60 °C)',why:'온도가 바뀌면 액체가 얼마나 끈적한지(점성)가 바뀌어요.'},
+ prewet:{label:'거름종이 미리 적시기',short:'미리 적심',opts:()=>['yes','no'],fmt:v=>v==='yes'?'증류수로 적셔 붙임':'마른 채로 씀',why:'젖은 거름종이는 깔때기 벽이나 판에 빈틈없이 달라붙어요.'},
+ refilt:{label:'처음 흐린 거른 액',short:'다시 거름',opts:()=>['no','yes'],fmt:v=>v==='yes'?'처음 15 mL를 다시 부어 거름':'그대로 둠',why:'고체층이 쌓이기 전, 처음 흘러나온 액에는 고운 입자가 섞여 나오기 쉬워요.'},
+ wash:{label:'걸러진 고체 씻기',short:'세척',opts:()=>P('washb')?[0,1,3]:[0],fmt:v=>v===0?'씻지 않음':v===1?'증류수 10 mL로 1번':'10 mL씩 3번',why:'젖은 고체와 거름종이에는 소금물이 스며 있어요.'},
+ dry:{label:'걸러진 고체 말리기',short:'건조',opts:()=>P('oven')?['oven','air']:['air'],fmt:v=>v==='oven'?'건조기 105 °C · 1시간':'공기 중 30분',why:'고체를 다 말리지 않으면 물의 질량까지 함께 재요.'},
+ evap:{label:'거른 액 증발시키기',short:'증발',opts:()=>['gentle','strong'],fmt:v=>v==='gentle'?'거의 마르면 불을 줄여 천천히':'끝까지 센 불로',why:'물이 거의 사라질 무렵 끓는 방울이 소금 알갱이를 튀겨 낼 수 있어요.'}
+};
+const VAR_ORDER=['method','paper','temp','prewet','refilt','wash','dry','evap'];
+const AX={method:{g4:'네 겹',gf:'주름',vac:'감압'},paper:{pA:'A 거친',pB:'B 보통',pC:'C 고운'},temp:{20:'20 °C',60:'60 °C'},prewet:{yes:'적심',no:'마름'},refilt:{no:'안 함',yes:'다시 거름'},wash:{0:'0번',1:'1번',3:'3번'},dry:{oven:'건조기',air:'공기 중'},evap:{gentle:'약한 불',strong:'센 불'}};
+const axLbl=(k,v)=>AX[k]&&AX[k][v]!==undefined?AX[k][v]:VARS[k].fmt(v);
+const COLORS=['var(--accent)','var(--s2)','var(--s3)','var(--s4)'];
+
+let S;
+function newSession(){S={step:0,picked:new Set(),checked:null,design:null,run:null,log:[],ans:{},reveal:false,metric:'t80',rshow:'all'};}
+newSession();
+const P=id=>S.picked.has(id);
+const gravOK=()=>P('funnel')&&P('stand')&&P('cyl');
+const vacOK=()=>P('buchner')&&P('flask')&&P('aspir')&&P('tube');
+
+function setSteps(){
+  [...$('#steps').children].forEach((li,i)=>{li.className=i===S.step?'on':(i<S.step?'done':'');});
+  const b=$('#navBack'); b.disabled=S.step===0;
+  b.textContent=['← 이전 단계','← 준비물로','← 설계로','← 실험으로'][S.step];
+}
+function go(step){S.step=step;setSteps();render();window.scrollTo({top:0,behavior:'smooth'});}
+function render(){[renderPrep,renderDesign,renderRun,renderAnalysis][S.step]();renderNotebook();}
+const armed={};
+function twoTap(btn,key,label,armedLabel,fn){
+  if(armed[key]){clearTimeout(armed[key]);armed[key]=null;btn.textContent=label;fn();return;}
+  btn.textContent=armedLabel;
+  armed[key]=setTimeout(()=>{armed[key]=null;btn.textContent=label;},3500);
+}
+$('#navBack').onclick=function(){
+  if(S.step===0) return;
+  if(S.step===2&&S.run&&S.run.trials.length>0){
+    twoTap(this,'back','← 설계로','한 번 더 누르면 이번 실험 기록을 지우고 설계로 가요',()=>{log('실험을 멈추고 설계로 돌아감');S.run=null;go(1);});return;
+  }
+  if(S.step===2) S.run=null;
+  go(S.step-1);
+};
+$('#navReset').onclick=function(){twoTap(this,'reset','처음부터 다시','한 번 더 누르면 모든 기록이 지워져요',()=>{newSession();$('#memo').value='';go(0);});};
+function stamp(){const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
+function where(){return ['준비물','설계','실험','분석'][S.step];}
+function log(text,kind='auto'){S.log.push({t:stamp(),text,kind,where:where()});}
+
+/* ---------- 아이콘 ---------- */
+function ico(id){
+  const w=b=>`<svg class="ico" viewBox="0 0 44 44" aria-hidden="true">${b}</svg>`;
+  switch(id){
+   case 'funnel':return w(`<path d="M7 8h30L24 26v12h-4V26z"/><path class="f" d="M11 11h22l-9 10h-4z"/>`);
+   case 'stand':return w(`<path d="M8 38h28M14 38V5"/><path d="M14 14h14"/><ellipse cx="31" cy="14" rx="6" ry="2"/>`);
+   case 'buchner':return w(`<path d="M8 8h28v12a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4z"/><path d="M11 17h22" stroke-dasharray="2 2"/><path d="M19 24h6v13h-6z"/>`);
+   case 'flask':return w(`<path d="M18 5h8M19 5v11L8 36a2 2 0 0 0 2 3h24a2 2 0 0 0 2-3L25 16V5"/><path d="M25 12h12"/><path class="f" d="M12 30h20l3 6H9z"/>`);
+   case 'trap':return w(`<path d="M15 5h14M17 5v8a10 10 0 1 0 10 0V5"/><path d="M9 9h8M27 9h8"/>`);
+   case 'tube':return w(`<path d="M6 12c12 0 6 20 18 20s8-14 14-14" stroke-width="5"/><path d="M6 12c12 0 6 20 18 20s8-14 14-14" stroke="var(--surface)" stroke-width="2"/>`);
+   case 'aspir':return w(`<path d="M18 4h8v8h-8z"/><path d="M20 12v24M24 12v10h12M36 18v8"/><path d="M18 36h8l-2 4h-4z"/>`);
+   case 'cyl':return w(`<path d="M15 5h14M17 5v31h10V5M13 39h18"/><path class="f" d="M18 20h8v15h-8z"/><path d="M27 10h-3M27 16h-3M27 22h-3M27 28h-3"/>`);
+   case 'beaker':return w(`<path d="M10 7h24M12 7v28a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7"/><path class="f" d="M13 22h18v13H13z"/>`);
+   case 'rod':return w(`<path d="M10 38L34 6" stroke-width="2.5"/>`);
+   case 'washb':return w(`<path d="M14 16h16v20a3 3 0 0 1-3 3H17a3 3 0 0 1-3-3z"/><path d="M19 16v-5h6v5M22 11V7l12-3"/><path class="f" d="M15 26h14v9H15z"/>`);
+   case 'dish':return w(`<path d="M5 20h34c0 8-8 13-17 13S5 28 5 20z"/><path d="M5 20h34"/>`);
+   case 'hot':return w(`<rect x="5" y="22" width="34" height="12" rx="2"/><path d="M8 19h28"/><circle cx="31" cy="28" r="2.5"/><path d="M14 14c-2-3 2-4 0-8M22 14c-2-3 2-4 0-8" stroke="#D2524A"/>`);
+   case 'thermo':return w(`<path d="M19 30V8a3 3 0 0 1 6 0v22a6 6 0 1 1-6 0z"/><circle class="red" cx="22" cy="34" r="3.5"/><path d="M22 31V16" stroke="#D2524A" stroke-width="2"/><path d="M26 12h3M26 18h3M26 24h3"/>`);
+   case 'oven':return w(`<rect x="6" y="7" width="32" height="30" rx="2"/><rect class="f" x="10" y="11" width="18" height="22" rx="1"/><circle cx="33" cy="15" r="2"/><circle cx="33" cy="23" r="2"/>`);
+   case 'bal':return w(`<rect x="7" y="20" width="30" height="16" rx="2"/><path d="M11 16h22v4H11z"/><rect x="13" y="25" width="18" height="6" rx="1"/><text class="lt" x="22" y="30" text-anchor="middle">0.00</text>`);
+   case 'watch':return w(`<circle cx="22" cy="25" r="13"/><path d="M22 25V17M22 25l6 3M19 6h6M22 6v6"/>`);
+   case 'sep':return w(`<path d="M18 4h8M20 4v6c-8 4-10 12-6 18l6 4v8h4v-8l6-4c4-6 2-14-6-18V4"/><path d="M18 36h8"/>`);
+   case 'buret':return w(`<path d="M20 3h4v30h-4z"/><path d="M19 33h6l-2 4v4h-2v-4z"/><path d="M24 9h3M24 15h3M24 21h3M24 27h3"/>`);
+   case 'mortar':return w(`<path d="M6 22h32c0 9-7 14-16 14S6 31 6 22z"/><path d="M26 22l10-16" stroke-width="3"/>`);
+   case 'magnet':return w(`<rect x="5" y="17" width="34" height="10"/><path class="red" d="M5.8 17.8h16v8.4h-16z"/><text class="lt" x="12" y="25">N</text><text class="lt" x="29" y="25">S</text>`);
+   case 'pA':case 'pB':case 'pC':{const k={pA:4,pB:7,pC:11}[id];let d='';for(let i=1;i<k;i++)d+=`M${8+28*i/k} 10v24`;return w(`<circle cx="22" cy="22" r="15"/><path d="${d}" stroke-width=".8" stroke="var(--muted)"/><text class="lt" x="22" y="25" text-anchor="middle" font-size="9">${id.slice(1)}</text>`);}
+   case 'sample':return w(`<path d="M14 6h16v5H14z"/><path d="M13 11h18v25a2 2 0 0 1-2 2H15a2 2 0 0 1-2-2z"/><path d="M14 30h16v6H14z" fill="var(--sand)" stroke="none"/><path d="M14 24h16v6H14z" fill="var(--chalk)" stroke="none"/><text class="lt" x="22" y="20" text-anchor="middle">?</text>`);
+   case 'water':return w(`<path d="M15 4h14M17 4v6L11 20v15a3 3 0 0 0 3 3h16a3 3 0 0 0 3-3V20L27 10V4"/><path class="f" d="M12 25h20v10H12z"/>`);
+   case 'hcl':return w(`<path d="M17 4h10v6h-10zM15 10h14v27H15z"/><rect class="lab" x="17" y="17" width="10" height="12"/><text class="lt" x="22" y="25" text-anchor="middle">HCl</text>`);
+   case 'etoh':return w(`<path d="M17 4h10v6h-10zM15 10h14v27H15z"/><rect class="lab" x="17" y="17" width="10" height="12"/><text class="lt" x="22" y="25" text-anchor="middle">EtOH</text>`);
+  }
+  return w(`<circle cx="22" cy="22" r="10"/>`);
+}
+
+/* ---------- 1. 준비물 ---------- */
+function itemBtn(id){const t=ITEMS[id];return `<button class="item" data-id="${id}" aria-pressed="${P(id)}">${ico(id)}<div><b>${esc(t.name)}</b><span>${esc(t.spec)}</span></div></button>`;}
+function checkPrep(){
+  const blocks=[],notes=[];
+  const papers=PAPER_ORDER.filter(P);
+  const g=P('funnel')&&P('stand'),v=vacOK();
+  if(!P('sample')) blocks.push('오늘 거를 시료가 실험대에 없어요. 시약장을 살펴보세요.');
+  if(!P('water')) blocks.push('시료 속 염화 나트륨을 무엇에 녹여 모래·탄산 칼슘과 떼어 낼까요?');
+  if(!P('beaker')) blocks.push('시료를 물에 녹이고 저을 그릇이 없어요.');
+  if(!papers.length) blocks.push('녹지 않는 고체를 붙잡을 것이 없어요.');
+  if(!g&&!v) blocks.push('거름종이를 받칠 여과 장치를 갖추세요. 중력 여과든 감압 여과든 한 가지는 완성돼야 해요.');
+  if(g&&!v&&!P('cyl')) blocks.push('깔때기 아래로 모인 거른 액의 부피를 무엇으로 읽을까요?');
+  if(!P('watch')) blocks.push('여과가 얼마나 빠른지 알려면 부피와 함께 무엇을 기록해야 할까요?');
+  if(!P('bal')) blocks.push('걸러 낸 고체와 되찾은 소금의 질량을 무엇으로 잴까요?');
+  if(!P('dish')||!P('hot')) blocks.push('거른 액에 녹아 있는 염화 나트륨은 어떻게 다시 고체로 얻을까요?');
+  if(P('funnel')&&!P('stand')) notes.push('깔때기를 계속 손으로 들고 있을 건가요? 무엇으로 고정할까요?');
+  const vparts=['buchner','flask','aspir','tube'];
+  if(vparts.some(P)&&!v) notes.push(`감압 여과 장치가 완성되지 않았어요. 빠진 것: ${vparts.filter(x=>!P(x)).map(x=>ITEMS[x].name).join(', ')}`);
+  if(g&&v&&!P('cyl')) notes.push('중력 여과로 모인 부피를 읽을 눈금실린더가 없어요. 이번에는 감압 여과만 할 수 있어요.');
+  if(v&&!P('trap')) notes.push('아스피레이터의 수돗물이 흡인병 쪽으로 거꾸로 밀려 들어오면 거른 액은 어떻게 될까요?');
+  if(!P('rod')) notes.push('거름종이 위로 액체를 부을 때 무엇을 타고 흐르게 할까요?');
+  if(!P('washb')) notes.push('비커 벽에 남은 고체, 거름종이 위 고체에 스민 소금물은 무엇으로 헹굴까요?');
+  if(!P('oven')) notes.push('젖은 고체를 그대로 재면 무엇의 질량까지 함께 재게 될까요?');
+  if(P('hot')&&!P('thermo')) notes.push('물을 데워 거르고 싶다면 온도는 무엇으로 확인할까요?');
+  if(papers.length===1) notes.push('거름종이가 한 종류뿐이면 결에 따른 차이는 비교할 수 없어요.');
+  if(P('hcl')) notes.push('묽은 염산을 시료에 부으면 탄산 칼슘은 어떻게 될까요? 걸러 내야 할 고체 하나가 사라질 수 있어요.');
+  if(P('etoh')) notes.push('염화 나트륨은 에탄올에 잘 녹을까요? 무엇에 녹여야 소금만 거름종이를 통과할까요?');
+  const dis=DISTRACT.filter(P);
+  if(dis.length) notes.push(`이번 실험에 꼭 필요할까요? ${dis.map(i=>ITEMS[i].name).join(', ')}`);
+  return {blocks,notes};
+}
+function renderPrep(){
+  const c=S.checked;
+  app.innerHTML=`
+  <section class="panel">
+    <div><span class="eyebrow">1단계</span><h2>실험대에 올릴 준비물 고르기</h2></div>
+    <p class="lede">시료를 물에 녹여 거르고, 거른 액에서 소금을 되찾고, 거르는 속도까지 잴 거예요. 무엇이 필요할까요? 필요 없는 것도 섞여 있어요.</p>
+    <div class="shelf-title"><h3>기구 선반</h3><span class="fine mono">${TOOL_ORDER.length}종</span></div>
+    <div class="items">${TOOL_ORDER.map(itemBtn).join('')}</div>
+    <div class="shelf-title"><h3>거름종이 상자</h3><span class="fine mono">${PAPER_ORDER.length}종</span></div>
+    <div class="items">${PAPER_ORDER.map(itemBtn).join('')}</div>
+    <div class="shelf-title"><h3>시약장</h3><span class="fine mono">${REAG_ORDER.length}종</span></div>
+    <div class="items">${REAG_ORDER.map(itemBtn).join('')}</div>
+    ${c?`<ul class="notes">${c.blocks.map(b=>`<li class="block">${esc(b)}</li>`).join('')}${c.notes.map(n=>`<li class="note">${esc(n)}</li>`).join('')}${!c.blocks.length?'<li>실험을 설계할 수 있어요. 노트는 참고만 하세요.</li>':''}</ul>`:''}
+    <div class="row end">
+      <span class="fine">고른 준비물 <span class="mono">${S.picked.size}</span>개</span>
+      <button class="btn ghost" id="check">준비물 점검</button>
+      <button class="btn" id="next" ${c&&!c.blocks.length?'':'disabled'}>실험 설계로</button>
+    </div>
+  </section>`;
+  app.querySelectorAll('.item').forEach(b=>b.onclick=()=>{
+    const id=b.dataset.id; P(id)?S.picked.delete(id):S.picked.add(id); S.checked=null; renderPrep(); renderNotebook();
+  });
+  $('#check').onclick=()=>{S.checked=checkPrep();log(`준비물 점검: 필수 ${S.checked.blocks.length}건, 참고 ${S.checked.notes.length}건`);renderPrep();renderNotebook();};
+  $('#next').onclick=()=>{S.design=fixDesign(S.design||newDesign());log(`준비물 ${S.picked.size}개로 설계 시작`);go(1);};
+}
+
+/* ---------- 2. 설계 ---------- */
+function defCtrl(){
+  const pick=(k,pref)=>{const o=VARS[k].opts();for(const p of pref)if(o.includes(p))return p;return o[0];};
+  return {method:pick('method',['g4','gf','vac']),paper:pick('paper',['pB','pA','pC']),temp:20,prewet:'yes',refilt:'no',wash:pick('wash',[1,0]),dry:pick('dry',['oven','air']),evap:'gentle'};
+}
+function ivAvail(){return VAR_ORDER.filter(k=>VARS[k].opts().length>=2);}
+function newDesign(){return {iv:null,levels:[],ctrl:defCtrl(),n:3,hypo:'',why:''};}
+function fixDesign(d){
+  const iva=ivAvail();
+  if(!iva.includes(d.iv)){d.iv=iva[0]||null;d.levels=[];}
+  const dc=defCtrl();
+  Object.keys(VARS).forEach(k=>{if(!VARS[k].opts().includes(d.ctrl[k]))d.ctrl[k]=dc[k];});
+  if(d.iv){const o=VARS[d.iv].opts();d.levels=d.levels.filter(v=>o.includes(v));if(d.levels.length<2)d.levels=o.slice(0,Math.min(o.length,3));}
+  return d;
+}
+function chipVal(v){return typeof v==='number'?String(v):v;}
+function chips(f,opts,cur,fmt,cls='',multi=false){
+  return `<div class="chips ${cls}">${opts.map(o=>`<button class="chip txt" data-f="${f}" data-v="${esc(chipVal(o))}" aria-pressed="${multi?cur.includes(o):cur===o}">${esc(fmt(o))}</button>`).join('')}</div>`;
+}
+function parseV(f,s){const k=f.replace(/^(ctrl|lv):/,'');if(VARS[k]){const o=VARS[k].opts();return o.find(x=>chipVal(x)===s);}return isNaN(+s)?s:+s;}
+function renderDesign(){
+  const d=S.design,iva=ivAvail();
+  const ctrlKeys=VAR_ORDER.filter(k=>k!==d.iv);
+  const trials=d.levels.length*d.n;
+  const usesVac=d.iv==='method'?d.levels.includes('vac'):d.ctrl.method==='vac';
+  const usesGrav=d.iv==='method'?d.levels.some(x=>x!=='vac'):d.ctrl.method!=='vac';
+  const usesHot=d.iv==='temp'?d.levels.includes(60):d.ctrl.temp===60;
+  app.innerHTML=`
+  <section class="panel">
+    <div><span class="eyebrow">2단계</span><h2>실험 설계하기</h2></div>
+    <p class="lede">시행마다 같은 시료 8 g을 증류수 100 mL에 녹여 걸러요. 한 번에 한 가지 조건만 바꾸고 나머지는 똑같이 맞춰요. 바꿀 수 있는 조건은 고른 준비물에 따라 달라져요.</p>
+    <div class="field">
+      <h3>조작 변인 · 무엇을 바꿔 볼까요?</h3>
+      ${iva.length?chips('iv',iva,d.iv,k=>VARS[k].short,'txt'):'<p class="fine">바꿀 수 있는 조건이 없어요. 준비물로 돌아가 보세요.</p>'}
+      ${d.iv?`<p class="help">${esc(VARS[d.iv].why)}</p>`:''}
+    </div>
+    ${d.iv?`<div class="field">
+      <h3>비교할 값 · ${esc(VARS[d.iv].label)}</h3>
+      <p class="help">2~3개를 고르세요.</p>
+      ${chips('lv:'+d.iv,VARS[d.iv].opts(),d.levels,VARS[d.iv].fmt,'levelchips',true)}
+    </div>`:''}
+    <div class="field">
+      <h3>통제 변인 · 나머지 조건</h3>
+      <p class="help">모든 시행에서 똑같이 유지할 값이에요. 고른 준비물이 없는 조건은 한 가지로 고정돼요.</p>
+      ${ctrlKeys.map(k=>`<div style="display:flex;flex-direction:column;gap:4px"><span class="fine">${esc(VARS[k].label)}</span>${chips('ctrl:'+k,VARS[k].opts(),d.ctrl[k],VARS[k].fmt)}</div>`).join('')}
+    </div>
+    <div class="field">
+      <h3>측정 방법</h3>
+      <ul class="notes">
+        <li>거르는 동안: 거른 액이 ${[usesGrav?'눈금실린더로 10 mL(중력 여과)':'',usesVac?'흡인병 눈금으로 20 mL(감압 여과)':''].filter(Boolean).join(', ')}씩 늘 때마다 초시계 랩을 눌러 시간을 적어요.</li>
+        <li>거른 뒤: 미리 잰 거름종이와 걸러진 고체를 말려 함께 재고, 거른 액(세척액 포함)을 미리 잰 증발 접시에서 증발시켜 남은 소금을 재요.</li>
+      </ul>
+    </div>
+    <div class="field">
+      <h3>반복 횟수 · 조건마다 <span class="rangeval" id="nval">${d.n}</span>회</h3>
+      <input type="range" min="1" max="5" step="1" value="${d.n}" id="nrange" aria-label="반복 횟수">
+      <p class="help">총 <b class="mono">${trials}</b>회 · 시료 <b class="mono">${trials*8}</b> g 사용 · 실제 실험이라면 거르기·증발·건조에 시행마다 1시간 넘게 걸려요.</p>
+    </div>
+    <div class="field">
+      <h3>가설</h3>
+      <textarea id="hypo" placeholder="예: 감압 여과는 중력 여과보다 빠르지만, 거른 액에 고운 가루가 더 많이 섞여 나올 것이다">${esc(d.hypo)}</textarea>
+    </div>
+    <div class="field">
+      <h3>설계 이유</h3>
+      <textarea id="why" placeholder="이 조건과 값을 고른 이유를 적어 보세요">${esc(d.why)}</textarea>
+    </div>
+    <p class="safety">안전: 증발 접시는 가열 뒤에도 한참 뜨거워요. 집게로 옮기고, 증발시킬 때는 보안경을 써요.${usesVac?' 감압 여과에는 금이 가지 않은 두꺼운 흡인병만 쓰고, 끝낼 때는 고무관을 먼저 뺀 뒤 수도를 잠가요.':''}${usesHot?' 데운 물은 비커 집게로 다루고, 60 °C를 넘기지 않아요.':''}</p>
+    <div class="row end">
+      <button class="btn" id="start" ${d.iv&&d.levels.length>=2?'':'disabled'}>이 설계로 실험 시작</button>
+    </div>
+  </section>`;
+  app.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{
+    const f=b.dataset.f,v=parseV(f,b.dataset.v);
+    if(f==='iv'){if(d.iv!==v){d.iv=v;d.levels=[];fixDesign(d);}}
+    else if(f.startsWith('lv:')){const i=d.levels.indexOf(v);if(i>=0)d.levels.splice(i,1);else if(d.levels.length<3)d.levels.push(v);const o=VARS[d.iv].opts();d.levels.sort((a,b)=>o.indexOf(a)-o.indexOf(b));}
+    else if(f.startsWith('ctrl:')){d.ctrl[f.slice(5)]=v;}
+    renderDesign();renderNotebook();
+  });
+  $('#nrange').oninput=e=>{d.n=+e.target.value;renderDesign();renderNotebook();$('#nrange').focus();};
+  $('#hypo').oninput=e=>{d.hypo=e.target.value;};
+  $('#why').oninput=e=>{d.why=e.target.value;};
+  $('#start').onclick=startRun;
+}
+
+/* ---------- 3. 실험 ---------- */
+function startRun(){
+  const d=JSON.parse(JSON.stringify(S.design));
+  const queue=[];for(let r=0;r<d.n;r++)d.levels.forEach(lv=>queue.push({lv,rep:r+1}));
+  S.run={design:d,queue,trials:[],last:null};
+  log(`실험 시작: ${VARS[d.iv].short} ${d.levels.map(v=>axLbl(d.iv,v)).join(' / ')} · ${d.n}회 반복`);
+  if(!d.hypo.trim()) log('가설을 적지 않고 시작함');
+  go(2);
+}
+/*
+  여과 모형 (Ruth 식, 일정 압력 케이크 여과)
+  dt/dV = μ/(A·ΔP) · (α·w·V/A + Rm)  →  t = a·V² + b·V,  t/V = a·V + b
+  a = μ·α·w/(2A²ΔP)  (쌓인 고체층 = 케이크 저항)   b = μ·Rm/(A·ΔP)  (거름종이 저항)
+  α = α0·(ΔP/1 kPa)^0.35  (탄산 칼슘 케이크는 압력이 크면 눌려 촘촘해짐)
+*/
+function simTrial(c){
+  const ev=[],proc=[],look=[];
+  const vac=c.method==='vac';
+  const mSample=rnd(8.00+gauss()*0.004,0.01);
+  const m=mSample+gauss()*0.003;
+  const fs=TRUE.s/8*(1+gauss()*0.006),ff=TRUE.f/8*(1+gauss()*0.006);
+  let ms=m*fs,mf=m*ff,mn=m-ms-mf;
+  proc.push(`시료 ${fx(mSample,2)} g을 비커에 넣고 ${c.temp===60?'약 60 °C로 데운 ':''}증류수 100 mL를 부어 유리 막대로 저음`);
+  /* 붓다가 흘림 */
+  if(!P('rod')){const sp=rand(0.005,0.02);ms*=1-sp;mf*=1-sp;mn*=1-sp;ev.push({t:'유리 막대 없이 부었더니 액체가 거름종이 바깥쪽으로 조금 흘러넘쳤어요.'});}
+  /* 비커에 남은 고체 */
+  const tl=P('washb')?rand(0.002,0.006):rand(0.02,0.05);
+  ms-=ms*tl;mf-=mf*tl;
+  if(!P('washb')){mn-=mn*0.012;look.push('비커 바닥과 벽에 모래와 흰 가루가 조금 남았어요');}
+  else proc.push('비커에 남은 고체를 세척병으로 헹궈 모두 옮김');
+  /* 장치 */
+  let A,dP;
+  if(vac){A=20e-4;dP=70000*(1+gauss()*0.06);proc.push(`뷰흐너 깔때기에 ${ITEMS[c.paper].name}를 평평하게 깔고${c.prewet==='yes'?' 증류수로 적신 뒤 감압해 붙임':' 마른 채로 감압'}`);}
+  else if(c.method==='g4'){A=18e-4;dP=(500+(c.prewet==='yes'?300:0))*(1+gauss()*0.08);proc.push(`${ITEMS[c.paper].name}를 네 겹으로 접어 깔때기에 끼우고${c.prewet==='yes'?' 증류수로 적셔 벽에 붙임':' 마른 채로 씀'}`);}
+  else {A=32e-4;dP=500*(1+gauss()*0.08);proc.push(`${ITEMS[c.paper].name}를 주름지게 접어 깔때기에 끼움${c.prewet==='yes'?' (증류수로 적심)':''}`);}
+  /* 빠져나가는 고운 입자 */
+  let p0=Math.min(0.9,P0[c.paper]*(vac?1.6:1));
+  let leak=0,tear=false;
+  if(vac&&c.prewet==='no'){leak=0.25;ev.push({t:'마른 거름종이 가장자리가 판에서 들떠, 처음에 흰 가루가 그 틈으로 빨려 내려갔어요.'});}
+  if(c.method==='gf'&&Math.random()<0.06){tear=true;ev.push({bad:true,t:'주름이 몰린 거름종이 한가운데가 찢어졌어요. 그 틈으로 고체가 섞여 내려갔어요.'});}
+  let lost=(p0+leak)*0.35;
+  if(c.refilt==='yes')lost*=0.25;
+  if(tear)lost+=rand(0.15,0.3);
+  lost=Math.min(0.9,lost);
+  const mLost=mf*lost,mfRet=mf-mLost;
+  /* 흐름 */
+  const mu=MU[c.temp]*MUF;
+  const Rm=RM[c.paper]*(1+gauss()*0.06)*(tear?0.5:1);
+  const aF=ALPHA_F*Math.pow(dP/1000,NCOMP);
+  const a=mu*(aF*mfRet/1000+ALPHA_S*ms/1000)/1e-4/(2*A*A*dP);
+  const b=mu*Rm/(A*dP);
+  const T=v=>a*v*v+b*v;
+  let Vr=0.30*ms+0.9*mfRet;if(vac)Vr*=0.5;Vr+=vac?0.4:1.8;
+  const Vf=100-Vr;
+  const step=vac?20:10,marks=[];
+  let prev=0;
+  for(let v=step;v<=Vf-2;v+=step){
+    const vo=v+gauss()*(vac?2:0.4);
+    let t=T(Math.max(0.5,vo)*1e-6)+gauss()*(vac?0.3:0.25);
+    t=Math.max(prev+0.1,t,0.1);t=rnd(t,0.1);prev=t;
+    marks.push({V:v,t});
+  }
+  let tEnd=T(Vf*1e-6)*1.06+(vac?3:40);
+  proc.push(vac?'아스피레이터를 틀고, 흡인병 눈금 20 mL마다 랩을 누름':'유리 막대를 타고 흐르게 부으며, 눈금실린더 10 mL마다 랩을 누름');
+  if(c.refilt==='yes'){proc.push('처음 흘러나온 15 mL가량을 다시 거름종이에 부어 거름');tEnd+=T(15e-6)+ (vac?2:20);}
+  /* 세척 */
+  const conc=mn/100;
+  let sRet=Vr*conc*Math.pow(vac?0.10:0.15,c.wash);
+  if(c.wash)proc.push(`거름종이 위 고체를 증류수 10 mL로 ${c.wash}번 씻어 거른 액에 합침`);
+  /* 역류 */
+  let tap=0;
+  if(vac&&!P('trap')&&Math.random()<0.35){tap=rand(0.002,0.006);ev.push({t:'수도를 먼저 잠갔더니 아스피레이터 쪽 수돗물이 흡인병으로 거꾸로 들어왔어요. 거른 액에 수돗물이 섞였어요.'});}
+  else if(vac)proc.push('고무관을 먼저 빼고 수도를 잠금');
+  /* 증발 */
+  const spat=c.evap==='strong'?rand(0.02,0.06):rand(0,0.004);
+  if(c.evap==='strong')ev.push({t:'물이 거의 사라질 무렵 탁탁 소리와 함께 소금 알갱이가 증발 접시 밖으로 튀었어요.'});
+  const saltGot=(mn-sRet+mLost+tap)*(1-spat)+(c.evap==='gentle'?rand(0,0.008):0);
+  proc.push(`거른 액${c.wash?'과 세척액':''}을 증발 접시에서 ${c.evap==='strong'?'끝까지 센 불로':'끓이다가 거의 마르면 불을 줄여'} 증발`);
+  /* 건조와 질량 */
+  const mp=vac?rand(0.21,0.24):PAPERM[c.paper]*(1+gauss()*0.02);
+  const mPaper=rnd(mp+gauss()*0.003,0.01);
+  const water=c.dry==='oven'?rand(0.005,0.02):rand(0.35,0.6)*Vr;
+  const paperLoss=c.dry==='oven'?mp*0.05:0;
+  const resid=ms+mfRet+sRet+water-paperLoss;
+  const mPR=rnd(mp+resid+gauss()*0.003,0.01);
+  const md=rand(38,46);
+  const mDish=rnd(md+gauss()*0.003,0.01),mDS=rnd(md+saltGot+gauss()*0.003,0.01);
+  proc.push(`걸러진 고체를 거름종이째 ${c.dry==='oven'?'건조기(105 °C)에서 1시간':'공기 중에서 30분'} 말려 무게를 잼`);
+  if(c.dry==='air')look.push('30분 뒤에도 거름종이와 고체가 축축해 보여요');
+  const turb=mLost<0.01?0:mLost<0.05?1:2;
+  look.unshift(['거른 액이 맑아요','거른 액이 살짝 뿌예요','거른 액이 뿌옇게 흐려요'][turb]+(c.refilt==='yes'&&turb===0?' (다시 거른 뒤)':''));
+  if(c.temp===60)look.push('데운 물이라 처음 몇 방울이 눈에 띄게 빨리 떨어져요');
+  const t80=(marks.find(k=>k.V===80)||{}).t;
+  const insol=(mPR-mPaper)/mSample*100,salt=(mDS-mDish)/mSample*100;
+  return {mSample,marks,tEnd,Vf,mPaper,mPR,mDish,mDS,turb,t80:t80===undefined?NaN:t80,insol,salt,recov:insol+salt,ev,proc,look,vac,
+    hidden:{mLost,sRet,water,paperLoss,spat,a,b}};
+}
+function fitOf(t){return linfit(t.marks.map(k=>[k.V,k.t/k.V]));}
+function condFor(q){const d=S.run.design;const c=Object.assign({},d.ctrl);c[d.iv]=q.lv;return c;}
+function runOne(){
+  const R=S.run,d=R.design,q=R.queue.shift();if(!q)return;
+  const c=condFor(q);
+  const t=Object.assign({cond:c,lv:q.lv,rep:q.rep,i:R.trials.length+1,excluded:false,reason:''},simTrial(c));
+  const f=fitOf(t);t.slope=f?f.k:NaN;t.icpt=f?f.b:NaN;
+  R.trials.push(t);R.last=t;
+  log(`#${t.i} ${axLbl(d.iv,q.lv)} (${q.rep}회째): 80 mL ${isNaN(t.t80)?'–':fx(t.t80,1)+' s'}, 고체 ${fx(t.insol,1)} %, 소금 ${fx(t.salt,1)} %`);
+  t.ev.forEach(e=>log(`#${t.i} ${e.t}`));
+}
+function rigSVG(t){
+  const c=t.cond,cloud=['var(--liquid)','var(--cloud)','var(--cloud)'][t.turb],op=[1,.65,1][t.turb];
+  let s=`<svg viewBox="0 0 220 260" role="img" aria-label="여과 장치">`;
+  if(!t.vac){
+    s+=`<path d="M28 250V20M20 250h160" stroke="var(--ink)" stroke-width="3" fill="none"/><path d="M28 48h52" stroke="var(--ink)" stroke-width="3"/>`;
+    s+=`<path d="M60 40h100l-44 66v40h-12v-40z" fill="var(--glass)" stroke="var(--glass-edge)" stroke-width="2"/>`;
+    if(c.method==='gf'){let z='M66 42';for(let i=0;i<12;i++)z+=` L${72+i*7.5} ${i%2?42:50}`;s+=`<path d="${z}" fill="none" stroke="var(--muted)" stroke-width="1.2"/><path d="M68 46L110 104L152 46" fill="none" stroke="var(--muted)" stroke-width="1" stroke-dasharray="3 2"/>`;}
+    else s+=`<path d="M66 44L110 104L154 44" fill="none" stroke="var(--muted)" stroke-width="1.5"/><path d="M66 44h88" stroke="var(--muted)"/>`;
+    s+=`<path d="M92 84h36l-14 20h-8z" fill="var(--chalk)" stroke="var(--line)"/><path d="M100 96h20l-6 8h-8z" fill="var(--sand)"/>`;
+    s+=`<rect x="84" y="150" width="52" height="96" rx="2" fill="none" stroke="var(--glass-edge)" stroke-width="2"/>`;
+    const lv=246-88*Math.min(1,t.Vf/100);
+    s+=`<rect x="86" y="${lv}" width="48" height="${246-lv}" fill="${cloud}" opacity="${op}"/>`;
+    for(let i=1;i<10;i++)s+=`<path d="M136 ${246-8.8*i}h-${i%5?5:9}" stroke="var(--glass-edge)"/>`;
+    s+=`<path d="M110 146v6" stroke="${cloud}" stroke-width="3"/>`;
+  } else {
+    s+=`<path d="M60 30h100v34a6 6 0 0 1-6 6H66a6 6 0 0 1-6-6z" fill="var(--paper)" stroke="var(--ink)" stroke-width="2"/>`;
+    s+=`<path d="M64 56h92" stroke="var(--muted)" stroke-dasharray="3 3"/><rect x="66" y="48" width="88" height="7" fill="var(--chalk)" stroke="var(--line)"/><rect x="66" y="52" width="88" height="3" fill="var(--sand)"/>`;
+    s+=`<path d="M104 70h12v26h-12z" fill="var(--glass-edge)" opacity=".5"/>`;
+    s+=`<path d="M100 92h20v20l38 112a6 6 0 0 1-6 8H68a6 6 0 0 1-6-8l38-112z" fill="var(--glass)" stroke="var(--glass-edge)" stroke-width="2"/>`;
+    s+=`<path d="M120 116h50" stroke="var(--glass-edge)" stroke-width="5"/><path d="M170 116c20 0 24 20 24 40" stroke="var(--ink)" stroke-width="4" fill="none"/>`;
+    s+=`<text x="194" y="172" font-size="10" text-anchor="middle" fill="var(--muted)">${P('trap')?'안전병→':'펌프→'}</text>`;
+    s+=`<path d="M72 196h76l10 28a6 6 0 0 1-6 8H68a6 6 0 0 1-6-8z" fill="${cloud}" opacity="${op}"/>`;
+    for(let i=1;i<5;i++)s+=`<path d="M${132+i*4} ${232-14*i}h6" stroke="var(--glass-edge)"/>`;
+  }
+  return s+'</svg>';
+}
+function vtSVG(t){
+  const W=320,H=150,L=40,B=26,Tm=Math.max(...t.marks.map(k=>k.t),1)*1.05;
+  const X=v=>L+(W-L-10)*v/Tm,Y=v=>8+(H-8-B)*(1-v/100);
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="시간에 따라 모인 거른 액 부피">`;
+  for(let v=0;v<=100;v+=20)s+=`<line x1="${L}" x2="${W-10}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-5}" y="${Y(v)+4}" font-size="10" text-anchor="end" fill="var(--muted)" font-family="var(--f-mono)">${v}</text>`;
+  s+=`<polyline points="${[[0,0]].concat(t.marks.map(k=>[k.t,k.V])).map(p=>fx(X(p[0]),1)+','+fx(Y(p[1]),1)).join(' ')}" fill="none" stroke="var(--accent)" stroke-width="2"/>`;
+  t.marks.forEach(k=>s+=`<circle cx="${X(k.t)}" cy="${Y(k.V)}" r="3" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.3"/>`);
+  s+=`<text x="${L}" y="${H-8}" font-size="10" fill="var(--muted)" font-family="var(--f-mono)">0 s</text><text x="${W-10}" y="${H-8}" font-size="10" text-anchor="end" fill="var(--muted)" font-family="var(--f-mono)">${fx(Tm,Tm<20?1:0)} s</text><text x="${(W+L)/2}" y="${H-8}" font-size="10" text-anchor="middle" fill="var(--muted)">시간 → · 세로: 모인 부피 (mL)</text>`;
+  return s+'</svg>';
+}
+const mmss=s=>s<120?fx(s,1)+' s':Math.floor(s/60)+'분 '+String(Math.round(s%60)).padStart(2,'0')+'초';
+function renderRun(){
+  const R=S.run,d=R.design,t=R.last;
+  const total=d.levels.length*d.n,done=R.trials.length;
+  const nextQ=R.queue[0];
+  const canAnalyze=d.levels.filter(lv=>R.trials.some(x=>x.lv===lv&&!x.excluded)).length>=2;
+  app.innerHTML=`
+  <section class="panel">
+    <div><span class="eyebrow">3단계</span><h2>설계대로 거르고 재기</h2></div>
+    <div class="kv"><span>진행</span><b>${done} / ${total}회</b></div>
+    <div class="timebar"><i style="width:${total?done/total*100:0}%"></i></div>
+    ${nextQ?`<h3>다음 시행 · ${esc(VARS[d.iv].fmt(nextQ.lv))} (${nextQ.rep}회째)</h3>
+      <div class="cond">${VAR_ORDER.map(k=>{const v=k===d.iv?nextQ.lv:d.ctrl[k];return `<div class="${k===d.iv?'iv':''}"><span>${esc(VARS[k].short)}</span><b>${esc(axLbl(k,v))}</b></div>`;}).join('')}</div>
+      <p class="safety">${condFor(nextQ).method==='vac'?'감압 중에는 흡인병을 손으로 감싸지 말고, 끝낼 때 고무관을 먼저 빼요. ':''}증발 접시는 집게로 옮기고, 증발시킬 때는 보안경을 써요.${condFor(nextQ).temp===60?' 데운 물은 비커 집게로 부어요.':''}</p>
+      <div class="row end">
+        ${done>=d.levels.length&&R.queue.length>1?`<button class="btn ghost" id="runAll">남은 ${R.queue.length}회 이어서 하기</button>`:''}
+        <button class="btn accent" id="runOne">이 조건으로 거르기</button>
+      </div>`:`<p class="lede">계획한 시행을 모두 마쳤어요. 이상한 시행은 표에서 제외할 수 있어요.</p>`}
+  </section>
+  ${t?`<section class="panel">
+    <div class="shelf-title"><h3>시행 #${t.i} · ${esc(VARS[d.iv].fmt(t.lv))} (${t.rep}회째)</h3>${t.excluded?'<span class="tag bad">제외함</span>':''}</div>
+    <div class="trial-wrap chm">
+      <div class="scene">${rigSVG(t)}</div>
+      <div style="display:flex;flex-direction:column;gap:10px;min-width:0">
+        <ol class="proc">${t.proc.map(p=>`<li>${esc(p)}</li>`).join('')}</ol>
+        <ul class="notes">${t.look.map(l=>`<li>${esc(l)}</li>`).join('')}${t.ev.map(e=>`<li class="note">${esc(e.t)}</li>`).join('')}</ul>
+      </div>
+    </div>
+    <h3>랩 기록 · 모인 부피 (mL) : 시간 (s)</h3>
+    <div class="marks">${t.marks.map(k=>`<span>${k.V} : ${fx(k.t,1)}</span>`).join('')}</div>
+    <div class="chart">${vtSVG(t)}</div>
+    <p class="fine">거른 액 전체 약 ${fx(t.Vf,0)} mL · 마지막 방울까지 ${mmss(t.tEnd)} · 거름종이와 고체에 남은 액체만큼 100 mL보다 적게 모여요.</p>
+    <h3>질량 (전자저울 0.01 g)</h3>
+    <div class="massgrid">
+      <div><span>시료</span><b>${fx(t.mSample,2)} g</b></div>
+      <div><span>거름종이 (거르기 전)</span><b>${fx(t.mPaper,2)} g</b></div>
+      <div><span>거름종이 + 말린 고체</span><b>${fx(t.mPR,2)} g</b></div>
+      <div><span>증발 접시 (빈 것)</span><b>${fx(t.mDish,2)} g</b></div>
+      <div><span>증발 접시 + 소금</span><b>${fx(t.mDS,2)} g</b></div>
+    </div>
+  </section>`:''}
+  ${done?`<section class="panel">
+    <h3>시행 기록</h3>
+    <div class="tablewrap"><table><thead><tr><th>#</th><th>${esc(VARS[d.iv].short)}</th><th>반복</th><th>80 mL 시간 (s)</th><th>고체 (%)</th><th>소금 (%)</th><th>메모</th><th></th></tr></thead><tbody>
+    ${R.trials.map(x=>`<tr class="${x.excluded?'ex':''}"><td class="mono">${x.i}</td><td>${esc(axLbl(d.iv,x.lv))}</td><td class="mono">${x.rep}</td><td class="mono">${isNaN(x.t80)?'–':fx(x.t80,1)}</td><td class="mono">${fx(x.insol,1)}</td><td class="mono">${fx(x.salt,1)}</td><td style="text-align:left;font-size:12px">${x.ev.length?'<span class="tag bad">사건</span>':''}${x.excluded?` ${esc(x.reason)}`:''}</td><td><button class="chip sm txt" data-ex="${x.i}">${x.excluded?'되살리기':'제외'}</button></td></tr>`).join('')}
+    </tbody></table></div>
+    <p class="fine">고체 % = (거름종이+고체 − 거름종이) ÷ 시료 × 100, 소금 % = (접시+소금 − 접시) ÷ 시료 × 100. 기록지와 분석에서 직접 계산해 확인해요.</p>
+    <div class="row end"><button class="btn" id="toAnalysis" ${canAnalyze?'':'disabled'}>결과 분석으로</button></div>
+    ${!canAnalyze?'<p class="fine">비교하려면 두 조건 이상에서 시행 결과가 있어야 해요.</p>':''}
+  </section>`:''}`;
+  if($('#runOne')) $('#runOne').onclick=()=>{runOne();renderRun();renderNotebook();};
+  if($('#runAll')) $('#runAll').onclick=()=>{while(R.queue.length)runOne();renderRun();renderNotebook();};
+  app.querySelectorAll('[data-ex]').forEach(b=>b.onclick=()=>{
+    const x=R.trials.find(y=>y.i===+b.dataset.ex);
+    if(x.excluded){x.excluded=false;x.reason='';log(`#${x.i} 다시 포함`);}
+    else{x.excluded=true;x.reason=x.ev.some(e=>e.bad)?'거름종이 찢어짐':x.ev.length?'시행 중 사건':'학생 판단';log(`#${x.i} 제외 (${x.reason})`);}
+    renderRun();renderNotebook();
+  });
+  if($('#toAnalysis')) $('#toAnalysis').onclick=()=>{log('결과 분석 시작');go(3);};
+}
+
+/* ---------- 기록지 ---------- */
+function renderNotebook(){
+  const dt=new Date();
+  $('#nbdate').textContent=`${dt.getFullYear()}. ${dt.getMonth()+1}. ${dt.getDate()} · 여과`;
+  const picked=[...S.picked];
+  let h=`<section><h3>준비물 <span class="fine mono">${picked.length}</span></h3>`;
+  h+=picked.length?`<ul class="kit">${picked.map(id=>`<li>${ico(id)}<span>${esc(ITEMS[id].name)}</span></li>`).join('')}</ul>`:`<p class="fine">고르는 대로 여기에 쌓여요.</p>`;
+  h+=`</section>`;
+  const d=S.run?S.run.design:(S.step>=1?S.design:null);
+  if(d&&d.iv){
+    h+=`<section><h3>설계 조건</h3><dl class="dl">
+      <dt>조작</dt><dd>${esc(VARS[d.iv].short)}: ${esc(d.levels.map(v=>axLbl(d.iv,v)).join(' / '))}</dd>
+      ${VAR_ORDER.filter(k=>k!==d.iv).map(k=>`<dt>${esc(VARS[k].short)}</dt><dd>${esc(axLbl(k,d.ctrl[k]))}</dd>`).join('')}
+      <dt>반복</dt><dd>${d.n}회</dd>
+    </dl>${d.hypo?`<p class="fine">가설: ${esc(d.hypo)}</p>`:''}</section>`;
+  }
+  if(S.run&&S.run.trials.length){
+    const dd=S.run.design;
+    h+=`<section><h3>측정값</h3><table class="nbtable"><thead><tr><th>#</th><th>${esc(VARS[dd.iv].short)}</th><th>80 mL s</th><th>고체 g</th><th>소금 g</th></tr></thead><tbody>${S.run.trials.map(x=>`<tr class="${x.excluded?'ex':''}"><td class="mono">${x.i}</td><td>${esc(axLbl(dd.iv,x.lv))}</td><td class="mono">${isNaN(x.t80)?'–':fx(x.t80,1)}</td><td class="mono">${fx(x.mPR-x.mPaper,2)}</td><td class="mono">${fx(x.mDS-x.mDish,2)}</td></tr>`).join('')}</tbody></table></section>`;
+  }
+  h+=`<section><h3>기록</h3>${S.log.length?`<ul class="entries">${S.log.map(e=>`<li class="${e.kind}"><time>${e.t}</time><div><span>${esc(e.text)}</span> <small>· ${esc(e.where)}</small></div></li>`).join('')}</ul>`:`<p class="fine">실험하면서 생긴 일과 메모가 시간순으로 남아요.</p>`}</section>`;
+  $('#nbdyn').innerHTML=h;
+  const memos=S.log.filter(e=>e.kind==='memo').length;
+  $('#nbtoggle').textContent=`기록지 열기${memos?` · 메모 ${memos}`:''}`;
+}
+$('#memoAdd').onclick=()=>{const v=$('#memo').value.trim(); if(!v){$('#memo').focus();return;} log(v,'memo'); $('#memo').value=''; renderNotebook(); const nb=$('#nb'); nb.scrollTop=nb.scrollHeight;};
+$('#nbtoggle').onclick=()=>$('#nb').classList.add('open');
+$('#nbclose').onclick=()=>$('#nb').classList.remove('open');
+
+/* ---------- 4. 분석 ---------- */
+const MET={
+ t80:{name:'80 mL 모이는 시간',unit:'s',d:1,get:x=>x.t80},
+ insol:{name:'녹지 않는 고체 비율',unit:'%',d:1,get:x=>x.insol},
+ salt:{name:'염화 나트륨 비율',unit:'%',d:1,get:x=>x.salt},
+ recov:{name:'질량 합 (고체+소금)',unit:'%',d:1,get:x=>x.recov},
+ slope:{name:'t/V–V 기울기',unit:'s/mL²',d:4,get:x=>x.slope},
+ icpt:{name:'t/V–V 절편',unit:'s/mL',d:3,get:x=>x.icpt}
+};
+const TRUEP={insol:(TRUE.s+TRUE.f)/8*100,salt:TRUE.n/8*100,recov:100};
+function groupsOf(mk){
+  const R=S.run,d=R.design,g=MET[mk].get;
+  return d.levels.map(lv=>{const v=R.trials.filter(x=>x.lv===lv&&!x.excluded).map(g).filter(x=>!isNaN(x));const s=sd(v);return {lv,v,n:v.length,m:mean(v),s,min:v.length?Math.min(...v):NaN,max:v.length?Math.max(...v):NaN};});
+}
+function niceStep(raw){const p=Math.pow(10,Math.floor(Math.log10(raw)));for(const k of [1,2,2.5,5,10])if(k*p>=raw)return k*p;return 10*p;}
+function decOf(step){let dec=step>=1?0:Math.ceil(-Math.log10(step)-1e-9);if(Math.abs(+fx(step,dec)-step)>1e-9)dec++;return dec;}
+function chartSVG(G,d,mk){
+  const W=520,H=260,L=64,Rm=12,T=16,B=48,m=MET[mk];
+  let vals=G.flatMap(g=>g.v.concat(isNaN(g.s)?[]:[g.m+g.s,g.m-g.s]));
+  const tv=S.reveal&&TRUEP[mk]!==undefined?TRUEP[mk]:null;
+  if(tv!==null)vals.push(tv);
+  if(!vals.length)return '';
+  let lo=Math.min(...vals),hi=Math.max(...vals);const pad=Math.max((hi-lo)*0.12,Math.abs(hi)*0.01,1e-4);lo-=pad;hi+=pad;
+  if(mk==='t80'||mk==='slope')lo=Math.max(0,lo);
+  const step=niceStep((hi-lo)/5),y0=Math.floor(lo/step)*step,y1=Math.ceil(hi/step)*step,dec=decOf(step);
+  const y=v=>T+(H-T-B)*(1-(v-y0)/(y1-y0));
+  const bw=(W-L-Rm)/G.length;
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="조건별 평균과 표준편차">`;
+  for(let v=y0;v<=y1+step*1e-6;v+=step)s+=`<line x1="${L}" x2="${W-Rm}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--muted)" font-family="var(--f-mono)">${fx(v,dec)}</text>`;
+  if(tv!==null)s+=`<line x1="${L}" x2="${W-Rm}" y1="${y(tv)}" y2="${y(tv)}" stroke="var(--s2)" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${W-Rm}" y="${y(tv)-5}" font-size="10" text-anchor="end" fill="var(--s2)">실제 값 ${fx(tv,1)} %</text>`;
+  G.forEach((g,i)=>{
+    const cx=L+bw*(i+0.5);
+    if(g.n){
+      if(!isNaN(g.s))s+=`<path d="M${cx} ${y(g.m-g.s)}V${y(g.m+g.s)}M${cx-6} ${y(g.m+g.s)}h12M${cx-6} ${y(g.m-g.s)}h12" stroke="var(--ink)" stroke-width="1.5"/>`;
+      s+=`<line x1="${cx-bw*0.28}" x2="${cx+bw*0.28}" y1="${y(g.m)}" y2="${y(g.m)}" stroke="var(--accent)" stroke-width="3"/>`;
+      g.v.forEach((v,j)=>{s+=`<circle cx="${cx+bw*0.18+(j-(g.n-1)/2)*5}" cy="${y(v)}" r="3.2" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.3"/>`;});
+    }
+    s+=`<text x="${cx}" y="${H-B+18}" text-anchor="middle" font-size="12" fill="var(--ink)">${esc(axLbl(d.iv,g.lv))}</text>`;
+  });
+  s+=`<text x="14" y="${(H-B+T)/2}" font-size="11" fill="var(--muted)" transform="rotate(-90 14 ${(H-B+T)/2})" text-anchor="middle">${esc(m.unit)}</text>`;
+  return s+'</svg>';
+}
+function ruthFits(d){
+  return d.levels.map((lv,i)=>{
+    const tr=S.run.trials.filter(x=>x.lv===lv&&!x.excluded);
+    const pts=tr.flatMap(x=>x.marks.map(k=>[k.V,k.t/k.V]));
+    return {lv,i,tr,pts,fit:linfit(pts)};
+  });
+}
+function ruthSVG(F,d){
+  const W=520,H=280,L=60,Rm=12,T=14,B=40;
+  const show=F.filter(f=>S.rshow==='all'||String(f.lv)===S.rshow);
+  const ys=show.flatMap(f=>f.pts.map(p=>p[1]));
+  if(!ys.length)return '';
+  let hi=Math.max(...ys)*1.1;const step=niceStep(hi/5),y1=Math.ceil(hi/step)*step,dec=decOf(step);
+  const X=v=>L+(W-L-Rm)*v/100,Y=v=>T+(H-T-B)*(1-v/y1);
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="t/V와 V 그래프">`;
+  for(let v=0;v<=y1+step*1e-6;v+=step)s+=`<line x1="${L}" x2="${W-Rm}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--muted)" font-family="var(--f-mono)">${fx(v,dec)}</text>`;
+  for(let v=0;v<=100;v+=20)s+=`<text x="${X(v)}" y="${H-B+16}" text-anchor="middle" font-size="11" fill="var(--muted)" font-family="var(--f-mono)">${v}</text>`;
+  show.forEach(f=>{
+    const col=COLORS[f.i%4];
+    if(f.fit){const a=Math.max(0,f.fit.b),x2=100,yv=f.fit.k*x2+f.fit.b;s+=`<line x1="${X(0)}" y1="${Y(Math.min(y1,Math.max(0,f.fit.b)))}" x2="${X(x2)}" y2="${Y(Math.min(y1,Math.max(0,yv)))}" stroke="${col}" stroke-width="2" opacity=".85"/>`;}
+    f.pts.forEach(p=>{if(p[1]<=y1)s+=`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="3" fill="var(--surface)" stroke="${col}" stroke-width="1.6"/>`;});
+  });
+  s+=`<text x="${(W+L)/2}" y="${H-6}" font-size="11" text-anchor="middle" fill="var(--muted)">V: 모인 부피 (mL)</text>`;
+  s+=`<text x="14" y="${(H-B+T)/2}" font-size="11" fill="var(--muted)" transform="rotate(-90 14 ${(H-B+T)/2})" text-anchor="middle">t/V (s/mL)</text>`;
+  return s+'</svg>';
+}
+function diagnose(d){
+  const out=[],c=d.ctrl,iv=d.iv,tr=S.run.trials.filter(x=>!x.excluded);
+  const any=(k,v)=>iv===k?d.levels.includes(v):c[k]===v;
+  if(any('dry','air'))out.push('공기 중에서 30분 말린 고체에는 물이 꽤 남아 있어요. 그 시행의 고체 %는 실제보다 크고, 질량 합이 100 %를 넘었을 수 있어요.');
+  if(any('wash',0))out.push('걸러진 고체를 씻지 않은 시행이 있어요. 거름종이와 고체에 스민 소금물의 염화 나트륨이 고체 쪽 질량으로 넘어갔어요. 고체 %는 커지고 소금 %는 작아져요.');
+  if(!P('washb'))out.push('세척병이 없어 비커 벽에 남은 고체를 다 옮기지 못했어요. 그만큼 고체 %가 작게 나와요.');
+  if(tr.some(x=>x.turb>0))out.push('거른 액이 뿌옇던 시행이 있어요. 거름종이를 빠져나간 탄산 칼슘 가루는 증발 접시에 함께 남아 소금 질량에 더해졌어요.');
+  if(any('evap','strong'))out.push('센 불로 끝까지 증발시킨 시행에서는 소금이 튀어 나가 소금 %가 작아졌을 수 있어요.');
+  if(any('dry','oven'))out.push('건조기에서는 고체뿐 아니라 거름종이 자체에 들어 있던 수분(종이 질량의 약 5 %)도 빠져요. 거름종이를 거르기 전에 같은 조건으로 말려서 쟀다면 이 오차를 줄일 수 있어요.');
+  if(!P('rod'))out.push('유리 막대 없이 부어 액체가 조금 흘러넘쳤어요. 고체와 소금이 모두 조금씩 줄어요.');
+  if(tr.some(x=>x.vac))out.push('감압 여과는 몇 초 만에 끝나서, 랩을 누르는 반응 시간(약 0.2~0.3 s)이 잰 시간에 비해 커요. 특히 처음 점들의 t/V가 크게 흔들려요.');
+  if(tr.some(x=>x.ev.some(e=>/거꾸로/.test(e.t))))out.push('안전병 없이 감압해 수돗물이 흡인병으로 역류한 시행이 있어요. 수돗물에 녹은 물질이 소금 질량에 조금 더해졌어요.');
+  if(d.n===1)out.push('조건마다 한 번씩만 걸렀어요. 같은 조건에서도 값이 얼마나 흔들리는지 알 수 없어서, 차이가 조건 때문인지 우연인지 가를 수 없어요.');
+  return out;
+}
+function questions(d){
+  const q=[];
+  q.push('가설과 결과를 비교해 보세요. 가설이 맞았나요? 그래프와 표에서 어떤 근거로 판단했나요?');
+  const mech={
+    method:'감압 여과의 압력 차(약 70 kPa)는 중력 여과(약 0.5~0.8 kPa)의 100배가 넘어요. 80 mL 시간도 100배 넘게 줄었나요? 기울기(쌓인 고체층의 저항)와 절편(거름종이의 저항)이 각각 어떻게 바뀌었는지 보고, 탄산 칼슘 고체층이 압력에 눌리면 어떻게 될지 설명해 보세요.',
+    paper:'거름종이 결을 바꿨을 때 t/V–V 그래프의 기울기와 절편 중 무엇이 더 크게 바뀌었나요? 거친 거름종이로 거른 시행의 고체 %와 소금 %는 어느 쪽으로 치우쳤나요?',
+    temp:'물의 점성은 20 °C에서 약 1.00 mPa·s, 60 °C에서 약 0.47 mPa·s예요. 두 온도의 80 mL 시간 비율을 점성 비율과 비교해 보세요.',
+    prewet:'거름종이를 적셨을 때와 마른 채로 썼을 때 무엇이 달라졌나요? 깔때기 벽이나 판과 거름종이 사이의 틈을 떠올려 보세요.',
+    refilt:'처음 흐린 거른 액을 다시 걸렀을 때 소금 %는 어떻게 바뀌었나요? 다시 거르면 왜 맑아질까요? 처음에는 없던 무엇이 거름종이 위에 생겼나요?',
+    wash:'세척 횟수에 따라 고체 %와 소금 %가 어떻게 바뀌었나요? 10 mL로 3번 씻는 것과 30 mL로 1번 씻는 것 중 어느 쪽이 소금을 더 잘 빼낼지 예측해 보세요.',
+    dry:'공기 중에서 말린 고체의 질량은 건조기에서 말린 것보다 얼마나 컸나요? 그 차이는 무엇의 질량일까요?',
+    evap:'센 불과 약한 불의 소금 %를 비교해 보세요. 증발이 끝나갈 때 무엇이 소금을 접시 밖으로 내보냈을까요?'
+  };
+  q.push(mech[d.iv]);
+  q.push('t/V–V 그래프의 점들이 직선에 가까운가요? 직선이라면 거르는 동안 무엇이 일정하게 쌓이고 있다는 뜻일까요? 직선에서 벗어난 점이 있다면 까닭을 찾아보세요.');
+  q.push('같은 조건인데 결과가 서로 달랐어요. 오차의 원인을 계통 오차(한쪽으로 치우침)와 우연 오차(들쭉날쭉함)로 나눠 하나씩 찾아보세요.');
+  q.push('이 시료의 조성(녹지 않는 고체 %, 염화 나트륨 %)을 하나로 보고한다면, 어느 조건의 값을 쓰겠어요? 그 근거와 불확도를 함께 적어 보세요.');
+  q.push('걸러 낸 고체에는 모래와 탄산 칼슘이 섞여 있어요. 둘의 질량을 따로 알아내려면 어떤 방법을 더할 수 있을까요?');
+  return q;
+}
+function renderAnalysis(){
+  const R=S.run,d=R.design,mk=S.metric,m=MET[mk],G=groupsOf(mk);
+  const F=ruthFits(d);
+  const pick=R.trials.find(x=>!x.excluded);
+  const k40=pick&&pick.marks.find(k=>k.V===40),k80=pick&&pick.marks.find(k=>k.V===80);
+  const diag=diagnose(d),Q=questions(d),ans=S.ans;
+  const big=F.filter(f=>f.pts.length).map(f=>Math.max(...f.pts.map(p=>p[1])));
+  const spread=big.length>1&&Math.max(...big)/Math.min(...big)>15;
+  app.innerHTML=`
+  <section class="panel">
+    <div><span class="eyebrow">4단계</span><h2>결과 분석하기</h2></div>
+    <p class="lede">${esc(VARS[d.iv].short)}에 따라 결과가 어떻게 달라졌는지 정리해요. 가로선은 평균, 세로줄은 표준편차, 점은 각 시행이에요.</p>
+    <div class="chips">${Object.keys(MET).map(k=>`<button class="chip txt sm" data-m="${k}" aria-pressed="${k===mk}">${esc(MET[k].name)}</button>`).join('')}</div>
+    <div class="tablewrap"><table><thead><tr><th>${esc(VARS[d.iv].short)}</th><th>n</th><th>평균 (${m.unit})</th><th>표준편차</th><th>최소~최대</th></tr></thead><tbody>
+    ${G.map(g=>`<tr><td>${esc(VARS[d.iv].fmt(g.lv))}</td><td class="mono">${g.n}</td><td class="mono">${g.n?fx(g.m,m.d):'–'}</td><td class="mono">${isNaN(g.s)?'–':fx(g.s,m.d)}</td><td class="mono">${g.n?`${fx(g.min,m.d)}~${fx(g.max,m.d)}`:'–'}</td></tr>`).join('')}
+    </tbody></table></div>
+    <div class="chart">${chartSVG(G,d,mk)}</div>
+  </section>
+  <section class="panel">
+    <h3>여과 그래프 직선화 · t/V–V</h3>
+    <p class="fine">고체가 거름종이 위에 일정하게 쌓이면 걸린 시간 t와 모인 부피 V 사이에 t/V = aV + b 관계가 성립해요. 기울기 a는 쌓인 고체층이 흐름을 막는 정도, 절편 b는 거름종이 자체가 흐름을 막는 정도와 관련 있어요. 압력 차와 거름종이 넓이가 클수록 둘 다 작아져요.</p>
+    <div class="chips">${['all',...d.levels.map(String)].map(v=>`<button class="chip txt sm" data-r="${esc(v)}" aria-pressed="${S.rshow===v}">${v==='all'?'모두':esc(axLbl(d.iv,d.levels.find(x=>String(x)===v)))}</button>`).join('')}</div>
+    ${spread?'<p class="fine">조건마다 값의 크기가 크게 달라요. 한 조건씩 골라 보면 직선 모양이 잘 보여요.</p>':''}
+    <div class="legend">${F.map(f=>`<span><i style="background:${COLORS[f.i%4]}"></i>${esc(axLbl(d.iv,f.lv))}</span>`).join('')}</div>
+    <div class="chart">${ruthSVG(F,d)}</div>
+    <div class="tablewrap"><table><thead><tr><th>${esc(VARS[d.iv].short)}</th><th>기울기 a (s/mL²)</th><th>절편 b (s/mL)</th><th>점 개수</th></tr></thead><tbody>
+    ${F.map(f=>`<tr><td>${esc(VARS[d.iv].fmt(f.lv))}</td><td class="mono">${f.fit?f.fit.k.toPrecision(3):'–'}</td><td class="mono">${f.fit?f.fit.b.toPrecision(3):'–'}</td><td class="mono">${f.pts.length}</td></tr>`).join('')}
+    </tbody></table></div>
+  </section>
+  ${pick?`<section class="panel calc">
+    <h3>직접 계산해 보기 · 시행 #${pick.i}</h3>
+    <p class="fine">시료 <span class="mono">${fx(pick.mSample,2)} g</span> · 거름종이 <span class="mono">${fx(pick.mPaper,2)} g</span> · 거름종이+고체 <span class="mono">${fx(pick.mPR,2)} g</span> · 접시 <span class="mono">${fx(pick.mDish,2)} g</span> · 접시+소금 <span class="mono">${fx(pick.mDS,2)} g</span></p>
+    <div class="row"><label for="ci">녹지 않는 고체</label><input id="ci" type="text" inputmode="decimal" value="${esc(ans.ci||'')}"><span class="mono">%</span>
+    <label for="cs" style="margin-left:12px">염화 나트륨</label><input id="cs" type="text" inputmode="decimal" value="${esc(ans.cs||'')}"><span class="mono">%</span>
+    <button class="btn ghost" id="chk1">확인</button></div>
+    <p class="fine" id="msg1">${esc(ans.msg1||'')}</p>
+    ${k40&&k80?`<p class="fine">랩 기록: 40 mL에서 <span class="mono">${fx(k40.t,1)} s</span>, 80 mL에서 <span class="mono">${fx(k80.t,1)} s</span></p>
+    <div class="row"><label for="ck">두 점으로 구한 기울기 a</label><input id="ck" type="text" inputmode="decimal" value="${esc(ans.ck||'')}"><span class="mono">s/mL²</span><button class="btn ghost" id="chk2">확인</button></div>
+    <p class="fine" id="msg2">${esc(ans.msg2||'')}</p>`:''}
+  </section>`:''}
+  ${diag.length?`<section class="panel"><h3>설계 돌아보기</h3><ul class="notes">${diag.map(x=>`<li class="note">${esc(x)}</li>`).join('')}</ul></section>`:''}
+  <section class="panel">
+    <h3>생각해 볼 질문</h3>
+    <ol class="qs">${Q.map((x,i)=>`<li><p>${esc(x)}</p><textarea data-q="${i}" placeholder="내 생각">${esc(ans['q'+i]||'')}</textarea></li>`).join('')}</ol>
+    <div class="row"><button class="btn ghost" id="reveal">${S.reveal?'실제 조성을 그래프에 표시함':'가상 시료의 실제 조성 보기'}</button><span class="fine">실제 실험에서는 참값을 알 수 없어요. 질문에 먼저 답한 뒤 열어 보세요.</span></div>
+    ${S.reveal?`<ul class="notes">
+      <li>모래 <span class="mono">${fx(TRUE.s,2)} g (${fx(TRUE.s/8*100,1)} %)</span> · 탄산 칼슘 가루 <span class="mono">${fx(TRUE.f,2)} g (${fx(TRUE.f/8*100,1)} %)</span> · 염화 나트륨 <span class="mono">${fx(TRUE.n,2)} g (${fx(TRUE.n/8*100,1)} %)</span></li>
+      <li>녹지 않는 고체(모래+탄산 칼슘) <span class="mono">${fx(TRUEP.insol,1)} %</span>. 시료를 8 g씩 덜 때마다 성분 비율이 조금씩(1 % 안팎) 달라질 수 있어요.</li>
+      <li>이 시료의 탄산 칼슘 가루는 지름이 대부분 수 μm예요. 거름종이 A의 결(약 20 μm)보다 작은 입자가 많아요.</li>
+      ${R.trials.filter(x=>!x.excluded).slice(0,6).map(x=>`<li>#${x.i}: 빠져나간 가루 <span class="mono">${fx(x.hidden.mLost,3)} g</span> · 고체에 남은 소금 <span class="mono">${fx(x.hidden.sRet,3)} g</span> · 고체에 남은 물 <span class="mono">${fx(x.hidden.water,2)} g</span>${x.hidden.spat>0.01?` · 튄 소금 <span class="mono">${fx(x.hidden.spat*100,1)} %</span>`:''}</li>`).join('')}
+    </ul>`:''}
+  </section>
+  <section class="panel">
+    <h3>키트 실험으로 넘어가기</h3>
+    <ul class="notes">
+      <li>여기서 세운 설계 그대로 키트로 해 보세요. 감압 장치가 없으면 주름 접기와 네 겹 접기를 비교해도 좋아요. 주름 접기는 한가운데를 조금 남기고 접어야 찢어지지 않아요.</li>
+      <li>눈금실린더를 깔때기 아래에 받치고 10 mL마다 초시계 랩을 눌러요. 깔때기 속 액체 높이를 거의 일정하게 유지하며 부어야 t/V–V 그래프가 직선에 가까워져요.</li>
+      <li>거름종이와 증발 접시는 거르기 전에 질량을 먼저 재 두고, 걸러진 고체는 다 마를 때까지 말린 뒤 재요.</li>
+      <li>증발 접시는 물이 거의 사라지면 불을 줄이고, 보안경을 써요. 뜨거운 접시는 집게로만 옮겨요.</li>
+    </ul>
+  </section>
+  <section class="panel">
+    <h3>내 실험 요약</h3>
+    <pre class="report" id="report">${esc(report(d))}</pre>
+    <div class="row end"><button class="btn ghost" id="redo">다른 조건으로 다시 설계</button><button class="btn ghost" id="copy">요약 복사</button></div>
+  </section>`;
+  app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{S.metric=b.dataset.m;renderAnalysis();});
+  app.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{S.rshow=b.dataset.r;renderAnalysis();});
+  if($('#chk1'))$('#chk1').onclick=()=>{
+    const a=num($('#ci').value),b=num($('#cs').value);ans.ci=$('#ci').value;ans.cs=$('#cs').value;
+    const ti=pick.insol,ts=pick.salt,okA=Math.abs(a-ti)<=0.15,okB=Math.abs(b-ts)<=0.15;
+    $('#ci').className=okA?'good':'bad';$('#cs').className=okB?'good':'bad';
+    ans.msg1=okA&&okB?`맞아요. 고체 ${fx(ti,1)} %, 소금 ${fx(ts,1)} %, 합 ${fx(ti+ts,1)} %예요. 합이 100 %에서 벗어난 만큼은 어디로 가거나 어디서 더해졌을까요?`:`다시 계산해 보세요. 고체 질량 = (거름종이+고체) − 거름종이, 소금 질량 = (접시+소금) − 접시, 각각을 시료 질량으로 나눠 100을 곱해요.`;
+    $('#msg1').textContent=ans.msg1;log(`조성 계산 확인: 고체 ${okA?'정답':'오답'}, 소금 ${okB?'정답':'오답'}`);renderNotebook();
+  };
+  if($('#chk2'))$('#chk2').onclick=()=>{
+    const a=num($('#ck').value);ans.ck=$('#ck').value;
+    const tk=(k80.t/80-k40.t/40)/40,ok=Math.abs(a-tk)<=Math.max(Math.abs(tk)*0.06,0.0002);
+    $('#ck').className=ok?'good':'bad';
+    ans.msg2=ok?`맞아요. a = (${fx(k80.t/80,3)} − ${fx(k40.t/40,3)}) ÷ 40 = ${tk.toPrecision(3)} s/mL². 모든 점으로 맞춘 직선의 기울기와 비교해 보세요.`:'다시 계산해 보세요. 두 점에서 각각 t/V(s/mL)를 구한 뒤, 그 차이를 V의 차이(40 mL)로 나눠요.';
+    $('#msg2').textContent=ans.msg2;log(`기울기 계산 확인: ${ok?'정답':'오답'}`);renderNotebook();
+  };
+  app.querySelectorAll('textarea[data-q]').forEach(t=>t.oninput=e=>{ans['q'+t.dataset.q]=e.target.value;$('#report').textContent=report(d);});
+  $('#reveal').onclick=()=>{if(!S.reveal){S.reveal=true;log('가상 시료의 실제 조성 확인');}renderAnalysis();renderNotebook();};
+  $('#redo').onclick=()=>{log('다른 조건으로 다시 설계');S.run=null;S.reveal=false;S.rshow='all';go(1);};
+  $('#copy').onclick=function(){const txt=report(d);const done=()=>{this.textContent='복사했어요';setTimeout(()=>this.textContent='요약 복사',1800);};
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done,()=>{selectReport();});}else selectReport();};
+}
+function selectReport(){const r=document.createRange();r.selectNodeContents($('#report'));const s=window.getSelection();s.removeAllRanges();s.addRange(r);}
+function report(d){
+  const L=[];
+  L.push('[CHM4-17] 여과로 미지 혼합물의 조성 밝히기');
+  L.push(`조작 변인: ${VARS[d.iv].label} — ${d.levels.map(VARS[d.iv].fmt).join(' / ')}`);
+  L.push('통제 변인: '+VAR_ORDER.filter(k=>k!==d.iv).map(k=>`${VARS[k].short} ${axLbl(k,d.ctrl[k])}`).join(', '));
+  L.push(`반복 ${d.n}회`);
+  if(d.hypo) L.push(`가설: ${d.hypo}`);
+  if(d.why) L.push(`설계 이유: ${d.why}`);
+  L.push('결과 (평균 ± 표준편차, n):');
+  const F=ruthFits(d);
+  d.levels.forEach((lv,i)=>{
+    const g=k=>groupsOf(k)[i];const t=g('t80'),a=g('insol'),b=g('salt');
+    const pm=(x,dd)=>x.n?fx(x.m,dd)+(isNaN(x.s)?'':' ± '+fx(x.s,dd)):'–';
+    L.push(`  ${VARS[d.iv].fmt(lv)} (n=${a.n}): 80 mL ${pm(t,1)} s · 고체 ${pm(a,1)} % · 소금 ${pm(b,1)} %${F[i].fit?` · t/V = ${F[i].fit.k.toPrecision(3)}·V + ${F[i].fit.b.toPrecision(3)}`:''}`);
+  });
+  const ex=S.run.trials.filter(t=>t.excluded);
+  if(ex.length) L.push(`제외한 시행: ${ex.map(t=>'#'+t.i+'('+t.reason+')').join(', ')}`);
+  questions(d).forEach((q,i)=>{const a=(S.ans['q'+i]||'').trim();if(a)L.push(`Q${i+1}. ${a}`);});
+  return L.join('\n');
+}
+
+setSteps();render();
+})();
+</script>
+
+</body></html>

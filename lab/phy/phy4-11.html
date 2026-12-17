@@ -1,0 +1,719 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="sdlab-version" content="2026-12-17">
+<title>PHY4-11 센서 셋이 잰 수레의 가속도, 어느 값을 믿을까</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@700;800&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<style>
+:root{
+ box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+ color-scheme:light;
+ --bg:#F7F4EE;--surface:#FFFFFF;--surface-2:#FBFAF7;--ink:#0F1A2D;--muted:#565D69;--line:#E4DED3;
+ --accent:#2F4AA0;--accent-soft:#E7EBF7;--s2:#B8601A;--s3:#2F5FC0;--ok:#1F7A55;--warn:#A55A00;--warn-soft:#FBEFDD;
+ --tint:#BCDCE7;--sheet:#FFFFFF;--rule:#A9AEB6;--nbline:#EFE9DE;
+ --m-mot:#2F5FC0;--m-gate:#B8601A;--m-force:#1F7A55;--band:#E2E6FA;
+ --f-display:"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+ --f-body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+ --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+ :root:not([data-theme="light"]){
+ --bg:#0F1A2D;--surface:#17243B;--surface-2:#202C42;--ink:#F3F0EA;--muted:#A7B0BE;--line:#2B3A55;
+ --accent:#93A9F2;--accent-soft:#2D3C5C;--s2:#E8A24A;--s3:#82A8F2;--ok:#5CC897;--warn:#E8A24A;--warn-soft:#33270F;
+ --tint:#3A6270;--sheet:#17243B;--rule:#2B3A55;--nbline:#1E2B44;--m-mot:#82A8F2;--m-gate:#E8A24A;--m-force:#5CC897;--band:#1E2448;color-scheme:dark;
+ }
+}
+:root[data-theme="dark"]{
+ --bg:#0F1A2D;--surface:#17243B;--surface-2:#202C42;--ink:#F3F0EA;--muted:#A7B0BE;--line:#2B3A55;
+ --accent:#93A9F2;--accent-soft:#2D3C5C;--s2:#E8A24A;--s3:#82A8F2;--ok:#5CC897;--warn:#E8A24A;--warn-soft:#33270F;
+ --tint:#3A6270;--sheet:#17243B;--rule:#2B3A55;--nbline:#1E2B44;--m-mot:#82A8F2;--m-gate:#E8A24A;--m-force:#5CC897;--band:#1E2448;color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+html,body{background:var(--bg);color:var(--ink)}
+body{margin:0;font-family:var(--f-body);font-size:15px;line-height:1.6;padding-inline:16px;padding-block:20px 48px}
+[hidden]{display:none!important}
+.sdback{display:inline-flex;align-items:center;gap:6px;font-family:var(--f-mono);font-size:12px;letter-spacing:.06em;color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 12px;align-self:flex-start}
+.sdback:hover,.sdback:focus-visible{color:var(--ink);border-color:var(--ink)}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:20px;align-items:start}
+#app{display:flex;flex-direction:column;gap:20px;min-width:0}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.25}
+h1{font-size:clamp(24px,5vw,34px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:20px;font-weight:800}
+h3{font-size:15px;font-weight:700}
+p{margin:0}
+.eyebrow{font-family:var(--f-mono);font-size:11px;letter-spacing:.08em;color:var(--muted)}
+.lede{color:var(--muted);max-width:66ch}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.fine{font-size:12px;color:var(--muted)}
+header{display:flex;flex-direction:column;gap:8px}
+.brand{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.brand-mark{width:18px;height:14px;border:2px solid var(--ink);border-radius:2px;position:relative}
+.brand-mark::after{content:"";position:absolute;left:5px;right:5px;top:4px;height:2px;background:var(--accent)}
+.ver{font-family:var(--f-mono);font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 6px}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{counter-increment:s;font-size:12px;color:var(--muted);border-top:3px solid var(--line);padding-top:6px;min-width:0}
+.steps li::before{content:counter(s) " ";font-family:var(--f-mono);font-weight:600}
+.steps li.on{color:var(--ink);border-color:var(--accent);font-weight:600}
+.steps li.done{color:var(--ink);border-color:var(--ink)}
+.topnav{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.topnav .btn{padding:7px 12px;font-size:13px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.shelf-title{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.shelf{display:flex;flex-direction:column;gap:8px}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:8px}
+.item{all:unset;box-sizing:border-box;cursor:pointer;background:var(--surface-2);border:1.5px solid var(--line);border-radius:8px;padding:8px 10px 8px 6px;display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-items:center;min-width:0}
+.item .ico{width:44px;height:44px}
+.item div{display:flex;flex-direction:column;gap:1px;min-width:0}
+.item b{font-weight:600;font-size:14px;line-height:1.35}
+.item span{font-size:12px;color:var(--muted);line-height:1.4}
+.item[aria-pressed="true"]{border-color:var(--ink);background:var(--surface);box-shadow:inset 0 0 0 1px var(--ink)}
+.item[aria-pressed="true"] b::before{content:"✓ ";color:var(--accent)}
+.item:focus-visible,.btn:focus-visible,.chip:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{all:unset;box-sizing:border-box;cursor:pointer;font-family:var(--f-body);font-weight:600;font-size:14px;padding:10px 16px;border-radius:8px;background:var(--ink);color:var(--bg);text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.accent{background:var(--accent);color:#fff}
+.btn.sm{padding:6px 10px;font-size:13px}
+.btn[disabled]{opacity:.38;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row.end{justify-content:flex-end}
+.notes{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.notes li{font-size:13.5px;padding:8px 10px;border-radius:6px;background:var(--surface-2);border-left:3px solid var(--muted)}
+.notes li.block{border-color:var(--accent);background:var(--accent-soft)}
+.notes li.note{border-color:var(--warn);background:var(--warn-soft)}
+.notes li.good{border-color:var(--ok)}
+.field{display:flex;flex-direction:column;gap:8px;padding-block:12px;border-top:1px solid var(--line)}
+.field:first-of-type{border-top:0;padding-top:0}
+.help{font-size:12.5px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{all:unset;box-sizing:border-box;cursor:pointer;padding:6px 12px;border-radius:999px;border:1.5px solid var(--line);font-size:13.5px;font-family:var(--f-mono)}
+.chip.txt{font-family:var(--f-body)}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip[disabled]{opacity:.4;cursor:not-allowed}
+.sub{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:8px;background:var(--surface-2);border-left:3px solid var(--line)}
+.sub.mot{border-color:var(--m-mot)}.sub.gate{border-color:var(--m-gate)}.sub.force{border-color:var(--m-force)}
+.sub h3{font-size:14px}
+textarea,select{font:inherit;color:var(--ink);background:var(--surface-2);border:1.5px solid var(--line);border-radius:6px;padding:8px 10px;width:100%}
+textarea{min-height:72px;resize:vertical}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.safety{font-size:13px;border:1.5px solid var(--warn);background:var(--warn-soft);border-radius:8px;padding:8px 12px}
+.safety b{color:var(--warn)}
+.scene{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:8px}
+.scene svg{width:100%;height:auto;display:block}
+.status{font-size:13.5px;background:var(--surface-2);border-radius:8px;padding:10px 12px;border:1px solid var(--line)}
+.status.go{border-color:var(--accent);background:var(--accent-soft)}
+.status.bad{border-color:var(--warn);background:var(--warn-soft)}
+.checks{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:6px}
+.checks li{font-size:12.5px;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+.checks li b{font-family:var(--f-mono);font-weight:600}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:480px}
+th,td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+th{font-weight:600;color:var(--muted);font-size:12px}
+td:first-child,th:first-child{text-align:left}
+td.mono{font-family:var(--f-mono)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.stat{background:var(--surface-2);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;border-top:3px solid var(--line)}
+.stat.mot{border-color:var(--m-mot)}.stat.gate{border-color:var(--m-gate)}.stat.force{border-color:var(--m-force)}
+.stat .k{font-size:12px;color:var(--muted)}
+.stat .v{font-family:var(--f-mono);font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
+.plots{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.plotwrap svg{width:100%;height:auto;display:block}
+.plotwrap figcaption{font-size:12px;color:var(--muted);margin-top:2px}
+.plotwrap{margin:0}
+.plotwrap.cmp{max-width:520px}
+.win{display:grid;grid-template-columns:auto 1fr auto;gap:6px 10px;align-items:center;font-size:13px}
+.qs{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:10px}
+.qs li p{margin-bottom:6px}
+.verdict{font-size:13.5px;border-radius:8px;padding:10px 12px;border:1.5px solid var(--line);background:var(--surface-2);display:flex;flex-direction:column;gap:6px}
+.verdict.good{border-color:var(--ok)}
+.verdict.off{border-color:var(--warn);background:var(--warn-soft)}
+.formula{font-family:var(--f-mono);font-size:13px;background:var(--surface-2);border-radius:6px;padding:8px 10px;overflow-x:auto;white-space:nowrap}
+.nb{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);max-height:calc(100vh - 24px);overflow:auto;background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:14px;
+ background-image:linear-gradient(var(--nbline) 1px,transparent 1px);background-size:100% 26px;background-position:0 12px}
+.nb-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.nb section{display:flex;flex-direction:column;gap:6px}
+.nb h3{font-size:13px}
+.kit{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.kit li{display:flex;align-items:center;gap:5px;font-size:12px;line-height:1.3;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:3px 6px 3px 3px;min-width:0}
+.kit li .ico{width:26px;height:26px;flex:none}
+.kit li.off{opacity:.45;text-decoration:line-through}
+.kit li.use{border-color:var(--ink)}
+.dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:12.5px;margin:0}
+.dl dt{color:var(--muted)}.dl dd{margin:0;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.nbtable{width:100%;min-width:0;font-size:11.5px;background:var(--surface);border-radius:6px}
+.nbtable th,.nbtable td{padding:3px 4px}
+.entries{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:12.5px}
+.entries li{display:grid;grid-template-columns:38px 1fr;gap:6px;line-height:1.45}
+.entries time{font-family:var(--f-mono);color:var(--muted);font-size:11px;padding-top:1px}
+.entries li.memo span{color:var(--accent);font-weight:500}
+.entries small{color:var(--muted);font-size:11px}
+.memo-in{display:flex;flex-direction:column;gap:6px}
+.memo-in textarea{min-height:56px;background:var(--surface);font-size:13.5px}
+.nbtoggle{display:none}.nbclose{display:none}
+@media (max-width:900px){
+ .layout{grid-template-columns:1fr}
+ .nb{position:fixed;left:0;right:0;bottom:0;top:auto;max-height:78vh;z-index:30;border-radius:14px 14px 0 0;transform:translateY(105%);transition:transform .25s ease;box-shadow:0 -8px 30px rgba(0,0,0,.18);padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+ .nb.open{transform:none}
+ .nbtoggle{display:flex;position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:25;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+ .nbclose{display:inline-flex}
+}
+svg.ico{fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+svg.ico .f{fill:var(--tint);stroke:none}
+svg.ico .dk{fill:var(--ink);stroke:none}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+.sdfoot{display:flex;align-items:center;gap:8px;margin-top:4px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.sdfoot .rev{display:none}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .sdfoot .std{display:none}:root:not([data-theme="light"]) .sdfoot .rev{display:block}}
+:root[data-theme="dark"] .sdfoot .std{display:none}:root[data-theme="dark"] .sdfoot .rev{display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <a class="sdback" href="index.html#PHY4">← SD-Lab · PHY4</a>
+ <header>
+ <div class="brand"><span class="eyebrow">PHY4-11 · 4F Advanced Research · 물리</span><span class="ver">v2026-12-17</span></div>
+ <h1>센서 셋이 잰 수레의 가속도, 어느 값을 믿을까</h1>
+ <p class="lede">Fellow, 같은 수레가 한 번 달렸는데 운동 센서, 포토게이트, 힘 센서가 서로 다른 가속도를 내놓는다면 어느 값을 믿어야 할까요? 센서마다 보정과 설정을 직접 정하고, 값이 갈린 까닭을 찾아보세요. 여기서 세운 설계를 들고 키트 실험으로 넘어가면 됩니다.</p>
+ </header>
+ <ol class="steps" id="steps"><li>준비물</li><li>실험 설계</li><li>실험</li><li>결과 분석</li></ol>
+ <div class="topnav">
+ <button class="btn ghost" id="navBack">← 이전 단계</button>
+ <button class="btn ghost" id="navReset">처음부터 다시</button>
+ </div>
+ <div class="layout">
+ <main id="app"></main>
+ <aside class="nb" id="nb" aria-label="실험 기록지">
+ <div class="nb-head"><div><span class="eyebrow">실험 기록지</span><h3 id="nbdate"></h3></div><button class="btn ghost sm nbclose" id="nbclose">닫기</button></div>
+ <div id="nbdyn" style="display:flex;flex-direction:column;gap:14px"></div>
+ <section class="memo-in">
+ <label class="fine" for="memo">메모 · 관찰한 것, 고민한 것, 바꾸고 싶은 것</label>
+ <textarea id="memo" placeholder="예: 출발 직후 운동 센서 값이 튀었다. 센서와 너무 가까웠나?"></textarea>
+ <button class="btn" id="memoAdd">메모 남기기</button>
+ </section>
+ </aside>
+ </div>
+ <button class="btn nbtoggle" id="nbtoggle">기록지 열기</button>
+ <footer class="sdfoot"><span class="std"><svg style="height:20px;width:auto;display:block" xmlns="http://www.w3.org/2000/svg" width="16" height="16" aria-label="과학자의 서랍 심볼" role="img" viewBox="0 0 16 16"><title>과학자의 서랍 심볼</title><!--! Science Drawer / 과학자의 서랍 symbol, final 2026-10-27: drawer front + brass cup pull + reagent droplet. 16-unit grid.--><rect width="16" height="16" fill="#0F1A2D" rx="3.5"/><path fill="#FFF" d="M2.35 7h11.3c.33 0 .6.27.6.6v5.3a.6.6 0 0 1-.6.6H2.35a.6.6 0 0 1-.6-.6V7.6c0-.33.27-.6.6-.6"/><path fill="#D4A23A" d="M5.5 9.3h5v.6c0 1.08-1.12 1.95-2.5 1.95s-2.5-.87-2.5-1.95ZM8 .9c.21 2.12 1.15 2.81 1.15 3.85 0 .64-.51 1.15-1.15 1.15s-1.15-.51-1.15-1.15c0-1.04.94-1.73 1.15-3.85"/></svg></span><span class="rev"><!--SYMBOL-REV--></span><span>과학자의 서랍</span></footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+/* ---------- 모형 (식·상수 근거는 검수 요청문 참고) ----------
+ 수레 운동 a = (m·g − μ·M·g)/(M + m), g = 9.80 m/s², 실·도르래 질량과 관성 무시
+ M = 수레(숨김 0.497–0.506 kg) + 힘 센서 0.088 kg(달았을 때) + 깃발 0.012 kg(달았을 때)
+ μ(구름 마찰 계수) 숨김 0.003–0.007, 이동 거리 0.80 m 뒤 범퍼에서 멈춤
+ 운동 센서 d_읽음 = (v_설정/v_실제)·d + N(0, 0.8 mm), v_실제 = 331.3 + 0.606·T(°C), 실내 온도 숨김 20–30 °C
+ 0.15 m보다 가까우면 불규칙한 값(최소 측정 거리, 확인 필요)
+ 포토게이트 시간 분해능 0.1 ms, 깃발 실제 간격 = 2.00 cm × (0.95–0.985) 숨김(인쇄 축소)
+ 힘 센서 F_읽음 = 이득·F + 영점 + N(0, 0.008 N), 이득 숨김 0.97–1.03, 영점 숨김 ±(0.03–0.08) N
+ 온도 센서 공기 중 1분 뒤 T + N(0,0.2), 손에 쥐었다 바로 읽으면 T + 3.5 + N(0,0.3) */
+const G=9.80, LTRAV=0.80, REC=4.0, SENSORM=0.088, FENCEM=0.012, LABELM=0.500, REFM=0.1000;
+const $=(s,el=document)=>el.querySelector(s);
+const app=$('#app');
+const rnd=Math.random;
+const gauss=()=>{let u=0,v=0;while(!u)u=rnd();while(!v)v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fx=(n,d=1)=>Number(n).toFixed(d);
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
+const sd=a=>{if(a.length<2)return 0;const m=mean(a);return Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/(a.length-1));};
+const shuffle=a=>{const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;};
+const sig=(v,d)=>isFinite(v)?Number(v).toPrecision(d):'—';
+const pm=(v)=>(v>=0?'+':'−')+Math.abs(v);
+
+/* ---------- 준비물 ---------- */
+const TOOLS=[
+ {id:'track',name:'역학 수레 · 트랙',spec:'트랙 1.2 m · 수레 라벨 500 g · 끝 범퍼',kind:'base'},
+ {id:'pulley',name:'도르래 · 실 · 추 세트',spec:'추걸이 포함 20 · 50 · 100 g',kind:'base'},
+ {id:'iface',name:'노트북 · 인터페이스',spec:'센서 2개 이상 동시 기록',kind:'base'},
+ {id:'motion',name:'운동 센서',spec:'초음파 · 기본 음속 340 m/s',kind:'sens'},
+ {id:'gate',name:'포토게이트 · 줄무늬 깃발',spec:'깃발은 인쇄 필름 · 표기 간격 2.00 cm',kind:'sens'},
+ {id:'force',name:'힘 센서',spec:'수레 위에 달고 실을 고리에 · ±10 N',kind:'sens'},
+ {id:'temp',name:'온도 센서',spec:'0.1 °C 표시',kind:'sens'},
+ {id:'light',name:'광 센서',spec:'조도(lx)',kind:'sens'},
+ {id:'volt',name:'전압 센서',spec:'±10 V',kind:'sens'},
+ {id:'tape',name:'줄자',spec:'2 m · 1 mm 눈금',kind:'tool'},
+ {id:'ruler',name:'30 cm 자',spec:'1 mm 눈금',kind:'tool'},
+ {id:'vernier',name:'버니어 캘리퍼스',spec:'0.05 mm',kind:'tool'},
+ {id:'balance',name:'전자저울',spec:'최대 2 kg · 0.1 g',kind:'tool'},
+ {id:'refm',name:'기준 추',spec:'100.0 g 표준 분동',kind:'tool'},
+ {id:'watch',name:'초시계',spec:'0.01 s 단위',kind:'tool'},
+ {id:'protr',name:'각도기',spec:'1° 눈금',kind:'tool'}
+];
+const ALL={};TOOLS.forEach(t=>ALL[t.id]=t);
+const ORDER=shuffle(TOOLS);
+const ICONS={
+ track:`<path d="M3 34h42"/><path d="M3 38h42"/><rect class="f" x="14" y="22" width="16" height="9" rx="2"/><rect x="14" y="22" width="16" height="9" rx="2"/><circle cx="18" cy="33" r="2"/><circle cx="26" cy="33" r="2"/><path d="M44 26v12"/>`,
+ pulley:`<circle cx="30" cy="12" r="6"/><circle class="dk" cx="30" cy="12" r="1.5"/><path d="M6 6h18M36 12v16"/><rect class="f" x="31" y="28" width="10" height="12"/><rect x="31" y="28" width="10" height="12"/>`,
+ iface:`<rect x="6" y="9" width="28" height="19" rx="2"/><path d="M3 32h34"/><rect class="f" x="36" y="22" width="9" height="14" rx="2"/><path d="M34 26h2"/>`,
+ motion:`<rect x="6" y="14" width="14" height="20" rx="3"/><circle class="f" cx="13" cy="24" r="5"/><circle cx="13" cy="24" r="5"/><path d="M25 18c3 3 3 9 0 12M30 14c5 5 5 15 0 20M35 10c7 7 7 21 0 28"/>`,
+ gate:`<path d="M10 38V12h28v26"/><circle class="dk" cx="10" cy="22" r="2"/><circle cx="38" cy="22" r="2"/><path d="M16 20h3v12h-3zM22 20h3v12h-3zM28 20h3v12h-3z"/>`,
+ force:`<rect class="f" x="8" y="16" width="22" height="16" rx="3"/><rect x="8" y="16" width="22" height="16" rx="3"/><path d="M30 24h6"/><circle cx="40" cy="24" r="4"/>`,
+ temp:`<path d="M21 8a3 3 0 0 1 6 0v22a6 6 0 1 1-6 0z"/><circle class="f" cx="24" cy="35" r="3.5"/><path d="M24 16v15"/>`,
+ light:`<circle cx="24" cy="24" r="7"/><path d="M24 7v5M24 36v5M7 24h5M36 24h5M12 12l3 3M33 33l3 3M36 12l-3 3M12 36l3-3"/>`,
+ volt:`<circle cx="24" cy="24" r="14"/><path d="M17 18l7 13 7-13"/>`,
+ tape:`<circle cx="18" cy="24" r="12"/><circle class="f" cx="18" cy="24" r="4"/><path d="M18 36h26v-6h-4"/>`,
+ ruler:`<path d="M4 18h40v12H4z"/><path d="M9 18v5M14 18v3M19 18v5M24 18v3M29 18v5M34 18v3M39 18v5"/>`,
+ vernier:`<path d="M6 14h36v6H6z"/><path d="M10 20v14M18 20v10h6v-10"/><path d="M26 14v-4M30 14v-4M34 14v-4"/>`,
+ balance:`<rect x="6" y="28" width="36" height="12" rx="2"/><rect class="f" x="16" y="31" width="16" height="6"/><path d="M12 24h24"/><path d="M24 24v4"/>`,
+ refm:`<path d="M16 18h16l4 22H12z"/><path class="f" d="M17 22h14l3 16H14z"/><circle cx="24" cy="13" r="4"/>`,
+ watch:`<circle cx="24" cy="27" r="14"/><path d="M24 27v-7M20 8h8M24 8v5"/>`,
+ protr:`<path d="M6 34a18 18 0 0 1 36 0z"/><path d="M24 34l9-12"/>`
+};
+const ico=(id,cls='ico')=>`<svg class="${cls}" viewBox="0 0 48 48" aria-hidden="true">${ICONS[id]||''}</svg>`;
+const MNAME={mot:'운동 센서',gate:'포토게이트',force:'힘 센서'};
+const MSENS={mot:'motion',gate:'gate',force:'force'};
+
+/* ---------- 상태 ---------- */
+function newSes(){
+ let gain;do{gain=0.97+rnd()*0.06;}while(Math.abs(gain-1)<0.01);
+ const off=(rnd()<0.5?-1:1)*(0.03+rnd()*0.05);
+ return {T:Math.round((20+rnd()*10)*10)/10,cart:Math.round((0.497+rnd()*0.009)*10000)/10000,mu:Math.round((0.003+rnd()*0.004)*10000)/10000,
+ gain:Math.round(gain*1000)/1000,off:Math.round(off*1000)/1000,sTrue:Math.round(0.0200*(0.95+rnd()*0.035)*100000)/100000};
+}
+function newState(){return {step:0,picked:new Set(),design:null,run:null,ana:{t0:0,t1:REC,trust:null,reveal:false,answers:{}},log:[],ses:newSes()};}
+let S=newState();
+const P=id=>S.picked.has(id);
+const vTrue=()=>331.3+0.606*S.ses.T;
+function now(){const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
+const WHERE=['준비물','설계','실험','분석'];
+function log(text,kind='ev'){S.log.push({t:now(),text,kind,where:WHERE[S.step]});}
+
+/* ---------- 공통 ---------- */
+function render(){
+ document.querySelectorAll('#steps li').forEach((li,i)=>{li.className=i===S.step?'on':(i<S.step?'done':'');});
+ $('#navBack').disabled=S.step===0;
+ [renderPick,renderDesign,renderRun,renderAna][S.step]();
+ renderNotebook();
+}
+function go(n){S.step=n;render();window.scrollTo({top:0,behavior:'smooth'});}
+$('#navBack').onclick=()=>{if(S.step>0)go(S.step-1);};
+$('#navReset').onclick=()=>{if(confirm('처음부터 다시 할까요? 고른 준비물, 설계, 측정값이 모두 지워져요.')){S=newState();go(0);}};
+
+/* ---------- 1. 준비물 ---------- */
+function renderPick(){
+ const notes=[];
+ if(!P('track')||!P('pulley'))notes.push(['block','수레를 일정한 힘으로 끌어 줄 장치가 있어야 해요. 트랙·수레와 도르래·추 세트를 확인하세요.']);
+ if(!P('iface'))notes.push(['block','센서 신호를 받아 기록할 장치가 없어요.']);
+ const ns=['motion','gate','force'].filter(P).length;
+ if(!ns)notes.push(['block','수레의 운동이나 수레에 걸린 힘을 잴 센서를 하나 이상 골라야 해요.']);
+ else if(ns===1)notes.push(['note','운동을 재는 센서가 하나뿐이에요. 그 센서가 틀려 있어도 알아챌 방법이 없어요. 서로 다른 원리의 센서로 같은 운동을 재 보면 어떨까요?']);
+ if(P('light')||P('volt'))notes.push(['note','광 센서·전압 센서는 이번 운동을 직접 재지 않아요. 쓸 곳이 있을지 설계 단계에서 다시 생각해 보세요.']);
+ const ok=P('track')&&P('pulley')&&P('iface')&&ns>0;
+ const groups=[['기본 장치','base'],['센서','sens'],['측정 도구','tool']];
+ app.innerHTML=`<section class="panel">
+ <div class="shelf-title"><h2>실험대에 올릴 것을 고르세요</h2><span class="fine mono">${S.picked.size}개 고름</span></div>
+ <p class="help">필요 없는 물건도 섞여 있어요. 센서가 내놓는 숫자를 그대로 믿어도 되는지, 무엇으로 센서를 점검할지도 생각하며 골라 보세요.</p>
+ ${groups.map(([title,kind])=>`<div class="shelf"><h3>${title}</h3><div class="items">${ORDER.filter(t=>t.kind===kind).map(t=>`<button class="item" aria-pressed="${P(t.id)}" data-id="${t.id}">${ico(t.id)}<div><b>${esc(t.name)}</b><span>${esc(t.spec)}</span></div></button>`).join('')}</div></div>`).join('')}
+ ${notes.length?`<ul class="notes">${notes.map(([k,t])=>`<li class="${k}">${t}</li>`).join('')}</ul>`:''}
+ <div class="row end"><button class="btn accent" id="toDesign" ${ok?'':'disabled'}>이 준비물로 설계하기</button></div>
+ </section>`;
+ app.querySelectorAll('.item').forEach(b=>b.onclick=()=>{const id=b.dataset.id;if(P(id)){S.picked.delete(id);log(ALL[id].name+' 내려놓음');}else{S.picked.add(id);log(ALL[id].name+' 올림');}render();});
+ $('#toDesign').onclick=()=>{
+ const d=S.design||{use:{mot:P('motion'),gate:P('gate'),force:P('force')},m:0.050,reps:2,rate:20,x0:0.20,mcal:'340',tread:'air',gpos:0.20,sIn:'label',zero:'none',fcal:'none',mass:'label',hyp:'',why:''};
+ if(!P('motion'))d.use.mot=false;if(!P('gate'))d.use.gate=false;if(!P('force'))d.use.force=false;
+ if(!d.use.mot&&!d.use.gate&&!d.use.force){if(P('motion'))d.use.mot=true;else if(P('gate'))d.use.gate=true;else d.use.force=true;}
+ if(d.mcal==='ref'&&!P('tape'))d.mcal='340';if(d.mcal==='temp'&&!P('temp'))d.mcal='340';
+ if(d.sIn==='ruler'&&!P('ruler'))d.sIn='label';if(d.sIn==='vernier'&&!P('vernier'))d.sIn='label';
+ if(d.fcal==='ref'&&!P('refm'))d.fcal='none';if(d.mass==='bal'&&!P('balance'))d.mass='label';
+ S.design=d;log('준비물 확정: '+[...S.picked].map(id=>ALL[id].name).join(', '));go(1);
+ };
+}
+
+/* ---------- 2. 설계 ---------- */
+function renderDesign(){
+ const d=S.design;
+ const chip=(attr,val,label,on,dis=false,txt=true)=>`<button class="chip${txt?' txt':''}" data-${attr}="${val}" aria-pressed="${on}" ${dis?'disabled':''}>${label}</button>`;
+ const nUse=['mot','gate','force'].filter(k=>d.use[k]).length;
+ app.innerHTML=`<section class="panel">
+ <h2>실험 설계</h2>
+ <p class="help">수평 트랙 위 수레를 도르래에 걸린 추로 끌어요. 수레는 0.80 m를 달린 뒤 끝 범퍼에서 멈춰요. 고른 센서는 같은 한 번의 운동을 동시에 기록해요. 고르지 않은 점검은 하지 않은 채로 실험돼요.</p>
+ <div class="field"><h3>이번에 쓸 센서</h3>
+ <div class="chips">${['mot','gate','force'].map(k=>P(MSENS[k])?chip('use',k,MNAME[k],d.use[k]):'').join('')}</div></div>
+ <div class="field"><h3>조작할 것 · 매단 추의 질량(추걸이 포함)</h3>
+ <div class="chips">${[0.020,0.050,0.100].map(v=>chip('m',v,(v*1000)+' g',d.m===v,false,false)).join('')}</div>
+ <h3>같은 조건 반복</h3>
+ <div class="chips">${[1,2,3].map(v=>chip('reps',v,v+'번',d.reps===v,false,false)).join('')}</div>
+ <h3>수레 질량은 무엇으로 정할까요?</h3>
+ <div class="chips">${chip('mass','label','라벨 값 500 g',d.mass==='label')}${chip('mass','bal','센서·깃발까지 단 수레를 전자저울로 재기',d.mass==='bal',!P('balance'))}</div>
+ <p class="fine">이론값 a = m·g/(M + m)과 힘 센서 분석에 이 값을 써요.</p></div>
+ ${d.use.mot||d.use.force?`<div class="field"><h3>인터페이스 샘플 속도 (운동 센서·힘 센서 공통)</h3>
+ <div class="chips">${[5,10,20,50].map(v=>chip('rate',v,v+' Hz',d.rate===v,false,false)).join('')}</div>
+ <p class="fine">4초 동안 기록해요. 샘플 속도가 낮으면 점이 적고, 높으면 점마다 흔들림이 커 보일 수 있어요.</p></div>`:''}
+ ${d.use.mot?`<div class="sub mot"><h3>운동 센서</h3>
+ <p class="help">센서는 트랙 왼쪽 끝에 두고, 멀어지는 수레까지의 거리를 재요.</p>
+ <div class="chips">${[0.10,0.20,0.40].map(v=>chip('x0',v,'출발점: 센서에서 '+fx(v,2)+' m',d.x0===v)).join('')}</div>
+ <div class="chips">${chip('mcal','340','보정 없이 기본 음속 340 m/s',d.mcal==='340')}${chip('mcal','ref','줄자로 0.500 m에 판을 두고 거리 보정',d.mcal==='ref',!P('tape'))}${chip('mcal','temp','온도 센서로 잰 기온에서 음속 계산해 입력',d.mcal==='temp',!P('temp'))}</div>
+ ${d.mcal==='temp'?`<div class="chips">${chip('tread','air','온도 센서를 공기 중에 1분 둔 뒤 읽기',d.tread==='air')}${chip('tread','hand','손에 쥐고 있던 센서를 바로 읽기',d.tread==='hand')}</div><p class="fine">음속 v = 331.3 + 0.606·T (m/s, T는 °C)를 써요.</p>`:''}
+ </div>`:''}
+ ${d.use.gate?`<div class="sub gate"><h3>포토게이트 · 줄무늬 깃발</h3>
+ <p class="help">깃발은 수레에 세운 인쇄 필름이에요. 줄무늬가 게이트를 가릴 때마다 시각이 기록되고, 프로그램은 '줄무늬 간격 ÷ 시간 간격'으로 속력을 계산해요.</p>
+ <div class="chips">${[0.20,0.50,0.70].map(v=>chip('gpos',v,'게이트: 출발점에서 '+fx(v,2)+' m',d.gpos===v)).join('')}</div>
+ <div class="chips">${chip('sIn','label','프로그램에 표기 간격 2.00 cm 입력',d.sIn==='label')}${chip('sIn','ruler','30 cm 자로 9칸 길이를 재서 입력',d.sIn==='ruler',!P('ruler'))}${chip('sIn','vernier','버니어로 한 칸을 재서 입력',d.sIn==='vernier',!P('vernier'))}</div></div>`:''}
+ ${d.use.force?`<div class="sub force"><h3>힘 센서</h3>
+ <p class="help">수레 위 힘 센서 고리에 실을 걸어 실의 장력을 재요. 센서는 이전 실험 상태 그대로예요.</p>
+ <div class="chips">${chip('zero','none','영점 맞추지 않음',d.zero==='none')}${chip('zero','slack','실을 느슨하게 풀고 영점',d.zero==='slack')}${chip('zero','loaded','추를 매단 채로 영점',d.zero==='loaded')}</div>
+ <div class="chips">${chip('fcal','none','기본 눈금 그대로',d.fcal==='none')}${chip('fcal','ref','기준 추 100.0 g을 매달아 눈금 보정',d.fcal==='ref',!P('refm'))}</div></div>`:''}
+ <div class="field"><label for="hyp"><h3>가설</h3></label>
+ <textarea id="hyp" placeholder="예: 세 센서가 같은 운동을 재므로 가속도는 1 % 안에서 같을 것이다. 다르다면 보정하지 않은 센서 쪽이 틀릴 것이다">${esc(d.hyp)}</textarea></div>
+ <div class="field"><label for="why"><h3>설계 이유 · 왜 이 보정과 설정을 골랐나요?</h3></label>
+ <textarea id="why" placeholder="예: 운동 센서는 음속을 가정해 거리를 계산하므로, 실제 거리를 아는 지점에서 보정해야 한다">${esc(d.why)}</textarea></div>
+ <div class="row end"><button class="btn accent" id="toRun" ${nUse?'':'disabled'}>이 설계로 실험하기</button></div>
+ </section>`;
+ const set=(k,v)=>{d[k]=v;render();};
+ app.querySelectorAll('[data-use]').forEach(b=>b.onclick=()=>{const k=b.dataset.use;d.use[k]=!d.use[k];render();});
+ app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>set('m',+b.dataset.m));
+ app.querySelectorAll('[data-reps]').forEach(b=>b.onclick=()=>set('reps',+b.dataset.reps));
+ app.querySelectorAll('[data-rate]').forEach(b=>b.onclick=()=>set('rate',+b.dataset.rate));
+ app.querySelectorAll('[data-mass]').forEach(b=>b.onclick=()=>set('mass',b.dataset.mass));
+ app.querySelectorAll('[data-x0]').forEach(b=>b.onclick=()=>set('x0',+b.dataset.x0));
+ app.querySelectorAll('[data-mcal]').forEach(b=>b.onclick=()=>set('mcal',b.dataset.mcal));
+ app.querySelectorAll('[data-tread]').forEach(b=>b.onclick=()=>set('tread',b.dataset.tread));
+ app.querySelectorAll('[data-gpos]').forEach(b=>b.onclick=()=>set('gpos',+b.dataset.gpos));
+ app.querySelectorAll('[data-sIn]').forEach(b=>b.onclick=()=>set('sIn',b.dataset.sin));
+ app.querySelectorAll('[data-zero]').forEach(b=>b.onclick=()=>set('zero',b.dataset.zero));
+ app.querySelectorAll('[data-fcal]').forEach(b=>b.onclick=()=>set('fcal',b.dataset.fcal));
+ $('#hyp').oninput=e=>d.hyp=e.target.value;
+ $('#why').oninput=e=>d.why=e.target.value;
+ $('#toRun').onclick=()=>{
+ if(!d.why.trim()&&!confirm('설계 이유를 비워 두었어요. 그대로 진행할까요?'))return;
+ const key=JSON.stringify([d.use,d.m,d.reps,d.rate,d.x0,d.mcal,d.tread,d.gpos,d.sIn,d.zero,d.fcal,d.mass]);
+ if(!S.run||S.run.key!==key){S.run={key,design:JSON.parse(JSON.stringify(d)),prep:makePrep(d),trials:[],anim:null};S.ana={t0:0,t1:REC,trust:null,reveal:false,answers:{}};}
+ const u=['mot','gate','force'].filter(k=>d.use[k]).map(k=>MNAME[k]).join('·');
+ log(`설계: ${u} · 추 ${d.m*1000} g · ${d.reps}번 · 질량 ${d.mass==='bal'?'저울':'라벨'}`+(d.use.mot?` · 운동 센서 ${{'340':'보정 없음','ref':'줄자 보정','temp':'기온 입력'}[d.mcal]}, 출발 ${fx(d.x0,2)} m`:'')+(d.use.gate?` · 깃발 간격 ${{label:'표기값',ruler:'자',vernier:'버니어'}[d.sIn]}`:'')+(d.use.force?` · 힘 센서 영점 ${{none:'안 함',slack:'느슨하게',loaded:'추 단 채'}[d.zero]}, 눈금 ${d.fcal==='ref'?'보정':'그대로'}`:''));
+ go(2);
+ };
+}
+
+/* ---------- 측정 전 점검(설계에 따라 한 번 계산) ---------- */
+function makePrep(d){
+ const s=S.ses,pr={};
+ pr.Mtrue=s.cart+(d.use.force?SENSORM:0)+(d.use.gate?FENCEM:0);
+ pr.Mused=d.mass==='bal'?Math.round((pr.Mtrue+gauss()*0.00005)*10000)/10000:LABELM;
+ if(d.use.mot){
+ if(d.mcal==='340'){pr.vset=340;pr.k=340/vTrue();}
+ else if(d.mcal==='ref'){const e=gauss()*0.001;pr.calErr=e;pr.k=0.500/(0.500+e);}
+ else{const Tr=s.T+(d.tread==='hand'?3.5+gauss()*0.3:gauss()*0.2);pr.Tread=Math.round(Tr*10)/10;pr.vset=331.3+0.606*pr.Tread;pr.k=pr.vset/vTrue();}
+ }
+ if(d.use.gate){
+ if(d.sIn==='label')pr.sIn=0.0200;
+ else if(d.sIn==='ruler')pr.sIn=Math.round((9*s.sTrue+gauss()*0.0005)/9*1e5)/1e5;
+ else pr.sIn=Math.round((s.sTrue+gauss()*0.00003)/0.00005)*0.00005;
+ }
+ if(d.use.force){
+ pr.gain=d.fcal==='ref'?1+gauss()*0.003:s.gain;
+ const F0=d.m*G;
+ if(d.zero==='none')pr.off=s.off;else if(d.zero==='slack')pr.off=gauss()*0.002;else pr.off=-pr.gain*F0+gauss()*0.002;
+ if(d.fcal==='ref'){pr.calRead=REFM*G*pr.gain+0;} 
+ }
+ return pr;
+}
+function aTrueOf(d,pr){return (d.m*G-S.ses.mu*pr.Mtrue*G)/(pr.Mtrue+d.m);}
+
+/* ---------- 한 번 측정 ---------- */
+function makeTrial(){
+ const r=S.run,d=r.design,pr=r.prep;
+ const a=aTrueOf(d,pr)*(1+gauss()*0.002);
+ const tr=0.6+rnd()*0.3, tStop=tr+Math.sqrt(2*LTRAV/a);
+ const sOf=t=>t<tr?0:(t<tStop?0.5*a*(t-tr)**2:LTRAV);
+ const T={a,tr,tStop};
+ const dt=1/d.rate,N=Math.round(REC*d.rate);
+ if(d.use.mot){
+ const pts=[];
+ for(let i=0;i<=N;i++){const t=i*dt;const dist=d.x0+sOf(t);let dm;
+ if(dist<0.15)dm=pr.k*(0.15+0.45*rnd());else dm=pr.k*dist+gauss()*0.0008;
+ pts.push({t,x:Math.round(dm*1000)/1000});}
+ const v=[];for(let i=1;i<pts.length-1;i++)v.push({t:pts[i].t,y:(pts[i+1].x-pts[i-1].x)/(2*dt)});
+ T.mot={x:pts,v};
+ }
+ if(d.use.gate){
+ const st=S.ses.sTrue,ts=[];
+ for(let k=0;k<10;k++){const s=d.gpos+k*st;if(s>LTRAV)break;ts.push(Math.round((tr+Math.sqrt(2*s/a))*10000)/10000);}
+ const v=[];for(let j=0;j<ts.length-1;j++)v.push({t:(ts[j]+ts[j+1])/2,y:pr.sIn/(ts[j+1]-ts[j])});
+ T.gate={ts,v};
+ }
+ if(d.use.force){
+ const F0=d.m*G,F1=d.m*(G-a),pts=[];
+ for(let i=0;i<=N;i++){const t=i*dt;let F;
+ if(t<tr)F=F0;else if(t<tStop){const u=t-tr;F=F1+(F0-F1)*Math.exp(-u/0.03)+0.015*F0*Math.exp(-u/0.25)*Math.sin(2*Math.PI*11*u);}
+ else{const u=t-tStop;F=F0+0.6*F0*Math.exp(-u/0.04)*Math.cos(2*Math.PI*9*u);}
+ const Fr=pr.gain*F+pr.off+gauss()*0.008;pts.push({t,y:Math.round(Fr*1000)/1000});}
+ T.force=pts;
+ }
+ return T;
+}
+
+/* ---------- 그래프 ---------- */
+function niceStep(range){const raw=range/4;const p=Math.pow(10,Math.floor(Math.log10(raw||1)));const m=raw/p;return (m<1.5?1:m<3?2:m<7?5:10)*p;}
+function fmtTick(v){const a=Math.abs(v);if(a<1e-12)return '0';if(a>=100)return v.toFixed(0);if(a>=1)return +v.toFixed(2)+'';return +v.toPrecision(2)+'';}
+function plot({series,xLabel,yLabel,lines=[],band=null,xr=null,yr=null,hline=null,W=380,H=230,cap=''}){
+ const all=series.flatMap(s=>s.pts);
+ if(!all.length)return `<p class="fine">그릴 점이 없어요.</p>`;
+ const pl=50,pr=12,pt=12,pb=38;
+ let xa=xr?xr[0]:Math.min(...all.map(p=>p.x)),xb=xr?xr[1]:Math.max(...all.map(p=>p.x));if(xb===xa)xb=xa+1;
+ let ya,yb;if(yr){[ya,yb]=yr;}else{ya=Math.min(...all.map(p=>p.y-(p.e||0)));yb=Math.max(...all.map(p=>p.y+(p.e||0)));if(hline!==null){ya=Math.min(ya,hline);yb=Math.max(yb,hline);}const pad=(yb-ya)*0.1||Math.abs(yb)*0.1||1;ya-=pad;yb+=pad;}
+ const X=x=>pl+(x-xa)/(xb-xa)*(W-pl-pr),Y=y=>H-pb-(clamp(y,ya,yb)-ya)/(yb-ya)*(H-pt-pb);
+ let g='';
+ if(band)g+=`<rect x="${X(clamp(band[0],xa,xb))}" y="${pt}" width="${Math.max(0,X(clamp(band[1],xa,xb))-X(clamp(band[0],xa,xb)))}" height="${H-pt-pb}" fill="var(--band)"/>`;
+ const sx=niceStep(xb-xa),sy=niceStep(yb-ya);
+ for(let v=Math.ceil(xa/sx)*sx;v<=xb+1e-12;v+=sx)g+=`<line x1="${X(v)}" x2="${X(v)}" y1="${pt}" y2="${H-pb}" stroke="var(--line)"/><text x="${X(v)}" y="${H-pb+14}" font-size="10" text-anchor="middle" fill="var(--muted)" font-family="IBM Plex Mono,monospace">${fmtTick(v)}</text>`;
+ for(let v=Math.ceil(ya/sy)*sy;v<=yb+1e-12;v+=sy)g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${Y(v)+3}" font-size="10" text-anchor="end" fill="var(--muted)" font-family="IBM Plex Mono,monospace">${fmtTick(v)}</text>`;
+ if(hline!==null)g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(hline)}" y2="${Y(hline)}" stroke="var(--ink)" stroke-dasharray="2 3"/>`;
+ lines.forEach(l=>{const x1=l.x0!==undefined?l.x0:xa,x2=l.x1!==undefined?l.x1:xb;g+=`<line x1="${X(x1)}" y1="${Y(l.m*x1+l.b)}" x2="${X(x2)}" y2="${Y(l.m*x2+l.b)}" stroke="${l.color||'var(--ink)'}" stroke-width="1.6" stroke-dasharray="5 3"/>`;});
+ series.forEach(s=>{
+ if(s.join){let dd='';s.pts.forEach((p,i)=>dd+=(i?'L':'M')+fx(X(p.x),1)+' '+fx(Y(p.y),1));g+=`<path d="${dd}" fill="none" stroke="${s.color}" stroke-width="1.3" opacity=".55"/>`;}
+ s.pts.forEach(p=>{if(p.e)g+=`<line x1="${fx(X(p.x),1)}" x2="${fx(X(p.x),1)}" y1="${fx(Y(p.y-p.e),1)}" y2="${fx(Y(p.y+p.e),1)}" stroke="${s.color}" stroke-width="1.3"/>`;g+=`<circle cx="${fx(X(p.x),1)}" cy="${fx(Y(p.y),1)}" r="${s.r||2.6}" fill="${s.color}" ${p.dim?'opacity=".3"':''}/>`;});
+ });
+ g+=`<text x="${(pl+W-pr)/2}" y="${H-6}" font-size="11" text-anchor="middle" fill="var(--ink)">${xLabel}</text><text x="12" y="${(pt+H-pb)/2}" font-size="11" text-anchor="middle" fill="var(--ink)" transform="rotate(-90 12 ${(pt+H-pb)/2})">${yLabel}</text>`;
+ return `<figure class="plotwrap"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(xLabel)}에 따른 ${esc(yLabel)} 그래프"><rect x="${pl}" y="${pt}" width="${W-pl-pr}" height="${H-pt-pb}" fill="none" stroke="var(--line)"/>${g}</svg>${cap?`<figcaption>${cap}</figcaption>`:''}</figure>`;
+}
+
+/* ---------- 장면 ---------- */
+function sceneSVG(sPos,d){
+ const x0=40,len=520,trackY=96,scale=len/1.2;
+ const cx=x0+(d.use.mot?d.x0:0.10)*scale+sPos*scale;
+ let g=`<line x1="${x0}" y1="${trackY}" x2="${x0+len}" y2="${trackY}" stroke="var(--ink)" stroke-width="3"/>`;
+ g+=`<rect x="${x0+len-6}" y="${trackY-22}" width="6" height="22" fill="var(--muted)"/>`;
+ const pX=x0+len+18,pY=trackY-12;
+ g+=`<circle cx="${pX}" cy="${pY}" r="10" fill="none" stroke="var(--ink)" stroke-width="2"/><line x1="${x0+len}" y1="${trackY}" x2="${pX}" y2="${pY}" stroke="var(--ink)"/>`;
+ const hangY=pY+30+sPos*55;
+ g+=`<line x1="${cx+60}" y1="${trackY-22}" x2="${pX}" y2="${pY-10}" stroke="var(--muted)"/><line x1="${pX+10}" y1="${pY}" x2="${pX+10}" y2="${hangY}" stroke="var(--muted)"/><rect x="${pX+2}" y="${hangY}" width="16" height="${12+d.m*120}" fill="var(--s2)"/>`;
+ if(d.use.mot)g+=`<rect x="${x0-30}" y="${trackY-36}" width="22" height="30" rx="4" fill="var(--m-mot)"/><path d="M${x0-4} ${trackY-30}c6 6 6 12 0 18" fill="none" stroke="var(--m-mot)"/>`;
+ if(d.use.gate){const gx=cx+(d.gpos-sPos)*scale+30;const gxs=x0+((d.use.mot?d.x0:0.10)+d.gpos)*scale+30;g+=`<path d="M${gxs-14} ${trackY}V${trackY-58}h28V${trackY}" fill="none" stroke="var(--m-gate)" stroke-width="3"/>`;}
+ g+=`<rect x="${cx}" y="${trackY-24}" width="60" height="18" rx="4" fill="var(--tint)" stroke="var(--ink)" stroke-width="1.5"/><circle cx="${cx+14}" cy="${trackY-4}" r="4" fill="var(--ink)"/><circle cx="${cx+46}" cy="${trackY-4}" r="4" fill="var(--ink)"/>`;
+ if(d.use.gate){for(let k=0;k<5;k++)g+=`<rect x="${cx+22+k*6}" y="${trackY-50}" width="3" height="26" fill="var(--m-gate)"/>`;}
+ if(d.use.force)g+=`<rect x="${cx+44}" y="${trackY-34}" width="18" height="10" rx="2" fill="var(--m-force)"/>`;
+ g+=`<text x="${x0}" y="${trackY+22}" font-size="11" fill="var(--muted)" font-family="IBM Plex Mono,monospace">0</text><text x="${x0+len}" y="${trackY+22}" font-size="11" text-anchor="end" fill="var(--muted)" font-family="IBM Plex Mono,monospace">1.2 m</text>`;
+ return `<svg viewBox="0 0 640 170" role="img" aria-label="수평 트랙 위 수레와 도르래에 매단 추">${g}</svg>`;
+}
+
+/* ---------- 3. 실험 ---------- */
+function prepList(){
+ const d=S.run.design,pr=S.run.prep,L=[];
+ L.push(`수레 질량 M: <b>${d.mass==='bal'?fx(pr.Mused*1000,1)+' g (저울)':'500 g (라벨)'}</b>`);
+ if(d.use.mot){
+ if(d.mcal==='340')L.push('운동 센서: <b>음속 340 m/s 그대로</b>');
+ else if(d.mcal==='ref')L.push(`운동 센서: 줄자 0.500 m 지점에 판을 두고 <b>보정함</b>`);
+ else L.push(`온도 센서: <b>${fx(pr.Tread,1)} °C</b> → 음속 <b>${fx(pr.vset,1)} m/s</b> 입력`);
+ }
+ if(d.use.gate)L.push(`깃발 간격 입력: <b>${fx(pr.sIn*100,3)} cm</b>${d.sIn==='ruler'?' (9칸 길이 ÷ 9)':d.sIn==='vernier'?' (버니어 한 칸)':' (표기값)'}`);
+ if(d.use.force){
+ L.push(`힘 센서 영점: <b>${{none:'맞추지 않음',slack:'실 느슨하게 하고 맞춤',loaded:'추를 매단 채 맞춤'}[d.zero]}</b>`);
+ if(d.fcal==='ref')L.push(`힘 센서 눈금: 기준 추 100.0 g → <b>0.980 N</b>으로 보정`);
+ }
+ return `<ul class="checks">${L.map(t=>`<li>${t}</li>`).join('')}</ul>`;
+}
+function renderRun(){
+ const r=S.run,d=r.design,n=r.trials.length,done=n>=d.reps;
+ const last=r.trials[n-1];
+ const sPos=r.anim!==null?r.anim:(last?LTRAV:0);
+ let graphs='';
+ if(last){
+ const cs=[];
+ if(d.use.mot)cs.push(plot({series:[{pts:last.mot.x.map(p=>({x:p.t,y:p.x})),color:'var(--m-mot)',join:true}],xLabel:'시간 t (s)',yLabel:'거리 (m)',xr:[0,REC],cap:'운동 센서 · 거리'}));
+ if(d.use.force)cs.push(plot({series:[{pts:last.force.map(p=>({x:p.t,y:p.y})),color:'var(--m-force)',join:true}],xLabel:'시간 t (s)',yLabel:'힘 (N)',xr:[0,REC],hline:0,cap:'힘 센서 · 실의 장력'}));
+ if(d.use.gate)cs.push(last.gate.ts.length>=2?plot({series:[{pts:last.gate.v.map(p=>({x:p.t,y:p.y})),color:'var(--m-gate)'}],xLabel:'시간 t (s)',yLabel:'속력 (m/s)',xr:[0,REC],cap:`포토게이트 · 줄무늬 ${last.gate.ts.length}개 통과`}):`<div class="status bad">포토게이트를 지난 줄무늬가 ${last.gate.ts.length}개뿐이라 속력을 계산할 수 없어요. 수레가 범퍼에 닿기 전에 깃발 전체가 게이트를 지나도록 위치를 바꿔 보세요.</div>`);
+ graphs=`<div class="plots">${cs.join('')}</div>`;
+ }
+ app.innerHTML=`<section class="panel">
+ <div class="shelf-title"><h2>실험 · 수레를 놓고 기록하기</h2><span class="fine mono">${n}/${d.reps}번</span></div>
+ <div class="safety"><b>안전</b> 추가 바닥에 닿기 전에 수레가 범퍼에 멈추도록 하고, 추 아래에는 스펀지를 깔아요. 수레가 트랙 밖으로 튀어 나가지 않게 범퍼를 확인하고, 매단 추 아래에 발을 두지 않아요.</div>
+ <h3>측정 전 점검 결과</h3>${prepList()}
+ <div class="scene" id="scene">${sceneSVG(sPos,d)}</div>
+ ${done?`<div class="status go">${d.reps}번 측정을 모두 마쳤어요. 결과 분석으로 넘어가세요.</div>`:`<div class="row"><button class="btn accent" id="go" ${r.anim!==null?'disabled':''}>${n+1}번째 · 기록 시작하고 수레 놓기</button></div>`}
+ <p class="fine">기록은 4초 동안 이어져요. 수레를 손으로 잡고 기록을 시작한 뒤 잠시 후 놓아요. 그래프는 가장 최근 측정이에요.</p>
+ ${graphs}
+ <div class="row end"><button class="btn accent" id="toAna" ${n?'':'disabled'}>결과 분석으로</button></div>
+ </section>`;
+ if($('#go'))$('#go').onclick=()=>{
+ const T=makeTrial();r.trials.push(T);
+ log(`${r.trials.length}번째 측정 (기록 4 s)`+(d.use.gate?` · 줄무늬 ${T.gate.ts.length}개 통과`:''));
+ const reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ if(reduce){render();return;}
+ r.anim=0;render();
+ const dur=Math.min(T.tStop-T.tr,2.5),t0=performance.now();
+ const step=ts=>{const u=Math.min(1,(ts-t0)/1000/dur);r.anim=LTRAV*u*u;const sc=$('#scene');if(sc)sc.innerHTML=sceneSVG(r.anim,d);if(u<1)requestAnimationFrame(step);else{r.anim=null;render();}};
+ requestAnimationFrame(step);
+ };
+ $('#toAna').onclick=()=>{log('측정 마침');go(3);};
+}
+
+/* ---------- 4. 분석 ---------- */
+function fitLine(pts){
+ const n=pts.length;if(n<2)return null;
+ const mx=mean(pts.map(p=>p.x)),my=mean(pts.map(p=>p.y));
+ let sxx=0,sxy=0,syy=0;pts.forEach(p=>{sxx+=(p.x-mx)**2;sxy+=(p.x-mx)*(p.y-my);syy+=(p.y-my)**2;});
+ if(sxx===0)return null;
+ const m=sxy/sxx,b=my-m*mx;let ss=0;pts.forEach(p=>ss+=(p.y-m*p.x-b)**2);
+ const s2=n>2?ss/(n-2):NaN;
+ return {m,b,r2:syy?sxy*sxy/(sxx*syy):1,sm:Math.sqrt(s2/sxx),n};
+}
+function combine(list){
+ const ok=list.filter(x=>x&&isFinite(x.a));if(!ok.length)return null;
+ const as=ok.map(x=>x.a),ses=ok.map(x=>isFinite(x.se)?x.se:0);
+ const n=ok.length,m=mean(as);
+ const u=Math.sqrt((n>1?(sd(as)/Math.sqrt(n))**2:0)+(mean(ses)**2)/n);
+ return {a:m,u,n};
+}
+function analyse(){
+ const r=S.run,d=r.design,pr=r.prep,an=S.ana,res={};
+ const inW=t=>t>=an.t0&&t<=an.t1;
+ if(d.use.mot){const per=r.trials.map(T=>{const p=T.mot.v.filter(q=>inW(q.t)).map(q=>({x:q.t,y:q.y}));const F=p.length>=3?fitLine(p):null;return F?{a:F.m,se:F.sm,F,n:p.length}:null;});res.mot={per,c:combine(per)};}
+ if(d.use.gate){const per=r.trials.map(T=>{const p=T.gate.v.map(q=>({x:q.t,y:q.y}));const F=p.length>=3?fitLine(p):(p.length===2?fitLine(p):null);return F?{a:F.m,se:isFinite(F.sm)?F.sm:NaN,F,n:p.length}:null;});res.gate={per,c:combine(per)};}
+ if(d.use.force){const per=r.trials.map(T=>{const p=T.force.filter(q=>inW(q.t)).map(q=>q.y);if(p.length<3)return null;const Fm=mean(p);return {a:Fm/pr.Mused,se:sd(p)/Math.sqrt(p.length)/pr.Mused,Fm,n:p.length};});res.force={per,c:combine(per)};}
+ res.ath=d.m*G/(pr.Mused+d.m);
+ return res;
+}
+function renderAna(){
+ const r=S.run,d=r.design,pr=r.prep,an=S.ana,ses=S.ses;
+ if(!r.trials.length){app.innerHTML='<section class="panel"><p>아직 측정값이 없어요. 이전 단계에서 측정해 주세요.</p></section>';return;}
+ const res=analyse();
+ const T0=r.trials[r.trials.length-1];
+ const needWin=d.use.mot||d.use.force;
+ const methods=['mot','gate','force'].filter(k=>d.use[k]);
+ let html=`<section class="panel"><h2>분석 구간 고르기</h2>
+ ${needWin?`<p class="help">운동 센서는 속도–시간 그래프의 기울기로, 힘 센서는 구간 평균 장력 ÷ 수레 질량으로 가속도를 구해요. 수레가 실제로 끌려가며 움직인 구간만 골라야 해요. 색칠된 부분이 지금 고른 구간이에요.</p>
+ <div class="win"><label for="t0">시작</label><input type="range" id="t0" min="0" max="${REC}" step="0.05" value="${an.t0}"><span class="mono">${fx(an.t0,2)} s</span>
+ <label for="t1">끝</label><input type="range" id="t1" min="0" max="${REC}" step="0.05" value="${an.t1}"><span class="mono">${fx(an.t1,2)} s</span></div>`:'<p class="help">포토게이트는 줄무늬가 지나간 시각만 기록하므로 구간을 고를 필요가 없어요.</p>'}
+ <div class="plots">`;
+ if(d.use.mot){const c=res.mot.per[res.mot.per.length-1];html+=plot({series:[{pts:T0.mot.v.map(p=>({x:p.t,y:p.y})),color:'var(--m-mot)'}],xLabel:'시간 t (s)',yLabel:'속도 v (m/s)',band:[an.t0,an.t1],xr:[0,REC],lines:c?[{m:c.F.m,b:c.F.b,x0:an.t0,x1:an.t1,color:'var(--m-mot)'}]:[],cap:'운동 센서 · 거리를 시간으로 미분한 속도(최근 측정)'});}
+ if(d.use.force)html+=plot({series:[{pts:T0.force.map(p=>({x:p.t,y:p.y})),color:'var(--m-force)',join:true}],xLabel:'시간 t (s)',yLabel:'힘 F (N)',band:[an.t0,an.t1],xr:[0,REC],hline:0,cap:'힘 센서 · 실의 장력(최근 측정)'});
+ if(d.use.gate){const c=res.gate.per[res.gate.per.length-1];html+=T0.gate.v.length?plot({series:[{pts:T0.gate.v.map(p=>({x:p.t,y:p.y})),color:'var(--m-gate)',r:3.2}],xLabel:'시간 t (s)',yLabel:'속력 v (m/s)',lines:c?[{m:c.F.m,b:c.F.b,color:'var(--m-gate)'}]:[],cap:'포토게이트 · 줄무늬 사이 평균 속력(최근 측정)'}):'<p class="fine">포토게이트 속력 자료가 없어요.</p>';}
+ html+=`</div>`;
+ if(d.use.mot&&d.x0<0.15)html+=`<ul class="notes"><li class="note">출발 전 운동 센서 거리 값이 고르지 않게 튀었어요. 그래프 왼쪽을 다시 보세요.</li></ul>`;
+ html+=`</section>`;
+ /* 결과 표 */
+ const rows=methods.map(k=>{const c=res[k].c;return {k,c};});
+ const ath=res.ath;
+ html+=`<section class="panel"><h2>세 가지 방법의 가속도</h2>
+ <div class="stats">${rows.map(({k,c})=>`<div class="stat ${k==='mot'?'mot':k==='gate'?'gate':'force'}"><span class="k">${MNAME[k]}</span><span class="v">${c?sig(c.a,3)+' ± '+sig(c.u,1):'—'}</span><span class="fine">m/s² · ${c?c.n+'번 평균':'구간을 다시 고르세요'}</span></div>`).join('')}
+ <div class="stat"><span class="k">이론값 m·g/(M+m)</span><span class="v">${sig(ath,3)}</span><span class="fine">M = ${fx(pr.Mused*1000,1)} g · 마찰 무시</span></div></div>
+ ${compareSVG(rows,ath)}
+ <div class="tablewrap"><table><thead><tr><th>측정</th>${methods.map(k=>`<th>${MNAME[k]} (m/s²)</th>`).join('')}${d.use.force?'<th>평균 장력 (N)</th>':''}</tr></thead><tbody>
+ ${r.trials.map((T,i)=>`<tr><td>${i+1}번째</td>${methods.map(k=>{const p=res[k].per[i];return `<td class="mono">${p?sig(p.a,4):'—'}</td>`;}).join('')}${d.use.force?`<td class="mono">${res.force.per[i]?sig(res.force.per[i].Fm,4):'—'}</td>`:''}</tr>`).join('')}
+ </tbody></table></div>
+ <div class="formula">운동 센서·포토게이트: a = (v–t 직선의 기울기) &nbsp;·&nbsp; 힘 센서: a = F<sub>평균</sub> / M &nbsp;·&nbsp; 이론: a = m·g / (M + m)</div>
+ <div class="field"><h3>내 판단 · 가장 믿을 만한 값은?</h3>
+ <div class="chips">${methods.map(k=>`<button class="chip txt" data-trust="${k}" aria-pressed="${an.trust===k}">${MNAME[k]}</button>`).join('')}<button class="chip txt" data-trust="th" aria-pressed="${an.trust==='th'}">이론값</button><button class="chip txt" data-trust="none" aria-pressed="${an.trust==='none'}">지금 자료로는 정할 수 없다</button></div>
+ <div class="row"><button class="btn" id="reveal" ${an.trust?'':'disabled'}>숨은 값과 비교하기</button></div>
+ ${an.reveal?revealHTML(res):''}</div></section>`;
+ const Q=questions(res);
+ html+=`<section class="panel"><h2>생각해 볼 질문</h2><ol class="qs">${Q.map(([kk,q])=>`<li><p>${q}</p><textarea data-q="${kk}">${esc(an.answers[kk]||'')}</textarea></li>`).join('')}</ol></section>
+ <section class="panel"><h2>키트 실험으로 넘어갈 때</h2>
+ <ul class="notes">
+ <li>키트에서는 센서 종류가 이 화면과 다를 수 있어요. 어떤 센서든 순서는 같아요. 값을 아는 기준(정확한 거리, 기준 추, 직접 잰 간격)으로 먼저 센서를 점검하고, 그다음 운동을 재요.</li>
+ <li>측정 전에 실내 온도, 수레 전체 질량, 영점을 맞춘 상태를 기록지에 남겨 두세요. 나중에 값이 어긋날 때 원인을 되짚는 단서가 돼요.</li>
+ <li>분석 구간을 어떻게 정했는지(시작·끝 시각과 그 이유)도 함께 적으세요. 같은 자료도 구간에 따라 다른 기울기가 나와요.</li>
+ <li>키트 구성(센서·트랙의 대체 도구 포함)은 원장 검토 후 확정해요.</li>
+ </ul>
+ <div class="row"><button class="btn ghost" id="copy">분석 내용 복사</button></div></section>`;
+ app.innerHTML=html;
+ if($('#t0')){
+ const upd=()=>{let a=+$('#t0').value,b=+$('#t1').value;if(b<a+0.2){if(document.activeElement===$('#t0'))a=Math.max(0,b-0.2);else b=Math.min(REC,a+0.2);}an.t0=a;an.t1=b;render();};
+ $('#t0').onchange=upd;$('#t1').onchange=upd;
+ $('#t0').oninput=e=>{e.target.nextElementSibling.textContent=fx(+e.target.value,2)+' s';};
+ $('#t1').oninput=e=>{e.target.nextElementSibling.textContent=fx(+e.target.value,2)+' s';};
+ }
+ app.querySelectorAll('[data-trust]').forEach(b=>b.onclick=()=>{an.trust=b.dataset.trust;log('판단: '+b.textContent);render();});
+ $('#reveal').onclick=()=>{an.reveal=true;log(`숨은 값과 비교 (구간 ${fx(an.t0,2)}–${fx(an.t1,2)} s)`);render();};
+ app.querySelectorAll('[data-q]').forEach(t=>t.oninput=e=>an.answers[t.dataset.q]=e.target.value);
+ $('#copy').onclick=()=>{
+ const L=['PHY4-11 센서 셋이 잰 수레의 가속도, 어느 값을 믿을까',`추 ${d.m*1000} g · M ${fx(pr.Mused*1000,1)} g · ${r.trials.length}번 · 구간 ${fx(an.t0,2)}–${fx(an.t1,2)} s`];
+ rows.forEach(({k,c})=>L.push(`${MNAME[k]}: ${c?sig(c.a,3)+' ± '+sig(c.u,1):'-'} m/s²`));
+ L.push(`이론값: ${sig(ath,3)} m/s²`);
+ L.push('');Q.forEach(([kk],i)=>L.push(`Q${i+1}. ${an.answers[kk]||''}`));
+ const txt=L.join('\n');
+ (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>{$('#copy').textContent='복사했어요';},()=>{prompt('아래 내용을 복사하세요',txt);});
+ };
+}
+function compareSVG(rows,ath){
+ const W=380,H=40+rows.length*30+30,pl=96,pr=16;
+ const vals=rows.filter(x=>x.c).flatMap(x=>[x.c.a-x.c.u,x.c.a+x.c.u]).concat([ath]);
+ if(vals.length<2)return '';
+ let lo=Math.min(...vals),hi=Math.max(...vals);const pad=(hi-lo)*0.25||0.02;lo-=pad;hi+=pad;
+ const X=v=>pl+(v-lo)/(hi-lo)*(W-pl-pr);
+ let g=`<line x1="${X(ath)}" x2="${X(ath)}" y1="14" y2="${H-26}" stroke="var(--ink)" stroke-dasharray="3 3"/><text x="${X(ath)}" y="11" font-size="10" text-anchor="middle" fill="var(--muted)">이론값</text>`;
+ const sx=niceStep(hi-lo);for(let v=Math.ceil(lo/sx)*sx;v<=hi+1e-12;v+=sx)g+=`<text x="${X(v)}" y="${H-10}" font-size="10" text-anchor="middle" fill="var(--muted)" font-family="IBM Plex Mono,monospace">${fmtTick(v)}</text>`;
+ rows.forEach(({k,c},i)=>{const y=34+i*30;const col=k==='mot'?'var(--m-mot)':k==='gate'?'var(--m-gate)':'var(--m-force)';g+=`<text x="8" y="${y+4}" font-size="11" fill="var(--ink)">${MNAME[k]}</text>`;if(c){g+=`<line x1="${X(c.a-c.u)}" x2="${X(c.a+c.u)}" y1="${y}" y2="${y}" stroke="${col}" stroke-width="2"/><circle cx="${X(c.a)}" cy="${y}" r="4.5" fill="${col}"/>`;}});
+ return `<figure class="plotwrap cmp"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="센서별 가속도와 이론값 비교">${g}</svg><figcaption>가로축: 가속도 (m/s²) · 막대는 ± 불확도</figcaption></figure>`;
+}
+function revealHTML(res){
+ const r=S.run,d=r.design,pr=r.prep,ses=S.ses;
+ const aT=aTrueOf(d,pr),vt=vTrue();
+ const pct=(x)=>fx(100*(x-aT)/aT,1)+' %';
+ const L=[];
+ L.push(`이번 수레의 실제 가속도는 약 <b class="mono">${sig(aT,3)} m/s²</b>였어요. 수레 전체 질량 ${fx(pr.Mtrue*1000,1)} g, 구름 마찰(계수 약 ${ses.mu})도 숨어 있었어요. 마찰 때문에 이론값 m·g/(M+m)보다 조금 작아요.`);
+ if(d.use.mot&&res.mot.c){let why;
+ if(d.mcal==='340')why=`실내 온도는 ${fx(ses.T,1)} °C로 실제 음속은 ${fx(vt,1)} m/s였어요. 340 m/s로 계산하면 모든 거리가 ${fx(pr.k,4)}배로 읽혀 가속도도 같은 비율로 작아져요.`;
+ else if(d.mcal==='ref')why=`줄자로 기준 거리를 맞춰 음속 가정의 영향을 없앴어요. 남은 차이는 판을 놓은 위치 오차(약 ${fx(Math.abs(pr.calErr)*1000,1)} mm)와 측정 흔들림이에요.`;
+ else why=`읽은 기온 ${fx(pr.Tread,1)} °C(실제 ${fx(ses.T,1)} °C)로 음속을 입력해 배율이 ${fx(pr.k,4)}가 되었어요.${d.tread==='hand'?' 손의 열이 센서를 데워 기온이 높게 읽혔어요.':''}`;
+ L.push(`<b>운동 센서</b> ${sig(res.mot.c.a,3)} m/s² (실제와 ${pct(res.mot.c.a)}) · ${why} 분석 구간에 정지·충돌 부분이 섞이면 기울기가 크게 달라져요.`);}
+ if(d.use.gate&&res.gate.c){let why=d.sIn==='label'?`깃발은 인쇄할 때 축소되어 실제 간격이 ${fx(ses.sTrue*100,3)} cm였어요. 표기값 2.00 cm를 넣으면 속력이 모두 ${fx(0.02/ses.sTrue,3)}배로 커져요.`:`직접 잰 간격 ${fx(pr.sIn*100,3)} cm(실제 ${fx(ses.sTrue*100,3)} cm)를 넣어 깃발 축소의 영향을 없앴어요.`;
+ L.push(`<b>포토게이트</b> ${sig(res.gate.c.a,3)} m/s² (실제와 ${pct(res.gate.c.a)}) · ${why} 시간은 0.1 ms 단위로 매우 정밀하게 재요.`);}
+ if(d.use.force&&res.force.c){const parts=[];
+ if(d.zero==='none')parts.push(`영점이 ${pm(ses.off)} N 어긋나 있었어요`);else if(d.zero==='loaded')parts.push(`추를 매단 채 영점을 맞춰 장력 ${fx(d.m*G,3)} N이 0으로 기록됐어요. 그래서 움직이는 동안의 장력이 음수로 읽혔어요`);
+ if(d.fcal==='none')parts.push(`눈금 배율은 ${fx(ses.gain,3)}배였어요`);
+ if(d.mass==='label')parts.push(`실제 수레 전체 질량은 ${fx(pr.Mtrue*1000,1)} g인데 라벨 값 500 g으로 나눴어요`);
+ parts.push(`장력 T로 구한 T/M은 마찰을 빼지 않은 값이라, 보정을 다 해도 실제 가속도보다 μ·g ≈ ${fx(ses.mu*G,3)} m/s²만큼 커요`);
+ L.push(`<b>힘 센서</b> ${sig(res.force.c.a,3)} m/s² (실제와 ${pct(res.force.c.a)}) · ${parts.join('. ')}.`);}
+ const off=['mot','gate','force'].filter(k=>d.use[k]&&res[k].c).map(k=>Math.abs(res[k].c.a-aT)/aT);
+ const good=off.length&&Math.min(...off)<0.01;
+ return `<div class="verdict ${good?'good':'off'}">${L.map(t=>`<p>${t}</p>`).join('')}</div>`;
+}
+function questions(res){
+ const d=S.run.design;
+ return [
+ ['q1',d.use.mot?`운동 센서는 거리를 직접 재지 않고 초음파가 돌아오는 시간을 재요. 실내 온도가 30 °C인데 340 m/s로 계산하면 가속도는 몇 % 어긋날까요? 이 오차가 반복 측정으로 줄어들지 않는 까닭도 설명해 보세요.`:'운동 센서를 썼다면 초음파가 돌아오는 시간을 거리로 바꿀 때 무엇을 가정해야 할까요? 그 가정이 틀리면 가속도는 어떻게 될까요?'],
+ ['q2',`분석 구간을 기록 전체(0–4 s)로 두었을 때와 수레가 움직인 구간만 골랐을 때 기울기가 어떻게 달랐나요? 구간을 정하는 규칙을 그래프의 모양으로 설명해 보세요.`],
+ ['q3',d.use.force?`힘 센서의 영점과 눈금 보정을 각각 하지 않으면 a = F/M이 어떻게 달라지나요? '추를 매단 채 영점 맞추기'가 왜 틀린 방법인지도 말해 보세요.`:'힘 센서를 쓴다면 영점은 어떤 상태에서 맞춰야 할까요? 추를 매단 채 맞추면 어떤 일이 생길까요?'],
+ ['q4',`서로 다른 센서의 값이 불확도 범위 밖으로 갈렸다면, 이것은 우연 오차일까요 계통 오차일까요? 샘플 속도를 바꾸거나 반복 횟수를 늘리면 해결될지 근거를 들어 판단해 보세요.`],
+ ['q5',`보정을 모두 마친 센서 값도 이론값 m·g/(M+m)보다 조금 작게 나올 수 있어요. 그 차이로 트랙의 구름 마찰 계수를 구하는 방법을 설계해 보세요.`]
+ ];
+}
+
+/* ---------- 기록지 ---------- */
+function renderNotebook(){
+ const dt=new Date();
+ $('#nbdate').textContent=`${dt.getFullYear()}. ${dt.getMonth()+1}. ${dt.getDate()} · 센서 보정`;
+ const d=S.step>=1?S.design:null;
+ let used=null;
+ if(d){used=new Set(['track','pulley','iface']);if(d.use.mot)used.add('motion');if(d.use.gate)used.add('gate');if(d.use.force)used.add('force');
+ if(d.use.mot&&d.mcal==='ref')used.add('tape');if(d.use.mot&&d.mcal==='temp')used.add('temp');
+ if(d.use.gate&&d.sIn==='ruler')used.add('ruler');if(d.use.gate&&d.sIn==='vernier')used.add('vernier');
+ if(d.use.force&&d.fcal==='ref')used.add('refm');if(d.mass==='bal')used.add('balance');}
+ const picked=[...S.picked].sort((a,b)=>used?(used.has(b)-used.has(a)):0);
+ let h=`<section><h3>준비물 <span class="fine mono">${picked.length}</span></h3>`;
+ h+=picked.length?`<ul class="kit">${picked.map(id=>`<li class="${used?(used.has(id)?'use':'off'):''}">${ico(id)}<span>${esc(ALL[id].name)}</span></li>`).join('')}</ul>`:`<p class="fine">고르는 대로 여기에 쌓여요.</p>`;
+ if(used)h+=`<p class="fine">테두리가 진한 것이 이번 설계에서 쓰는 준비물이에요.</p>`;
+ h+=`</section>`;
+ if(d){h+=`<section><h3>설계 조건</h3><dl class="dl">
+ <dt>센서</dt><dd>${['mot','gate','force'].filter(k=>d.use[k]).map(k=>MNAME[k]).join(', ')}</dd>
+ <dt>추</dt><dd>${d.m*1000} g · ${d.reps}번</dd>
+ <dt>질량</dt><dd>${d.mass==='bal'?'저울로 잼':'라벨 500 g'}</dd>
+ ${d.use.mot||d.use.force?`<dt>샘플</dt><dd>${d.rate} Hz</dd>`:''}
+ ${d.use.mot?`<dt>운동</dt><dd>${{'340':'340 m/s','ref':'줄자 보정','temp':'기온 입력'}[d.mcal]} · ${fx(d.x0,2)} m</dd>`:''}
+ ${d.use.gate?`<dt>깃발</dt><dd>${{label:'표기 2.00 cm',ruler:'자로 잼',vernier:'버니어'}[d.sIn]} · ${fx(d.gpos,2)} m</dd>`:''}
+ ${d.use.force?`<dt>힘</dt><dd>영점 ${{none:'안 함',slack:'느슨',loaded:'추 단 채'}[d.zero]} · ${d.fcal==='ref'?'보정':'그대로'}</dd>`:''}
+ </dl>${d.hyp?`<p class="fine">가설: ${esc(d.hyp)}</p>`:''}</section>`;}
+ if(S.run&&S.run.trials.length&&S.step>=2){const res=analyse();const ks=['mot','gate','force'].filter(k=>S.run.design.use[k]);
+ h+=`<section><h3>가속도 (m/s²)</h3><table class="nbtable"><thead><tr><th>#</th>${ks.map(k=>`<th>${MNAME[k].replace(' 센서','')}</th>`).join('')}</tr></thead><tbody>${S.run.trials.map((T,i)=>`<tr><td>${i+1}</td>${ks.map(k=>`<td class="mono">${res[k].per[i]?sig(res[k].per[i].a,3):'—'}</td>`).join('')}</tr>`).join('')}</tbody></table><p class="fine">구간 ${fx(S.ana.t0,2)}–${fx(S.ana.t1,2)} s 기준</p></section>`;}
+ h+=`<section><h3>기록</h3>${S.log.length?`<ul class="entries">${S.log.slice(-40).map(e=>`<li class="${e.kind}"><time>${e.t}</time><div><span>${esc(e.text)}</span> <small>· ${esc(e.where)}</small></div></li>`).join('')}</ul>`:`<p class="fine">실험하면서 생긴 일과 메모가 시간순으로 남아요.</p>`}</section>`;
+ $('#nbdyn').innerHTML=h;
+ const memos=S.log.filter(e=>e.kind==='memo').length;$('#nbtoggle').textContent=`기록지 열기${memos?` · 메모 ${memos}`:''}`;
+}
+$('#memoAdd').onclick=()=>{const v=$('#memo').value.trim();if(!v){$('#memo').focus();return;}log(v,'memo');$('#memo').value='';renderNotebook();const nb=$('#nb');nb.scrollTop=nb.scrollHeight;};
+$('#nbtoggle').onclick=()=>$('#nb').classList.add('open');
+$('#nbclose').onclick=()=>$('#nb').classList.remove('open');
+
+render();
+})();
+</script>
+</body>
+</html>

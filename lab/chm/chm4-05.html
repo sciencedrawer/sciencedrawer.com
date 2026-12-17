@@ -1,0 +1,633 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="sdlab-version" content="2026-12-17">
+<title>금속 세 가지로 전지 만들고 전위 서열 세우기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@700;800&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<style>
+:root{
+ --bg:#F7F4EE;--surface:#FFFFFF;--surface-2:#FBFAF7;--ink:#0F1A2D;--muted:#565D69;--line:#E4DED3;
+ --accent:#A51E5E;--accent-soft:#F7E7EF;--ok:#1F7A55;--warn:#A55A00;--warn-soft:#FBEFDD;
+ --glass:#DCE9EE;--glass-edge:#8FA7B1;--liquid:#E9F2F5;--bench:#C9D2CE;--paper:#FFFFFF;--tint:#BCDCE7;--sheet:#FFFFFF;--rule:#A9AEB6;--nbline:#EFE9DE;
+ --lcd:#C9D8B6;--lcd-ink:#1C2A17;--meter:#2D4A7A;
+ --f-display:"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+ --f-body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+ --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+ color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+@media (prefers-color-scheme: dark){
+ :root:not([data-theme="light"]){
+ --bg:#0F1A2D;--surface:#17243B;--surface-2:#202C42;--ink:#F3F0EA;--muted:#A7B0BE;--line:#2B3A55;
+ --accent:#F290BC;--accent-soft:#3E3752;--ok:#5CC897;--warn:#E8A24A;--warn-soft:#33270F;
+ --glass:#24343A;--glass-edge:#6F8C97;--liquid:#2A3B42;--bench:#2A3336;--paper:#E9EEEC;--tint:#3A6270;--sheet:#17243B;--rule:#2B3A55;--nbline:#1E2B44;
+ --lcd:#8FA27C;--lcd-ink:#121A0E;--meter:#34548A;color-scheme:dark;
+ }
+}
+:root[data-theme="dark"]{
+ --bg:#0F1A2D;--surface:#17243B;--surface-2:#202C42;--ink:#F3F0EA;--muted:#A7B0BE;--line:#2B3A55;
+ --accent:#F290BC;--accent-soft:#3E3752;--ok:#5CC897;--warn:#E8A24A;--warn-soft:#33270F;
+ --glass:#24343A;--glass-edge:#6F8C97;--liquid:#2A3B42;--bench:#2A3336;--paper:#E9EEEC;--tint:#3A6270;--sheet:#17243B;--rule:#2B3A55;--nbline:#1E2B44;
+ --lcd:#8FA27C;--lcd-ink:#121A0E;--meter:#34548A;color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{background:var(--bg);color:var(--ink);margin:0}
+body{font-family:var(--f-body);font-size:15px;line-height:1.6;padding-inline:16px;padding-block:20px 48px}
+img{max-width:100%}[hidden]{display:none!important}
+.sdback{display:inline-flex;align-items:center;gap:6px;font-family:var(--f-mono);font-size:12px;letter-spacing:.06em;color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 12px;align-self:flex-start}
+.sdback:hover,.sdback:focus-visible{color:var(--ink);border-color:var(--ink)}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:20px;align-items:start}
+#app{display:flex;flex-direction:column;gap:20px;min-width:0}
+.nb{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);max-height:calc(100vh - 24px);overflow:auto;background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:14px;
+ background-image:linear-gradient(var(--nbline) 1px,transparent 1px);background-size:100% 26px;background-position:0 12px}
+.nb-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.nb section{display:flex;flex-direction:column;gap:6px}
+.nb h3{font-size:13px}
+.kit{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.kit li{display:flex;align-items:center;gap:5px;font-size:12px;line-height:1.3;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:3px 6px 3px 3px;min-width:0}
+.kit li .ico{width:26px;height:26px;flex:none}
+.dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:12.5px;margin:0}
+.dl dt{color:var(--muted)}.dl dd{margin:0;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.nbtable{width:100%;min-width:0;font-size:12px;background:var(--surface);border-radius:6px}
+.nbtable th,.nbtable td{padding:4px 5px}
+.entries{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:12.5px}
+.entries li{display:grid;grid-template-columns:38px 1fr;gap:6px;line-height:1.45}
+.entries time{font-family:var(--f-mono);color:var(--muted);font-size:11px;padding-top:1px}
+.entries li.memo span{color:var(--accent);font-weight:500}
+.memo-in{display:flex;flex-direction:column;gap:6px}
+.memo-in textarea{min-height:56px;background:var(--surface);font-size:13.5px}
+@media (max-width:900px){
+ .layout{grid-template-columns:1fr}
+ .nb{position:fixed;left:0;right:0;bottom:0;top:auto;max-height:78vh;z-index:30;border-radius:14px 14px 0 0;transform:translateY(105%);transition:transform .25s ease;box-shadow:0 -8px 30px rgba(0,0,0,.18);padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+ .nb.open{transform:none}
+}
+svg.ico{fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+svg.ico .f{fill:var(--tint);stroke:none}
+svg.ico .cu{fill:#C0703F;stroke:none}
+svg.ico .zn{fill:#A3AEB6;stroke:none}
+svg.ico .red{fill:#D2524A;stroke:none}
+svg.ico .lab{fill:var(--surface);stroke-width:1}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.25}
+h1{font-size:clamp(24px,5vw,34px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:20px;font-weight:800}
+h3{font-size:15px;font-weight:700}
+p{margin:0}
+.eyebrow{font-family:var(--f-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.lede{color:var(--muted);max-width:60ch}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+header{display:flex;flex-direction:column;gap:8px}
+.brand{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.brand-mark{width:18px;height:14px;border:2px solid var(--ink);border-radius:2px;position:relative}
+.brand-mark::after{content:"";position:absolute;left:5px;right:5px;top:4px;height:2px;background:var(--accent)}
+.vchip{font-family:var(--f-mono);font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 8px}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{counter-increment:s;font-size:12px;color:var(--muted);border-top:3px solid var(--line);padding-top:6px;min-width:0}
+.steps li::before{content:counter(s) " ";font-family:var(--f-mono);font-weight:600}
+.steps li.on{color:var(--ink);border-color:var(--accent);font-weight:600}
+.steps li.done{color:var(--ink);border-color:var(--ink)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.shelf-title{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.item{all:unset;box-sizing:border-box;cursor:pointer;background:var(--surface-2);border:1.5px solid var(--line);border-radius:8px;padding:8px 10px 8px 6px;display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-items:center;min-width:0}
+.item .ico{width:44px;height:44px}
+.item div{display:flex;flex-direction:column;gap:1px;min-width:0}
+.item b{font-weight:600;font-size:14px;line-height:1.35}
+.item span{font-size:12px;color:var(--muted);line-height:1.4}
+.item[aria-pressed="true"]{border-color:var(--ink);background:var(--surface);box-shadow:inset 0 0 0 1px var(--ink)}
+.item[aria-pressed="true"] b::before{content:"✓ ";color:var(--accent)}
+.item:focus-visible,.btn:focus-visible,.chip:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tag{display:inline-block;font-size:11px;font-weight:600;color:var(--warn);background:var(--warn-soft);border-radius:4px;padding:1px 6px;margin-top:3px;width:max-content;max-width:100%}
+.topnav{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.topnav .btn{padding:7px 12px;font-size:13px}
+.btn{all:unset;box-sizing:border-box;cursor:pointer;font-family:var(--f-body);font-weight:600;font-size:14px;padding:10px 16px;border-radius:8px;background:var(--ink);color:var(--bg);text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.accent{background:var(--accent);color:#fff}
+.btn[disabled]{opacity:.38;cursor:not-allowed}
+.btn.nbtoggle,.btn.nbclose{display:none}
+@media (max-width:900px){.btn.nbtoggle,.btn.nbclose{display:inline-flex}.btn.nbtoggle{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:25;box-shadow:0 4px 14px rgba(0,0,0,.2)}}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row.end{justify-content:flex-end}
+.notes{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.notes li{font-size:13.5px;padding:8px 10px;border-radius:6px;background:var(--surface-2);border-left:3px solid var(--muted)}
+.notes li.block{border-color:var(--accent);background:var(--accent-soft)}
+.notes li.note{border-color:var(--warn);background:var(--warn-soft)}
+.field{display:flex;flex-direction:column;gap:8px;padding-block:12px;border-top:1px solid var(--line)}
+.field:first-of-type{border-top:0;padding-top:0}
+.field .help{font-size:12.5px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{all:unset;box-sizing:border-box;cursor:pointer;padding:6px 12px;border-radius:999px;border:1.5px solid var(--line);font-size:13.5px;font-family:var(--f-mono)}
+.chip.txt{font-family:var(--f-body)}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip[disabled]{opacity:.35;cursor:not-allowed}
+input[type=range]{width:100%;accent-color:var(--accent)}
+input[type=text],textarea{font:inherit;color:var(--ink);background:var(--surface-2);border:1.5px solid var(--line);border-radius:6px;padding:8px 10px;width:100%}
+textarea{min-height:72px;resize:vertical}
+.rangeval{font-family:var(--f-mono);font-weight:600}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:480px}
+th,td{text-align:right;padding:7px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+th{font-weight:600;color:var(--muted);font-size:12px}
+td:first-child,th:first-child{text-align:left}
+td.mono{font-family:var(--f-mono)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.stat{background:var(--surface-2);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.stat .k{font-size:12px;color:var(--muted)}
+.stat .v{font-family:var(--f-mono);font-size:19px;font-weight:600;font-variant-numeric:tabular-nums}
+.qs{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px}
+pre.report{white-space:pre-wrap;font-family:var(--f-mono);font-size:12.5px;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:12px;margin:0;max-height:300px;overflow:auto}
+.fine{font-size:12px;color:var(--muted)}
+.safety{border:1.5px solid var(--warn);background:var(--warn-soft);border-radius:10px;padding:12px 14px;font-size:13.5px;display:flex;flex-direction:column;gap:6px}
+.safety b{color:var(--warn)}
+.safety ul{margin:0;padding-left:18px}
+.obs{font-size:13.5px;background:var(--surface-2);border-radius:8px;padding:10px 12px;border:1px solid var(--line);line-height:1.55}
+.readings{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px}
+.readings .stat .v{font-size:16px}
+.calc{font-family:var(--f-mono);font-size:13px;background:var(--surface-2);border-radius:8px;padding:10px 12px;line-height:1.7;overflow-x:auto;white-space:nowrap}
+.trialhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.progress{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+/* CHM4-05 */
+.cellbench{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:700px){.cellbench{grid-template-columns:1fr}}
+.cellsvg svg{width:100%;max-width:440px;height:auto;display:block;margin-inline:auto}
+.chart{overflow-x:auto}
+.chart svg{width:100%;height:auto;display:block;max-width:560px}
+.chart svg text{font-family:var(--f-mono);font-size:10px;fill:var(--muted)}
+.chart .ax{stroke:var(--line);stroke-width:1}
+.chart .gr{stroke:var(--rule);stroke-width:1}
+.chart .ln{fill:none;stroke:var(--accent);stroke-width:1.8}
+.chart .ln2{fill:none;stroke:var(--ink);stroke-width:1.2;stroke-dasharray:4 3}
+.chart .pt{fill:var(--accent)}
+.chart .pt2{fill:var(--surface);stroke:var(--ink);stroke-width:1.4}
+.series svg{width:100%;max-width:360px;height:auto;display:block}
+.series svg text{font-family:var(--f-mono);font-size:11px;fill:var(--ink)}
+.series .sm{fill:var(--muted);font-size:10px}
+.pairgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.leadpick{display:flex;flex-direction:column;gap:6px}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.sdfoot{display:flex;align-items:center;gap:8px;margin-top:4px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.sdfoot .rev{display:none}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .sdfoot .std{display:none}:root:not([data-theme="light"]) .sdfoot .rev{display:block}}
+:root[data-theme="dark"] .sdfoot .std{display:none}:root[data-theme="dark"] .sdfoot .rev{display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <a class="sdback" href="index.html#CHM4">← SD-Lab · CHM4</a>
+ <header>
+  <div class="brand"><span class="eyebrow">과학자의 서랍 · 온라인 실험실 · CHM4-05</span><span class="vchip">v2026-12-17</span></div>
+  <h1>금속 세 가지로 전지 만들고 전위 서열 세우기</h1>
+  <p class="lede">아연, 납, 구리를 두 개씩 짝지어 전지를 만들면 어느 금속이 전자를 내놓을까요? Fellow가 고른 전극과 염다리, 측정 시점으로 전압을 재고, 그 값만으로 세 금속의 순서를 세운 뒤 농도를 바꿔 네른스트 식까지 확인해요. 여기서 세운 설계를 들고 실험실 실험으로 넘어가면 돼요.</p>
+ </header>
+ <ol class="steps" id="steps"><li>준비물</li><li>실험 설계</li><li>실험</li><li>결과 분석</li></ol>
+ <div class="topnav">
+  <button class="btn ghost" id="navBack">← 이전 단계</button>
+  <button class="btn ghost" id="navReset">처음부터 다시</button>
+ </div>
+ <div class="layout">
+  <main id="app"></main>
+  <aside class="nb" id="nb" aria-label="실험 기록지">
+   <div class="nb-head"><div><span class="eyebrow">실험 기록지</span><h3 id="nbdate"></h3></div><button class="btn ghost nbclose" id="nbclose">닫기</button></div>
+   <div id="nbdyn" style="display:flex;flex-direction:column;gap:14px"></div>
+   <section class="memo-in">
+    <label class="fine" for="memo">메모 · 관찰한 것, 고민한 것, 바꾸고 싶은 것</label>
+    <textarea id="memo" placeholder="예: 아연 쪽을 갈았더니 처음 값이 더 높게 나왔다"></textarea>
+    <button class="btn" id="memoAdd">메모 남기기</button>
+   </section>
+  </aside>
+ </div>
+ <button class="btn nbtoggle" id="nbtoggle">기록지 열기</button>
+ <footer class="sdfoot"><span class="std"><svg style="height:20px;width:auto;display:block" xmlns="http://www.w3.org/2000/svg" width="16" height="16" aria-label="과학자의 서랍 심볼" role="img" viewBox="0 0 16 16"><title>과학자의 서랍 심볼</title><!--! Science Drawer / 과학자의 서랍 symbol, final 2026-10-27: drawer front + brass cup pull + reagent droplet. 16-unit grid.--><rect width="16" height="16" fill="#0F1A2D" rx="3.5"/><path fill="#FFF" d="M2.35 7h11.3c.33 0 .6.27.6.6v5.3a.6.6 0 0 1-.6.6H2.35a.6.6 0 0 1-.6-.6V7.6c0-.33.27-.6.6-.6"/><path fill="#D4A23A" d="M5.5 9.3h5v.6c0 1.08-1.12 1.95-2.5 1.95s-2.5-.87-2.5-1.95ZM8 .9c.21 2.12 1.15 2.81 1.15 3.85 0 .64-.51 1.15-1.15 1.15s-1.15-.51-1.15-1.15c0-1.04.94-1.73 1.15-3.85"/></svg></span><span class="rev"><svg style="height:20px;width:auto;display:block" xmlns="http://www.w3.org/2000/svg" width="16" height="16" aria-label="과학자의 서랍 심볼 — 반전" role="img" viewBox="0 0 16 16"><title>과학자의 서랍 심볼 — 반전</title><!--! Science Drawer / 과학자의 서랍 symbol, final 2026-10-27: drawer front + brass cup pull + reagent droplet. 16-unit grid.--><path fill="#FFF" d="M2.35 7h11.3c.33 0 .6.27.6.6v5.3a.6.6 0 0 1-.6.6H2.35a.6.6 0 0 1-.6-.6V7.6c0-.33.27-.6.6-.6"/><path fill="#D4A23A" d="M5.5 9.3h5v.6c0 1.08-1.12 1.95-2.5 1.95s-2.5-.87-2.5-1.95ZM8 .9c.21 2.12 1.15 2.81 1.15 3.85 0 .64-.51 1.15-1.15 1.15s-1.15-.51-1.15-1.15c0-1.04.94-1.73 1.15-3.85"/></svg></span><span>과학자의 서랍</span></footer>
+</div>
+<script>
+(function(){
+"use strict";
+const $=(s,el=document)=>el.querySelector(s);
+const app=$('#app');
+const rand=(a,b)=>a+Math.random()*(b-a);
+const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fx=(n,d=2)=>Number(n).toFixed(d);
+const sg=(n,d=4)=>(n<0?'−':'')+Math.abs(n).toFixed(d);
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const now=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');};
+
+/* ---------- 상수 (대화에 근거 기록) ----------
+ E0   표준 환원 전위(25 °C, V): Zn²⁺/Zn −0.76, Pb²⁺/Pb −0.13, Cu²⁺/Cu +0.34 (교과서 표준값, 2자리)
+ SLOPE  네른스트 기울기 0.0592/n, n = 2 → 0.0296 V (10배 농도 변화당), 활동도 ≈ 농도로 근사
+ 보정값  학생 보고서 실측(1.0 M, 연마): Zn–Pb 0.5044, Zn–Cu 0.9827, Pb–Cu 0.4636 V에 맞춘 반쪽 전지 보정
+        d(Zn) ≈ +0.115, d(Pb) ≈ −0.005, d(Cu) ≈ −0.005 V (아연 전극이 평형 전위보다 덜 음의 값을 보임)
+ 전지 간 차이 sd 0.010 V (보고서 농도 실험의 재현성 범위 ±0.02 V를 참고)
+ 산화막(연마 안 함), 과도 변화, KCl 염다리, 설탕물 염다리 거동은 자료 외 값 */
+const EL={
+ zn:{name:'아연',sym:'Zn',ion:'Zn²⁺',salt:'Zn(NO₃)₂',E0:-0.76,col:'#A3AEB6'},
+ pb:{name:'납',sym:'Pb',ion:'Pb²⁺',salt:'Pb(NO₃)₂',E0:-0.13,col:'#6E747A'},
+ cu:{name:'구리',sym:'Cu',ion:'Cu²⁺',salt:'Cu(NO₃)₂',E0:0.34,col:'#C0703F'}
+};
+const ORDER=['zn','pb','cu'];
+const PAIRS=[['zn','cu'],['zn','pb'],['pb','cu']];
+const SLOPE=0.0296;
+const CONCS=[1,0.1,0.01,0.001];
+const TREAD={5:'연결 직후 (5초)',30:'30초 후',120:'2분 후'};
+const BRIDGE={kno3:'포화 KNO₃',kcl:'포화 KCl',sug:'설탕물'};
+const DIL={pv:{name:'피펫 + 부피 플라스크',sd:0.01},cyl:{name:'눈금실린더',sd:0.05}};
+const pairKey=p=>p[0]+'-'+p[1];
+const pairName=(a,c)=>EL[a].sym+'–'+EL[c].sym;
+const concTxt=c=>c>=1?'1.0':String(c);
+
+/* ---------- 준비물 ---------- */
+const ITEMS=[
+ {id:'beaker',g:'t',name:'50 mL 비커',spec:'반쪽 전지 용기, 6개',ic:'beaker'},
+ {id:'sand',g:'t',name:'사포',spec:'전극 표면 연마용',ic:'sand'},
+ {id:'dmm',g:'t',name:'디지털 멀티미터',spec:'직류 전압, 0.0001 V 표시',ic:'dmm'},
+ {id:'clip',g:'t',name:'집게 전선',spec:'빨강·검정 한 쌍',ic:'wire'},
+ {id:'utube',g:'t',name:'U자관',spec:'염다리용, 양 끝 솜 마개',ic:'utube'},
+ {id:'pip',g:'t',name:'10 mL 피펫 + 필러',spec:'일정 부피 정확히 옮기기',ic:'pip'},
+ {id:'vf',g:'t',name:'50 mL 부피 플라스크',spec:'묽힌 용액 만들기',ic:'vf'},
+ {id:'cyl',g:'t',name:'10 mL 눈금실린더',spec:'0.2 mL 눈금',ic:'cyl'},
+ {id:'bulb',g:'t',name:'꼬마전구',spec:'1.5 V용',ic:'bulb'},
+ {id:'lamp',g:'t',name:'알코올램프',spec:'가열용',ic:'lamp'},
+ {id:'ph',g:'t',name:'pH 시험지',spec:'1~14',ic:'paper'},
+ {id:'zn',g:'r',name:'아연판',spec:'폭 2 cm 금속판',ic:'znp'},
+ {id:'cu',g:'r',name:'구리판',spec:'폭 2 cm 금속판',ic:'cup'},
+ {id:'pb',g:'r',name:'납판',spec:'폭 2 cm 금속판',ic:'pbp',lab:1},
+ {id:'zns',g:'r',name:'1.0 M 질산 아연 용액',spec:'Zn(NO₃)₂, 무색',ic:'jar'},
+ {id:'cus',g:'r',name:'1.0 M 질산 구리(Ⅱ) 용액',spec:'Cu(NO₃)₂, 파란색',ic:'jarb'},
+ {id:'pbs',g:'r',name:'1.0 M 질산 납 용액',spec:'Pb(NO₃)₂, 무색',ic:'jar',lab:1},
+ {id:'kno3',g:'r',name:'포화 질산 칼륨 용액',spec:'KNO₃, 염다리 채우기',ic:'jar'},
+ {id:'kcl',g:'r',name:'포화 염화 칼륨 용액',spec:'KCl, 염다리 채우기',ic:'jar'},
+ {id:'sug',g:'r',name:'설탕물',spec:'10 % 수용액',ic:'jar'},
+ {id:'dw',g:'r',name:'증류수',spec:'세척병',ic:'jar'}
+];
+const ICON={
+ beaker:'<path d="M12 8h24M14 8v30a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3V8"/><path class="f" d="M15 22h18v16a2 2 0 0 1-2 2H17a2 2 0 0 1-2-2z"/>',
+ sand:'<rect x="9" y="12" width="30" height="24" rx="2"/><path d="M14 18h2M20 22h2M26 18h2M32 24h2M16 28h2M24 30h2M30 30h2"/>',
+ dmm:'<rect x="11" y="5" width="26" height="38" rx="4"/><rect class="lab" x="15" y="9" width="18" height="9" rx="1"/><circle cx="24" cy="29" r="6"/><path d="M24 29l3-4"/>',
+ wire:'<path d="M8 36c8 0 8-24 16-24s8 24 16 24"/><circle class="red" cx="8" cy="36" r="3"/><circle cx="40" cy="36" r="3"/>',
+ utube:'<path d="M13 10v20a11 11 0 0 0 22 0V10"/><path class="f" d="M15 20v10a9 9 0 0 0 18 0V20"/><path d="M11 10h4M33 10h4"/>',
+ pip:'<path d="M24 4v12M24 34v10"/><path d="M20 16h8v18h-8z"/><path class="f" d="M21 24h6v9h-6z"/>',
+ vf:'<path d="M21 6h6v16l9 12a5 5 0 0 1-4 8H16a5 5 0 0 1-4-8l9-12z"/><path d="M19 10h10"/>',
+ cyl:'<path d="M18 6v34h12V6M15 6h18M14 42h20M18 14h4M18 20h4M18 26h4M18 32h4"/>',
+ bulb:'<circle cx="24" cy="19" r="10"/><path d="M19 29h10v6H19zM21 35h6v4h-6z"/>',
+ lamp:'<path d="M14 42h20l-3-16H17z"/><path d="M24 26v-6"/><path class="red" d="M24 8c4 5 3 10 0 12-3-2-4-7 0-12z"/>',
+ paper:'<rect x="16" y="6" width="8" height="36" rx="1"/><rect class="red" x="26" y="6" width="8" height="36" rx="1"/>',
+ znp:'<rect class="zn" x="17" y="6" width="14" height="36" rx="1"/><rect x="17" y="6" width="14" height="36" rx="1"/>',
+ cup:'<rect class="cu" x="17" y="6" width="14" height="36" rx="1"/><rect x="17" y="6" width="14" height="36" rx="1"/>',
+ pbp:'<rect x="17" y="6" width="14" height="36" rx="1" style="fill:#6E747A"/>',
+ jar:'<rect x="13" y="14" width="22" height="27" rx="3"/><path d="M16 9h16v5H16z"/><rect class="lab" x="16" y="22" width="16" height="9"/>',
+ jarb:'<rect x="13" y="14" width="22" height="27" rx="3" style="fill:#7FB6E6"/><path d="M16 9h16v5H16z"/><rect class="lab" x="16" y="22" width="16" height="9"/>'
+};
+const ico=(k,cls='ico')=>`<svg class="${cls}" viewBox="0 0 48 48" aria-hidden="true">${ICON[k]||''}</svg>`;
+
+/* ---------- 상태 ---------- */
+let S;
+function fresh(){
+ S={step:0,picked:new Set(),
+  design:{pairs:[],bOn:false,bPair:'zn-cu',bIon:'cu',concs:[1,0.1,0.01,0.001],dil:'pv',sand:true,bridge:'kno3',tRead:30,reps:2,hyp:'',why:''},
+  trials:[],cur:0,memos:[],view:{ref:'zn',base:'meas'},
+  sess:{d:{zn:0.115+gauss()*0.015,pb:-0.005+gauss()*0.006,cu:-0.005+gauss()*0.004},
+        ox:{zn:0.06+gauss()*0.02,pb:0.03+gauss()*0.012,cu:0.012+gauss()*0.006}}};
+}
+fresh();
+const has=id=>S.picked.has(id);
+const elecs=()=>ORDER.filter(e=>has(e)&&has(e+'s'));
+const pairsAvail=()=>PAIRS.filter(p=>elecs().includes(p[0])&&elecs().includes(p[1]));
+const bridges=()=>Object.keys(BRIDGE).filter(b=>has(b));
+const dils=()=>{if(!has('dw'))return[];const d=[];if(has('pip')&&has('vf'))d.push('pv');if(has('cyl'))d.push('cyl');return d;};
+
+/* ---------- 1. 준비물 ---------- */
+function checkKit(){
+ const n=[];let ok=true;
+ const need=(c,m)=>{if(!c){n.push(['block',m]);ok=false;}};
+ need(has('beaker'),'반쪽 전지 두 개를 담을 비커가 필요해요.');
+ need(elecs().length>=2,'전극과 그 금속 이온 용액을 짝지어 두 종류 이상 골라야 전지가 돼요. 예: 아연판 + 질산 아연 용액.');
+ need(has('dmm'),'전압을 잴 멀티미터가 없어요.');
+ need(has('clip'),'전극과 멀티미터를 이을 집게 전선이 필요해요.');
+ need(has('utube'),'두 용액을 이어 줄 염다리 관이 없어요.');
+ need(bridges().length>0,'염다리 관에 채울 용액을 하나 이상 골라요.');
+ ORDER.forEach(e=>{if(has(e)&&!has(e+'s'))n.push(['note',`${EL[e].name}판만 있고 ${EL[e].salt} 용액이 없어요. 이 전극은 쓸 수 없어요.`]);if(!has(e)&&has(e+'s'))n.push(['note',`${EL[e].salt} 용액만 있고 ${EL[e].name}판이 없어요.`]);});
+ if(!has('sand'))n.push(['note','사포가 없으면 전극 표면의 산화막을 벗길 수 없어요. 그대로 진행하면 결과에서 확인할 수 있어요.']);
+ if(!dils().length)n.push(['note','증류수와 피펫·부피 플라스크 또는 눈금실린더가 없으면 용액을 묽힐 수 없어서 농도 실험은 못 해요.']);
+ if(has('bulb'))n.push(['','꼬마전구는 쓰지 않아요. 전구로 전류가 흐르면 전극에서 반응이 일어나 전압이 낮게 읽혀요. 기전력은 전류를 거의 흘리지 않는 멀티미터로 재요.']);
+ if(has('lamp'))n.push(['','이 실험은 가열하지 않아요. 온도는 실온으로 통제해요.']);
+ if(has('ph'))n.push(['','pH 시험지는 이번 측정에 쓰지 않아요.']);
+ if(has('pb')||has('pbs'))n.push(['note','납판과 질산 납은 실험실 전용이에요. 키트에는 들어가지 않아요.']);
+ return {ok,n};
+}
+function rStep1(){
+ const shelf=g=>ITEMS.filter(i=>i.g===g).map(i=>`<button class="item" aria-pressed="${has(i.id)}" data-id="${i.id}">${ico(i.ic)}<div><b>${esc(i.name)}</b><span>${esc(i.spec)}</span>${i.lab?'<span class="tag">실험실 전용·키트 미포함</span>':''}</div></button>`).join('');
+ const {ok,n}=checkKit();
+ app.innerHTML=`<section class="panel"><div class="shelf-title"><h2>기구 선반</h2><span class="fine">필요 없는 물품도 섞여 있어요</span></div><div class="items">${shelf('t')}</div></section>
+ <section class="panel"><div class="shelf-title"><h2>시약장</h2><span class="fine">용액은 1.0 M로 미리 만들어 두었어요</span></div><div class="items">${shelf('r')}</div></section>
+ <section class="panel"><h3>실험대 점검</h3>${S.picked.size?`<ul class="notes">${n.map(([c,t])=>`<li class="${c}">${esc(t)}</li>`).join('')||'<li>필요한 것이 모두 실험대에 있어요.</li>'}</ul>`:'<p class="fine">실험대에 올릴 물품을 눌러 고르세요.</p>'}
+ <div class="row end"><button class="btn" id="next1" ${ok?'':'disabled'}>실험 설계로</button></div></section>`;
+ app.querySelectorAll('.item').forEach(b=>b.onclick=()=>{const id=b.dataset.id;has(id)?S.picked.delete(id):S.picked.add(id);rStep1();nb();});
+ $('#next1').onclick=()=>{
+  const D=S.design,pa=pairsAvail().map(pairKey);
+  D.pairs=D.pairs.filter(k=>pa.includes(k));if(!D.pairs.length)D.pairs=pa.slice();
+  if(!pa.includes(D.bPair))D.bPair=pa[0];
+  if(!bridges().includes(D.bridge))D.bridge=bridges()[0];
+  if(!dils().length)D.bOn=false;else if(!dils().includes(D.dil))D.dil=dils()[0];
+  if(!has('sand'))D.sand=false;
+  go(1);};
+}
+
+/* ---------- 2. 설계 ---------- */
+function conds(){
+ const D=S.design,out=[];
+ D.pairs.forEach(k=>{const [a,c]=k.split('-');out.push({kind:'A',a,c,conc:{[a]:1,[c]:1}});});
+ if(D.bOn){const [a,c]=D.bPair.split('-');D.concs.forEach(x=>{const conc={[a]:1,[c]:1};conc[D.bIon]=x;out.push({kind:'B',a,c,conc});});}
+ return out;
+}
+const condName=cd=>`${pairName(cd.a,cd.c)} · ${EL[cd.a].ion} ${concTxt(cd.conc[cd.a])} M | ${EL[cd.c].ion} ${concTxt(cd.conc[cd.c])} M`;
+function rStep2(){
+ const D=S.design,pa=pairsAvail();
+ const chip=(g,v,l,on,txt,dis)=>`<button class="chip${txt?' txt':''}" data-g="${g}" data-v="${v}" aria-pressed="${on}" ${dis?'disabled':''}>${l}</button>`;
+ const [ba,bc]=D.bPair.split('-');
+ const nT=conds().length*D.reps;
+ app.innerHTML=`<section class="panel"><h2>실험 설계</h2>
+ <div class="field"><h3>실험 1 · 어떤 금속끼리 짝지을까요?</h3><p class="help">두 금속을 짝지은 전지의 전압만으로 세 금속의 순서를 세워요. 세 쌍을 다 재면 값끼리 서로 맞는지도 확인할 수 있어요. 두 용액 모두 1.0 M예요.</p>
+  <div class="chips">${pa.map(p=>chip('pair',pairKey(p),pairName(p[0],p[1]),D.pairs.includes(pairKey(p)))).join('')}</div></div>
+ <div class="field"><h3>실험 2 · 농도를 바꾸면 전압이 어떻게 변할까요?</h3>
+  <div class="chips">${chip('bOn',1,'농도 실험도 할게요',D.bOn,1,!dils().length)}${chip('bOn',0,'하지 않을게요',!D.bOn,1)}</div>
+  ${D.bOn?`<p class="help">전지 하나를 고르고, 두 이온 중 하나의 농도만 바꿔요. 다른 쪽은 1.0 M로 고정해요.</p>
+  <div class="chips">${pa.map(p=>chip('bPair',pairKey(p),pairName(p[0],p[1])+' 전지',D.bPair===pairKey(p),1)).join('')}</div>
+  <div class="chips">${[ba,bc].map(e=>chip('bIon',e,EL[e].ion+' 농도를 바꿔요',D.bIon===e,1)).join('')}</div>
+  <div class="chips">${CONCS.map(x=>chip('conc',x,concTxt(x)+' M',D.concs.includes(x))).join('')}</div>
+  <p class="help">묽히는 도구</p><div class="chips">${dils().map(k=>chip('dil',k,DIL[k].name,D.dil===k,1)).join('')}</div>`:''}
+ </div>
+ <div class="field"><h3>통제 변인 · 전극 표면</h3><div class="chips">${chip('sand',1,'사포로 갈아 산화막을 벗겨요',D.sand,1,!has('sand'))}${chip('sand',0,'그대로 써요',!D.sand,1)}</div></div>
+ <div class="field"><h3>통제 변인 · 염다리 속 용액</h3><div class="chips">${bridges().map(b=>chip('bridge',b,BRIDGE[b],D.bridge===b,1)).join('')}</div><p class="help">모든 전지에 같은 염다리 용액을 써요. 용액 부피는 각 비커 20 mL, 온도는 실온으로 맞춰요.</p></div>
+ <div class="field"><h3>측정 방법 · 언제 값을 읽을까요?</h3><div class="chips">${Object.keys(TREAD).map(t=>chip('tRead',t,TREAD[t],D.tRead===+t,1)).join('')}</div><p class="help">멀티미터 값은 연결한 뒤에도 한동안 조금씩 변해요. 모든 측정을 같은 시점에 읽어요.</p></div>
+ <div class="field"><h3>반복 · 같은 조건의 전지를 몇 번 새로 만들까요? <span class="rangeval" id="repsv">${D.reps}번</span></h3><input type="range" id="reps" min="1" max="3" value="${D.reps}"><p class="help">전극을 다시 갈고 용액을 새로 부어 전지를 처음부터 다시 만들어요. 총 ${nT}개의 전지를 재요.</p></div>
+ <div class="field"><h3>가설</h3><textarea id="hyp" placeholder="예: 아연–구리 전지의 전압이 가장 크고, 구리 이온을 묽히면 전압이 작아질 것이다">${esc(D.hyp)}</textarea></div>
+ <div class="field"><h3>이렇게 설계한 이유</h3><textarea id="why" placeholder="예: 세 쌍을 모두 재야 두 전지의 합이 나머지 하나와 같은지 확인할 수 있다">${esc(D.why)}</textarea></div>
+ <ul class="notes">${D.pairs.length===0&&!D.bOn?'<li class="block">실험 1의 전지를 하나 이상 고르거나 실험 2를 켜요.</li>':''}${D.bOn&&D.concs.length<2?'<li class="block">농도를 두 개 이상 골라야 변화를 볼 수 있어요.</li>':''}${D.pairs.length===1?'<li class="note">전지가 한 쌍뿐이면 세 금속의 순서를 다 세울 수는 없어요.</li>':''}${D.reps===1?'<li class="note">전지마다 한 번씩만 만들면, 값 차이가 조건 때문인지 전지마다 생기는 차이 때문인지 구별하기 어려워요.</li>':''}</ul>
+ <div class="row end"><button class="btn" id="next2" ${(conds().length&&!(D.bOn&&D.concs.length<2))?'':'disabled'}>실험 시작</button></div></section>`;
+ app.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{
+  if(c.disabled)return;const g=c.dataset.g,v=c.dataset.v;
+  if(g==='pair')D.pairs=D.pairs.includes(v)?D.pairs.filter(x=>x!==v):[...D.pairs,v];
+  if(g==='bOn')D.bOn=v==='1';
+  if(g==='bPair'){D.bPair=v;const [a,c2]=v.split('-');if(D.bIon!==a&&D.bIon!==c2)D.bIon=c2;}
+  if(g==='bIon')D.bIon=v;
+  if(g==='conc'){const x=+v;D.concs=D.concs.includes(x)?D.concs.filter(y=>y!==x):[...D.concs,x].sort((p,q)=>q-p);}
+  if(g==='dil')D.dil=v;if(g==='sand')D.sand=v==='1';if(g==='bridge')D.bridge=v;if(g==='tRead')D.tRead=+v;
+  rStep2();nb();});
+ $('#reps').oninput=e=>{D.reps=+e.target.value;rStep2();nb();};
+ $('#hyp').oninput=e=>{D.hyp=e.target.value;nb();};
+ $('#why').oninput=e=>{D.why=e.target.value;nb();};
+ $('#next2').onclick=()=>{S.trials=[];conds().forEach(cd=>{for(let r=0;r<D.reps;r++)S.trials.push({cond:cd,rep:r+1,red:null,done:false});});S.cur=0;S.view.base=D.bOn&&D.concs.includes(1)?'meas':'theory';go(2);};
+}
+
+/* ---------- 시뮬레이션 ----------
+ 반쪽 전지 전위 E = E0 + 0.0296·log10(c) + d(전극) [+ 산화막 보정]
+ 전지 전압(정상값) Vss = E(오른쪽) − E(왼쪽) + 전지 간 차이
+ 시간 변화 V(t) = Vss + A0·exp(−t/τ) + 측정 잡음,  설탕물 염다리는 회로가 끊겨 0 근처에서 떠돎 */
+function simulate(tr){
+ const D=S.design,cd=tr.cond,open=D.bridge==='sug';
+ const half=e=>{const c=cd.conc[e];let ca=c;const steps=Math.round(-Math.log10(c));for(let i=0;i<steps;i++)ca*=1+gauss()*DIL[D.dil].sd;
+  let E=EL[e].E0+SLOPE*Math.log10(ca)+S.sess.d[e];if(!D.sand)E+=S.sess.ox[e]*rand(0.6,1.4);if(c<0.005)E+=gauss()*0.006;return{E,ca};};
+ const L=half(cd.a),R=half(cd.c);
+ const kclPb=D.bridge==='kcl'&&(cd.a==='pb'||cd.c==='pb');
+ let Vss=R.E-L.E+gauss()*0.010;if(kclPb)Vss-=rand(0.005,0.015);
+ const A0=D.sand?0.025+gauss()*0.008:-0.03+gauss()*0.015,tau=D.sand?35:70,nsd=(D.sand?0.0012:0.0035)*(kclPb?3:1);
+ const sign=tr.red===cd.c?1:-1;let w=rand(-0.01,0.01);const data=[];
+ for(let t=0;t<=180;t++){let v;
+  if(open){w+=gauss()*0.0025;w=clamp(w,-0.04,0.04);v=w;}
+  else v=sign*(Vss+A0*Math.exp(-t/tau)-(kclPb?0.0004*t:0)+gauss()*nsd);
+  data.push({t,v:Math.round(v*1e4)/1e4});}
+ Object.assign(tr,{data,read:data[D.tRead].v,ca:{[cd.a]:L.ca,[cd.c]:R.ca},open,kclPb,done:true});
+}
+
+/* ---------- 3. 실험 ---------- */
+let anim=null;
+function solFill(e,c){if(e!=='cu')return{fill:'var(--liquid)',op:1};return{fill:'#3F8FD6',op:clamp(0.15+0.6*(1+Math.log10(c)/3.2),0.08,0.75)};}
+function cellSVG(tr,val){
+ const cd=tr.cond,D=S.design,done=tr.done;
+ const beaker=(x,e,c,side)=>{const s=solFill(e,c);return `<g>
+  <rect x="${x}" y="150" width="120" height="120" rx="8" fill="var(--glass)" stroke="var(--glass-edge)"/>
+  <rect x="${x+2}" y="180" width="116" height="88" rx="6" fill="var(--liquid)"/>
+  <rect x="${x+2}" y="180" width="116" height="88" rx="6" fill="${s.fill}" opacity="${e==='cu'?s.op:0}"/>
+  <rect x="${x+48}" y="110" width="24" height="140" rx="2" fill="${EL[e].col}" stroke="var(--ink)" stroke-width="1"/>
+  <rect x="${x+48}" y="180" width="24" height="70" fill="${D.sand?'none':'rgba(40,40,30,.28)'}"/>
+  <text x="${x+60}" y="290" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="12" fill="var(--ink)">${EL[e].sym} | ${EL[e].ion} ${concTxt(c)} M</text>
+  ${tr.red===side?'<circle cx="'+(x+60)+'" cy="112" r="6" fill="#D2524A"/>':(tr.red?'<circle cx="'+(x+60)+'" cy="112" r="6" fill="#222"/>':'')}
+ </g>`;};
+ const pp=done&&tr.kclPb?(cd.a==='pb'?[117,212]:[267,212]):null;
+ const bridgeCol=D.bridge==='kcl'||D.bridge==='kno3'?'var(--tint)':'#F1E7B8';
+ const wire=(x,red)=>`<path d="M${x} 112 C ${x} 70, ${red?248:264} 100, ${red?248:264} 64" fill="none" stroke="${red?'#D2524A':'#222'}" stroke-width="2.4"/>`;
+ const lx=110,rx=330,redX=tr.red===cd.a?lx:rx,blkX=tr.red===cd.a?rx:lx;
+ return `<svg viewBox="0 0 440 300" role="img" aria-label="${esc(condName(cd))} 전지, 멀티미터 ${esc(val)} V">
+  <path d="M145 214 V142 a22 22 0 0 1 22 -22 H273 a22 22 0 0 1 22 22 V214" fill="none" stroke="var(--glass-edge)" stroke-width="18" stroke-linecap="round" opacity=".55"/>
+  <path d="M145 214 V142 a22 22 0 0 1 22 -22 H273 a22 22 0 0 1 22 22 V214" fill="none" stroke="${bridgeCol}" stroke-width="12" stroke-linecap="round"/>
+  ${beaker(50,cd.a,cd.conc[cd.a],cd.a)}${beaker(270,cd.c,cd.conc[cd.c],cd.c)}
+  ${pp?`<g fill="#FFFFFF" stroke="#999" stroke-width=".6"><circle cx="${pp[0]+28}" cy="${pp[1]}" r="3"/><circle cx="${pp[0]+36}" cy="${pp[1]+5}" r="2.5"/><circle cx="${pp[0]+31}" cy="${pp[1]+9}" r="2.2"/></g>`:''}
+  ${tr.red?wire(redX,true)+wire(blkX,false):''}
+  <g transform="translate(160,6)"><rect width="120" height="74" rx="8" fill="var(--meter)"/><rect x="10" y="9" width="100" height="34" rx="3" fill="var(--lcd)"/>
+  <text x="104" y="35" text-anchor="end" font-family="IBM Plex Mono,monospace" font-size="21" font-weight="600" fill="var(--lcd-ink)">${esc(val)}</text>
+  <text x="14" y="62" font-family="IBM Plex Mono,monospace" font-size="10" fill="#E6EEF6">DC V</text><circle cx="88" cy="58" r="5" fill="#D2524A"/><circle cx="104" cy="58" r="5" fill="#111"/></g>
+ </svg>`;
+}
+function lineChart(series,opt={}){
+ const W=560,H=240,P={l:52,r:12,t:12,b:30};
+ const all=series.flatMap(s=>s.pts);if(!all.length)return'';
+ let x0=opt.x0??Math.min(...all.map(p=>p.x)),x1=opt.x1??Math.max(...all.map(p=>p.x));if(x1-x0<1e-9){x0-=1;x1+=1;}
+ let y0=opt.y0??Math.min(...all.map(p=>p.y)),y1=opt.y1??Math.max(...all.map(p=>p.y));if(y1-y0<0.01){y0-=0.005;y1+=0.005;}
+ const pad=(y1-y0)*0.08;y0-=pad;y1+=pad;
+ const X=x=>P.l+(x-x0)/(x1-x0)*(W-P.l-P.r),Y=y=>H-P.b-(y-y0)/(y1-y0)*(H-P.t-P.b);
+ const step=v=>{const r=v/5,p=Math.pow(10,Math.floor(Math.log10(r))),q=r/p;return(q<1.5?1:q<3.5?2:5)*p;};
+ const ys=step(y1-y0),xs=opt.xs||step(x1-x0);let g='';
+ const yd=ys<0.01?3:2;
+ for(let v=Math.ceil(y0/ys)*ys;v<=y1;v+=ys)g+=`<line class="gr" x1="${P.l}" x2="${W-P.r}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${P.l-6}" y="${Y(v)+3}" text-anchor="end">${(+v).toFixed(yd)}</text>`;
+ for(let v=Math.ceil(x0/xs)*xs;v<=x1+1e-9;v+=xs)g+=`<text x="${X(v)}" y="${H-P.b+14}" text-anchor="middle">${opt.xfmt?opt.xfmt(v):(+v).toFixed(0)}</text>`;
+ const body=series.map(s=>s.type==='line'?`<polyline class="${s.cls||'ln'}" points="${s.pts.map(p=>X(p.x)+','+Y(p.y)).join(' ')}"/>`:s.pts.map(p=>`<circle class="${s.cls||'pt'}" cx="${X(p.x)}" cy="${Y(p.y)}" r="4"/>`).join('')).join('');
+ return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opt.label||'그래프')}"><line class="ax" x1="${P.l}" x2="${P.l}" y1="${P.t}" y2="${H-P.b}"/><line class="ax" x1="${P.l}" x2="${W-P.r}" y1="${H-P.b}" y2="${H-P.b}"/>${g}${body}<text x="${W-P.r}" y="${H-4}" text-anchor="end">${esc(opt.xl||'')}</text><text x="${P.l+4}" y="${P.t+8}">${esc(opt.yl||'')}</text></svg>`;
+}
+function trialLabel(t){return `${condName(t.cond)} · ${t.rep}번째 전지`;}
+function observe(t){
+ const D=S.design,cd=t.cond,o=[];
+ if(t.open){o.push('값이 0 근처에서 계속 오르내리고 자리를 잡지 않아요. 두 용액 사이로 이온이 지나갈 길이 없는 것 같아요.');return o;}
+ o.push(t.read<0?'화면에 음수가 떴어요. 빨간 집게를 연결한 전극이 (−)극이라는 뜻이에요.':'화면에 양수가 떴어요. 빨간 집게를 연결한 전극이 (+)극이에요.');
+ if(cd.a==='cu'||cd.c==='cu')o.push(cd.conc.cu<1?'구리 이온 용액이 묽어서 파란색이 옅어요.':'질산 구리 용액이 진한 파란색이에요.');
+ if(D.sand)o.push(D.tRead===5?'연결 직후에는 값이 아직 조금씩 내려가는 중이었어요.':'처음 몇십 초 동안 값이 조금 내려가다가 거의 멈췄어요.');
+ else o.push('갈지 않은 전극은 표면이 칙칙하고, 값이 천천히 오르며 오래 자리를 잡지 않아요.');
+ if(t.kclPb)o.push('납 쪽 비커에 닿은 염다리 끝에 흰 앙금이 생기고, 값이 계속 조금씩 떨어져요.');
+ return o;
+}
+function rStep3(){
+ if(anim){cancelAnimationFrame(anim);anim=null;}
+ const D=S.design,tr=S.trials[S.cur],cd=tr.cond,allDone=S.trials.every(t=>t.done);
+ const val=tr.done?sg(tr.read):'0.0000';
+ const chart=tr.done?lineChart([{type:'line',pts:tr.data.map(p=>({x:p.t,y:p.v}))}],{x0:0,x1:180,xs:30,xl:'시간 (s)',yl:'전압 (V)',label:'시간에 따른 전압'}):'<p class="fine">회로를 연결하면 시간에 따른 전압이 여기에 그려져요.</p>';
+ app.innerHTML=`<section class="safety" role="note"><b>안전</b><ul>
+  <li>질산 납과 납판은 독성이 있는 중금속이에요. 실험실에서만 쓰고, 장갑과 보안경을 껴요. 납판은 물에 적신 사포로 갈아 가루가 날리지 않게 해요.</li>
+  <li>질산 아연·질산 구리 용액도 피부와 눈을 자극해요. 묻으면 바로 물로 충분히 씻어요.</li>
+  <li>쓴 용액과 염다리 속 용액은 하수구에 버리지 않고 중금속 폐액통에 모아요. 실험이 끝나면 손을 씻어요.</li></ul></section>
+ <section class="panel"><div class="trialhead"><h2>${esc(trialLabel(tr))}</h2><span class="progress">${S.trials.filter(t=>t.done).length} / ${S.trials.length} 전지 완료</span></div>
+ <div class="readings">
+  <div class="stat"><span class="k">왼쪽 비커</span><span class="v">${EL[cd.a].sym} · ${concTxt(cd.conc[cd.a])} M</span></div>
+  <div class="stat"><span class="k">오른쪽 비커</span><span class="v">${EL[cd.c].sym} · ${concTxt(cd.conc[cd.c])} M</span></div>
+  <div class="stat"><span class="k">염다리</span><span class="v" style="font-size:15px">${BRIDGE[D.bridge]}</span></div>
+  <div class="stat"><span class="k">읽는 시점</span><span class="v" style="font-size:15px">${TREAD[D.tRead]}</span></div>
+ </div>
+ <div class="cellbench"><div class="cellsvg" id="cellbox">${cellSVG(tr,val)}</div><div class="chart" id="chartbox">${chart}</div></div>
+ ${tr.done?'':`<div class="leadpick"><h3>빨간 집게(멀티미터 +)를 어느 전극에 물릴까요?</h3><p class="help fine">검은 집게는 나머지 전극에 물려요. 어느 쪽이 (+)극일지 예상해서 골라 보세요.</p><div class="chips">${[cd.a,cd.c].map(e=>`<button class="chip txt" data-red="${e}" aria-pressed="${tr.red===e}">${EL[e].name}판</button>`).join('')}</div></div>`}
+ ${tr.done?`<div class="obs">${observe(tr).map(esc).join(' ')}</div>`:''}
+ <div class="row end">
+  ${tr.done?'':`<button class="btn accent" id="bRun" ${tr.red?'':'disabled'}>회로 연결하고 측정</button>`}
+  ${tr.done&&!allDone?'<button class="btn" id="bNext">다음 전지</button>':''}
+  ${S.trials.filter(t=>t.done).length>=1&&!allDone?'<button class="btn ghost" id="bAll">남은 전지 한 번에 (같은 쪽 빨간 집게)</button>':''}
+  ${allDone?'<button class="btn" id="next3">결과 분석으로</button>':''}
+ </div></section>
+ <section class="panel"><h3>측정한 전압 · ${esc(TREAD[D.tRead])}</h3><div class="tablewrap"><table><thead><tr><th>전지</th><th>빨간 집게</th><th>전압 (V)</th></tr></thead><tbody>
+ ${S.trials.map((t,i)=>`<tr${i===S.cur?' style="font-weight:600"':''}><td>${esc(trialLabel(t))}</td><td>${t.red?EL[t.red].name:''}</td><td class="mono">${t.done?sg(t.read):''}</td></tr>`).join('')}
+ </tbody></table></div></section>`;
+ app.querySelectorAll('[data-red]').forEach(b=>b.onclick=()=>{tr.red=b.dataset.red;rStep3();});
+ const bRun=$('#bRun');if(bRun)bRun.onclick=()=>run(tr);
+ const bNext=$('#bNext');if(bNext)bNext.onclick=()=>{S.cur=S.trials.findIndex(t=>!t.done);rStep3();};
+ const bAll=$('#bAll');if(bAll)bAll.onclick=()=>{const last=S.trials.filter(t=>t.done).slice(-1)[0];
+  S.trials.forEach(t=>{if(!t.done){const lastPos=last.red===last.cond.c;t.red=lastPos?t.cond.c:t.cond.a;simulate(t);log(`${trialLabel(t)} · ${sg(t.read)} V`);}});S.cur=S.trials.length-1;rStep3();nb();};
+ const n3=$('#next3');if(n3)n3.onclick=()=>go(3);
+}
+function run(tr){
+ simulate(tr);const btn=$('#bRun');if(btn)btn.disabled=true;
+ const d=tr.data,T0=performance.now(),dur=4200;
+ const ys=d.map(p=>p.v),y0=Math.min(...ys),y1=Math.max(...ys);
+ const tick=nowT=>{const k=clamp((nowT-T0)/dur,0,1),n=Math.max(2,Math.ceil(d.length*k)),sub=d.slice(0,n),p=sub[sub.length-1];
+  $('#cellbox').innerHTML=cellSVG({...tr,done:false},sg(p.v));
+  $('#chartbox').innerHTML=lineChart([{type:'line',pts:sub.map(q=>({x:q.t,y:q.v}))}],{x0:0,x1:180,xs:30,y0,y1,xl:'시간 (s)',yl:'전압 (V)',label:'시간에 따른 전압'});
+  if(k<1)anim=requestAnimationFrame(tick);else{anim=null;log(`${trialLabel(tr)} · ${sg(tr.read)} V`);rStep3();nb();}};
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches){log(`${trialLabel(tr)} · ${sg(tr.read)} V`);rStep3();nb();return;}
+ anim=requestAnimationFrame(tick);
+}
+
+/* ---------- 4. 결과 분석 ---------- */
+const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
+const sdev=a=>a.length>1?Math.sqrt(a.reduce((s,x)=>s+(x-mean(a))**2,0)/(a.length-1)):NaN;
+function groups(){
+ const m=new Map();
+ S.trials.forEach(t=>{const cd=t.cond,k=cd.a+cd.c+cd.conc[cd.a]+'_'+cd.conc[cd.c];if(!m.has(k))m.set(k,{cd,ts:[]});m.get(k).ts.push(t);});
+ return [...m.values()].map(g=>{
+  const open=g.ts.some(t=>t.open);
+  const pos=g.ts.map(t=>(t.read>=0?t.red:(t.red===g.cd.a?g.cd.c:g.cd.a)));
+  const mag=g.ts.map(t=>Math.abs(t.read));
+  const plus=pos.every(p=>p===pos[0])?pos[0]:null;
+  const theo=EL[g.cd.c].E0-EL[g.cd.a].E0-SLOPE*Math.log10(g.cd.conc[g.cd.a]/g.cd.conc[g.cd.c]);
+  return {...g,open,plus,mag,m:mean(mag),sd:sdev(mag),theo};});
+}
+function seriesSVG(pos,theo,ref){
+ const ks=Object.keys(pos);const vals=[...ks.map(k=>pos[k]),...ks.map(k=>theo[k])];
+ const lo=Math.min(...vals)-0.08,hi=Math.max(...vals)+0.08,H=300,Y=v=>20+(hi-v)/(hi-lo)*(H-40);
+ let s=`<line x1="120" x2="120" y1="14" y2="${H-14}" stroke="var(--line)" stroke-width="2"/><line x1="240" x2="240" y1="14" y2="${H-14}" stroke="var(--line)" stroke-width="2"/>
+ <text x="120" y="${H-2}" text-anchor="middle" class="sm">측정으로 세운 순서</text><text x="240" y="${H-2}" text-anchor="middle" class="sm">E° 표준값</text>`;
+ ks.forEach(k=>{s+=`<line x1="104" x2="136" y1="${Y(pos[k])}" y2="${Y(pos[k])}" stroke="var(--accent)" stroke-width="3"/><text x="98" y="${Y(pos[k])+4}" text-anchor="end">${EL[k].sym} ${pos[k]>=0?'+':'−'}${Math.abs(pos[k]).toFixed(3)}</text>
+  <line x1="224" x2="256" y1="${Y(theo[k])}" y2="${Y(theo[k])}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="4 3"/><text x="262" y="${Y(theo[k])+4}">${EL[k].sym} ${theo[k]>=0?'+':'−'}${Math.abs(theo[k]).toFixed(2)}</text>`;});
+ return `<svg viewBox="0 0 360 ${H}" role="img" aria-label="${EL[ref].name} 기준 전위 서열">${s}</svg>`;
+}
+function rStep4(){
+ const D=S.design,G=groups();
+ const A=G.filter(g=>g.cd.conc[g.cd.a]===1&&g.cd.conc[g.cd.c]===1&&D.pairs.includes(g.cd.a+'-'+g.cd.c));
+ const B=D.bOn?G.filter(g=>g.cd.a+'-'+g.cd.c===D.bPair):[];
+ const chip=(g,v,l,on,dis)=>`<button class="chip txt" data-g="${g}" data-v="${v}" aria-pressed="${on}" ${dis?'disabled':''}>${l}</button>`;
+ const anyOpen=G.some(g=>g.open);
+ let html=`<section class="panel"><h2>결과 분석</h2>`;
+ if(anyOpen)html+=`<ul class="notes"><li class="block">설탕물 염다리로 잰 값은 0 근처에서 떠돌았어요. 설탕은 물에 녹아도 이온이 되지 않아요. 염다리가 두 용액 사이에서 무엇을 옮겨야 회로가 이어지는지 생각해 보고, 이온이 되는 물질로 설계를 바꿔 다시 재 보세요.</li></ul>`;
+ if(A.length){
+  html+=`<div class="field"><h3>실험 1 · 전극 조합별 전압</h3><div class="tablewrap"><table><thead><tr><th>전지 (1.0 M)</th><th>(+)극</th><th>측정 평균 (V)</th><th>표준편차</th><th>E°전지 (V)</th><th>오차 (%)</th></tr></thead><tbody>
+  ${A.map(g=>`<tr><td>${pairName(g.cd.a,g.cd.c)}</td><td>${g.open?'판단 불가':(g.plus?EL[g.plus].name:'시행마다 다름')}</td><td class="mono">${fx(g.m,4)}</td><td class="mono">${isFinite(g.sd)?fx(g.sd,4):'—'}</td><td class="mono">${fx(g.theo,2)}</td><td class="mono">${g.open?'—':fx(Math.abs(g.theo-g.m)/g.theo*100,1)}</td></tr>`).join('')}
+  </tbody></table></div><p class="help">E°전지 = E°(+극) − E°(−극). 오차 = |E°전지 − 측정 평균| ÷ E°전지 × 100. 크기만 비교하므로 측정값은 절댓값으로 썼어요.</p></div>`;
+  const ok=A.filter(g=>!g.open&&g.plus);
+  if(ok.length>=2){
+   const nodes=[...new Set(ok.flatMap(g=>[g.cd.a,g.cd.c]))];
+   if(!nodes.includes(S.view.ref))S.view.ref=nodes[0];
+   const ref=S.view.ref,pos={[ref]:0};
+   for(let it=0;it<4;it++)ok.forEach(g=>{const hi=g.plus,lo=hi===g.cd.a?g.cd.c:g.cd.a;if(pos[lo]!=null&&pos[hi]==null)pos[hi]=pos[lo]+g.m;if(pos[hi]!=null&&pos[lo]==null)pos[lo]=pos[hi]-g.m;});
+   const theo={};Object.keys(pos).forEach(k=>theo[k]=EL[k].E0-EL[ref].E0);
+   const all3=['zn-pb','pb-cu','zn-cu'].every(k=>ok.some(g=>g.cd.a+'-'+g.cd.c===k));
+   const gv=k=>ok.find(g=>g.cd.a+'-'+g.cd.c===k).m;
+   html+=`<div class="field"><h3>측정값으로 세운 전위 서열</h3><p class="help">기준으로 삼을 금속을 0 V에 두고, 전지 전압만큼 위(+극)와 아래(−극)에 나머지 금속을 놓았어요.</p>
+   <div class="chips">${nodes.map(k=>chip('ref',k,EL[k].name+' 기준',ref===k)).join('')}</div>
+   <div class="series">${seriesSVG(pos,theo,ref)}</div>
+   ${all3?`<div class="calc">E(Zn–Pb) + E(Pb–Cu) = ${fx(gv('zn-pb'),4)} + ${fx(gv('pb-cu'),4)} = ${fx(gv('zn-pb')+gv('pb-cu'),4)} V<br>E(Zn–Cu) = ${fx(gv('zn-cu'),4)} V · 차이 ${fx(Math.abs(gv('zn-pb')+gv('pb-cu')-gv('zn-cu'))*1000,1)} mV</div><p class="help">두 전지의 합이 나머지 전지와 거의 같다면, 각 금속에 ‘자기 자리’가 있다는 뜻이에요. 전지 전압이 두 반쪽 전지 전위의 차이이기 때문이에요.</p>`:''}</div>`;
+  }
+ }
+ if(B.length>=2){
+  const [a,c]=D.bPair.split('-');
+  const pts=B.filter(g=>!g.open).map(g=>({g,x:Math.log10(g.cd.conc[a]/g.cd.conc[c]),y:g.m}));
+  const base1=B.find(g=>g.cd.conc[a]===1&&g.cd.conc[c]===1&&!g.open);
+  if(S.view.base==='meas'&&!base1)S.view.base='theory';
+  const E0c=EL[c].E0-EL[a].E0,base=S.view.base==='meas'?base1.m:E0c;
+  let fit=null;if(pts.length>=2){const n=pts.length,sx=pts.reduce((s,p)=>s+p.x,0),sy=pts.reduce((s,p)=>s+p.y,0),sxx=pts.reduce((s,p)=>s+p.x*p.x,0),sxy=pts.reduce((s,p)=>s+p.x*p.y,0),d=n*sxx-sx*sx;if(d)fit={m:(n*sxy-sx*sy)/d,b:(sy-(n*sxy-sx*sy)/d*sx)/n};}
+  const xs=pts.map(p=>p.x),xa=Math.min(...xs,0)-0.3,xb=Math.max(...xs,0)+0.3;
+  const ser=[{pts:pts.map(p=>({x:p.x,y:p.y}))},{type:'line',cls:'ln2',pts:[{x:xa,y:base-SLOPE*xa},{x:xb,y:base-SLOPE*xb}]}];
+  if(fit)ser.push({type:'line',pts:[{x:xa,y:fit.b+fit.m*xa},{x:xb,y:fit.b+fit.m*xb}]});
+  html+=`<div class="field"><h3>실험 2 · ${pairName(a,c)} 전지에서 ${EL[D.bIon].ion} 농도 바꾸기</h3>
+  <p class="help">네른스트 식: E = E° − (0.0592 / n) log Q, n = 2, Q = [${EL[a].ion}] / [${EL[c].ion}] (25 °C, 활동도를 농도로 근사). 예측의 출발점을 무엇으로 둘지 골라요.</p>
+  <div class="chips">${chip('base','theory',`E°전지 ${fx(E0c,2)} V`,S.view.base==='theory')}${chip('base','meas',base1?`1.0 M에서 직접 잰 ${fx(base1.m,4)} V`:'1.0 M 측정값 없음',S.view.base==='meas',!base1)}</div>
+  <div class="tablewrap"><table><thead><tr><th>${EL[D.bIon].ion} (M)</th><th>log Q</th><th>측정 평균 (V)</th><th>표준편차</th><th>예측 (V)</th><th>오차 (%)</th></tr></thead><tbody>
+  ${pts.map(p=>{const pr=base-SLOPE*p.x;return `<tr><td>${concTxt(p.g.cd.conc[D.bIon])}</td><td class="mono">${Math.abs(p.x)<1e-9?'0':(p.x>0?'+':'−')+Math.abs(p.x).toFixed(0)}</td><td class="mono">${fx(p.y,4)}</td><td class="mono">${isFinite(p.g.sd)?fx(p.g.sd,4):'—'}</td><td class="mono">${fx(pr,4)}</td><td class="mono">${fx(Math.abs(pr-p.y)/pr*100,1)}</td></tr>`;}).join('')}
+  </tbody></table></div>
+  <div class="chart">${lineChart(ser,{x0:xa,x1:xb,xs:1,xfmt:v=>(+v).toFixed(0),xl:'log Q',yl:'전압 (V)',label:'log Q에 따른 전지 전압'})}</div>
+  <p class="fine">점: 측정 평균 · 실선: 측정값에 맞춘 직선 · 점선: 네른스트 식 예측</p>
+  <div class="stats"><div class="stat"><span class="k">측정 기울기</span><span class="v">${fit?sg(fit.m,4):'—'}</span><span class="fine">V / log Q</span></div><div class="stat"><span class="k">이론 기울기</span><span class="v">−0.0296</span><span class="fine">−0.0592 / 2</span></div><div class="stat"><span class="k">기울기 비</span><span class="v">${fit?fx(fit.m/-SLOPE*100,0)+' %':'—'}</span></div></div>
+  ${pts[1]?`<div class="calc">${EL[D.bIon].ion} ${concTxt(pts[1].g.cd.conc[D.bIon])} M일 때: Q = ${concTxt(pts[1].g.cd.conc[a])} / ${concTxt(pts[1].g.cd.conc[c])}, log Q = ${fx(pts[1].x,0)}<br>E = ${fx(base,4)} − 0.0296 × (${fx(pts[1].x,0)}) = ${fx(base-SLOPE*pts[1].x,4)} V</div>`:''}
+  </div>`;
+ }
+ html+=`</section>
+ <section class="panel"><h3>생각해 볼 질문</h3><ol class="qs">
+  <li>세 전지 가운데 오차가 가장 큰 전지와 가장 작은 전지를 찾아보세요. 두 전지에 공통으로 들어간 전극과 빠진 전극을 비교하면, 오차가 주로 어느 반쪽 전지에서 생기는지 추리할 수 있나요?</li>
+  <li>같은 조건으로 전지를 새로 만들 때마다 값이 얼마나 달라졌나요? 그 차이를 농도를 10배 바꿀 때 예상되는 변화 0.0296 V와 비교해 보세요. 농도 실험에서 반복이 왜 꼭 필요한가요?</li>
+  <li>예측의 출발점을 E°전지로 둘 때와 1.0 M에서 직접 잰 값으로 둘 때 오차가 어떻게 달라지나요? 직접 잰 값을 쓰면 어떤 종류의 오차가 지워지나요?</li>
+  <li>네른스트 식에 농도를 그대로 넣었어요. 1.0 M처럼 진한 용액에서도 이 근사가 잘 맞을까요? 활동도라는 말을 찾아보고, 오차의 원인이 될 수 있는지 설명해 보세요.</li>
+  <li>읽는 시점을 바꾸면 값이 달라졌나요? 멀티미터를 연결한 뒤 값이 변하는 동안 전극 표면에서는 무슨 일이 일어나고 있을까요?</li>
+  <li>염다리에 염화 칼륨을 쓰면 문제가 생기는 반쪽 전지가 있어요. 어느 쪽이고, 어떤 반응 때문일까요?</li>
+  <li>실험실에서 1.0 M 질산 아연 용액 100 mL를 만들 때 29.7 g을 달았다면, 이 시약은 무수물일까요, 수화물일까요? Zn(NO₃)₂의 몰 질량으로 확인해 보세요.</li>
+ </ol></section>
+ <section class="panel"><h3>키트 실험으로 넘어갈 때</h3><ul class="notes">
+  <li>이 화면에서 정한 전극 조합, 염다리 용액, 읽는 시점, 반복 횟수를 그대로 실험 계획으로 옮겨요.</li>
+  <li class="note">질산 납과 납판은 실험실 전용이라 키트에 들어가지 않아요. 키트 구성은 원장 검토 후 확정돼요.</li>
+  <li>멀티미터를 연결하기 전에 어느 쪽이 (+)극일지 먼저 적어 두고, 화면의 부호로 맞았는지 확인해요.</li>
+  <li>화면 속 결과와 실제 결과가 다르면, 어느 단계가 달랐는지가 가장 좋은 탐구 질문이에요.</li>
+ </ul></section>
+ <section class="panel"><h3>보고서 초안</h3><pre class="report">${esc(report(A,B))}</pre></section>`;
+ app.innerHTML=html;
+ app.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{if(c.disabled)return;const g=c.dataset.g,v=c.dataset.v;if(g==='ref')S.view.ref=v;if(g==='base')S.view.base=v;rStep4();});
+}
+function report(A,B){
+ const D=S.design,L=[`CHM4-05 금속 세 가지로 전지 만들고 전위 서열 세우기`,`가설: ${D.hyp||'(작성 안 함)'}`,`설계 이유: ${D.why||'(작성 안 함)'}`,
+ `조건: 염다리 ${BRIDGE[D.bridge]}, 전극 ${D.sand?'연마함':'연마 안 함'}, 읽는 시점 ${TREAD[D.tRead]}, 전지 반복 ${D.reps}번${D.bOn?`, 묽힘 도구 ${DIL[D.dil].name}`:''}`];
+ A.forEach(g=>L.push(`  ${pairName(g.cd.a,g.cd.c)} (1.0 M): 평균 ${fx(g.m,4)} V, E°전지 ${fx(g.theo,2)} V, (+)극 ${g.plus?EL[g.plus].name:'-'}`));
+ if(B.length){const [a,c]=D.bPair.split('-');B.forEach(g=>L.push(`  ${pairName(a,c)} [${EL[D.bIon].ion}] ${concTxt(g.cd.conc[D.bIon])} M: 평균 ${fx(g.m,4)} V`));}
+ L.push(`메모: ${S.memos.map(x=>x.t).join(' / ')||'-'}`);return L.join('\n');
+}
+
+/* ---------- 기록지 ---------- */
+function log(t){S.memos.push({time:now(),t,auto:true});}
+function nb(){
+ const D=S.design,kit=ITEMS.filter(i=>has(i.id)),done=S.trials.filter(t=>t.done);
+ $('#nbdyn').innerHTML=`<section><h3>고른 준비물</h3>${kit.length?`<ul class="kit">${kit.map(i=>`<li>${ico(i.ic)}<span>${esc(i.name)}</span></li>`).join('')}</ul>`:'<p class="fine">아직 없어요.</p>'}</section>
+ ${S.step>=1?`<section><h3>설계</h3><dl class="dl"><dt>전지</dt><dd>${D.pairs.map(k=>pairName(...k.split('-'))).join(', ')||'—'}</dd>${D.bOn?`<dt>농도</dt><dd>${pairName(...D.bPair.split('-'))}, ${EL[D.bIon].ion} ${D.concs.map(concTxt).join('·')} M</dd>`:''}<dt>전극</dt><dd>${D.sand?'연마':'연마 안 함'}</dd><dt>염다리</dt><dd>${BRIDGE[D.bridge]||'—'}</dd><dt>시점</dt><dd>${TREAD[D.tRead]}</dd><dt>반복</dt><dd>${D.reps}번</dd></dl>${D.hyp?`<p class="fine">가설: ${esc(D.hyp)}</p>`:''}${D.why?`<p class="fine">이유: ${esc(D.why)}</p>`:''}</section>`:''}
+ ${done.length?`<section><h3>측정값</h3><table class="nbtable"><tbody>${done.map(t=>`<tr><td>${esc(pairName(t.cond.a,t.cond.c))} ${t.cond.kind==='B'?esc(EL[D.bIon].ion+' '+concTxt(t.cond.conc[D.bIon])):''} #${t.rep}</td><td class="mono">${sg(t.read)} V</td></tr>`).join('')}</tbody></table></section>`:''}
+ ${S.memos.length?`<section><h3>기록</h3><ul class="entries">${S.memos.map(e=>`<li class="${e.auto?'':'memo'}"><time>${e.time}</time><span>${esc(e.t)}</span></li>`).join('')}</ul></section>`:''}`;
+}
+function go(n){S.step=n;render();window.scrollTo({top:0,behavior:'smooth'});}
+function render(){
+ [...$('#steps').children].forEach((li,i)=>{li.className=i===S.step?'on':(i<S.step?'done':'');});
+ $('#navBack').disabled=S.step===0;
+ [rStep1,rStep2,rStep3,rStep4][S.step]();nb();
+}
+$('#navBack').onclick=()=>{if(S.step>0)go(S.step-1);};
+$('#navReset').onclick=()=>{if(confirm('처음부터 다시 할까요? 고른 준비물과 측정값이 지워져요.')){fresh();go(0);}};
+$('#memoAdd').onclick=()=>{const v=$('#memo').value.trim();if(!v)return;S.memos.push({time:now(),t:v});$('#memo').value='';nb();};
+$('#nbtoggle').onclick=()=>$('#nb').classList.add('open');
+$('#nbclose').onclick=()=>$('#nb').classList.remove('open');
+const d=new Date();$('#nbdate').textContent=`${d.getFullYear()}. ${d.getMonth()+1}. ${d.getDate()}.`;
+render();
+})();
+</script>
+</body>
+</html>

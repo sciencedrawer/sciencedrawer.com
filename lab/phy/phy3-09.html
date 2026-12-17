@@ -1,0 +1,766 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="sdlab-version" content="2026-12-17">
+<title>전선 옆 나침반 하나로 지구 자기장 세기 재기 · PHY3-09</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@700;800&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<style>
+:root{
+ box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+ color-scheme:light;
+ --bg:#F7F4EE;--surface:#FFFFFF;--surface-2:#FBFAF7;--ink:#0F1A2D;--muted:#565D69;--line:#E4DED3;
+ --accent:#2F4AA0;--accent-soft:#E7EBF7;--ok:#1F7A55;--warn:#A55A00;--warn-soft:#FBEFDD;
+ --tint:#BCDCE7;--sheet:#FFFFFF;--rule:#A9AEB6;--nbline:#EFE9DE;
+ --lcd:#1E2B22;--lcd-ink:#9BE7B5;--metal:#B9C0C4;--metal-2:#8E979C;
+ --pos:#B23A2A;--neg:#2F5FC0;--paper:#D9DAD5;--glow:#F2B33D;--copper:#B8733A;
+ --f-display:"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+ --f-body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+ --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+ :root:not([data-theme="light"]){
+ --bg:#0F1A2D;--surface:#17243B;--surface-2:#202C42;--ink:#F3F0EA;--muted:#A7B0BE;--line:#2B3A55;
+ --accent:#93A9F2;--accent-soft:#2D3C5C;--ok:#5CC897;--warn:#E8A24A;--warn-soft:#33270F;
+ --tint:#3A6270;--sheet:#17243B;--rule:#2B3A55;--nbline:#1E2B44;--lcd:#0C130F;--lcd-ink:#8BE0A8;--metal:#6E777C;--metal-2:#9AA3A8;
+ --pos:#F08A72;--neg:#82A8F2;--paper:#3A3F3D;--glow:#F5C25C;--copper:#D8955A;color-scheme:dark;
+ }
+}
+:root[data-theme="dark"]{
+ --bg:#0F1A2D;--surface:#17243B;--surface-2:#202C42;--ink:#F3F0EA;--muted:#A7B0BE;--line:#2B3A55;
+ --accent:#93A9F2;--accent-soft:#2D3C5C;--ok:#5CC897;--warn:#E8A24A;--warn-soft:#33270F;
+ --tint:#3A6270;--sheet:#17243B;--rule:#2B3A55;--nbline:#1E2B44;--lcd:#0C130F;--lcd-ink:#8BE0A8;--metal:#6E777C;--metal-2:#9AA3A8;
+ --pos:#F08A72;--neg:#82A8F2;--paper:#3A3F3D;--glow:#F5C25C;--copper:#D8955A;color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+html,body{background:var(--bg);color:var(--ink)}
+body{margin:0;font-family:var(--f-body);font-size:15px;line-height:1.6;padding-inline:16px;padding-block:20px 48px}
+[hidden]{display:none!important}
+.sdback{display:inline-flex;align-items:center;gap:6px;font-family:var(--f-mono);font-size:12px;letter-spacing:.06em;color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 12px;align-self:flex-start}
+.sdback:hover,.sdback:focus-visible{color:var(--ink);border-color:var(--ink)}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:20px;align-items:start}
+#app{display:flex;flex-direction:column;gap:20px;min-width:0}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.25}
+h1{font-size:clamp(24px,5vw,34px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:20px;font-weight:800}
+h3{font-size:15px;font-weight:700}
+p{margin:0}
+.eyebrow{font-family:var(--f-mono);font-size:11px;letter-spacing:.08em;color:var(--muted)}
+.lede{color:var(--muted);max-width:64ch}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.fine{font-size:12px;color:var(--muted)}
+header{display:flex;flex-direction:column;gap:8px}
+.brand{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ver{font-family:var(--f-mono);font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 6px}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{counter-increment:s;font-size:12px;color:var(--muted);border-top:3px solid var(--line);padding-top:6px;min-width:0}
+.steps li::before{content:counter(s) " ";font-family:var(--f-mono);font-weight:600}
+.steps li.on{color:var(--ink);border-color:var(--accent);font-weight:600}
+.steps li.done{color:var(--ink);border-color:var(--ink)}
+.topnav{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.shelf{display:flex;flex-direction:column;gap:8px}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:8px}
+.item{all:unset;box-sizing:border-box;cursor:pointer;background:var(--surface-2);border:1.5px solid var(--line);border-radius:8px;padding:8px 10px 8px 6px;display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-items:center;min-width:0}
+.item .ico{width:44px;height:44px}
+.item div{display:flex;flex-direction:column;gap:1px;min-width:0}
+.item b{font-weight:600;font-size:14px;line-height:1.35}
+.item span{font-size:12px;color:var(--muted);line-height:1.4}
+.item[aria-pressed="true"]{border-color:var(--ink);background:var(--surface);box-shadow:inset 0 0 0 1px var(--ink)}
+.item[aria-pressed="true"] b::before{content:"✓ ";color:var(--accent)}
+.item:focus-visible,.btn:focus-visible,.chip:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{all:unset;box-sizing:border-box;cursor:pointer;font-family:var(--f-body);font-weight:600;font-size:14px;padding:10px 16px;border-radius:8px;background:var(--ink);color:var(--bg);text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.accent{background:var(--accent);color:#fff}
+.btn.sm{padding:6px 10px;font-size:13px}
+.btn[disabled]{opacity:.38;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row.end{justify-content:flex-end}
+.notes{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.notes li{font-size:13.5px;padding:8px 10px;border-radius:6px;background:var(--surface-2);border-left:3px solid var(--muted)}
+.notes li.block{border-color:var(--accent);background:var(--accent-soft)}
+.notes li.note{border-color:var(--warn);background:var(--warn-soft)}
+.field{display:flex;flex-direction:column;gap:8px;padding-block:12px;border-top:1px solid var(--line)}
+.field:first-of-type{border-top:0;padding-top:0}
+.help{font-size:12.5px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chips>.fine{min-width:96px}
+.chip{all:unset;box-sizing:border-box;cursor:pointer;padding:6px 12px;border-radius:999px;border:1.5px solid var(--line);font-size:13.5px;font-family:var(--f-body)}
+.chip.num{font-family:var(--f-mono)}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip[disabled]{opacity:.4;cursor:not-allowed}
+textarea,input[type=number]{font:inherit;color:var(--ink);background:var(--surface-2);border:1.5px solid var(--line);border-radius:6px;padding:8px 10px}
+textarea{width:100%;min-height:72px;resize:vertical}
+input[type=number]{width:110px;font-family:var(--f-mono)}
+.safety{font-size:13px;border:1.5px solid var(--warn);background:var(--warn-soft);border-radius:8px;padding:8px 12px}
+.safety b{color:var(--warn)}
+.bench{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:640px){.bench{grid-template-columns:1fr}}
+.tray{border:1px solid var(--line);border-radius:8px;background:var(--surface-2);overflow:hidden}
+.tray svg{width:100%;height:auto;display:block;max-width:380px;margin:0 auto}
+.controls{display:flex;flex-direction:column;gap:10px;min-width:0}
+.status{font-size:13.5px;background:var(--surface-2);border-radius:8px;padding:10px 12px;border:1px solid var(--line)}
+.status.go{border-color:var(--accent);background:var(--accent-soft)}
+.lcd{background:var(--lcd);color:var(--lcd-ink);font-family:var(--f-mono);font-variant-numeric:tabular-nums;border-radius:8px;padding:12px 14px;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px;align-items:baseline}
+.lcd .h{font-size:11px;opacity:.75}
+.lcd .big{font-size:clamp(16px,3.6vw,20px);font-weight:600}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:520px}
+th,td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:12px}
+td:first-child,th:first-child{text-align:left}
+td.ev{text-align:left;color:var(--warn);font-size:12px}
+.plotwrap svg{width:100%;height:auto;display:block}
+.plots{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:760px){.plots{grid-template-columns:1fr}}
+.qs{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:10px}
+.qs li p{margin-bottom:6px}
+.verdict{font-size:13.5px;border-radius:8px;padding:10px 12px;border:1.5px solid var(--warn);background:var(--warn-soft);display:flex;flex-direction:column;gap:6px}
+.readout{font-size:13.5px;border:1.5px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--surface-2);display:flex;flex-direction:column;gap:4px}
+.readout b{font-family:var(--f-mono);font-weight:600}
+.nb{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);max-height:calc(100vh - 24px);overflow:auto;background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:14px;
+ background-image:linear-gradient(var(--nbline) 1px,transparent 1px);background-size:100% 26px;background-position:0 12px}
+.nb-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.nb section{display:flex;flex-direction:column;gap:6px}
+.nb h3{font-size:13px}
+.kit{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.kit li{font-size:12px;line-height:1.3;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:3px 6px;min-width:0}
+.dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:12.5px;margin:0}
+.dl dt{color:var(--muted)}.dl dd{margin:0;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.entries{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:12.5px}
+.entries li{display:grid;grid-template-columns:38px 1fr;gap:6px;line-height:1.45}
+.entries time{font-family:var(--f-mono);color:var(--muted);font-size:11px;padding-top:1px}
+.entries li.memo span{color:var(--accent);font-weight:500}
+.entries small{color:var(--muted);font-size:11px}
+.memo-in{display:flex;flex-direction:column;gap:6px}
+.memo-in textarea{min-height:56px;background:var(--surface);font-size:13.5px}
+.nbtoggle{display:none}.nbclose{display:none}
+@media (max-width:900px){
+ .layout{grid-template-columns:1fr}
+ .nb{position:fixed;left:0;right:0;bottom:0;top:auto;max-height:78vh;z-index:30;border-radius:14px 14px 0 0;transform:translateY(105%);transition:transform .25s ease;box-shadow:0 -8px 30px rgba(0,0,0,.18);padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+ .nb.open{transform:none}
+ .nbtoggle{display:flex;position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:25;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+ .nbclose{display:inline-flex}
+}
+svg.ico{fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+svg.ico .f{fill:var(--tint);stroke:none}
+svg.ico .m{fill:var(--metal);stroke:none}
+svg.ico .p{fill:var(--pos);stroke:none}
+svg.ico .n{fill:var(--neg);stroke:none}
+svg.ico .c{stroke:var(--copper);stroke-width:2.6}
+svg.ico .lc{fill:var(--lcd);stroke:none}
+svg.ico .wd{fill:#C9A46B;stroke:none}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+.sdfoot{display:flex;align-items:center;gap:8px;margin-top:4px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.sdfoot .rev{display:none}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .sdfoot .std{display:none}:root:not([data-theme="light"]) .sdfoot .rev{display:block}}
+:root[data-theme="dark"] .sdfoot .std{display:none}:root[data-theme="dark"] .sdfoot .rev{display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <a class="sdback" href="index.html#PHY3">← SD-Lab · PHY3</a>
+ <header>
+ <div class="brand"><span class="eyebrow">PHY3-09 · 3F Research · 물리</span><span class="ver">v2026-12-17</span></div>
+ <h1>전선 옆 나침반 하나로 지구 자기장 세기 재기</h1>
+ <p class="lede">Researcher, 곧은 전선 아래에 나침반을 두고 전류를 흘리면 바늘이 돌아가요. 바늘이 도는 각도는 전선이 만든 자기장과 지구 자기장이 서로 겨룬 결과예요. 그렇다면 바늘이 돈 각도만 재서 지구 자기장의 세기를 알아낼 수 있을까요? 무엇을 바꿀지, 거리를 어디서부터 잴지, 무엇으로 잴지는 여러분이 정해요. 여기서 세운 설계를 들고 키트 실험으로 넘어가면 됩니다.</p>
+ </header>
+ <ol class="steps" id="steps"><li>준비물</li><li>실험 설계</li><li>실험</li><li>결과 분석</li></ol>
+ <div class="topnav">
+ <button class="btn ghost" id="navBack">← 이전 단계</button>
+ <button class="btn ghost" id="navReset">처음부터 다시</button>
+ </div>
+ <div class="layout">
+ <main id="app"></main>
+ <aside class="nb" id="nb" aria-label="실험 기록지">
+ <div class="nb-head"><div><span class="eyebrow">실험 기록지</span><h3 id="nbdate"></h3></div><button class="btn ghost sm nbclose" id="nbclose">닫기</button></div>
+ <div id="nbdyn" style="display:flex;flex-direction:column;gap:14px"></div>
+ <section class="memo-in">
+ <label class="fine" for="memo">메모 · 관찰한 것, 고민한 것, 바꾸고 싶은 것</label>
+ <textarea id="memo" placeholder="예: 1 cm에서 3 A를 흘리니 바늘이 거의 도선과 나란해져서 각도를 읽기 어려웠다."></textarea>
+ <button class="btn" id="memoAdd">메모 남기기</button>
+ </section>
+ </aside>
+ </div>
+ <button class="btn nbtoggle" id="nbtoggle">기록지 열기</button>
+<footer class="sdfoot"><span class="std"><svg style="height:20px;width:auto;display:block" xmlns="http://www.w3.org/2000/svg" width="16" height="16" aria-label="과학자의 서랍 심볼" role="img" viewBox="0 0 16 16"><title>과학자의 서랍 심볼</title><!--! Science Drawer / 과학자의 서랍 symbol, final 2026-10-27: drawer front + brass cup pull + reagent droplet. 16-unit grid.--><rect width="16" height="16" fill="#0F1A2D" rx="3.5"/><path fill="#FFF" d="M2.35 7h11.3c.33 0 .6.27.6.6v5.3a.6.6 0 0 1-.6.6H2.35a.6.6 0 0 1-.6-.6V7.6c0-.33.27-.6.6-.6"/><path fill="#D4A23A" d="M5.5 9.3h5v.6c0 1.08-1.12 1.95-2.5 1.95s-2.5-.87-2.5-1.95ZM8 .9c.21 2.12 1.15 2.81 1.15 3.85 0 .64-.51 1.15-1.15 1.15s-1.15-.51-1.15-1.15c0-1.04.94-1.73 1.15-3.85"/></svg></span><span class="rev"><svg style="height:20px;width:auto;display:block" xmlns="http://www.w3.org/2000/svg" width="16" height="16" aria-label="과학자의 서랍 심볼 — 반전" role="img" viewBox="0 0 16 16"><title>과학자의 서랍 심볼 — 반전</title><!--! Science Drawer / 과학자의 서랍 symbol, final 2026-10-27: drawer front + brass cup pull + reagent droplet. 16-unit grid.--><path fill="#FFF" d="M2.35 7h11.3c.33 0 .6.27.6.6v5.3a.6.6 0 0 1-.6.6H2.35a.6.6 0 0 1-.6-.6V7.6c0-.33.27-.6.6-.6"/><path fill="#D4A23A" d="M5.5 9.3h5v.6c0 1.08-1.12 1.95-2.5 1.95s-2.5-.87-2.5-1.95ZM8 .9c.21 2.12 1.15 2.81 1.15 3.85 0 .64-.51 1.15-1.15 1.15s-1.15-.51-1.15-1.15c0-1.04.94-1.73 1.15-3.85"/></svg></span><span>과학자의 서랍</span></footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+const $=(s,el=document)=>el.querySelector(s);
+const app=$('#app');
+const rnd=Math.random;
+const gauss=()=>{let u=0,v=0;while(!u)u=rnd();while(!v)v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
+const uni=(a,b)=>a+(b-a)*rnd();
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fx=(n,d=1)=>(n==null||!isFinite(n))?'—':Number(n).toFixed(d);
+const sig=(v,n=3)=>{if(!isFinite(v))return '—';if(v===0)return '0';const d=Math.max(0,n-1-Math.floor(Math.log10(Math.abs(v))));return v.toFixed(Math.min(d,6));};
+const shuffle=a=>{const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;};
+const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
+const DEG=Math.PI/180;
+
+/* ---------- 모형 (근거는 검수 요청문)
+ 긴 직선 전류: B = μ0·I/(2πρ), μ0 = 4π×10⁻⁷ T·m/A. 유한 길이 L 보정 × (L/2)/√((L/2)²+ρ²), L = 1.0 m.
+ 돌아오는 도선: 같은 높이, 옆으로 D만큼 떨어진 반대 방향 전류. 두 전류의 자기장을 단면에서 벡터로 더함.
+ 나침반 바늘은 수평 성분만 느낌: tanθ = B⊥/B_local (도선이 바늘과 나란할 때).
+ 자료(SERC 「전류가 만드는 자기장」): 지구 자기장 영향은 무시할 수 없음, 전류가 크고 나침반이 가까워야 함,
+ 통전 전 N극 정렬, 관찰할 때만 스위치를 닫음(발열), 전지 극을 바꿔 다시 관찰.
+ 자료 외 값(확인 필요):
+ · 지구 자기장 수평 성분 29–31 μT(국내 중위도 어림값).
+ · 소형 나침반 바늘 깊이(윗면 아래) 4–6 mm, 큰 나침반 7–10 mm. 도선 반지름 0.8 mm(굵은 구리선 지름 1.6 mm).
+ · 나침반 읽기 σ 소형 0.6°(1° 단위), 큰 것 1.2°(2.5° 단위), 축 마찰 ±0.5°/±1°.
+ · 스마트폰 자력계: 영점 뒤 잡음 σ 0.4 μT, 0.1 μT 단위, 센서 깊이 3–5 mm, 센서 위치를 모르고 화면 가운데를 대면 옆으로 15–30 mm 어긋남.
+ · 쇠 스탠드가 가까우면 나침반 자리 수평 자기장 ×0.78–0.90 또는 ×1.10–1.25. 네오디뮴 자석을 실험대에 두면 6–15 μT가 임의 방향으로 더해짐.
+ · 책상 모서리에 맞추면 도선과 자북 사이 12–35°, 바늘에 맞추면 σ 1.5°.
+ · 건전지+가변 저항: 켠 순간 전류계 값보다 바늘을 읽을 때 전류가 2–6 % 작음. 전류계 이득 오차 σ 0.5 %, 아날로그 σ 0.03 A·0.05 A 단위.
+ · 높이 맞추기 σ 0.4 mm. */
+const MU0=4*Math.PI*1e-7,K=MU0/(2*Math.PI),LW=1.0,RW=0.8;
+const IS=[0.5,1.0,1.5,2.0,2.5,3.0],RS=[1,1.5,2,3,4,5,6,8],R0S=[1,2,3,4,6],I0S=[1.0,2.0,3.0];
+function newHidden(){
+ return {BH:uni(29,31)*1e-6,dep1:uni(4,6),dep5:uni(7,10),pdep:uni(3,5),plat:uni(15,30),
+ deltaDesk:uni(12,35)*(rnd()<.5?-1:1),deltaNeedle:1.5*gauss(),
+ fe:rnd()<.5?uni(0.78,0.90):uni(1.10,1.25),magB:uni(6,15)*1e-6,magA:uni(0,2*Math.PI),
+ drift:uni(0.02,0.06),gA:0.005*gauss(),hot:0};
+}
+
+const TOOLS=[
+ {id:'ps',name:'직류 전원 장치',spec:'0–12 V · 전류 제한 0–5 A',g:'cir'},
+ {id:'batt',name:'건전지 2개',spec:'1.5 V × 2 · 전지 끼우개',g:'cir'},
+ {id:'rheo',name:'가변 저항',spec:'0–10 Ω · 5 A',g:'cir'},
+ {id:'amm',name:'디지털 전류계',spec:'0–10 A · 최소 0.01 A',g:'cir'},
+ {id:'ammA',name:'아날로그 전류계',spec:'0–3 A · 눈금 0.1 A',g:'cir'},
+ {id:'wire',name:'긴 곧은 도선',spec:'구리선 1 m · 지름 1.6 mm · 집게 전선',g:'cir'},
+ {id:'coil',name:'코일',spec:'200회 감음',g:'cir'},
+ {id:'comp1',name:'소형 나침반',spec:'지름 4 cm · 1° 눈금',g:'mea'},
+ {id:'comp5',name:'큰 나침반',spec:'지름 8 cm · 5° 눈금',g:'mea'},
+ {id:'phone',name:'스마트폰',spec:'자기장 센서 앱 · 0.1 μT',g:'mea'},
+ {id:'ruler',name:'자',spec:'30 cm · 1 mm 눈금',g:'mea'},
+ {id:'standW',name:'나무 스탠드',spec:'도선 높이 조절 집게',g:'mea'},
+ {id:'standFe',name:'쇠 스탠드',spec:'쇠 받침대 · 클램프',g:'mea'},
+ {id:'magnet',name:'네오디뮴 자석',spec:'지름 10 mm',g:'mea'}
+];
+const ALL={};TOOLS.forEach(t=>ALL[t.id]=t);
+const ORDER=shuffle(TOOLS);
+const ICONS={
+ ps:`<rect x="6" y="12" width="36" height="24" rx="2"/><rect class="lc" x="10" y="16" width="16" height="8"/><circle cx="34" cy="20" r="3"/><circle class="p" cx="14" cy="31" r="2"/><circle class="n" cx="22" cy="31" r="2"/>`,
+ batt:`<rect x="8" y="16" width="26" height="16" rx="2"/><rect class="m" x="34" y="20" width="4" height="8"/><path d="M14 24h6M17 21v6"/>`,
+ rheo:`<rect class="f" x="8" y="20" width="32" height="10" rx="3"/><rect x="8" y="20" width="32" height="10" rx="3"/><path d="M28 12v8M24 12h8"/>`,
+ amm:`<rect x="8" y="8" width="32" height="32" rx="4"/><rect class="lc" x="12" y="13" width="24" height="10"/><text x="24" y="35" text-anchor="middle" font-size="10" fill="var(--ink)" stroke="none">A</text>`,
+ ammA:`<circle cx="24" cy="24" r="16"/><path d="M14 26a11 11 0 0 1 20 0"/><path d="M24 30l6-10"/><text x="24" y="38" text-anchor="middle" font-size="8" fill="var(--ink)" stroke="none">A</text>`,
+ wire:`<path class="c" d="M4 30h40"/><path d="M6 30v8M42 30v8"/>`,
+ coil:`<path class="c" d="M10 24c0-8 6-8 6 0s6 8 6 0 6-8 6 0 6 8 6 0"/>`,
+ comp1:`<circle cx="24" cy="24" r="12"/><path class="p" d="M24 14l3 10h-6z"/><path class="n" d="M24 34l-3-10h6z"/>`,
+ comp5:`<circle cx="24" cy="24" r="18"/><path class="p" d="M24 9l4 15h-8z"/><path class="n" d="M24 39l-4-15h8z"/>`,
+ phone:`<rect x="14" y="5" width="20" height="38" rx="4"/><rect class="lc" x="17" y="10" width="14" height="22"/><path d="M20 18h8M20 23h6"/>`,
+ ruler:`<rect class="f" x="4" y="18" width="40" height="12" rx="1"/><path d="M10 18v5M16 18v3M22 18v5M28 18v3M34 18v5M40 18v3"/>`,
+ standW:`<rect class="wd" x="10" y="38" width="28" height="5"/><rect class="wd" x="21" y="8" width="5" height="30"/><path d="M26 14h12"/>`,
+ standFe:`<rect class="m" x="10" y="38" width="28" height="5"/><rect class="m" x="21" y="8" width="5" height="30"/><path d="M26 14h12"/>`,
+ magnet:`<circle class="m" cx="24" cy="24" r="10"/><circle cx="24" cy="24" r="10"/><path d="M24 14v20"/>`
+};
+const ico=id=>`<svg class="ico" viewBox="0 0 48 48" aria-hidden="true">${ICONS[id]||''}</svg>`;
+
+/* ---------- 상태 ---------- */
+function newState(){return {step:0,picked:new Set(),design:null,run:null,ana:null,log:[],hid:newHidden()};}
+let S=newState();
+const P=id=>S.picked.has(id);
+function now(){const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
+const WHERE=['준비','설계','실험','분석'];
+function log(text,kind='ev'){S.log.push({t:now(),text,kind,where:WHERE[S.step]});}
+const src=()=>P('ps')?'ps':'batt';
+const amm=()=>P('amm')?'amm':'ammA';
+const isPhone=d=>d.tool==='phone';
+const LAB={
+ mode:{I:'전류 바꾸기',r:'거리 바꾸기',dir:'도선 방향 비교'},
+ tool:{comp1:'소형 나침반',comp5:'큰 나침반',phone:'스마트폰 자기장 센서'},
+ rrefC:{top:'나침반 윗면까지',needle:'바늘 높이까지 (옆에서 눈높이로 맞춤)'},
+ rrefP:{top:'폰 화면 가운데 윗면까지',sensor:'앱 안내로 센서 자리를 찾아 그 위 윗면까지'},
+ align:{needle:'통전 전 바늘 방향에 도선을 맞춤',desk:'책상 모서리에 나란히 둠'},
+ ret:{near:'돌아오는 도선을 5 cm 옆에 나란히',far:'돌아오는 도선을 50 cm 이상 떨어뜨림'},
+ rev:{one:'한 방향으로만',both:'전류 방향을 바꿔 두 번 읽고 평균'},
+ fit:{origin:'원점을 지나는 직선',free:'절편 허용 직선'}
+};
+const DIRL={NS:'남북 (바늘과 나란히)',EW:'동서 (바늘과 수직)'};
+
+/* ---------- 물리 계산 ---------- */
+function localB(){ // 나침반 자리 수평 자기장 크기 (T)
+ const h=S.hid;let bx=0,by=h.BH;
+ if(P('magnet')){bx+=h.magB*Math.sin(h.magA);by+=h.magB*Math.cos(h.magA);}
+ let b=Math.hypot(bx,by);
+ if(standFe())b*=h.fe;
+ return b;
+}
+const standFe=()=>P('standFe')&&!P('standW');
+function fin(rho){return (LW/2)/Math.sqrt((LW/2)**2+rho*rho);}
+function bp(I,h,s,D){ // 단면 (p,z): 주 도선 (0,0) 전류 I, 귀환 도선 (D,0) 전류 −I, 측정점 (s,−h). 반환 p 성분 (T)
+ const one=(cx,cur)=>{const rp=s-cx,rz=-h,r2=rp*rp+rz*rz;return K*cur*fin(Math.sqrt(r2))*(-rz)/r2;};
+ return one(0,I)+one(D,-I);
+}
+function trueH(d,rset){ // 실제 거리 (m)
+ const h=S.hid;let dep;
+ if(d.tool==='phone')dep=h.pdep;
+ else if(d.rref==='needle')dep=Math.abs(0.6*gauss());
+ else dep=d.tool==='comp1'?h.dep1:h.dep5;
+ return Math.max(0.002,(rset*10+dep+RW+0.4*gauss())/1000);
+}
+function ammRead(I){
+ const h=S.hid,x=I*(1+h.gA);
+ if(amm()==='amm')return Math.round(x*100)/100;
+ return Math.max(0,Math.round((x+0.03*gauss())/0.05)*0.05);
+}
+function readCompass(theta){ // 바늘이 실제로 가리키는 각(°, 동쪽 +) → 읽은 값
+ const c1=S.run.design.tool==='comp1';
+ const sg=c1?0.6:1.2,res=c1?1:2.5,st=c1?0.5:1;
+ return Math.round((theta+sg*gauss()+uni(-st,st))/res)*res;
+}
+function needleAngle(Iamp,hm,psi,D){
+ const Bw=bp(Iamp,hm,0,D),Bl=localB();
+ const bx=-Bw*Math.cos(psi),by=Bl+Bw*Math.sin(psi);
+ return Math.atan2(bx,by)/DEG;
+}
+function measure(pt){
+ const r=S.run,d=r.design,h=S.hid,notes=[];
+ const D=d.ret==='near'?0.05:0.50;
+ const delta=d.align==='needle'?h.deltaNeedle:h.deltaDesk;
+ const psi=((pt.dir==='EW'?90:0)+delta)*DEG;
+ const hm=trueH(d,pt.r);
+ const Ion=src()==='batt'?pt.I:pt.I*(1+0.002*gauss());
+ const Inow=src()==='batt'?Ion*(1-h.drift*uni(0.5,1)):Ion;
+ const shown=ammRead(Ion);
+ const res={I:shown,r:pt.r,dir:pt.dir,notes};
+ if(isPhone(d)){
+ const s=d.rref==='sensor'?0:h.plat/1000;
+ const q=v=>Math.round((v*1e6+0.4*gauss())*10)/10;
+ const Bf=q(bp(Inow,hm,s,D));
+ if(d.rev==='both'){const Bb=q(bp(-Inow*(1-0.01*rnd()),hm,s,D));res.Bf=Bf;res.Bb=Bb;res.val=(Bf-Bb)/2;}
+ else{res.Bf=Bf;res.val=Bf;}
+ res.abs=Math.abs(res.val);
+ }else{
+ const th0=readCompass(0);
+ const thF=readCompass(needleAngle(Inow,hm,psi,D));
+ res.th0=th0;res.thF=thF;
+ if(d.rev==='both'){const thB=readCompass(needleAngle(-Inow,hm,psi,D));res.thB=thB;res.val=(thB-thF)/2;}
+ else res.val=thF-th0;
+ res.abs=Math.abs(res.val);
+ if(res.abs>70)notes.push('바늘이 거의 도선과 나란해졌어요. 각도가 조금만 달라도 tan 값이 크게 바뀌어서 읽은 값을 믿기 어려워요.');
+ else if(res.abs<4)notes.push('바늘이 겨우 몇 도 움직였어요. 눈금 한 칸의 차이가 결과를 크게 흔들어요.');
+ if(pt.dir==='EW'&&Math.abs(thF)>150)notes.push('바늘이 거의 반대쪽으로 뒤집혔어요.');
+ }
+ if(src()==='batt')notes.push('전류계 숫자가 읽는 동안 조금씩 내려갔어요. 켠 순간의 값을 적었어요.');
+ if(pt.I>=2.5){h.hot++;if(h.hot>=5)notes.push('도선과 집게가 따뜻해졌어요. 잠깐 끄고 식힌 뒤 다시 재세요.');}
+ if(standFe()&&!isPhone(d)&&r.sets.length===0)notes.push('쇠 스탠드를 옮기다 보니 전류를 흘리지 않았는데도 바늘이 살짝 따라 움직였어요.');
+ return res;
+}
+
+/* ---------- 공통 ---------- */
+let rendering=false;
+function render(){if(rendering)return;rendering=true;try{renderInner();}finally{rendering=false;}}
+function renderInner(){
+ document.querySelectorAll('#steps li').forEach((li,i)=>{li.className=i===S.step?'on':(i<S.step?'done':'');});
+ $('#navBack').disabled=S.step===0;
+ [renderPick,renderDesign,renderRun,renderAna][S.step]();
+ renderNotebook();
+}
+function go(n){S.step=n;render();window.scrollTo({top:0,behavior:'smooth'});}
+$('#navBack').onclick=()=>{if(S.step>0)go(S.step-1);};
+$('#navReset').onclick=()=>{if(confirm('처음부터 다시 할까요? 고른 준비물, 설계, 측정값이 모두 지워지고 실험대의 숨은 조건도 새로 바뀌어요.')){S=newState();go(0);}};
+const chip=(k,v,label,on,dis=false,num=false)=>`<button class="chip${num?' num':''}" data-k="${k}" data-v="${v}" aria-pressed="${on}" ${dis?'disabled':''}>${label}</button>`;
+
+/* ---------- 1. 준비물 ---------- */
+function renderPick(){
+ const notes=[];
+ const B=(ok,t)=>{if(!ok)notes.push(['block',t]);};
+ B(P('ps')||P('batt'),'전류를 흘릴 전원이 필요해요.');
+ if(P('batt')&&!P('ps')&&!P('rheo'))notes.push(['block','건전지에 도선만 바로 이으면 저항이 거의 없어 단락이 돼요. 전지와 도선이 뜨거워지고 전류도 조절할 수 없어요. 전류를 줄이고 맞출 것이 필요해요.']);
+ B(P('amm')||P('ammA'),'도선에 흐르는 전류를 재야 자기장을 계산할 수 있어요.');
+ B(P('wire'),P('coil')?'코일은 도선을 여러 번 감은 것이라 곧은 전류가 아니에요. 곧은 도선이 필요해요.':'곧게 펼 수 있는 긴 도선이 필요해요.');
+ B(P('comp1')||P('comp5')||P('phone'),'도선 주위의 자기장을 느낄 도구가 필요해요.');
+ B(P('ruler'),'도선과 측정 도구 사이의 거리를 잴 자가 필요해요.');
+ B(P('standW')||P('standFe'),'도선을 일정한 높이에 붙잡아 둘 스탠드가 필요해요.');
+ if(P('ps')&&P('batt'))notes.push(['note','전원은 하나면 돼요. 이번에는 직류 전원 장치를 쓸게요.']);
+ if(P('ps')&&P('rheo'))notes.push(['note','전원 장치에 전류 제한 기능이 있어 가변 저항 없이도 전류를 맞출 수 있어요.']);
+ if(P('amm')&&P('ammA'))notes.push(['note','전류계는 하나면 돼요. 디지털 전류계를 쓸게요.']);
+ if(P('standW')&&P('standFe'))notes.push(['note','스탠드는 하나면 돼요. 나무 스탠드를 쓸게요.']);
+ if(P('coil')&&P('wire'))notes.push(['note','코일은 이번 실험에 쓰지 않아요.']);
+ if(P('standFe')&&!P('standW'))notes.push(['note','쇠 스탠드는 도선을 단단히 잡아 줘요. 그런데 쇠가 나침반 가까이에 있으면 어떻게 될까요?']);
+ if(P('magnet'))notes.push(['note','자석을 실험대 위에 두면 도선의 자기장과 지구 자기장 말고 또 하나의 자기장이 생겨요. 정말 필요할까요?']);
+ const ok=notes.every(n=>n[0]!=='block');
+ const groups=[['회로','cir'],['측정·보조','mea']];
+ app.innerHTML=`<section class="panel">
+ <div class="row" style="justify-content:space-between"><h2>실험대에 올릴 것을 고르세요</h2><span class="fine mono">${S.picked.size}개 고름</span></div>
+ <p class="help">선반에는 이 실험에 필요 없는 물건도 섞여 있어요. 고른 준비물에 따라 다음 단계의 선택지가 달라져요.</p>
+ ${groups.map(([t,k])=>`<div class="shelf"><h3>${t}</h3><div class="items">${ORDER.filter(x=>x.g===k).map(x=>`<button class="item" aria-pressed="${P(x.id)}" data-id="${x.id}">${ico(x.id)}<div><b>${esc(x.name)}</b><span>${esc(x.spec)}</span></div></button>`).join('')}</div></div>`).join('')}
+ ${notes.length?`<ul class="notes">${notes.map(([k,t])=>`<li class="${k}">${t}</li>`).join('')}</ul>`:''}
+ <div class="row end"><button class="btn accent" id="toDesign" ${ok?'':'disabled'}>이 준비물로 설계하기</button></div>
+ </section>`;
+ app.querySelectorAll('.item').forEach(b=>b.onclick=()=>{const id=b.dataset.id;if(P(id)){S.picked.delete(id);log(ALL[id].name+' 내려놓음');}else{S.picked.add(id);log(ALL[id].name+' 올림');}render();});
+ $('#toDesign').onclick=()=>{
+ const tools=['comp1','comp5','phone'].filter(P);
+ const d=S.design||{mode:'I',Is:[0.5,1.0,1.5,2.0],r0:2,rs:[1,2,3,4,6],I0:2.0,tool:tools[0],rref:'top',align:'desk',ret:'near',rev:'one',reps:1,hyp:'',why:''};
+ if(!P(d.tool))d.tool=tools[0];
+ if(isPhone(d)&&!LAB.rrefP[d.rref])d.rref='top';
+ if(!isPhone(d)&&!LAB.rrefC[d.rref])d.rref='top';
+ capI(d);
+ S.design=d;log('준비물 확정: '+[...S.picked].map(id=>ALL[id].name).join(', '));go(1);
+ };
+}
+const Imax=()=>src()==='batt'?2.0:3.0;
+function capI(d){d.Is=d.Is.filter(x=>x<=Imax());if(d.I0>Imax())d.I0=Imax();}
+
+/* ---------- 2. 설계 ---------- */
+function points(d){
+ if(d.mode==='I')return d.Is.map(I=>({I,r:d.r0,dir:'NS'}));
+ if(d.mode==='r')return d.rs.map(r=>({I:d.I0,r,dir:'NS'}));
+ return [{I:d.I0,r:d.r0,dir:'NS'},{I:d.I0,r:d.r0,dir:'EW'}];
+}
+function renderDesign(){
+ const d=S.design,ph=isPhone(d);
+ const pre=[];
+ const n=d.mode==='I'?d.Is.length:d.mode==='r'?d.rs.length:99;
+ if(n<3)pre.push('바꾸는 값이 세 개보다 적으면 그래프가 직선인지 곡선인지 가를 수 없어요.');
+ if(d.rref==='top')pre.push(ph?'폰의 자기장 센서는 화면 유리 아래 어딘가에 숨어 있어요. 화면 가운데가 센서 자리일까요?':'나침반 바늘은 케이스 윗면보다 아래에서 돌아요. 거리를 어디부터 재느냐가 결과에 어떤 영향을 줄지 생각해 보세요.');
+ if(!ph&&d.align==='desk'&&d.mode!=='dir')pre.push('책상 모서리가 정확히 남북을 향한다고 할 수 있을까요? 도선과 바늘이 나란하지 않으면 바늘이 어떻게 돌지 생각해 보세요.');
+ if(d.ret==='near')pre.push('전류는 도선을 따라 갔다가 다시 돌아와요. 돌아오는 도선에도 반대 방향 전류가 흘러요.');
+ if(ph)pre.push('스마트폰은 전류를 끈 채 영점을 잡은 뒤, 도선이 만든 자기장만 μT로 보여 줘요. 이 경로에서는 지구 자기장 대신 무엇을 구할 수 있을지 정해 두세요.');
+ if(src()==='batt')pre.push('건전지와 가변 저항으로는 2 A까지만 흘릴 수 있어요. 전류를 흘리는 동안 전지 전압이 조금씩 내려가요.');
+ const rref=ph?LAB.rrefP:LAB.rrefC;
+ const tools=['comp1','comp5','phone'];
+ app.innerHTML=`<section class="panel">
+ <h2>실험 설계</h2>
+ <p class="help">곧은 전류가 거리 r에 만드는 자기장은 B = μ0·I/(2πr)이에요(μ0 = 4π×10⁻⁷ T·m/A). 무엇을 바꾸고 무엇을 고정할지, 거리를 어디서부터 잴지 정하세요. 잘못된 설계도 막지 않아요. 결과에서 드러나요.</p>
+ <div class="field"><h3>측정 도구</h3>
+ <div class="chips"><span class="fine">자기장을 읽을 것</span>${tools.map(k=>chip('tool',k,LAB.tool[k],d.tool===k,!P(k))).join('')}</div></div>
+ <div class="field"><h3>조작 변인</h3>
+ <div class="chips"><span class="fine">바꾸는 것</span>${Object.keys(LAB.mode).map(k=>chip('mode',k,LAB.mode[k],d.mode===k)).join('')}</div>
+ ${d.mode==='I'?`<div class="chips"><span class="fine">전류 (여러 개)</span>${IS.map(v=>chip('Is',v,fx(v,1)+' A',d.Is.includes(v),v>Imax(),true)).join('')}</div>
+ <div class="chips"><span class="fine">고정 거리</span>${R0S.map(v=>chip('r0',v,v+' cm',d.r0===v,false,true)).join('')}</div>`:''}
+ ${d.mode==='r'?`<div class="chips"><span class="fine">거리 (여러 개)</span>${RS.map(v=>chip('rs',v,v+' cm',d.rs.includes(v),false,true)).join('')}</div>
+ <div class="chips"><span class="fine">고정 전류</span>${I0S.map(v=>chip('I0',v,fx(v,1)+' A',d.I0===v,v>Imax(),true)).join('')}</div>`:''}
+ ${d.mode==='dir'?`<p class="fine">도선을 남북으로 둘 때와 동서로 둘 때를 같은 전류, 같은 거리에서 비교해요.</p>
+ <div class="chips"><span class="fine">고정 전류</span>${I0S.map(v=>chip('I0',v,fx(v,1)+' A',d.I0===v,v>Imax(),true)).join('')}</div>
+ <div class="chips"><span class="fine">고정 거리</span>${R0S.map(v=>chip('r0',v,v+' cm',d.r0===v,false,true)).join('')}</div>`:''}
+ <p class="fine">2 A가 2 cm 떨어진 곳에 만드는 자기장은 약 20 μT예요. 지구 자기장과 견주어 바늘이 얼마나 돌지 미리 어림해 보세요.</p></div>
+ <div class="field"><h3>측정 방법</h3>
+ <div class="chips"><span class="fine">거리 r의 기준</span>${Object.keys(rref).map(k=>chip('rref',k,rref[k],d.rref===k)).join('')}</div>
+ <div class="chips"><span class="fine">전류 방향</span>${Object.keys(LAB.rev).map(k=>chip('rev',k,LAB.rev[k],d.rev===k)).join('')}</div>
+ <div class="chips"><span class="fine">반복</span>${[1,3].map(v=>chip('reps',v,v+'번',d.reps===v,false,true)).join('')}</div></div>
+ <div class="field"><h3>통제할 것</h3>
+ <div class="chips"><span class="fine">도선 놓는 방향</span>${Object.keys(LAB.align).map(k=>chip('align',k,LAB.align[k],d.align===k)).join('')}</div>
+ <div class="chips"><span class="fine">돌아오는 도선</span>${Object.keys(LAB.ret).map(k=>chip('ret',k,LAB.ret[k],d.ret===k)).join('')}</div></div>
+ ${pre.length?`<ul class="notes">${pre.map(t=>`<li class="note">${t}</li>`).join('')}</ul>`:''}
+ <div class="field"><label for="hyp"><h3>가설</h3></label>
+ <textarea id="hyp" placeholder="예: 전류를 두 배로 하면 바늘이 돈 각도가 아니라 그 탄젠트 값이 두 배가 될 것이다">${esc(d.hyp)}</textarea></div>
+ <div class="field"><label for="why"><h3>설계 이유 · 이 조건을 고른 까닭</h3></label>
+ <textarea id="why" placeholder="예: 거리를 다섯 단계로 바꾸면 1/tanθ–r 그래프의 절편으로 바늘이 실제로 어디 있는지 알 수 있다">${esc(d.why)}</textarea></div>
+ <div class="row end"><button class="btn accent" id="toRun" ${points(d).length?'':'disabled'}>이 설계로 실험하기</button></div>
+ </section>`;
+ app.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{
+ const k=b.dataset.k,raw=b.dataset.v,v=isNaN(+raw)?raw:+raw;
+ if(k==='Is'||k==='rs'){d[k]=d[k].includes(v)?d[k].filter(x=>x!==v):[...d[k],v].sort((a,c)=>a-c);}
+ else{d[k]=v;if(k==='tool')d.rref='top';}
+ render();
+ });
+ $('#hyp').oninput=e=>d.hyp=e.target.value;
+ $('#why').oninput=e=>d.why=e.target.value;
+ $('#toRun').onclick=()=>{
+ if(!d.why.trim()&&!confirm('설계 이유를 비워 두었어요. 그대로 진행할까요?'))return;
+ const key=JSON.stringify([d.mode,d.Is,d.r0,d.rs,d.I0,d.tool,d.rref,d.align,d.ret,d.rev,d.reps]);
+ if(!S.run||S.run.key!==key){
+ if(S.run&&S.run.sets.length&&!confirm('측정 조건을 바꾸었어요. 지금까지의 측정을 지우고 새로 시작할까요?'))return;
+ S.run={key,design:JSON.parse(JSON.stringify(d)),pts:points(d),cur:0,sets:[],last:null};S.ana=null;
+ }else S.run.design=JSON.parse(JSON.stringify(d));
+ log('설계: '+designLine(d));
+ go(2);
+ };
+}
+function designLine(d){
+ const v=d.mode==='I'?`${d.r0} cm에서 ${d.Is.map(x=>fx(x,1)).join('·')} A`:d.mode==='r'?`${fx(d.I0,1)} A에서 ${d.rs.join('·')} cm`:`${fx(d.I0,1)} A · ${d.r0} cm에서 남북·동서`;
+ const rr=isPhone(d)?LAB.rrefP[d.rref]:LAB.rrefC[d.rref];
+ return `${LAB.tool[d.tool]} · ${LAB.mode[d.mode]} · ${v} · r 기준 ${rr} · ${LAB.align[d.align]} · ${LAB.ret[d.ret]} · ${LAB.rev[d.rev]} · 반복 ${d.reps}번`;
+}
+
+/* ---------- 3. 실험 ---------- */
+function benchSVG(p,last){
+ const d=S.run.design,W=360,H=300,cx=180,cy=160,R=104;
+ const delta=d.align==='needle'?S.hid.deltaNeedle:S.hid.deltaDesk;
+ const wireAng=(p.dir==='EW'?90:0)+delta; // 바늘 북쪽 기준 도선 방향(°)
+ const showN=last&&!isPhone(d)?(last.thF):0;
+ let g='';
+ if(isPhone(d)){
+ g+=`<rect x="${cx-58}" y="${cy-112}" width="116" height="224" rx="18" fill="var(--surface)" stroke="var(--ink)" stroke-width="2"/>
+ <rect x="${cx-48}" y="${cy-96}" width="96" height="176" rx="6" fill="var(--lcd)"/>
+ <text x="${cx}" y="${cy-40}" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="12" fill="var(--lcd-ink)">Bx (μT)</text>
+ <text x="${cx}" y="${cy}" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="26" font-weight="600" fill="var(--lcd-ink)">${last?fx(last.Bf,1):'0.0'}</text>
+ <text x="${cx}" y="${cy+26}" text-anchor="middle" font-size="10.5" fill="var(--lcd-ink)" opacity=".75">영점 맞춤</text>
+ <circle cx="${cx+30}" cy="${cy-84}" r="5" fill="none" stroke="var(--glow)" stroke-dasharray="2 2" opacity="${d.rref==='sensor'?1:.25}"/>`;
+ }else{
+ const big=d.tool==='comp5';
+ let ticks='';for(let a=0;a<360;a+=big?5:10){const r1=R-(a%30===0?12:6);const s=Math.sin(a*DEG),c=Math.cos(a*DEG);ticks+=`<line x1="${fx(cx+R*s,1)}" y1="${fx(cy-R*c,1)}" x2="${fx(cx+r1*s,1)}" y2="${fx(cy-r1*c,1)}" stroke="var(--ink)" stroke-width="${a%30===0?1.3:.7}"/>`;}
+ [['N',0],['E',90],['S',180],['W',270]].forEach(([t,a])=>{ticks+=`<text x="${fx(cx+(R-24)*Math.sin(a*DEG),1)}" y="${fx(cy-(R-24)*Math.cos(a*DEG)+5,1)}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">${t}</text>`;});
+ const a=showN*DEG,nl=R-30,s=Math.sin(a),c=Math.cos(a),px=Math.cos(a)*7,py=Math.sin(a)*7;
+ g+=`<circle cx="${cx}" cy="${cy}" r="${R+8}" fill="var(--surface)" stroke="var(--metal-2)" stroke-width="3"/>${ticks}
+ <polygon points="${fx(cx+nl*s,1)},${fx(cy-nl*c,1)} ${fx(cx+px,1)},${fx(cy+py,1)} ${fx(cx-px,1)},${fx(cy-py,1)}" fill="var(--pos)"/>
+ <polygon points="${fx(cx-nl*s,1)},${fx(cy+nl*c,1)} ${fx(cx+px,1)},${fx(cy+py,1)} ${fx(cx-px,1)},${fx(cy-py,1)}" fill="var(--neg)"/>
+ <circle cx="${cx}" cy="${cy}" r="5" fill="var(--metal-2)"/>`;
+ }
+ const wa=wireAng*DEG,L=150,ws=Math.sin(wa),wc=Math.cos(wa);
+ g+=`<line x1="${fx(cx-L*ws,1)}" y1="${fx(cy+L*wc,1)}" x2="${fx(cx+L*ws,1)}" y2="${fx(cy-L*wc,1)}" stroke="var(--copper)" stroke-width="5" stroke-linecap="round" opacity=".85"/>
+ <text x="${fx(cx+L*ws*0.92+8,1)}" y="${fx(cy-L*wc*0.92,1)}" font-size="11" fill="var(--muted)">도선</text>`;
+ if(d.ret==='near'){const ox=Math.cos(wa)*38,oy=Math.sin(wa)*38;g+=`<line x1="${fx(cx-L*ws+ox,1)}" y1="${fx(cy+L*wc+oy,1)}" x2="${fx(cx+L*ws+ox,1)}" y2="${fx(cy-L*wc+oy,1)}" stroke="var(--copper)" stroke-width="3" stroke-dasharray="6 4" opacity=".6"/>`;}
+ return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="위에서 본 실험대: ${isPhone(d)?'스마트폰':'나침반'}과 그 위를 지나는 도선, ${fx(p.I,1)} A, ${p.r} cm">${g}</svg>`;
+}
+function repsDone(i){return S.run.sets.filter(x=>x.pi===i).length;}
+function renderRun(){
+ const r=S.run,d=r.design,p=r.pts[r.cur],ph=isPhone(d);
+ const done=r.pts.filter((_,i)=>repsDone(i)>=d.reps).length;
+ const got=new Set(r.sets.map(x=>x.pi)).size;
+ const ready=d.mode==='dir'?got>=2:got>=2;
+ const last=r.last;
+ const lab=q=>d.mode==='I'?fx(q.I,1)+' A':d.mode==='r'?q.r+' cm':DIRL[q.dir].split(' ')[0];
+ app.innerHTML=`<section class="panel">
+ <div class="row" style="justify-content:space-between"><h2>실험 · ${ph?'센서 값 읽기':'바늘 각도 읽기'}</h2><span class="fine mono">읽은 횟수 ${r.sets.length} · 조건 ${done}/${r.pts.length}</span></div>
+ <div class="safety"><b>안전</b> 굵은 도선 하나에 큰 전류가 흘러요. 전원 장치의 전류 제한을 먼저 3 A 이하로 맞추고, 한 번에 10초 넘게 흘리지 마세요. 건전지는 도선에 바로 잇지 말고 꼭 가변 저항을 거치세요. 도선과 집게가 뜨거워지면 끄고 식힌 뒤 다시 하세요. 피복이 벗겨진 집게 전선은 쓰지 마세요.</div>
+ <div class="chips"><span class="fine">조건</span>${r.pts.map((q,i)=>chip('cur',i,lab(q)+(repsDone(i)>=d.reps?' ✓':''),r.cur===i,false,true)).join('')}</div>
+ <div class="bench"><div class="tray">${benchSVG(p,last&&last.pi===r.cur?last:null)}</div>
+ <div class="controls">
+ <div class="lcd"><span class="h">전류 설정</span><span class="big">${fx(p.I,1)} A</span><span class="h">거리 r (${ph?LAB.rrefP[d.rref].replace('까지',''):LAB.rrefC[d.rref].replace(/ \(.*\)/,'').replace('까지','')})</span><span class="big">${fx(p.r,1)} cm</span><span class="h">도선 방향</span><span class="big">${DIRL[p.dir].split(' ')[0]}</span></div>
+ <p class="fine">${ph?'전류를 끈 채 앱에서 영점을 잡고, 전류를 흘린 뒤 x축 값을 읽어요. 폰의 긴 변은 도선과 나란해요.':'전류를 흘리기 전 바늘 각도를 읽고, 전류를 흘린 뒤 다시 읽어요. 그림은 위에서 내려다본 모습이고 동쪽이 + 각도예요.'}</p>
+ <div class="row"><button class="btn accent" id="read">전류 흘리고 읽기 (${repsDone(r.cur)}/${d.reps})</button></div>
+ ${last?resultBox(last):'<div class="status">조건을 고르고 ‘전류 흘리고 읽기’를 누르세요.</div>'}
+ </div></div>
+ <h3>측정값</h3>
+ ${dataTable(r.sets)}
+ <div class="status ${ready?'go':''}">${ready?'분석할 수 있어요. 남은 조건을 채우면 그래프를 더 믿을 수 있어요.':'서로 다른 조건 두 개 이상에서 값을 읽어야 분석할 수 있어요.'}</div>
+ <div class="row end"><button class="btn ghost sm" id="undo" ${r.sets.length?'':'disabled'}>마지막 읽기 지우기</button><button class="btn accent" id="toAna" ${ready?'':'disabled'}>결과 분석으로</button></div>
+ </section>`;
+ app.querySelectorAll('[data-k="cur"]').forEach(b=>b.onclick=()=>{r.cur=+b.dataset.v;r.last=null;render();});
+ $('#read').onclick=()=>{
+ const x=measure(p);x.pi=r.cur;r.sets.push(x);r.last=x;
+ log(`${lab(p)}: 전류계 ${fx(x.I,2)} A · `+(ph?(d.rev==='both'?`Bx ${fx(x.Bf,1)} / 반대 ${fx(x.Bb,1)} μT`:`Bx ${fx(x.Bf,1)} μT`):(d.rev==='both'?`바늘 ${x.thF}° / 반대 ${x.thB}°`:`바늘 ${x.th0}° → ${x.thF}°`)));
+ render();
+ };
+ $('#undo').onclick=()=>{r.sets.pop();r.last=null;log('마지막 읽기 지움');render();};
+ $('#toAna').onclick=()=>{log('측정 마침');go(3);};
+}
+function resultBox(x){
+ const d=S.run.design;
+ const rows=isPhone(d)
+ ?`<span class="h">전류계</span><span class="big">${fx(x.I,2)} A</span><span class="h">Bx</span><span class="big">${fx(x.Bf,1)} μT</span>${d.rev==='both'?`<span class="h">반대 방향 Bx</span><span class="big">${fx(x.Bb,1)} μT</span>`:''}`
+ :`<span class="h">전류계</span><span class="big">${fx(x.I,2)} A</span>${d.rev==='both'?`<span class="h">바늘 (정방향)</span><span class="big">${x.thF}°</span><span class="h">바늘 (반대 방향)</span><span class="big">${x.thB}°</span>`:`<span class="h">바늘 (전류 끔)</span><span class="big">${x.th0}°</span><span class="h">바늘 (전류 켬)</span><span class="big">${x.thF}°</span>`}`;
+ return `<div class="lcd">${rows}</div>${x.notes.length?`<ul class="notes">${x.notes.map(t=>`<li class="note">${t}</li>`).join('')}</ul>`:''}`;
+}
+function dataTable(sets){
+ const r=S.run,d=r.design,ph=isPhone(d);
+ const head=ph?`<th>#</th><th>I (A)</th><th>r (cm)</th><th>방향</th><th>Bx (μT)</th>${d.rev==='both'?'<th>반대 Bx (μT)</th>':''}<th>도선 자기장 (μT)</th>`
+ :`<th>#</th><th>I (A)</th><th>r (cm)</th><th>방향</th>${d.rev==='both'?'<th>정방향 (°)</th><th>반대 (°)</th>':'<th>끔 (°)</th><th>켬 (°)</th>'}<th>돈 각 θ (°)</th>`;
+ const body=sets.map((x,i)=>`<tr><td class="mono">${i+1}</td><td class="mono">${fx(x.I,2)}</td><td class="mono">${fx(x.r,1)}</td><td>${DIRL[x.dir].split(' ')[0]}</td>${ph?`<td class="mono">${fx(x.Bf,1)}</td>${d.rev==='both'?`<td class="mono">${fx(x.Bb,1)}</td>`:''}<td class="mono">${fx(x.abs,1)}</td>`:`${d.rev==='both'?`<td class="mono">${x.thF}</td><td class="mono">${x.thB}</td>`:`<td class="mono">${x.th0}</td><td class="mono">${x.thF}</td>`}<td class="mono">${fx(x.abs,1)}</td>`}</tr>`).join('');
+ return `<div class="tablewrap"><table><thead><tr>${head}</tr></thead><tbody>${body||'<tr><td colspan="7">아직 없음</td></tr>'}</tbody></table></div>`;
+}
+
+/* ---------- 4. 분석 ---------- */
+function fitLine(xs,ys,origin){
+ const n=xs.length;if(!n)return null;
+ if(origin){const sxx=xs.reduce((s,x)=>s+x*x,0);if(!sxx)return null;const b=xs.reduce((s,x,i)=>s+x*ys[i],0)/sxx;const res=ys.map((y,i)=>y-b*xs[i]);const se=n>1?Math.sqrt(res.reduce((s,e)=>s+e*e,0)/(n-1)/sxx):NaN;return {a:0,b,se,n};}
+ if(n<2||new Set(xs).size<2)return null;
+ const xm=mean(xs),ym=mean(ys),sxx=xs.reduce((s,x)=>s+(x-xm)**2,0);
+ const b=xs.reduce((s,x,i)=>s+(x-xm)*(ys[i]-ym),0)/sxx,a=ym-b*xm;
+ const res=ys.map((y,i)=>y-a-b*xs[i]);const se=n>2?Math.sqrt(res.reduce((s,e)=>s+e*e,0)/(n-2)/sxx):NaN;
+ return {a,b,se,n};
+}
+function grouped(){ // 조건별 평균
+ const r=S.run,m=new Map();
+ r.sets.forEach(x=>{if(!m.has(x.pi))m.set(x.pi,[]);m.get(x.pi).push(x);});
+ return [...m.entries()].sort((a,b)=>a[0]-b[0]).map(([pi,a])=>({pi,I:mean(a.map(x=>x.I)),r:a[0].r,dir:a[0].dir,v:mean(a.map(x=>x.abs)),n:a.length}));
+}
+function analyse(){
+ const d=S.run.design,an=S.ana,ph=isPhone(d),G=grouped(),R={G};
+ if(ph){
+ if(d.mode==='I'){const xs=G.map(g=>g.I),ys=G.map(g=>g.v),ft=fitLine(xs,ys,an.fit==='origin');R.ft=ft;if(ft)R.mu=2*Math.PI*(d.r0/100)*ft.b*1e-6;}
+ else if(d.mode==='r'){const Gp=G.filter(g=>g.v>0);R.drop=G.length-Gp.length;const ft=fitLine(Gp.map(g=>g.r),Gp.map(g=>1/g.v),false);R.ft=ft;if(ft&&ft.b>0){R.mu=2*Math.PI*1e-8/(ft.b*d.I0);R.off=ft.a/ft.b;}}
+ else{const g=G.find(x=>x.dir==='NS')||G[0];if(g&&g.v>0)R.mu=2*Math.PI*(g.r/100)*g.v*1e-6/g.I;}
+ return R;
+ }
+ G.forEach(g=>g.t=Math.tan(g.v*DEG));
+ if(d.mode==='I'){const xs=G.map(g=>g.I),ys=G.map(g=>g.t),ft=fitLine(xs,ys,an.fit==='origin');R.ft=ft;if(ft&&ft.b>0)R.BE=2e-7/((d.r0/100)*ft.b);}
+ else if(d.mode==='r'){const Gp=G.filter(g=>g.t>0);R.drop=G.length-Gp.length;const ft=fitLine(Gp.map(g=>g.r),Gp.map(g=>1/g.t),false);R.ft=ft;if(ft&&ft.b>0){R.BE=ft.b*100*2e-7*d.I0;R.off=ft.a/ft.b;}
+ const xs2=G.map(g=>1/g.r),ys2=G.map(g=>g.t);R.ft2=fitLine(xs2,ys2,true);}
+ else{const g=G.find(x=>x.dir==='NS');if(g&&g.t>0)R.BE=2e-7*g.I/((g.r/100)*g.t);}
+ return R;
+}
+function plot(o){
+ const W=480,Hh=270,pl=60,pr=14,pt=16,pb=42;
+ const all=[];o.series.forEach(s=>s.pts.forEach(q=>all.push(q)));
+ const xs=all.map(q=>q.x),ys=all.map(q=>q.y);if(!xs.length){xs.push(0,1);ys.push(0,1);}
+ let x0=Math.min(0,...xs),x1=Math.max(...xs)*1.08,y0=Math.min(0,...ys),y1=Math.max(...ys)*1.1;
+ o.series.forEach(s=>{if(s.line){const ya=s.line.a+s.line.b*x0;y0=Math.min(y0,ya);}});
+ if(o.xneg){x0=Math.min(x0,o.xneg);const s=o.series[0];if(s.line)y0=Math.min(y0,s.line.a+s.line.b*x0);}
+ if(x1<=x0)x1=x0+1;if(y1<=y0)y1=y0+1;
+ const X=v=>pl+(v-x0)/(x1-x0)*(W-pl-pr),Y=v=>pt+(1-(v-y0)/(y1-y0))*(Hh-pt-pb);
+ const tick=(a,b)=>{const span=b-a,m=Math.pow(10,Math.floor(Math.log10(span/4))),c=[1,2,5,10].map(k=>k*m).find(k=>span/k<=6);return c||m*10;};
+ const tf=(v,st)=>{const dd=Math.max(0,-Math.floor(Math.log10(st)+1e-9));return (Math.abs(v)<st*1e-6?0:v).toFixed(dd);};
+ let g='';const ty=tick(y0,y1),tx=tick(x0,x1);
+ for(let v=Math.ceil(y0/ty)*ty;v<=y1+1e-12;v+=ty)g+=`<line x1="${pl}" x2="${W-pr}" y1="${fx(Y(v),1)}" y2="${fx(Y(v),1)}" stroke="var(--rule)"/><text x="${pl-6}" y="${fx(Y(v)+4,1)}" font-size="12" text-anchor="end" fill="var(--muted)" font-family="IBM Plex Mono,monospace">${tf(v,ty)}</text>`;
+ for(let v=Math.ceil(x0/tx)*tx;v<=x1+1e-12;v+=tx)g+=`<text x="${fx(X(v),1)}" y="${Hh-pb+15}" font-size="12" text-anchor="middle" fill="var(--muted)" font-family="IBM Plex Mono,monospace">${tf(v,tx)}</text>`;
+ g+=`<line x1="${fx(X(0),1)}" x2="${fx(X(0),1)}" y1="${pt}" y2="${Hh-pb}" stroke="var(--muted)"/><line x1="${pl}" x2="${W-pr}" y1="${fx(Y(0),1)}" y2="${fx(Y(0),1)}" stroke="var(--muted)"/>`;
+ g+=`<text x="${W-pr}" y="${Hh-4}" font-size="12.5" text-anchor="end" fill="var(--muted)">${o.xl}</text><text x="${pl+6}" y="${pt+9}" font-size="12.5" fill="var(--muted)">${o.yl}</text>`;
+ o.series.forEach(s=>{if(s.line)g+=`<line x1="${fx(X(x0),1)}" y1="${fx(Y(s.line.a+s.line.b*x0),1)}" x2="${fx(X(x1),1)}" y2="${fx(Y(s.line.a+s.line.b*x1),1)}" stroke="${s.color}" stroke-width="1.3" opacity=".8"/>`;s.pts.forEach(q=>g+=`<circle cx="${fx(X(q.x),1)}" cy="${fx(Y(q.y),1)}" r="3.6" fill="${s.color}" opacity=".85"/>`);});
+ return `<div class="plotwrap"><svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="${esc(o.aria)}">${g}</svg></div>`;
+}
+function renderAna(){
+ const r=S.run,d=r.design,ph=isPhone(d);
+ if(!S.ana)S.ana={fit:'origin',est:'',why:'',revealed:false,answers:{}};
+ const an=S.ana,A=analyse(),G=A.G,ft=A.ft;
+ let body='';
+ const fitChips=d.mode==='I'?`<div class="chips"><span class="fine">맞춤 직선</span>${Object.keys(LAB.fit).map(k=>chip('fit',k,LAB.fit[k],an.fit===k)).join('')}</div>`:'';
+ const slope=f=>f?sig(f.b,4)+(isFinite(f.se)?' ± '+sig(f.se,2):''):'—';
+ if(!ph){
+ if(d.mode==='I'){
+ body=`${fitChips}<div class="field"><h3>tanθ – I (거리 ${d.r0} cm)</h3>
+ <p class="fine">바늘은 지구 자기장 B_E와 도선 자기장 B_w를 더한 방향을 가리켜요. 도선이 바늘과 나란하면 두 자기장이 직각이라 tanθ = B_w/B_E = μ0·I/(2πr·B_E)예요. 그래서 tanθ를 I에 대해 그리면 직선이 되고, 기울기 s로 B_E = μ0/(2πr·s)예요.</p>
+ ${plot({series:[{pts:G.map(g=>({x:g.I,y:g.t})),color:'var(--accent)',line:ft?{a:ft.a,b:ft.b}:null}],xl:'I (A)',yl:'tanθ',aria:'tanθ와 전류 I의 그래프와 맞춤 직선'})}
+ <div class="readout"><span>기울기 ${slope(ft)} /A${an.fit==='free'&&ft?` · 절편 ${fx(ft.a,3)}`:''}</span><span><b>B_E = ${A.BE?fx(A.BE*1e6,1):'—'} μT</b></span></div></div>`;
+ }else if(d.mode==='r'){
+ const f2=A.ft2;
+ body=`<div class="plots"><div class="field"><h3>tanθ – 1/r</h3>
+ <p class="fine">tanθ = μ0·I/(2π·B_E)·(1/r)라면 원점을 지나는 직선이어야 해요.</p>
+ ${plot({series:[{pts:G.map(g=>({x:1/g.r,y:g.t})),color:'var(--accent)',line:f2?{a:0,b:f2.b}:null}],xl:'1/r (1/cm)',yl:'tanθ',aria:'tanθ와 1/r의 그래프'})}</div>
+ <div class="field"><h3>1/tanθ – r (직선화)</h3>
+ <p class="fine">거꾸로 그리면 1/tanθ = (2π·B_E/(μ0·I))·(r + r₀)예요. r₀은 내가 잰 r과 실제 거리의 차이예요. 직선이 r축과 만나는 곳이 −r₀이에요.</p>
+ ${plot({series:[{pts:G.filter(g=>g.t>0).map(g=>({x:g.r,y:1/g.t})),color:'var(--pos)',line:ft?{a:ft.a,b:ft.b}:null}],xl:'r (cm)',yl:'1/tanθ',xneg:A.off>0?-A.off*1.3:0,aria:'1/tanθ와 r의 그래프와 맞춤 직선'})}</div></div>
+ <div class="readout"><span>기울기 ${slope(ft)} /cm · 절편 ${ft?fx(ft.a,3):'—'}</span><span><b>B_E = ${A.BE?fx(A.BE*1e6,1):'—'} μT</b> · 숨어 있던 거리 r₀ ≈ <b>${A.off!=null?fx(A.off*10,1):'—'} mm</b></span></div>`;
+ }else{
+ const ns=G.find(g=>g.dir==='NS'),ew=G.find(g=>g.dir==='EW');
+ body=`<div class="field"><h3>도선 방향 비교</h3>
+ <p class="fine">같은 전류, 같은 거리인데 도선 방향만 바꿨어요. 도선 자기장은 도선을 둘러싸는 방향이에요. 도선이 남북이면 도선 자기장은 동서, 도선이 동서면 남북이에요.</p>
+ <div class="readout"><span>남북: 돈 각 ${ns?fx(ns.v,1):'—'}° · 동서: 돈 각 ${ew?fx(ew.v,1):'—'}°</span>
+ <span><b>남북 값 한 점으로 B_E = ${A.BE?fx(A.BE*1e6,1):'—'} μT</b> (B_E = μ0·I/(2πr·tanθ))</span></div></div>`;
+ }
+ }else{
+ if(d.mode==='I'){
+ body=`${fitChips}<div class="field"><h3>B – I (거리 ${d.r0} cm)</h3>
+ <p class="fine">영점을 맞춘 센서는 도선 자기장만 읽어요. B = μ0·I/(2πr)이므로 B–I 기울기 s로 μ0 = 2πr·s예요.</p>
+ ${plot({series:[{pts:G.map(g=>({x:g.I,y:g.v})),color:'var(--accent)',line:ft?{a:ft.a,b:ft.b}:null}],xl:'I (A)',yl:'B (μT)',aria:'자기장 B와 전류 I의 그래프와 맞춤 직선'})}
+ <div class="readout"><span>기울기 ${slope(ft)} μT/A</span><span><b>μ0 = ${A.mu?sig(A.mu*1e7,3):'—'} ×10⁻⁷ T·m/A</b></span></div></div>`;
+ }else if(d.mode==='r'){
+ body=`<div class="field"><h3>1/B – r (직선화)</h3>
+ <p class="fine">1/B = (2π/(μ0·I))·(r + r₀)예요. r₀은 내가 잰 r과 센서까지 실제 거리의 차이예요.</p>
+ ${plot({series:[{pts:G.filter(g=>g.v>0).map(g=>({x:g.r,y:1/g.v})),color:'var(--pos)',line:ft?{a:ft.a,b:ft.b}:null}],xl:'r (cm)',yl:'1/B (1/μT)',xneg:A.off>0?-A.off*1.3:0,aria:'1/B와 r의 그래프와 맞춤 직선'})}
+ <div class="readout"><span>기울기 ${slope(ft)} /(μT·cm) · 절편 ${ft?sig(ft.a,3):'—'}</span><span><b>μ0 = ${A.mu?sig(A.mu*1e7,3):'—'} ×10⁻⁷ T·m/A</b> · 숨어 있던 거리 r₀ ≈ <b>${A.off!=null?fx(A.off*10,1):'—'} mm</b></span></div></div>`;
+ }else{
+ const ns=G.find(g=>g.dir==='NS'),ew=G.find(g=>g.dir==='EW');
+ body=`<div class="field"><h3>도선 방향 비교</h3><div class="readout"><span>남북 ${ns?fx(ns.v,1):'—'} μT · 동서 ${ew?fx(ew.v,1):'—'} μT</span><span><b>μ0 = ${A.mu?sig(A.mu*1e7,3):'—'} ×10⁻⁷ T·m/A</b> (남북 한 점)</span></div>
+ <p class="fine">나침반은 도선 방향에 따라 다르게 움직이는데, 영점을 맞춘 센서 값은 어떤가요? 그 까닭을 생각해 보세요.</p></div>`;
+ }
+ }
+ const warns=[];
+ if(A.drop)warns.push(`값이 0으로 읽힌 조건 ${A.drop}개는 역수를 계산할 수 없어 직선 맞춤에서 뺐어요. 그 거리에서는 효과가 눈금보다 작았다는 뜻이에요.`);
+ if(d.mode==='I'&&an.fit==='origin')warns.push('원점을 지나는 직선은 전류가 0일 때 효과도 0이라고 가정한 거예요. 절편 허용 직선으로 바꿔 절편이 0에 가까운지 확인해 보세요.');
+ if(!ph&&G.some(g=>g.dir==='NS'&&g.v>70))warns.push('70°가 넘는 점이 있어요. 이 점들은 각도 1°의 차이가 tanθ를 크게 바꿔요. 이 점을 빼면 결과가 어떻게 달라질까요?');
+ if(!ph&&G.some(g=>g.dir==='NS'&&g.v<4))warns.push('4°가 안 되는 점이 있어요. 눈금 한 칸이 이 점의 tanθ를 수십 % 바꿔요.');
+ const target=ph?{lab:'보고할 μ0',unit:'×10⁻⁷ T·m/A',min:1,max:40}:{lab:'보고할 지구 자기장 수평 성분',unit:'μT',min:1,max:200};
+ app.innerHTML=`<section class="panel">
+ <h2>결과 분석 · ${ph?'도선 자기장의 식 확인하기':'지구 자기장 구하기'}</h2>
+ ${body}
+ <div class="field"><h3>조건별 평균</h3>
+ <div class="tablewrap"><table><thead><tr><th>조건</th><th>I (A)</th><th>r (cm)</th><th>방향</th>${ph?'<th>B (μT)</th>':'<th>θ (°)</th><th>tanθ</th>'}<th>횟수</th></tr></thead><tbody>
+ ${G.map((g,i)=>`<tr><td>${i+1}</td><td class="mono">${fx(g.I,2)}</td><td class="mono">${fx(g.r,1)}</td><td>${DIRL[g.dir].split(' ')[0]}</td>${ph?`<td class="mono">${fx(g.v,1)}</td>`:`<td class="mono">${fx(g.v,1)}</td><td class="mono">${fx(g.t,3)}</td>`}<td class="mono">${g.n}</td></tr>`).join('')}
+ </tbody></table></div>
+ ${warns.length?`<ul class="notes">${warns.map(t=>`<li class="note">${t}</li>`).join('')}</ul>`:''}</div>
+ </section>
+ <section class="panel"><h2>내 결론</h2>
+ <div class="row"><label class="fine" for="est">${target.lab}</label><input type="number" id="est" min="${target.min}" max="${target.max}" step="0.1" value="${esc(an.est)}"><span class="fine">${target.unit}</span></div>
+ <textarea id="estWhy" placeholder="어느 값을 왜 믿었는지 적어 보세요. 어떤 점을 빼거나 남겼나요? 원점 직선과 절편 허용 직선 중 무엇을 골랐나요?">${esc(an.why)}</textarea>
+ <div class="row"><button class="btn" id="reveal" ${an.est?'':'disabled'}>기준값과 숨은 조건 보기</button></div>
+ ${an.revealed?revealHTML():''}
+ </section>
+ <section class="panel"><h2>생각해 볼 질문</h2>
+ <ol class="qs">${QS().map(([k,q])=>`<li><p>${q}</p><textarea data-q="${k}">${esc(an.answers[k]||'')}</textarea></li>`).join('')}</ol>
+ </section>
+ <section class="panel"><h2>키트 실험으로 넘어갈 때</h2>
+ <ul class="notes">
+ <li>여기서 정한 측정 도구, 조작 변인과 범위, 거리 기준, 도선 놓는 방향, 돌아오는 도선 위치를 그대로 가져가세요. 아래 ‘분석 내용 복사’로 기록지를 옮겨 두면 비교하기 쉬워요.</li>
+ <li>집에서는 철 의자, 노트북, 스피커 자석이 나침반을 흔들어요. 실험 전에 전류 없이 나침반을 실험대 여기저기 놓아 보고, 바늘 방향이 바뀌지 않는 자리를 고르세요.</li>
+ <li>전원은 전류 제한이 있는 장치를 쓰고 3 A를 넘기지 마세요. 한 번에 10초 이내로 흘리고, 도선이 따뜻해지면 쉬었다가 하세요.</li>
+ <li>나침반 바늘이 케이스 윗면에서 얼마나 아래에 있는지 옆에서 재어 두세요. 키트의 나침반으로 거리 차이 r₀을 다시 구해 보세요.</li>
+ </ul>
+ <div class="row"><button class="btn ghost" id="copy">분석 내용 복사</button></div>
+ </section>`;
+ app.querySelectorAll('[data-k="fit"]').forEach(b=>b.onclick=()=>{an.fit=b.dataset.v;log('맞춤 직선: '+LAB.fit[an.fit]);render();});
+ $('#est').oninput=e=>{an.est=e.target.value;$('#reveal').disabled=!an.est;};
+ $('#estWhy').oninput=e=>an.why=e.target.value;
+ $('#reveal').onclick=()=>{an.revealed=true;log(`판정: ${target.lab} ${an.est} ${target.unit}`);render();};
+ app.querySelectorAll('[data-q]').forEach(t=>t.oninput=e=>an.answers[t.dataset.q]=e.target.value);
+ $('#copy').onclick=()=>{
+ const L=['PHY3-09 전선 옆 나침반 하나로 지구 자기장 세기 재기','설계: '+designLine(d),`가설: ${d.hyp}`,`설계 이유: ${d.why}`,'',
+ ph?'#\tI(A)\tr(cm)\t방향\tBx(μT)\t도선 자기장(μT)':'#\tI(A)\tr(cm)\t방향\t끔/정방향(°)\t켬/반대(°)\t돈 각(°)'];
+ r.sets.forEach((x,i)=>L.push(ph?`${i+1}\t${fx(x.I,2)}\t${x.r}\t${DIRL[x.dir].split(' ')[0]}\t${fx(x.Bf,1)}\t${fx(x.abs,1)}`:`${i+1}\t${fx(x.I,2)}\t${x.r}\t${DIRL[x.dir].split(' ')[0]}\t${d.rev==='both'?x.thF:x.th0}\t${d.rev==='both'?x.thB:x.thF}\t${fx(x.abs,1)}`));
+ L.push('');
+ if(ft)L.push(`맞춤 직선: 기울기 ${slope(ft)} · 절편 ${fx(ft.a,4)}`);
+ if(!ph&&A.BE)L.push(`B_E = ${fx(A.BE*1e6,1)} μT`);
+ if(ph&&A.mu)L.push(`μ0 = ${sig(A.mu*1e7,3)} ×10⁻⁷ T·m/A`);
+ if(A.off!=null)L.push(`r₀ ≈ ${fx(A.off*10,1)} mm`);
+ L.push(`내 결론: ${an.est||'-'} ${target.unit}`,'');
+ QS().forEach(([k],i)=>L.push(`Q${i+1}. ${an.answers[k]||''}`));
+ const txt=L.join('\n');
+ (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>{$('#copy').textContent='복사했어요';},()=>{prompt('아래 내용을 복사하세요',txt);});
+ };
+}
+function revealHTML(){
+ const h=S.hid,an=S.ana,d=S.run.design,ph=isPhone(d);
+ const Bl=localB(),v=+an.est;
+ const delta=d.align==='needle'?h.deltaNeedle:h.deltaDesk;
+ const dep=ph?h.pdep:(d.rref==='needle'?0:(d.tool==='comp1'?h.dep1:h.dep5));
+ const parts=[];
+ if(ph){
+ const mu=4*Math.PI;
+ parts.push(`<span><b>기준값</b> μ0 = 4π×10⁻⁷ = 12.57 ×10⁻⁷ T·m/A · 내 결론 ${esc(an.est)} ×10⁻⁷ (${v>=mu?'+':''}${fx((v-mu)/mu*100,1)} %)</span>`);
+ parts.push(`<span>숨은 조건: 센서는 폰 윗면에서 ${fx(h.pdep,1)} mm 아래${d.rref==='sensor'?'':`, 화면 가운데에서 옆으로 ${fx(h.plat,0)} mm 떨어져 있었어요`} · 도선 반지름 ${RW} mm만큼 더 멀었어요 · 돌아오는 도선 ${d.ret==='near'?'5 cm':'50 cm 이상'} 옆 · 전류계 ${h.gA>=0?'+':''}${fx(h.gA*100,2)} %${src()==='batt'?` · 읽는 동안 전류가 최대 ${fx(h.drift*100,1)} % 줄었어요`:''}</span>`);
+ }else{
+ parts.push(`<span><b>기준값</b> 이 실험대 나침반 자리의 수평 자기장 ${fx(Bl*1e6,1)} μT (지구 자기장 수평 성분 ${fx(h.BH*1e6,1)} μT) · 내 결론 ${esc(an.est)} μT (${v>=Bl*1e6?'+':''}${fx((v-Bl*1e6)/(Bl*1e6)*100,1)} %)</span>`);
+ const ex=[];
+ if(P('magnet'))ex.push(`실험대 위 자석이 ${fx(h.magB*1e6,1)} μT를 더했어요`);
+ if(standFe())ex.push(`쇠 스탠드 때문에 나침반 자리 자기장이 ${fx(h.fe,2)}배였어요`);
+ parts.push(`<span>숨은 조건: 바늘은 ${d.rref==='needle'?'눈높이로 맞춰 거의 그 높이에':`케이스 윗면에서 ${fx(dep,1)} mm 아래에`} 있었어요 · 도선 반지름 ${RW} mm만큼 더 멀었어요 · 도선과 바늘 방향 사이 ${fx(delta,1)}° · 돌아오는 도선 ${d.ret==='near'?'5 cm':'50 cm 이상'} 옆${ex.length?' · '+ex.join(' · '):''} · 전류계 ${h.gA>=0?'+':''}${fx(h.gA*100,2)} %${src()==='batt'?` · 읽는 동안 전류가 최대 ${fx(h.drift*100,1)} % 줄었어요`:''}</span>`);
+ }
+ return `<div class="verdict">${parts.join('')}<span class="fine">이 값들은 실험대 모형의 값이에요. 실제 지구 자기장은 장소와 건물에 따라 달라서, 키트 실험에서는 같은 자리에서 여러 번 재어 비교해야 해요.</span></div>`;
+}
+function QS(){return [
+ ['q1','바늘이 돈 각도 θ가 아니라 tanθ가 전류에 비례하는 까닭을, 지구 자기장과 도선 자기장을 화살표로 더한 그림으로 설명해 보세요. 전류를 아주 크게 하면 θ는 몇 도에 가까워지나요?'],
+ ['q2','거리를 나침반 윗면(또는 폰 윗면)부터 쟀다면, 그 거리는 실제 거리보다 짧아요. 이 차이가 B_E(또는 μ0)를 크게 만드나요, 작게 만드나요? 1/tanθ–r 그래프의 절편으로 이 차이를 어떻게 찾을 수 있는지 설명해 보세요.'],
+ ['q3','돌아오는 도선을 5 cm 옆에 두면 그 도선의 전류는 반대 방향이에요. 나침반 자리에서 두 자기장은 서로 돕나요, 깎아 먹나요? 결과의 B_E는 어느 쪽으로 어긋날지 말해 보세요.'],
+ ['q4','전류 방향을 바꿔 두 번 읽고 평균하면 도선이 바늘과 조금 비스듬할 때 생기는 오차가 줄어요. 그 까닭을 설명하고, 도선을 동서로 놓았을 때 바늘이 거의 움직이지 않는(또는 뒤집히는) 까닭도 함께 설명해 보세요.'],
+ ['q5','어떤 학생은 “곧은 전류의 자기장선은 원이 아니라 도선을 감아 올라가는 나선이다”라고 주장했어요. 나침반 하나로 이 주장을 확인하거나 반박하는 실험을 설계해 보세요.'],
+ ['q6','키트 실험에서 쓸 설계(측정 도구, 조작 변인과 범위, 거리 기준, 도선 방향 맞추기, 돌아오는 도선 위치, 분석 방법)를 한 줄로 적어 보세요.']
+];}
+
+/* ---------- 기록지 ---------- */
+function renderNotebook(){
+ const dt=new Date();
+ $('#nbdate').textContent=`${dt.getFullYear()}. ${dt.getMonth()+1}. ${dt.getDate()} · 직선 전류의 자기장`;
+ const d=S.run?S.run.design:(S.step>=1?S.design:null);
+ let h=`<section><h3>준비물 <span class="fine mono">${S.picked.size}</span></h3><ul class="kit">${[...S.picked].map(id=>`<li>${esc(ALL[id].name)}</li>`).join('')||'<li>아직 없음</li>'}</ul></section>`;
+ if(d)h+=`<section><h3>설계 조건</h3><dl class="dl">
+ <dt>도구</dt><dd>${LAB.tool[d.tool]}</dd><dt>조작</dt><dd>${LAB.mode[d.mode]}</dd>
+ ${d.mode==='I'?`<dt>값</dt><dd>${d.Is.map(x=>fx(x,1)).join('·')} A · ${d.r0} cm</dd>`:d.mode==='r'?`<dt>값</dt><dd>${d.rs.join('·')} cm · ${fx(d.I0,1)} A</dd>`:`<dt>값</dt><dd>${fx(d.I0,1)} A · ${d.r0} cm</dd>`}
+ <dt>r 기준</dt><dd>${d.rref==='top'?'윗면':d.rref==='needle'?'바늘 높이':'센서 자리'}</dd>
+ <dt>도선 방향</dt><dd>${d.align==='needle'?'바늘에 맞춤':'책상 모서리'}</dd><dt>귀환 도선</dt><dd>${d.ret==='near'?'5 cm':'50 cm 이상'}</dd>
+ <dt>전류 방향</dt><dd>${d.rev==='both'?'바꿔 평균':'한 방향'}</dd><dt>반복</dt><dd>${d.reps}번</dd></dl>${d.hyp?`<p class="fine">가설: ${esc(d.hyp)}</p>`:''}</section>`;
+ if(S.run&&S.run.sets.length)h+=`<section><h3>측정</h3><dl class="dl"><dt>읽은 횟수</dt><dd>${S.run.sets.length}번</dd></dl></section>`;
+ h+=`<section><h3>기록</h3>${S.log.length?`<ul class="entries">${S.log.slice(-40).map(e=>`<li class="${e.kind}"><time>${e.t}</time><div><span>${esc(e.text)}</span> <small>· ${esc(e.where)}</small></div></li>`).join('')}</ul>`:'<p class="fine">실험하면서 생긴 일과 메모가 시간순으로 남아요.</p>'}</section>`;
+ $('#nbdyn').innerHTML=h;
+ const memos=S.log.filter(e=>e.kind==='memo').length;$('#nbtoggle').textContent=`기록지 열기${memos?` · 메모 ${memos}`:''}`;
+}
+$('#memoAdd').onclick=()=>{const v=$('#memo').value.trim();if(!v){$('#memo').focus();return;}log(v,'memo');$('#memo').value='';renderNotebook();const nb=$('#nb');nb.scrollTop=nb.scrollHeight;};
+$('#nbtoggle').onclick=()=>$('#nb').classList.add('open');
+$('#nbclose').onclick=()=>$('#nb').classList.remove('open');
+render();
+})();
+</script>
+</body>
+</html>

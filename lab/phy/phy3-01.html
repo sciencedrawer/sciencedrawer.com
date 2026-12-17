@@ -1,0 +1,885 @@
+<meta charset="utf-8">
+<meta name="sdlab-version" content="2026-12-17">
+<title>스마트 기기 기본량 측정 실험실</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@700;800&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<style>
+/* Layout: lab bench + sticky notebook; 4-step sequence (shared with BIO301) · classroom map + instrument readout */
+:root{
+  --bg:#F7F4EE;        /* bench resin, faint green-grey */
+  --surface:#FFFFFF;
+  --surface-2:#FBFAF7;
+  --ink:#0F1A2D;
+  --muted:#565D69;
+  --line:#E4DED3;
+  --accent:#2F4AA0;    /* physics ink blue */
+  --accent-soft:#E7EBF7;
+  --potato:#E9D59A;
+  --s2:#B8601A;
+  --s3:#2F5FC0;
+  --ok:#1F7A55;
+  --warn:#A55A00;
+  --warn-soft:#FBEFDD;
+  --glass:#DCE9EE;
+  --glass-edge:#8FA7B1;
+  --liquid:#E9F2F5;
+  --bench:#C9D2CE;
+  --paper:#FFFFFF;
+  --tint:#BCDCE7;
+  --sheet:#FFFFFF;
+  --rule:#A9AEB6;--nbline:#EFE9DE;
+  --f-display:"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --f-body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F1A2D;--surface:#17243B;--surface-2:#202C42;--ink:#F3F0EA;--muted:#A7B0BE;--line:#2B3A55;
+    --accent:#93A9F2;--accent-soft:#2D3C5C;--potato:#BFA35E;--s2:#E8A24A;--s3:#82A8F2;--ok:#5CC897;--warn:#E8A24A;--warn-soft:#33270F;
+    --glass:#24343A;--glass-edge:#6F8C97;--liquid:#2A3B42;--bench:#2A3336;--paper:#E9EEEC;--tint:#3A6270;--sheet:#17243B;--rule:#2B3A55;--nbline:#1E2B44;color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F1A2D;--surface:#17243B;--surface-2:#202C42;--ink:#F3F0EA;--muted:#A7B0BE;--line:#2B3A55;
+  --accent:#93A9F2;--accent-soft:#2D3C5C;--potato:#BFA35E;--s2:#E8A24A;--s3:#82A8F2;--ok:#5CC897;--warn:#E8A24A;--warn-soft:#33270F;
+  --glass:#24343A;--glass-edge:#6F8C97;--liquid:#2A3B42;--bench:#2A3336;--paper:#E9EEEC;--tint:#3A6270;--sheet:#17243B;--rule:#2B3A55;--nbline:#1E2B44;color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{background:var(--bg);color:var(--ink)}
+body{font-family:var(--f-body);font-size:15px;line-height:1.6;padding-inline:16px;padding-block:20px 48px}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:20px;align-items:start}
+#app{display:flex;flex-direction:column;gap:20px;min-width:0}
+/* notebook */
+.nb{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);max-height:calc(100vh - 24px);overflow:auto;background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:14px;
+  background-image:linear-gradient(var(--nbline) 1px,transparent 1px);background-size:100% 26px;background-position:0 12px}
+.nb-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.nb section{display:flex;flex-direction:column;gap:6px}
+.nb h3{font-size:13px}
+.kit{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.kit li{display:flex;align-items:center;gap:5px;font-size:12px;line-height:1.3;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:3px 6px 3px 3px;min-width:0}
+.kit li .ico{width:26px;height:26px;flex:none}
+.kit li.off{opacity:.45;text-decoration:line-through}
+.kit li.use{border-color:var(--ink)}
+.dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:12.5px;margin:0}
+.dl dt{color:var(--muted)}.dl dd{margin:0;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.nbtable{width:100%;min-width:0;font-size:12px;background:var(--surface);border-radius:6px}
+.nbtable th,.nbtable td{padding:4px 5px}
+.entries{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:12.5px}
+.entries li{display:grid;grid-template-columns:38px 1fr;gap:6px;line-height:1.45}
+.entries time{font-family:var(--f-mono);color:var(--muted);font-size:11px;padding-top:1px}
+.entries li.memo span{color:var(--accent);font-weight:500}
+.entries small{color:var(--muted);font-size:11px}
+.memo-in{display:flex;flex-direction:column;gap:6px}
+.memo-in textarea{min-height:56px;background:var(--surface);font-size:13.5px}
+.nbtoggle{display:none}
+.nbclose{display:none}
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr}
+  .nb{position:fixed;left:0;right:0;bottom:0;top:auto;max-height:78vh;z-index:30;border-radius:14px 14px 0 0;transform:translateY(105%);transition:transform .25s ease;box-shadow:0 -8px 30px rgba(0,0,0,.18);padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+  .nb.open{transform:none}
+  .nbtoggle{display:flex;position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:25;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+  .nbclose{display:inline-flex}
+}
+/* icons */
+svg.ico{fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+svg.ico .f{fill:var(--tint);stroke:none}
+svg.ico .red{fill:#D2524A;stroke:none}
+svg.ico .lab{fill:var(--surface);stroke-width:1}
+svg.ico .lt{fill:var(--ink);stroke:none;font:600 6.5px var(--f-mono)}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.25}
+h1{font-size:clamp(24px,5vw,34px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:20px;font-weight:800}
+h3{font-size:15px;font-weight:700}
+p{margin:0}
+.eyebrow{font-family:var(--f-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.lede{color:var(--muted);max-width:60ch}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+
+header{display:flex;flex-direction:column;gap:8px}
+.brand{display:flex;align-items:center;gap:8px}
+.brand-mark{width:18px;height:14px;border:2px solid var(--ink);border-radius:2px;position:relative}
+.brand-mark::after{content:"";position:absolute;left:5px;right:5px;top:4px;height:2px;background:var(--accent)}
+
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{counter-increment:s;font-size:12px;color:var(--muted);border-top:3px solid var(--line);padding-top:6px;min-width:0}
+.steps li::before{content:counter(s) " ";font-family:var(--f-mono);font-weight:600}
+.steps li.on{color:var(--ink);border-color:var(--accent);font-weight:600}
+.steps li.done{color:var(--ink);border-color:var(--ink)}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.shelf-title{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.item{all:unset;box-sizing:border-box;cursor:pointer;background:var(--surface-2);border:1.5px solid var(--line);border-radius:8px;padding:8px 10px 8px 6px;display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-items:center;min-width:0}
+.item .ico{width:44px;height:44px}
+.item div{display:flex;flex-direction:column;gap:1px;min-width:0}
+.item b{font-weight:600;font-size:14px;line-height:1.35}
+.item span{font-size:12px;color:var(--muted);line-height:1.4}
+.topnav{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.topnav .btn{padding:7px 12px;font-size:13px}
+.item[aria-pressed="true"]{border-color:var(--ink);background:var(--surface);box-shadow:inset 0 0 0 1px var(--ink)}
+.item[aria-pressed="true"] b::before{content:"✓ ";color:var(--accent)}
+.item:focus-visible,.btn:focus-visible,.chip:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.btn{all:unset;box-sizing:border-box;cursor:pointer;font-family:var(--f-body);font-weight:600;font-size:14px;padding:10px 16px;border-radius:8px;background:var(--ink);color:var(--bg);text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.accent{background:var(--accent);color:#fff}
+.btn[disabled]{opacity:.38;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row.end{justify-content:flex-end}
+
+.notes{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.notes li{font-size:13.5px;padding:8px 10px;border-radius:6px;background:var(--surface-2);border-left:3px solid var(--muted)}
+.notes li.block{border-color:var(--accent);background:var(--accent-soft)}
+.notes li.note{border-color:var(--warn);background:var(--warn-soft)}
+
+.field{display:flex;flex-direction:column;gap:8px;padding-block:12px;border-top:1px solid var(--line)}
+.field:first-of-type{border-top:0;padding-top:0}
+.field .help{font-size:12.5px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{all:unset;box-sizing:border-box;cursor:pointer;padding:6px 12px;border-radius:999px;border:1.5px solid var(--line);font-size:13.5px;font-family:var(--f-mono)}
+.chip.txt{font-family:var(--f-body)}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+input[type=text],textarea{font:inherit;color:var(--ink);background:var(--surface-2);border:1.5px solid var(--line);border-radius:6px;padding:8px 10px;width:100%}
+textarea{min-height:72px;resize:vertical}
+.rangeval{font-family:var(--f-mono);font-weight:600}
+
+/* analysis */
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:440px}
+th,td{text-align:right;padding:7px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+th{font-weight:600;color:var(--muted);font-size:12px}
+td:first-child,th:first-child{text-align:left}
+td.mono{font-family:var(--f-mono)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.stat{background:var(--surface-2);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.stat .k{font-size:12px;color:var(--muted)}
+.stat .v{font-family:var(--f-mono);font-size:19px;font-weight:600;font-variant-numeric:tabular-nums}
+.qs{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px}
+.qs li{padding-left:2px}
+pre.report{white-space:pre-wrap;font-family:var(--f-mono);font-size:12.5px;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:12px;margin:0;max-height:300px;overflow:auto}
+.curve svg{width:100%;height:auto;display:block}
+.fine{font-size:12px;color:var(--muted)}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+.chip.sm{padding:4px 9px;font-size:12px}
+.ver{font-size:10.5px;letter-spacing:.04em;color:var(--muted);text-transform:none;margin-left:6px}
+.btn.nbtoggle,.btn.nbclose{display:none}
+@media (max-width:900px){.btn.nbtoggle{display:flex}.btn.nbclose{display:inline-flex}}
+.safety{font-size:13px;border-left:3px solid var(--warn);background:var(--warn-soft);padding:8px 10px;border-radius:6px}
+body{word-break:keep-all;overflow-wrap:anywhere}.shelf-title{flex-wrap:wrap}
+.sdback{display:inline-flex;align-items:center;gap:6px;font-family:var(--f-mono);font-size:12px;letter-spacing:.06em;color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 12px;align-self:flex-start}
+.sdback:hover,.sdback:focus-visible{color:var(--ink);border-color:var(--ink)}
+.cond{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.cond div{background:var(--surface-2);border-radius:6px;padding:6px 9px;font-size:12.5px;display:flex;flex-direction:column}
+.cond div b{font-family:var(--f-mono);font-weight:600;font-size:13px}
+.cond div.iv{background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
+.cond div span{color:var(--muted);font-size:11.5px}
+.trial-wrap{display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:640px){.trial-wrap{grid-template-columns:1fr}.trial-wrap .vessel{max-width:200px;margin:0 auto}}
+.vessel svg{width:100%;height:auto;display:block}
+.readout{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.readout .lcd{font-family:var(--f-mono);font-size:26px;font-weight:600;background:#1E2A22;color:#B9F5C8;padding:4px 12px;border-radius:6px;letter-spacing:.04em}
+.proc{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:3px;font-size:13px}
+.proc li.warn{color:var(--warn)}
+.tag{display:inline-block;font-size:11.5px;padding:1px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.tag.bad{border-color:var(--warn);color:var(--warn)}
+tr.ex td{opacity:.45;text-decoration:line-through}
+.calc input{max-width:90px;text-align:right;font-family:var(--f-mono);padding:5px 6px}
+.calc .row{gap:6px}
+input.bad{border-color:var(--warn);background:var(--warn-soft)}
+input.good{border-color:var(--ok)}
+.chart svg{width:100%;max-width:560px;height:auto;display:block}
+.stainbox{display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:13px}
+.stainbox svg{width:120px;height:auto}
+.levelchips .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.timebar{height:8px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);overflow:hidden}
+.timebar i{display:block;height:100%;background:var(--accent)}
+.kv{display:flex;justify-content:space-between;gap:8px;font-size:13px}
+.kv b{font-family:var(--f-mono);font-weight:600}
+/* PHY3-01 extras */
+:root{--sun:#E8B23A;--laser:#D2524A;--floor:#F3F1EA;--wall:#0F1A2D}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--sun:#E0B04A;--laser:#F07A70;--floor:#1C2427;--wall:#E4ECE9}}
+:root[data-theme="dark"]{--sun:#E0B04A;--laser:#F07A70;--floor:#1C2427;--wall:#E4ECE9}
+.scene{display:flex;flex-direction:column;gap:8px;min-width:0}
+.scene svg{width:100%;height:auto;display:block}
+.trial-wrap.phy{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media (max-width:640px){.trial-wrap.phy{grid-template-columns:1fr}}
+.match{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) minmax(0,120px);gap:8px;align-items:center;font-size:13.5px}
+.match select{width:100%;font:inherit;font-size:13px;color:var(--ink);background:var(--surface-2);border:1.5px solid var(--line);border-radius:6px;padding:6px 8px}
+@media (max-width:560px){.match{grid-template-columns:1fr}}
+.notes li.ok{border-color:var(--ok)}
+.sdfoot{display:flex;align-items:center;gap:8px;margin-top:4px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.sdfoot .rev{display:none}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .sdfoot .std{display:none}:root:not([data-theme="light"]) .sdfoot .rev{display:block}}
+:root[data-theme="dark"] .sdfoot .std{display:none}:root[data-theme="dark"] .sdfoot .rev{display:block}
+</style>
+
+<div class="wrap">
+  <a class="sdback" href="index.html#PHY3">← SD-Lab · PHY3</a>
+  <header>
+    <div class="brand"><span class="eyebrow">과학자의 서랍 · 온라인 실험실 · 물리학 · PHY3-01<span class="ver">v2026-12-17</span></span></div>
+    <h1>스마트 기기로 교실의 길이와 온도 재기</h1>
+    <p class="lede">Researcher, 스마트 기기 속 센서는 빛·소리·열 같은 자연의 신호를 받아 전기 신호로 바꾸고, 그 신호를 계산해 숫자로 보여 줘요. 같은 교실이라도 무엇으로, 어떻게, 몇 번 재느냐에 따라 값이 달라져요. 어떤 조건이 측정값을 바꾸는지 직접 설계하고 재 보세요. 여기서 세운 설계를 들고 키트 실험으로 넘어가면 됩니다.</p>
+  </header>
+  <ol class="steps" id="steps">
+    <li>준비물</li><li>실험 설계</li><li>실험</li><li>결과 분석</li>
+  </ol>
+  <div class="topnav">
+    <button class="btn ghost" id="navBack">← 이전 단계</button>
+    <button class="btn ghost" id="navReset">처음부터 다시</button>
+  </div>
+  <div class="layout">
+    <main id="app"></main>
+    <aside class="nb" id="nb" aria-label="실험 기록지">
+      <div class="nb-head"><div><span class="eyebrow">실험 기록지</span><h3 id="nbdate"></h3></div><button class="btn ghost nbclose" id="nbclose">닫기</button></div>
+      <div id="nbdyn" style="display:flex;flex-direction:column;gap:14px"></div>
+      <section class="memo-in">
+        <label class="fine" for="memo">메모 · 관찰한 것, 고민한 것, 바꾸고 싶은 것</label>
+        <textarea id="memo" placeholder="예: 창가에 센서를 놓았더니 값이 한참 동안 계속 올라갔다"></textarea>
+        <button class="btn" id="memoAdd">메모 남기기</button>
+      </section>
+    </aside>
+  </div>
+  <button class="btn nbtoggle" id="nbtoggle">기록지 열기</button>
+  <footer class="sdfoot"><span class="std"><svg style="height:20px;width:auto;display:block" xmlns="http://www.w3.org/2000/svg" width="16" height="16" aria-label="과학자의 서랍 심볼" role="img" viewBox="0 0 16 16"><title>과학자의 서랍 심볼</title><!--! Science Drawer / 과학자의 서랍 symbol, final 2026-10-27: drawer front + brass cup pull + reagent droplet. 16-unit grid.--><rect width="16" height="16" fill="#0F1A2D" rx="3.5"/><path fill="#FFF" d="M2.35 7h11.3c.33 0 .6.27.6.6v5.3a.6.6 0 0 1-.6.6H2.35a.6.6 0 0 1-.6-.6V7.6c0-.33.27-.6.6-.6"/><path fill="#D4A23A" d="M5.5 9.3h5v.6c0 1.08-1.12 1.95-2.5 1.95s-2.5-.87-2.5-1.95ZM8 .9c.21 2.12 1.15 2.81 1.15 3.85 0 .64-.51 1.15-1.15 1.15s-1.15-.51-1.15-1.15c0-1.04.94-1.73 1.15-3.85"/></svg></span><span class="rev"><svg style="height:20px;width:auto;display:block" xmlns="http://www.w3.org/2000/svg" width="16" height="16" aria-label="과학자의 서랍 심볼 — 반전" role="img" viewBox="0 0 16 16"><title>과학자의 서랍 심볼 — 반전</title><!--! Science Drawer / 과학자의 서랍 symbol, final 2026-10-27: drawer front + brass cup pull + reagent droplet. 16-unit grid.--><path fill="#FFF" d="M2.35 7h11.3c.33 0 .6.27.6.6v5.3a.6.6 0 0 1-.6.6H2.35a.6.6 0 0 1-.6-.6V7.6c0-.33.27-.6.6-.6"/><path fill="#D4A23A" d="M5.5 9.3h5v.6c0 1.08-1.12 1.95-2.5 1.95s-2.5-.87-2.5-1.95ZM8 .9c.21 2.12 1.15 2.81 1.15 3.85 0 .64-.51 1.15-1.15 1.15s-1.15-.51-1.15-1.15c0-1.04.94-1.73 1.15-3.85"/></svg></span><span>과학자의 서랍</span></footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+const $=(s,el=document)=>el.querySelector(s);
+const app=$('#app');
+const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fx=(n,d=1)=>Number(n).toFixed(d);
+const num=v=>parseFloat(String(v).replace(',','.').replace(/[^\d.eE-]/g,''));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const rand=(a,b)=>a+Math.random()*(b-a);
+const rnd=(x,step)=>Math.round(x/step)*step;
+const sum=a=>a.reduce((x,y)=>x+y,0);
+const mean=a=>a.length?sum(a)/a.length:NaN;
+const sd=a=>{if(a.length<2)return NaN;const m=mean(a);return Math.sqrt(sum(a.map(x=>(x-m)*(x-m)))/(a.length-1));};
+
+/* ---------- 준비물 ---------- */
+const ITEMS={
+ tape:{name:'줄자',spec:'5 m · 최소 눈금 1 mm'},
+ meter:{name:'1 m 자',spec:'최소 눈금 1 mm'},
+ ruler:{name:'30 cm 자',spec:'최소 눈금 1 mm'},
+ level:{name:'수평계',spec:'기포로 수평·수직 확인'},
+ mask:{name:'마스킹 테이프',spec:'바닥에 끝점 표시'},
+ timer:{name:'타이머',spec:'초 단위'},
+ thermo:{name:'알코올 온도계',spec:'−10~50 °C · 최소 눈금 1 °C'},
+ shade:{name:'햇빛 가리개',spec:'구멍 뚫은 흰 종이컵'},
+ balance:{name:'전자저울',spec:'0.1 g 단위'},
+ caliper:{name:'버니어 캘리퍼스',spec:'최소 눈금 0.05 mm'},
+ magnet:{name:'막대자석',spec:'N·S 극 표시'},
+ beaker:{name:'비커 250 mL',spec:'눈금 50 mL'},
+ laser:{name:'레이저 거리 측정기',spec:'0.05~40 m · 1 mm 단위'},
+ sonic:{name:'초음파 거리 센서',spec:'0.15~6 m · 1 mm 단위'},
+ phone:{name:'스마트폰 측정 앱',spec:'카메라로 거리 추정 · 1 cm 단위'},
+ probe:{name:'디지털 온도 센서',spec:'0.1 °C 단위 · 무선 전송'},
+ lux:{name:'조도 센서',spec:'빛의 밝기 · lx 단위'},
+ multimeter:{name:'멀티미터',spec:'전압·전류·저항'}
+};
+const TOOL_ORDER=['tape','meter','ruler','level','mask','timer','thermo','shade','balance','caliper','magnet','beaker'];
+const DEV_ORDER=['laser','sonic','phone','probe','lux','multimeter'];
+const LENT=['laser','sonic','phone','tape','meter','ruler'];
+const TEMPT=['probe','thermo'];
+const DISTRACT=['balance','caliper','magnet','beaker','lux','multimeter'];
+const SEG={tape:5,meter:1,ruler:0.3};
+
+/* ---------- 가상 교실 (분석 단계에서 실제 값 공개) ---------- */
+const TARGET={W:'교실 가로 (칠판 벽 ↔ 뒤쪽 벽)',D:'교실 세로 (창가 벽 ↔ 복도 쪽 벽)',H:'천장 높이 (바닥 ↔ 천장)'};
+const TRUE={W:rnd(rand(8.90,9.10),0.001),D:rnd(rand(7.40,7.60),0.001),H:rnd(rand(2.60,2.75),0.001)};
+const POSN={window:'창가',hall:'복도 쪽',center:'교실 가운데',ceil:'천장 근처',floor:'바닥 근처'};
+const TIMEN={am:'오전 9시',pm:'오후 1시'};
+const BLINDN={open:'블라인드 엶',closed:'블라인드 닫음'};
+const TB={am:22.0,pm:24.0};
+const TAU={probe:20,thermo:45};
+const OFF={probe:rand(-0.3,0.3),thermo:rand(-0.5,0.5)};
+const PH=rand(0,6.28);
+function airT(c){
+  let T=TB[c.time];
+  if(c.pos==='window')T+=c.blind==='open'?(c.time==='am'?1.2:2.0):(c.time==='am'?0.4:0.7);
+  if(c.pos==='hall')T-=0.7;
+  if(c.pos==='ceil')T+=1.0;
+  if(c.pos==='floor')T-=0.5;
+  return T;
+}
+const sunT=c=>(c.pos==='window'&&c.blind==='open'&&c.shade!=='on')?(c.time==='am'?2.5:3.5):0;
+const soundV=T=>331.3+0.606*T;
+
+/* ---------- 변인 ---------- */
+const QN={len:'길이',temp:'온도'};
+const VARS={
+ ltool:{q:'len',label:'길이 측정 도구',short:'도구',opts:()=>LENT.filter(P),fmt:v=>ITEMS[v].name,why:'도구마다 받아들이는 신호, 최소 눈금, 한 번에 잴 수 있는 거리가 달라요.'},
+ target:{q:'len',label:'잴 길이',short:'대상',opts:()=>['W','D','H'],fmt:v=>TARGET[v],why:'길이가 길수록 기기의 측정 범위나 자의 길이를 넘을 수 있어요.'},
+ ref:{q:'len',label:'기준점 맞추기',short:'기준점',opts:()=>['wall','hand'],fmt:v=>({wall:'기기 뒷면·자 끝을 벽에 붙임',hand:'손에 들고 벽 가까이에서'})[v],why:'거리 측정기는 정해진 기준점(보통 기기 뒷면)부터의 거리를 보여 줘요.'},
+ aim:{q:'len',label:'방향 맞추기',short:'방향',opts:()=>[...(P('level')?['level']:[]),'eye'],fmt:v=>({level:'수평계로 수평·수직 맞춤',eye:'눈대중으로 겨눔'})[v],why:'측정선이 벽과 수직이 아니면 실제보다 긴 거리를 재게 돼요.'},
+ mark:{q:'len',label:'이어 잴 때 끝점 표시',short:'끝점 표시',opts:()=>[...(P('mask')?['mask']:[]),'finger'],fmt:v=>({mask:'마스킹 테이프로 표시',finger:'손가락으로 짚어 둠'})[v],why:'자보다 긴 길이는 여러 번 이어 재야 하고, 이을 때마다 어긋날 수 있어요.'},
+ pos:{q:'temp',label:'센서 위치',short:'위치',opts:()=>Object.keys(POSN),fmt:v=>POSN[v],why:'햇빛, 출입문, 높이에 따라 공기 온도가 달라요.'},
+ time:{q:'temp',label:'측정 시간대',short:'시간대',opts:()=>['am','pm'],fmt:v=>TIMEN[v],why:'해가 높아지고 사람이 오래 머물수록 교실 공기가 데워져요.'},
+ blind:{q:'temp',label:'블라인드',short:'블라인드',opts:()=>['open','closed'],fmt:v=>BLINDN[v],why:'창으로 들어오는 햇빛의 양이 달라져요.'},
+ shade:{q:'temp',label:'센서 가리개',short:'가리개',opts:()=>[...(P('shade')?['on']:[]),'off'],fmt:v=>({on:'흰 종이컵 가리개 씌움',off:'그대로 둠'})[v],why:'햇빛을 직접 받은 센서는 둘러싼 공기보다 자기 자신이 더 뜨거워질 수 있어요.'},
+ ttool:{q:'temp',label:'온도 측정 도구',short:'도구',opts:()=>TEMPT.filter(P),fmt:v=>ITEMS[v].name,why:'도구마다 최소 눈금과 값이 자리 잡는 데 걸리는 시간이 달라요.'},
+ wait:{q:'temp',label:'놓은 뒤 기다리는 시간',short:'대기',opts:()=>[0,30,60,180],fmt:v=>v===0?'바로 읽기':v<60?v+'초':(v/60)+'분',why:'센서는 주변 온도를 따라가는 데 시간이 걸려요.'}
+};
+const VAR_ORDER={len:['ltool','target','ref','aim','mark'],temp:['pos','time','blind','shade','ttool','wait']};
+const AX={ltool:{laser:'레이저',sonic:'초음파',phone:'앱',tape:'줄자',meter:'1 m 자',ruler:'30 cm 자'},target:{W:'가로',D:'세로',H:'높이'},ref:{wall:'벽에 붙임',hand:'손에 듦'},aim:{level:'수평계',eye:'눈대중'},mark:{mask:'테이프',finger:'손가락'},shade:{on:'가리개',off:'없음'},ttool:{probe:'디지털',thermo:'알코올'}};
+const axLbl=(k,v)=>AX[k]?AX[k][v]:VARS[k].fmt(v);
+const MEAS={len:{name:'측정한 길이',unit:'m',d:3},temp:{name:'읽은 온도',unit:'°C',d:1}};
+
+let S;
+function newSession(){S={step:0,picked:new Set(),checked:null,design:null,run:null,log:[],ans:{},match:{},reveal:false};}
+newSession();
+const P=id=>S.picked.has(id);
+
+function setSteps(){
+  [...$('#steps').children].forEach((li,i)=>{li.className=i===S.step?'on':(i<S.step?'done':'');});
+  const b=$('#navBack'); b.disabled=S.step===0;
+  b.textContent=['← 이전 단계','← 준비물로','← 설계로','← 실험으로'][S.step];
+}
+function go(step){S.step=step;setSteps();render();window.scrollTo({top:0,behavior:'smooth'});}
+function render(){[renderPrep,renderDesign,renderRun,renderAnalysis][S.step]();renderNotebook();}
+const armed={};
+function twoTap(btn,key,label,armedLabel,fn){
+  if(armed[key]){clearTimeout(armed[key]);armed[key]=null;btn.textContent=label;fn();return;}
+  btn.textContent=armedLabel;
+  armed[key]=setTimeout(()=>{armed[key]=null;btn.textContent=label;},3500);
+}
+$('#navBack').onclick=function(){
+  if(S.step===0) return;
+  if(S.step===2&&S.run&&S.run.trials.length>0){
+    twoTap(this,'back','← 설계로','한 번 더 누르면 이번 실험 기록을 지우고 설계로 가요',()=>{log('실험을 멈추고 설계로 돌아감');S.run=null;go(1);});return;
+  }
+  if(S.step===2) S.run=null;
+  go(S.step-1);
+};
+$('#navReset').onclick=function(){twoTap(this,'reset','처음부터 다시','한 번 더 누르면 모든 기록이 지워져요',()=>{newSession();$('#memo').value='';go(0);});};
+function stamp(){const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
+function where(){return ['준비물','설계','실험','분석'][S.step];}
+function log(text,kind='auto'){S.log.push({t:stamp(),text,kind,where:where()});}
+
+/* ---------- 아이콘 ---------- */
+function ico(id){
+  const w=b=>`<svg class="ico" viewBox="0 0 44 44" aria-hidden="true">${b}</svg>`;
+  switch(id){
+   case 'tape':return w(`<circle cx="19" cy="23" r="12"/><circle cx="19" cy="23" r="3.5"/><path d="M31 23h9v5h-9"/>`);
+   case 'meter':return w(`<rect x="3" y="17" width="38" height="10" rx="1"/><path d="M8 17v4M13 17v3M18 17v4M23 17v3M28 17v4M33 17v3M38 17v4"/>`);
+   case 'ruler':return w(`<rect x="10" y="17" width="24" height="10" rx="1"/><path d="M14 17v4M18 17v3M22 17v4M26 17v3M30 17v4"/>`);
+   case 'level':return w(`<rect x="4" y="16" width="36" height="12" rx="2"/><rect class="f" x="16" y="19" width="12" height="6" rx="3"/><circle cx="22" cy="22" r="1.6"/>`);
+   case 'mask':return w(`<circle cx="20" cy="22" r="12"/><circle cx="20" cy="22" r="6"/><path d="M32 22h8v4h-8"/>`);
+   case 'timer':return w(`<circle cx="22" cy="25" r="13"/><path d="M22 25V17M22 25l6 3M19 6h6M22 6v6"/>`);
+   case 'thermo':return w(`<path d="M19 30V8a3 3 0 0 1 6 0v22a6 6 0 1 1-6 0z"/><circle class="red" cx="22" cy="34" r="3.5"/><path d="M22 31V16" stroke="#D2524A" stroke-width="2"/><path d="M26 12h3M26 18h3M26 24h3"/>`);
+   case 'shade':return w(`<path d="M11 10h22l-3 26H14z"/><circle cx="22" cy="26" r="2"/><circle cx="18" cy="18" r="1.4"/><circle cx="26" cy="18" r="1.4"/>`);
+   case 'balance':return w(`<rect x="7" y="20" width="30" height="16" rx="2"/><path d="M11 16h22v4H11z"/><rect x="13" y="25" width="18" height="6" rx="1"/><text class="lt" x="22" y="30" text-anchor="middle">0.0</text>`);
+   case 'caliper':return w(`<path d="M5 12h34v6H5zM9 18v14l4 5V18M27 18v10l4 5V18"/>`);
+   case 'magnet':return w(`<rect x="5" y="17" width="34" height="10"/><path class="red" d="M5.8 17.8h16v8.4h-16z"/><text class="lt" x="12" y="25">N</text><text class="lt" x="29" y="25">S</text>`);
+   case 'beaker':return w(`<path d="M10 7h24M12 7v28a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7"/><path class="f" d="M13 22h18v13H13z"/>`);
+   case 'laser':return w(`<rect x="5" y="13" width="20" height="18" rx="3"/><rect class="f" x="9" y="17" width="12" height="6" rx="1"/><path class="red" d="M25 21h15v2H25z"/><circle cx="15" cy="27" r="1.4"/>`);
+   case 'sonic':return w(`<rect x="5" y="12" width="14" height="20" rx="2"/><circle cx="12" cy="18" r="3"/><circle cx="12" cy="27" r="3"/><path d="M24 16a8 8 0 0 1 0 12M29 12a14 14 0 0 1 0 20M34 8a20 20 0 0 1 0 28"/>`);
+   case 'phone':return w(`<rect x="13" y="4" width="18" height="36" rx="3"/><rect class="f" x="16" y="9" width="12" height="23" rx="1"/><path d="M17 26l4-8 4 5 2-3" stroke-width="1.3"/><circle cx="22" cy="36" r="1.3"/>`);
+   case 'probe':return w(`<rect x="5" y="8" width="15" height="20" rx="3"/><rect class="f" x="8" y="12" width="9" height="6" rx="1"/><path d="M20 23h7l10 10"/><circle cx="37" cy="33" r="2"/>`);
+   case 'lux':return w(`<circle cx="22" cy="24" r="8"/><path d="M22 8v4M22 36v4M6 24h4M34 24h4M11 13l3 3M30 32l3 3M33 13l-3 3M14 32l-3 3"/>`);
+   case 'multimeter':return w(`<rect x="9" y="4" width="26" height="36" rx="3"/><rect class="f" x="13" y="8" width="18" height="9" rx="1"/><circle cx="22" cy="28" r="6"/><path d="M22 28l3-3"/>`);
+  }
+  return w(`<circle cx="22" cy="22" r="10"/>`);
+}
+
+/* ---------- 1. 준비물 ---------- */
+function itemBtn(id){const t=ITEMS[id];return `<button class="item" data-id="${id}" aria-pressed="${P(id)}">${ico(id)}<div><b>${esc(t.name)}</b><span>${esc(t.spec)}</span></div></button>`;}
+function checkPrep(){
+  const blocks=[],notes=[];
+  const lt=LENT.filter(P),tt=TEMPT.filter(P);
+  if(!lt.length&&!tt.length) blocks.push('오늘 잴 기본량은 길이와 온도예요. 무엇으로 잴까요?');
+  if(!lt.length&&tt.length) notes.push('길이를 잴 도구가 없어요. 이번에는 온도만 탐구하게 돼요.');
+  if(lt.length&&!tt.length) notes.push('온도를 잴 도구가 없어요. 이번에는 길이만 탐구하게 돼요.');
+  if(lt.length===1) notes.push('길이 도구가 하나뿐이면 같은 길이를 서로 다른 도구로 재서 비교할 수는 없어요.');
+  if(lt.some(t=>SEG[t])&&!P('mask')) notes.push('교실은 줄자보다 길어요. 이어 잴 때 어디까지 쟀는지 무엇으로 표시할까요?');
+  if((P('laser')||P('sonic')||P('phone'))&&!P('level')) notes.push('기기가 기울어진 채로 재면 측정선이 벽에 비스듬히 닿아요. 수평은 무엇으로 확인할까요?');
+  if(P('laser')) notes.push('레이저 빛이 사람 눈에 들어가면 위험해요. 어느 쪽으로만 겨눠야 할까요?');
+  if(tt.length&&!P('timer')) notes.push('센서를 놓고 얼마나 기다렸다가 읽을지 무엇으로 잴까요?');
+  if(tt.length&&!P('shade')) notes.push('창가에서 햇빛을 직접 받은 센서는 공기의 온도를 재고 있을까요, 자기 자신의 온도를 재고 있을까요?');
+  const dis=DISTRACT.filter(P);
+  if(dis.length) notes.push(`길이와 온도를 재는 데 꼭 필요할까요? ${dis.map(i=>ITEMS[i].name).join(', ')}`);
+  return {blocks,notes};
+}
+function renderPrep(){
+  const c=S.checked;
+  app.innerHTML=`
+  <section class="panel">
+    <div><span class="eyebrow">1단계</span><h2>실험대에 올릴 준비물 고르기</h2></div>
+    <p class="lede">교실의 길이와 온도를 잴 거예요. 무엇이 필요할까요? 필요 없는 것도 섞여 있어요.</p>
+    <div class="shelf-title"><h3>기구 선반</h3><span class="fine mono">${TOOL_ORDER.length}종</span></div>
+    <div class="items">${TOOL_ORDER.map(itemBtn).join('')}</div>
+    <div class="shelf-title"><h3>스마트 기기·센서</h3><span class="fine mono">${DEV_ORDER.length}종</span></div>
+    <div class="items">${DEV_ORDER.map(itemBtn).join('')}</div>
+    ${c?`<ul class="notes">${c.blocks.map(b=>`<li class="block">${esc(b)}</li>`).join('')}${c.notes.map(n=>`<li class="note">${esc(n)}</li>`).join('')}${!c.blocks.length?'<li>실험을 설계할 수 있어요. 노트는 참고만 하세요.</li>':''}</ul>`:''}
+    <div class="row end">
+      <span class="fine">고른 준비물 <span class="mono">${S.picked.size}</span>개</span>
+      <button class="btn ghost" id="check">준비물 점검</button>
+      <button class="btn" id="next" ${c&&!c.blocks.length?'':'disabled'}>실험 설계로</button>
+    </div>
+  </section>`;
+  app.querySelectorAll('.item').forEach(b=>b.onclick=()=>{
+    const id=b.dataset.id; P(id)?S.picked.delete(id):S.picked.add(id); S.checked=null; renderPrep(); renderNotebook();
+  });
+  $('#check').onclick=()=>{S.checked=checkPrep();log(`준비물 점검: 필수 ${S.checked.blocks.length}건, 참고 ${S.checked.notes.length}건`);renderPrep();renderNotebook();};
+  $('#next').onclick=()=>{S.design=fixDesign(S.design||newDesign());log(`준비물 ${S.picked.size}개로 설계 시작`);go(1);};
+}
+
+/* ---------- 2. 설계 ---------- */
+function qAvail(){return [...(LENT.some(P)?['len']:[]),...(TEMPT.some(P)?['temp']:[])];}
+function defCtrl(){
+  const pick=(k,pref)=>{const o=VARS[k].opts();for(const p of pref)if(o.includes(p))return p;return o[0];};
+  return {ltool:pick('ltool',['laser','tape','phone','meter','sonic','ruler']),target:'W',ref:'wall',aim:pick('aim',['level','eye']),mark:pick('mark',['mask','finger']),
+    pos:'center',time:'am',blind:'open',shade:'off',ttool:pick('ttool',['probe','thermo']),wait:60};
+}
+function ivAvail(q){return VAR_ORDER[q].filter(k=>VARS[k].opts().length>=2);}
+function newDesign(){return {q:null,iv:null,levels:[],ctrl:defCtrl(),n:3,hypo:'',why:''};}
+function fixDesign(d){
+  const qa=qAvail();if(!qa.includes(d.q)){d.q=qa[0];d.iv=null;d.levels=[];}
+  const iva=ivAvail(d.q);
+  if(!iva.includes(d.iv)){d.iv=iva[0]||null;d.levels=[];}
+  const dc=defCtrl();
+  Object.keys(VARS).forEach(k=>{if(!VARS[k].opts().includes(d.ctrl[k]))d.ctrl[k]=dc[k];});
+  if(d.iv){const o=VARS[d.iv].opts();d.levels=d.levels.filter(v=>o.includes(v));if(d.levels.length<2)d.levels=o.slice(0,Math.min(o.length,3));}
+  return d;
+}
+function chipVal(v){return typeof v==='number'?String(v):v;}
+function chips(f,opts,cur,fmt,cls='',multi=false){
+  return `<div class="chips ${cls}">${opts.map(o=>`<button class="chip txt" data-f="${f}" data-v="${esc(chipVal(o))}" aria-pressed="${multi?cur.includes(o):cur===o}">${esc(fmt(o))}</button>`).join('')}</div>`;
+}
+function parseV(f,s){const k=f.replace(/^(ctrl|lv):/,'');if(VARS[k]){const o=VARS[k].opts();return o.find(x=>chipVal(x)===s);}return isNaN(+s)?s:+s;}
+function estMin(d){const per=d.q==='len'?(d.ctrl.ltool&&SEG[d.ctrl.ltool]?3:1):(d.ctrl.wait/60+1);return Math.max(1,Math.round(per*d.levels.length*d.n));}
+function renderDesign(){
+  const d=S.design;
+  const qa=qAvail(),iva=ivAvail(d.q);
+  const ctrlKeys=VAR_ORDER[d.q].filter(k=>k!==d.iv);
+  const trials=d.levels.length*d.n;
+  app.innerHTML=`
+  <section class="panel">
+    <div><span class="eyebrow">2단계</span><h2>실험 설계하기</h2></div>
+    <p class="lede">한 번에 한 가지 조건만 바꾸고 나머지는 똑같이 맞춰요. 바꿀 수 있는 조건은 고른 준비물에 따라 달라져요.</p>
+    <div class="field">
+      <h3>잴 기본량 · 길이와 온도 중 무엇을 잴까요?</h3>
+      ${chips('q',qa,d.q,v=>QN[v]+(v==='len'?' (m)':' (°C, 절대 온도 K로 바꿀 수 있음)'),'txt')}
+      <p class="help">다른 기본량은 분석을 마친 뒤 설계로 돌아와 이어서 탐구할 수 있어요.</p>
+    </div>
+    <div class="field">
+      <h3>조작 변인 · 무엇을 바꿔 볼까요?</h3>
+      ${iva.length?chips('iv',iva,d.iv,k=>VARS[k].short,'txt'):'<p class="fine">바꿀 수 있는 조건이 없어요. 준비물로 돌아가 보세요.</p>'}
+      ${d.iv?`<p class="help">${esc(VARS[d.iv].why)}</p>`:''}
+    </div>
+    ${d.iv?`<div class="field">
+      <h3>비교할 값 · ${esc(VARS[d.iv].label)}</h3>
+      <p class="help">2~4개를 고르세요.</p>
+      ${chips('lv:'+d.iv,VARS[d.iv].opts(),d.levels,VARS[d.iv].fmt,'levelchips',true)}
+    </div>`:''}
+    <div class="field">
+      <h3>통제 변인 · 나머지 조건</h3>
+      <p class="help">모든 시행에서 똑같이 유지할 값이에요. 고른 준비물이 없는 조건은 한 가지로 고정돼요.</p>
+      ${ctrlKeys.map(k=>`<div style="display:flex;flex-direction:column;gap:4px"><span class="fine">${esc(VARS[k].label)}</span>${chips('ctrl:'+k,VARS[k].opts(),d.ctrl[k],VARS[k].fmt)}</div>`).join('')}
+      ${d.q==='temp'?'<p class="help">센서는 책상 높이(바닥에서 약 75 cm)에 둬요. 천장 근처·바닥 근처는 그 높이로 옮겨요.</p>':''}
+    </div>
+    <div class="field">
+      <h3>반복 횟수 · 조건마다 <span class="rangeval" id="nval">${d.n}</span>회</h3>
+      <input type="range" min="1" max="5" step="1" value="${d.n}" id="nrange" aria-label="반복 횟수">
+      <p class="help">총 <b class="mono">${trials}</b>회 측정 · 예상 소요 약 <b class="mono">${estMin(d)}</b>분</p>
+    </div>
+    <div class="field">
+      <h3>가설</h3>
+      <textarea id="hypo" placeholder="${d.q==='len'?'예: 레이저 거리 측정기로 잰 교실 가로는 줄자로 잰 값과 1 cm 안에서 같을 것이다':'예: 창가가 교실 가운데보다 2 °C 이상 따뜻할 것이다'}">${esc(d.hypo)}</textarea>
+    </div>
+    <div class="field">
+      <h3>설계 이유</h3>
+      <textarea id="why" placeholder="이 조건과 값을 고른 이유를 적어 보세요">${esc(d.why)}</textarea>
+    </div>
+    <p class="safety">안전: ${d.q==='len'?'레이저 빛은 벽이나 바닥 쪽으로만 겨누고 사람 눈에 비추지 않아요. 천장 높이를 잴 때 의자나 책상 위에 올라서지 않아요.':'창가에서 잴 때 창문 밖으로 몸을 내밀지 않아요. 유리 온도계는 떨어뜨리지 않게 받침에 눕혀 둬요.'}</p>
+    <div class="row end">
+      <button class="btn" id="start" ${d.iv&&d.levels.length>=2?'':'disabled'}>이 설계로 실험 시작</button>
+    </div>
+  </section>`;
+  app.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{
+    const f=b.dataset.f,v=parseV(f,b.dataset.v);
+    if(f==='q'){if(d.q!==v){d.q=v;d.iv=null;d.levels=[];fixDesign(d);}}
+    else if(f==='iv'){if(d.iv!==v){d.iv=v;d.levels=[];fixDesign(d);}}
+    else if(f.startsWith('lv:')){const i=d.levels.indexOf(v);if(i>=0)d.levels.splice(i,1);else if(d.levels.length<4)d.levels.push(v);const o=VARS[d.iv].opts();d.levels.sort((a,b)=>o.indexOf(a)-o.indexOf(b));}
+    else if(f.startsWith('ctrl:')){d.ctrl[f.slice(5)]=v;}
+    renderDesign();renderNotebook();
+  });
+  $('#nrange').oninput=e=>{d.n=+e.target.value;renderDesign();renderNotebook();$('#nrange').focus();};
+  $('#hypo').oninput=e=>{d.hypo=e.target.value;};
+  $('#why').oninput=e=>{d.why=e.target.value;};
+  $('#start').onclick=startRun;
+}
+
+/* ---------- 3. 실험 ---------- */
+function startRun(){
+  const d=JSON.parse(JSON.stringify(S.design));
+  const queue=[];for(let r=0;r<d.n;r++)d.levels.forEach(lv=>queue.push({lv,rep:r+1}));
+  S.run={design:d,queue,trials:[],last:null,sensorT:27.5,lastTime:null};
+  log(`실험 시작: ${QN[d.q]} · ${VARS[d.iv].short} ${d.levels.map(VARS[d.iv].fmt).join(' / ')} · ${d.n}회 반복`);
+  if(!d.hypo.trim()) log('가설을 적지 않고 시작함');
+  go(2);
+}
+function simLen(c){
+  const L=TRUE[c.target],ev=[],proc=[],look=[];let v,res=0.001,ang=0,refOff=0;
+  const angDeg=c.aim==='level'?Math.abs(gauss())*0.3:0.6+Math.abs(gauss())*1.8;
+  const tool=c.ltool;
+  proc.push(`${TARGET[c.target]} 재기 · ${ITEMS[tool].name}`);
+  if(tool==='laser'||tool==='sonic'||tool==='phone'){
+    if(c.ref==='hand'){refOff=rand(0.03,0.15);proc.push('기기를 손에 들고 벽 가까이에서 측정 버튼 누르기');}
+    else proc.push(`기기 뒷면을 ${c.target==='H'?'바닥':'벽'}에 붙이고 측정 버튼 누르기`);
+    proc.push(c.aim==='level'?'수평계로 기기가 기울지 않았는지 확인':'눈대중으로 맞은편을 겨눔');
+    ang=angDeg*Math.PI/180;
+    const slant=L*(1/Math.cos(ang)-1);
+    if(tool==='laser'){v=L-refOff+slant+gauss()*0.0015;look.push('맞은편 벽에 빨간 점이 찍혀요');}
+    if(tool==='phone'){res=0.01;v=(L-refOff+slant)*(1+gauss()*0.008);look.push('화면 속 두 점 사이에 선이 그어지고 숫자가 조금씩 흔들려요');}
+    if(tool==='sonic'){
+      if(L>6){v=NaN;ev.push({bad:true,t:'초음파가 되돌아오지 않아 화면에 ‘범위 초과’만 떴어요.'});look.push('딸깍거리는 소리만 나고 값이 바뀌지 않아요');}
+      else{v=(L-refOff+slant)*340/soundV(TB.am)+gauss()*0.002;look.push('딸깍거리는 소리와 함께 값이 표시돼요');}
+    }
+  } else {
+    const segL=SEG[tool],n=Math.ceil(L/segL);
+    v=L;
+    if(c.ref==='hand'){refOff=rand(0.005,0.03);v-=refOff;}
+    for(let i=1;i<n;i++)v+=c.mark==='mask'?gauss()*0.001:gauss()*0.004+rand(0,0.002);
+    v+=n*segL*(1/Math.cos(angDeg*Math.PI/180*(c.aim==='level'?0.5:1.5))-1);
+    if(c.target==='H')v+=rand(0.002,tool==='tape'?0.012:0.006);
+    v+=gauss()*0.0005;
+    proc.push(c.ref==='hand'?'자 끝을 손으로 대충 벽에 맞춤':`자 끝을 ${c.target==='H'?'바닥':'벽'}에 딱 붙임`);
+    if(n>1)proc.push(`${n}번 이어 재기 · ${c.mark==='mask'?'끝점마다 마스킹 테이프로 표시':'끝점을 손가락으로 짚어 둠'}`);
+    proc.push('눈금은 정면에서 1 mm까지 읽기');
+    if(n>10)look.push(`자를 ${n}번이나 옮겨야 했어요`);
+    if(c.target==='H')look.push('자를 위로 세우니 끝이 휘청거려요');
+  }
+  const reading=isNaN(v)?NaN:rnd(v,res);
+  return {reading,look,ev,proc,refOff,angDeg,res};
+}
+function simTemp(c){
+  const R=S.run,ev=[],proc=[],look=[];
+  const tau=TAU[c.ttool];
+  if(R.lastTime&&R.lastTime!==c.time)R.sensorT=TB[c.time]+rand(-0.3,0.3);
+  R.lastTime=c.time;
+  let wait=c.wait;if(!P('timer')&&wait>0)wait=Math.max(5,Math.round(wait*Math.exp(0.3*gauss())));
+  const env=t=>airT(c)+sunT(c)+0.15*Math.sin(t/37+PH);
+  let Ts=R.sensorT;const curve=[{t:0,v:Ts}];
+  const T0=Ts;
+  for(let t=1;t<=Math.max(wait,1);t++){Ts+=(env(t)-Ts)*(1-Math.exp(-1/tau));if(t%3===0||t===wait)curve.push({t,v:Ts});}
+  if(wait===0)Ts=T0;
+  const tail=[];let Tx=Ts;for(let t=wait+1;t<=wait+120;t++){Tx+=(env(t)-Tx)*(1-Math.exp(-1/tau));if(t%3===0)tail.push({t,v:Tx});}
+  R.sensorT=Ts;
+  const step=c.ttool==='probe'?0.1:0.5;
+  const reading=rnd(Ts+OFF[c.ttool],step);
+  const rate=Math.abs(env(wait)-Ts)/tau*10;
+  proc.push(`${POSN[c.pos]} · ${TIMEN[c.time]} · ${BLINDN[c.blind]}`);
+  proc.push(`${ITEMS[c.ttool].name}${c.shade==='on'?'에 흰 종이컵 가리개를 씌워':'를'} ${c.pos==='ceil'?'천장 근처에 매달기':c.pos==='floor'?'바닥 가까이 내려놓기':'책상 높이에 놓기'}`);
+  proc.push(wait===0?'놓자마자 읽기':`${P('timer')?'타이머로 ':'대충 '}${wait}초 기다린 뒤 읽기`);
+  if(c.ttool==='thermo')proc.push('눈높이를 맞춰 0.5 °C까지 어림해 읽기');
+  if(rate>=0.05)ev.push({t:`값이 아직 변하고 있었어요. 읽을 때 10초에 약 ${fx(rate,1)} °C씩 바뀌는 중이었어요.`});
+  if(sunT(c))look.push('센서 표면에 햇빛이 직접 닿아 있어요');
+  if(c.pos==='window'&&c.shade==='on'&&c.blind==='open')look.push('가리개 그늘 속에서 공기는 통해요');
+  return {reading,look,ev,proc,curve,tail,wait,air:airT(c),T0};
+}
+function condFor(q){const d=S.run.design;const c=Object.assign({},d.ctrl);c[d.iv]=q.lv;return c;}
+function runOne(){
+  const R=S.run,d=R.design,q=R.queue.shift();if(!q)return;
+  const c=condFor(q);
+  const t=Object.assign({cond:c,lv:q.lv,rep:q.rep,i:R.trials.length+1,excluded:false,reason:''},d.q==='len'?simLen(c):simTemp(c));
+  if(isNaN(t.reading)){t.excluded=true;t.reason='값 없음';}
+  R.trials.push(t);R.last=t;
+  log(`#${t.i} ${VARS[d.iv].fmt(q.lv)} (${q.rep}회째): ${fmtRead(t.reading)}`);
+  t.ev.forEach(e=>log(`#${t.i} ${e.t}`));
+}
+function fmtRead(v){const m=MEAS[S.run.design.q];return isNaN(v)?'값 없음':`${fx(v,m.d)} ${m.unit}`;}
+function roomSVG(t,d){
+  const X0=24,Y0=22,Wd=300,Hd=250,Rm=X0+Wd,Bm=Y0+Hd;
+  let s=`<svg viewBox="0 0 350 ${Bm+30}" role="img" aria-label="교실 평면도">`;
+  s+=`<rect x="${X0}" y="${Y0}" width="${Wd}" height="${Hd}" fill="var(--floor)" stroke="var(--wall)" stroke-width="3"/>`;
+  s+=`<rect x="${X0-4}" y="${Y0+45}" width="5" height="${Hd-90}" fill="var(--accent)"/>`;
+  for(let i=0;i<4;i++)s+=`<rect x="${X0+28+i*66}" y="${Bm-3}" width="46" height="6" fill="var(--glass)" stroke="var(--glass-edge)"/>`;
+  s+=`<rect x="${Rm-62}" y="${Y0-3}" width="36" height="6" fill="var(--surface)" stroke="var(--wall)"/>`;
+  for(let r=0;r<3;r++)for(let k=0;k<4;k++)s+=`<rect x="${X0+72+k*56}" y="${Y0+45+r*62}" width="30" height="18" fill="none" stroke="var(--line)" stroke-width="1.5"/>`;
+  s+=`<text x="${X0+Wd/2}" y="${Bm+20}" fill="var(--muted)" font-size="11" text-anchor="middle">창가</text><text x="${X0+Wd/2}" y="${Y0-7}" fill="var(--muted)" font-size="11" text-anchor="middle">복도 쪽</text><text x="${X0+12}" y="${Y0+36}" fill="var(--muted)" font-size="11">칠판</text>`;
+  const c=t.cond;
+  if(d.q==='len'){
+    const col=c.ltool==='laser'?'var(--laser)':c.ltool==='sonic'?'var(--s3)':'var(--accent)';
+    const tilt=(c.aim==='eye'?1:0)*(Math.random()<0.5?-1:1)*6;
+    const gap=c.ref==='hand'?12:0;
+    if(c.target==='W'){const y=Y0+Hd/2+20;s+=`<rect x="${X0+2+gap}" y="${y-6}" width="12" height="12" fill="var(--ink)"/><line x1="${X0+14+gap}" y1="${y}" x2="${Rm-2}" y2="${y+tilt}" stroke="${col}" stroke-width="2.5" stroke-dasharray="${SEG[c.ltool]?'0':'6 5'}"/>`;
+      if(SEG[c.ltool]){const n=Math.ceil(TRUE.W/SEG[c.ltool]);for(let i=1;i<n&&i<40;i++){const x=X0+2+gap+(Wd-4-gap)*i/(TRUE.W/SEG[c.ltool]);s+=`<path d="M${x} ${y-6}v12" stroke="${c.mark==='mask'?'var(--sun)':'var(--muted)'}" stroke-width="2"/>`;}}}
+    if(c.target==='D'){const x=X0+Wd/2+40;s+=`<rect x="${x-6}" y="${Bm-14-gap}" width="12" height="12" fill="var(--ink)"/><line x1="${x}" y1="${Bm-14-gap}" x2="${x+tilt}" y2="${Y0+2}" stroke="${col}" stroke-width="2.5" stroke-dasharray="${SEG[c.ltool]?'0':'6 5'}"/>`;
+      if(SEG[c.ltool]){const n=Math.ceil(TRUE.D/SEG[c.ltool]);for(let i=1;i<n&&i<40;i++){const y=Bm-2-gap-(Hd-4-gap)*i/(TRUE.D/SEG[c.ltool]);s+=`<path d="M${x-6} ${y}h12" stroke="${c.mark==='mask'?'var(--sun)':'var(--muted)'}" stroke-width="2"/>`;}}}
+    if(c.target==='H'){const cx=X0+Wd/2,cy=Y0+Hd/2;s+=`<circle cx="${cx}" cy="${cy}" r="11" fill="none" stroke="${col}" stroke-width="2.5"/><circle cx="${cx}" cy="${cy}" r="3.5" fill="${col}"/><text x="${cx+16}" y="${cy+4}" font-size="11" fill="var(--ink)">바닥에서 천장으로</text>`;}
+    if(t.ev.some(e=>e.bad))s+=`<text x="${X0+Wd/2}" y="${Y0+30}" font-size="12" text-anchor="middle" fill="var(--warn)">범위 초과</text>`;
+  } else {
+    if(c.blind==='open'&&(c.time==='pm'||c.pos==='window'))for(let i=0;i<4;i++)s+=`<path d="M${X0+40+i*66} ${Bm+14} l12 -26" stroke="var(--sun)" stroke-width="2.5"/>`;
+    if(c.blind==='closed')for(let i=0;i<4;i++)s+=`<rect x="${X0+28+i*66}" y="${Bm-10}" width="46" height="5" fill="var(--muted)"/>`;
+    const PP={window:[X0+Wd/2,Bm-18],hall:[X0+Wd/2,Y0+18],center:[X0+Wd/2,Y0+Hd/2],ceil:[X0+Wd/2+60,Y0+Hd/2-26],floor:[X0+Wd/2+60,Y0+Hd/2+26]};
+    const p=PP[c.pos];s+=`<circle cx="${p[0]}" cy="${p[1]}" r="9" fill="var(--laser)" stroke="var(--ink)" stroke-width="1.5"/><text x="${p[0]+14}" y="${p[1]+4}" font-size="11" fill="var(--ink)">${POSN[c.pos]}${c.shade==='on'?' (가리개)':''}</text>`;
+  }
+  return s+'</svg>';
+}
+function curveSVG(t){
+  const pts=t.curve.concat(t.tail),W=320,H=130,L=40,B=22;
+  const vs=pts.map(p=>p.v).concat([t.air]);const lo=Math.floor(Math.min(...vs)-0.3),hi=Math.ceil(Math.max(...vs)+0.3);
+  const tm=pts[pts.length-1].t,X=x=>L+(W-L-8)*x/tm,Y=v=>8+(H-8-B)*(hi-v)/(hi-lo);
+  const pa=t.curve.map((p,i)=>(i?'L':'M')+fx(X(p.t),1)+' '+fx(Y(p.v),1)).join(' ');
+  const pb=[t.curve[t.curve.length-1]].concat(t.tail).map((p,i)=>(i?'L':'M')+fx(X(p.t),1)+' '+fx(Y(p.v),1)).join(' ');
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="센서를 놓은 뒤 시간에 따른 센서 온도">`;
+  const st=Math.max(1,Math.round((hi-lo)/4));
+  for(let v=lo;v<=hi;v+=st)s+=`<line x1="${L}" x2="${W-8}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-5}" y="${Y(v)+4}" font-size="10" text-anchor="end" fill="var(--muted)" font-family="var(--f-mono)">${v}</text>`;
+  s+=`<path d="${pb}" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="3 3"/><path d="${pa}" fill="none" stroke="var(--accent)" stroke-width="2.2"/>`;
+  s+=`<line x1="${X(t.wait)}" x2="${X(t.wait)}" y1="8" y2="${H-B}" stroke="var(--ink)" stroke-width="1.2"/><text x="${X(t.wait)+4}" y="18" font-size="10" fill="var(--ink)">읽은 순간</text>`;
+  s+=`<text x="${L}" y="${H-6}" font-size="10" fill="var(--muted)" font-family="var(--f-mono)">0 s</text><text x="${W-8}" y="${H-6}" font-size="10" text-anchor="end" fill="var(--muted)" font-family="var(--f-mono)">${tm} s</text>`;
+  return s+'</svg>';
+}
+function renderRun(){
+  const R=S.run,d=R.design,t=R.last,m=MEAS[d.q];
+  const total=d.levels.length*d.n,done=R.trials.length;
+  const nextQ=R.queue[0];
+  const groups=d.levels.map(lv=>R.trials.filter(x=>x.lv===lv&&!x.excluded));
+  const canAnalyze=groups.filter(g=>g.length).length>=2;
+  app.innerHTML=`
+  <section class="panel">
+    <div><span class="eyebrow">3단계</span><h2>설계대로 측정하기</h2></div>
+    <div class="kv"><span>진행</span><b>${done} / ${total}회</b></div>
+    <div class="timebar"><i style="width:${total?done/total*100:0}%"></i></div>
+    ${nextQ?`<h3>다음 측정 · ${esc(VARS[d.iv].fmt(nextQ.lv))} (${nextQ.rep}회째)</h3>
+      <div class="cond">${VAR_ORDER[d.q].map(k=>{const v=k===d.iv?nextQ.lv:d.ctrl[k];return `<div class="${k===d.iv?'iv':''}"><span>${esc(VARS[k].short)}</span><b>${esc(VARS[k].fmt(v))}</b></div>`;}).join('')}</div>
+      <p class="safety">${d.q==='len'?'레이저는 벽이나 바닥 쪽으로만 겨누고, 사람이 지나가면 잠깐 멈춰요.':'창가에서는 창문 밖으로 몸을 내밀지 않아요.'}</p>
+      <div class="row end">
+        ${done>=d.levels.length&&R.queue.length>1?`<button class="btn ghost" id="runAll">남은 ${R.queue.length}회 이어서 하기</button>`:''}
+        <button class="btn accent" id="runOne">이 조건으로 측정하기</button>
+      </div>`:`<p class="lede">계획한 측정을 모두 마쳤어요. 이상한 측정값은 표에서 제외할 수 있어요.</p>`}
+  </section>
+  ${t?`<section class="panel">
+    <div class="shelf-title"><h3>측정 #${t.i} · ${esc(VARS[d.iv].fmt(t.lv))} (${t.rep}회째)</h3>${t.excluded?'<span class="tag bad">제외함</span>':''}</div>
+    <div class="trial-wrap phy">
+      <div class="scene">${roomSVG(t,d)}${d.q==='temp'?curveSVG(t):''}</div>
+      <div style="display:flex;flex-direction:column;gap:10px;min-width:0">
+        <ol class="proc">${t.proc.map(p=>`<li>${esc(p)}</li>`).join('')}</ol>
+        ${t.look.length||t.ev.length?`<ul class="notes">${t.look.map(l=>`<li>${esc(l)}</li>`).join('')}${t.ev.map(e=>`<li class="note">${esc(e.t)}</li>`).join('')}</ul>`:''}
+        <div class="readout"><span class="fine">${esc(m.name)}</span><span class="lcd">${isNaN(t.reading)?'----':fx(t.reading,d.q==='len'&&t.res===0.01?2:m.d)}</span><span class="mono">${m.unit}</span></div>
+        ${d.q==='temp'?'<p class="fine">파란 선은 센서가 읽은 온도, 점선은 계속 두었다면 이어졌을 값이에요.</p>':''}
+      </div>
+    </div>
+  </section>`:''}
+  ${done?`<section class="panel">
+    <h3>측정 기록</h3>
+    <div class="tablewrap"><table><thead><tr><th>#</th><th>${esc(VARS[d.iv].short)}</th><th>반복</th><th>${esc(m.name)} (${m.unit})</th><th>메모</th><th></th></tr></thead><tbody>
+    ${R.trials.map(x=>`<tr class="${x.excluded?'ex':''}"><td class="mono">${x.i}</td><td>${esc(VARS[d.iv].fmt(x.lv))}</td><td class="mono">${x.rep}</td><td class="mono">${isNaN(x.reading)?'–':fx(x.reading,m.d)}</td><td style="text-align:left;font-size:12px">${x.ev.length?'<span class="tag bad">사건</span>':''}${x.excluded?` ${esc(x.reason)}`:''}</td><td>${isNaN(x.reading)?'':`<button class="chip sm txt" data-ex="${x.i}">${x.excluded?'되살리기':'제외'}</button>`}</td></tr>`).join('')}
+    </tbody></table></div>
+    <div class="row end"><button class="btn" id="toAnalysis" ${canAnalyze?'':'disabled'}>결과 분석으로</button></div>
+    ${!canAnalyze?'<p class="fine">비교하려면 두 조건 이상에서 측정값이 있어야 해요.</p>':''}
+  </section>`:''}`;
+  if($('#runOne')) $('#runOne').onclick=()=>{runOne();renderRun();renderNotebook();};
+  if($('#runAll')) $('#runAll').onclick=()=>{while(R.queue.length)runOne();renderRun();renderNotebook();};
+  app.querySelectorAll('[data-ex]').forEach(b=>b.onclick=()=>{
+    const x=R.trials.find(y=>y.i===+b.dataset.ex);
+    if(x.excluded){x.excluded=false;x.reason='';log(`#${x.i} 다시 포함`);}
+    else{x.excluded=true;x.reason=x.ev.length?'측정 중 사건':'학생 판단';log(`#${x.i} 제외 (${x.reason})`);}
+    renderRun();renderNotebook();
+  });
+  if($('#toAnalysis')) $('#toAnalysis').onclick=()=>{log('결과 분석 시작');go(3);};
+}
+
+/* ---------- 기록지 ---------- */
+function renderNotebook(){
+  const dt=new Date();
+  $('#nbdate').textContent=`${dt.getFullYear()}. ${dt.getMonth()+1}. ${dt.getDate()} · 기본량 측정`;
+  const picked=[...S.picked];
+  let h=`<section><h3>준비물 <span class="fine mono">${picked.length}</span></h3>`;
+  h+=picked.length?`<ul class="kit">${picked.map(id=>`<li>${ico(id)}<span>${esc(ITEMS[id].name)}</span></li>`).join('')}</ul>`:`<p class="fine">고르는 대로 여기에 쌓여요.</p>`;
+  h+=`</section>`;
+  const d=S.run?S.run.design:(S.step>=1?S.design:null);
+  if(d&&d.iv){
+    h+=`<section><h3>설계 조건 · ${QN[d.q]}</h3><dl class="dl">
+      <dt>조작</dt><dd>${esc(VARS[d.iv].short)}: ${esc(d.levels.map(v=>axLbl(d.iv,v)).join(' / '))}</dd>
+      ${VAR_ORDER[d.q].filter(k=>k!==d.iv).map(k=>`<dt>${esc(VARS[k].short)}</dt><dd>${esc(axLbl(k,d.ctrl[k]))}</dd>`).join('')}
+      <dt>반복</dt><dd>${d.n}회</dd>
+    </dl>${d.hypo?`<p class="fine">가설: ${esc(d.hypo)}</p>`:''}</section>`;
+  }
+  if(S.run&&S.run.trials.length){
+    const dd=S.run.design,m=MEAS[dd.q];
+    h+=`<section><h3>측정값</h3><table class="nbtable"><thead><tr><th>#</th><th>${esc(VARS[dd.iv].short)}</th><th>${m.unit}</th></tr></thead><tbody>${S.run.trials.map(x=>`<tr class="${x.excluded?'ex':''}"><td class="mono">${x.i}</td><td>${esc(axLbl(dd.iv,x.lv))}</td><td class="mono">${isNaN(x.reading)?'–':fx(x.reading,m.d)}</td></tr>`).join('')}</tbody></table></section>`;
+  }
+  h+=`<section><h3>기록</h3>${S.log.length?`<ul class="entries">${S.log.map(e=>`<li class="${e.kind}"><time>${e.t}</time><div><span>${esc(e.text)}</span> <small>· ${esc(e.where)}</small></div></li>`).join('')}</ul>`:`<p class="fine">실험하면서 생긴 일과 메모가 시간순으로 남아요.</p>`}</section>`;
+  $('#nbdyn').innerHTML=h;
+  const memos=S.log.filter(e=>e.kind==='memo').length;
+  $('#nbtoggle').textContent=`기록지 열기${memos?` · 메모 ${memos}`:''}`;
+}
+$('#memoAdd').onclick=()=>{const v=$('#memo').value.trim(); if(!v){$('#memo').focus();return;} log(v,'memo'); $('#memo').value=''; renderNotebook(); const nb=$('#nb'); nb.scrollTop=nb.scrollHeight;};
+$('#nbtoggle').onclick=()=>$('#nb').classList.add('open');
+$('#nbclose').onclick=()=>$('#nb').classList.remove('open');
+
+/* ---------- 4. 분석 ---------- */
+function groupsOf(){
+  const R=S.run,d=R.design;
+  return d.levels.map(lv=>{const v=R.trials.filter(x=>x.lv===lv&&!x.excluded).map(x=>x.reading);const s=sd(v);return {lv,v,n:v.length,m:mean(v),s,u:s/Math.sqrt(v.length),min:v.length?Math.min(...v):NaN,max:v.length?Math.max(...v):NaN};});
+}
+function trueOf(lv,d){const c=Object.assign({},d.ctrl);c[d.iv]=lv;return d.q==='len'?TRUE[c.target]:airT(c);}
+function chartSVG(G,d){
+  const W=520,H=260,L=60,Rm=12,T=16,B=48,m=MEAS[d.q];
+  let vals=G.flatMap(g=>g.v.concat(isNaN(g.s)?[]:[g.m+g.s,g.m-g.s]));
+  if(S.reveal)vals=vals.concat(G.map(g=>trueOf(g.lv,d)));
+  let lo=Math.min(...vals),hi=Math.max(...vals);const pad=Math.max((hi-lo)*0.12,d.q==='len'?0.002:0.2);lo-=pad;hi+=pad;
+  const raw=(hi-lo)/5,p=Math.pow(10,Math.floor(Math.log10(raw)));let step=p;for(const k of [1,2,2.5,5,10])if(k*p>=raw){step=k*p;break;}
+  const y0=Math.floor(lo/step)*step,y1=Math.ceil(hi/step)*step;
+  const y=v=>T+(H-T-B)*(1-(v-y0)/(y1-y0));
+  let dec=step>=1?0:Math.ceil(-Math.log10(step)-1e-9);if(Math.abs(+fx(step,dec)-step)>1e-9)dec++;
+  const bw=(W-L-Rm)/G.length;
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="조건별 평균과 표준편차">`;
+  for(let v=y0;v<=y1+step*1e-6;v+=step){s+=`<line x1="${L}" x2="${W-Rm}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--muted)" font-family="var(--f-mono)">${fx(v,dec)}</text>`;}
+  G.forEach((g,i)=>{
+    const cx=L+bw*(i+0.5);
+    if(g.n){
+      if(!isNaN(g.s))s+=`<path d="M${cx} ${y(g.m-g.s)}V${y(g.m+g.s)}M${cx-6} ${y(g.m+g.s)}h12M${cx-6} ${y(g.m-g.s)}h12" stroke="var(--ink)" stroke-width="1.5"/>`;
+      s+=`<line x1="${cx-bw*0.28}" x2="${cx+bw*0.28}" y1="${y(g.m)}" y2="${y(g.m)}" stroke="var(--accent)" stroke-width="3"/>`;
+      g.v.forEach((v,j)=>{s+=`<circle cx="${cx+bw*0.18+(j-(g.n-1)/2)*5}" cy="${y(v)}" r="3.2" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.3"/>`;});
+    }
+    if(S.reveal){const tv=trueOf(g.lv,d);s+=`<path d="M${cx-bw*0.32} ${y(tv)}h${bw*0.64}" stroke="var(--laser)" stroke-width="1.5" stroke-dasharray="4 3"/>`;}
+    s+=`<text x="${cx}" y="${H-B+18}" text-anchor="middle" font-size="12" fill="var(--ink)">${esc(axLbl(d.iv,g.lv))}</text>`;
+  });
+  s+=`<text x="14" y="${(H-B+T)/2}" font-size="11" fill="var(--muted)" transform="rotate(-90 14 ${(H-B+T)/2})" text-anchor="middle">${esc(m.unit)}</text>`;
+  if(S.reveal)s+=`<text x="${W-Rm}" y="${T-4}" font-size="10" text-anchor="end" fill="var(--laser)">점선 = 가상 교실의 실제 값${d.q==='temp'?'(공기 온도)':''}</text>`;
+  return s+'</svg>';
+}
+function diagnose(G,d){
+  const out=[];const c=d.ctrl,iv=d.iv,fixed=k=>iv!==k;
+  if(d.q==='len'){
+    if(fixed('ref')&&c.ref==='hand')out.push('기준점을 손으로 맞췄어요. 측정값이 모두 실제보다 짧은 쪽으로 치우쳤을 수 있어요. 이런 오차는 반복해서 평균을 내도 줄지 않아요.');
+    if(fixed('aim')&&c.aim==='eye')out.push('방향을 눈대중으로 맞췄어요. 측정선이 비스듬하면 실제보다 긴 값이 나와요.');
+    if((fixed('ltool')?SEG[c.ltool]:d.levels.some(v=>SEG[v]))&&c.mark==='finger'&&fixed('mark'))out.push('자를 이어 잴 때 손가락으로 끝점을 짚었어요. 이을 때마다 몇 mm씩 어긋났을 수 있어요.');
+    if(S.run.trials.some(t=>isNaN(t.reading)))out.push('초음파 거리 센서가 값을 내지 못한 측정이 있어요. 기기의 측정 범위를 확인해 보세요.');
+    if((iv==='ltool'?d.levels.includes('sonic'):c.ltool==='sonic')&&S.run.trials.some(t=>!isNaN(t.reading)&&t.cond.ltool==='sonic'))out.push(`초음파 거리 센서는 소리 속력을 340 m/s로 정해 두고 거리를 계산해요. 교실 공기(약 22 °C)에서 소리 속력은 약 ${fx(soundV(22),1)} m/s예요.`);
+  } else {
+    if(fixed('wait')&&c.wait<60)out.push(`센서를 놓고 ${c.wait?c.wait+'초':'바로'} 읽었어요. 센서가 주변 온도를 다 따라가기 전에 읽은 값일 수 있어요.`);
+    if(S.run.trials.some(t=>sunT(t.cond)))out.push('햇빛이 센서에 직접 닿은 측정이 있어요. 그 값은 공기 온도보다 높게 읽혔을 수 있어요.');
+    if(!P('timer'))out.push('타이머 없이 기다린 시간을 어림했어요. 측정마다 실제 기다린 시간이 달랐어요.');
+    if((iv==='ttool'||c.ttool==='thermo'))out.push('알코올 온도계는 최소 눈금이 1 °C라 0.5 °C 단위로 어림해 읽었어요. 0.1 °C 단위 센서와 같은 정밀도로 비교할 수 있을까요?');
+  }
+  if(d.n===1) out.push('조건마다 한 번씩만 쟀어요. 같은 조건에서도 값이 얼마나 흔들리는지 알 수 없어서, 차이가 조건 때문인지 우연인지 가를 수 없어요.');
+  return out;
+}
+const SIG={laser:'되돌아온 레이저 빛',sonic:'되돌아온 초음파',phone:'카메라에 들어온 빛(영상)',tape:'사람 눈으로 읽은 눈금',meter:'사람 눈으로 읽은 눈금',ruler:'사람 눈으로 읽은 눈금',probe:'온도에 따라 바뀌는 전기 저항',thermo:'온도에 따라 늘어난 액체 기둥'};
+const SIGOPTS=['되돌아온 레이저 빛','되돌아온 초음파','카메라에 들어온 빛(영상)','온도에 따라 바뀌는 전기 저항','온도에 따라 늘어난 액체 기둥','사람 눈으로 읽은 눈금','물체의 질량'];
+const INFO={laser:'거리',sonic:'거리',phone:'거리',tape:'거리',meter:'거리',ruler:'거리',probe:'온도',thermo:'온도'};
+const SIGWHY={laser:'빛이 맞은편 벽까지 갔다가 돌아오는 데 걸린 시간을 계산해 거리로 보여 줘요.',sonic:'소리가 갔다가 돌아온 시간에 소리 속력을 곱해 거리를 계산해요. 소리 속력은 공기 온도에 따라 달라져요.',phone:'카메라 영상과 기울기 센서 값으로 거리를 추정해요. 그래서 값이 1 cm 단위로 흔들려요.',tape:'줄자는 신호를 전기로 바꾸는 센서가 아니에요. 사람이 눈금을 읽어요.',meter:'자는 센서가 아니에요. 사람이 눈금을 읽고, 여러 번 옮길수록 오차가 쌓여요.',ruler:'자는 센서가 아니에요. 사람이 눈금을 읽고, 여러 번 옮길수록 오차가 쌓여요.',probe:'센서 속 서미스터의 저항이 온도에 따라 바뀌고, 그 전기 신호를 계산해 온도로 보여 줘요.',thermo:'온도계는 전기 신호를 만들지 않아요. 액체가 늘어난 길이를 사람이 눈금으로 읽어요.'};
+function usedTools(d){const k=d.q==='len'?'ltool':'ttool';return d.iv===k?d.levels.slice():[d.ctrl[k]];}
+function questions(d){
+  const q=[];
+  q.push('가설과 결과를 비교해 보세요. 가설이 맞았나요? 그래프에서 어떤 근거로 판단했나요?');
+  const mech={
+    ltool:'도구마다 평균이 달랐다면 어느 도구의 값을 더 믿을 수 있나요? 최소 눈금, 이어 잰 횟수, 기기가 받아들인 신호를 근거로 설명해 보세요.',
+    target:'길이가 길수록 측정값의 흔들림(표준편차)도 커졌나요? 그렇다면 왜 그럴까요?',
+    ref:'손에 들고 잰 값은 벽에 붙이고 잰 값보다 늘 한쪽으로 치우쳤나요? 이런 오차를 계통 오차라고 해요. 여러 번 재서 평균을 내면 줄어들까요?',
+    aim:'눈대중으로 겨눈 값이 더 길게 나왔다면 왜일까요? 직각삼각형의 빗변을 떠올려 보세요.',
+    mark:'끝점을 손가락으로 짚었을 때 값이 더 들쭉날쭉했나요? 이런 오차는 반복 측정으로 줄일 수 있을까요?',
+    pos:'위치마다 온도가 다른 까닭은 무엇일까요? 햇빛, 데워진 공기가 올라가는 것, 출입문을 함께 생각해 보세요.',
+    time:'오전과 오후의 온도 차이는 무엇 때문일까요? 그 차이가 센서의 성질 때문일 가능성은 없나요?',
+    blind:'블라인드를 닫았을 때 창가 온도가 얼마나 바뀌었나요? 공기 온도가 바뀐 것인지, 센서가 받는 햇빛이 바뀐 것인지 구분해 보세요.',
+    shade:'가리개를 씌웠을 때와 안 씌웠을 때 차이가 났다면, 둘 중 어느 쪽이 공기 온도에 더 가까울까요? 왜 그렇게 생각하나요?',
+    ttool:'두 온도 도구의 값이 다르게 나왔다면 최소 눈금, 영점, 반응 속도 중 무엇 때문일까요?',
+    wait:'기다린 시간이 길수록 값이 어떻게 변했나요? 언제 읽는 것이 좋을지 그래프 모양으로 설명해 보세요.'
+  };
+  q.push(mech[d.iv]);
+  q.push('같은 조건인데 값이 서로 다르게 나왔어요. 오차의 원인을 계통 오차(한쪽으로 치우침)와 우연 오차(들쭉날쭉함)로 나눠 하나씩 찾아보세요.');
+  q.push('이번에 쓴 도구가 받아들인 신호와, 그 신호로부터 얻은 정보를 구분해 설명해 보세요.');
+  q.push(`${d.q==='len'?'길이':'온도'}를 지금과 다른 센서로 잴 방법을 하나 더 제안해 보세요.`);
+  return q;
+}
+function renderAnalysis(){
+  const R=S.run,d=R.design,G=groupsOf(),m=MEAS[d.q];
+  const pick=G.filter(g=>g.n>=2)[0]||G.filter(g=>g.n)[0];
+  const diag=diagnose(G,d);
+  const Q=questions(d);
+  const ans=S.ans;
+  const tools=usedTools(d);
+  app.innerHTML=`
+  <section class="panel">
+    <div><span class="eyebrow">4단계</span><h2>결과 분석하기</h2></div>
+    <p class="lede">${esc(VARS[d.iv].short)}에 따라 ${esc(m.name)}이(가) 어떻게 달라졌는지 정리해요. 가로선은 평균, 세로줄은 표준편차, 점은 각 측정값이에요.</p>
+    <div class="tablewrap"><table><thead><tr><th>${esc(VARS[d.iv].short)}</th><th>n</th><th>평균 (${m.unit})</th><th>표준편차</th><th>최소~최대</th></tr></thead><tbody>
+    ${G.map(g=>`<tr><td>${esc(VARS[d.iv].fmt(g.lv))}</td><td class="mono">${g.n}</td><td class="mono">${g.n?fx(g.m,m.d+1):'–'}</td><td class="mono">${isNaN(g.s)?'–':fx(g.s,m.d+1)}</td><td class="mono">${g.n?`${fx(g.min,m.d)}~${fx(g.max,m.d)}`:'–'}</td></tr>`).join('')}
+    </tbody></table></div>
+    <div class="chart">${chartSVG(G,d)}</div>
+  </section>
+  ${pick?`<section class="panel calc">
+    <h3>직접 계산해 보기</h3>
+    <p class="fine">${esc(VARS[d.iv].fmt(pick.lv))}의 측정값: <span class="mono">${pick.v.map(v=>fx(v,m.d)).join(', ')}</span> ${m.unit}</p>
+    <div class="row"><label for="cm">평균</label><input id="cm" type="text" inputmode="decimal" value="${esc(ans.cm||'')}"><span class="mono">${m.unit}</span>
+    <label for="cr" style="margin-left:12px">범위(최대−최소)</label><input id="cr" type="text" inputmode="decimal" value="${esc(ans.cr||'')}"><span class="mono">${m.unit}</span>
+    <button class="btn ghost" id="chk">확인</button></div>
+    <p class="fine" id="chkmsg">${esc(ans.msg||'')}</p>
+  </section>`:''}
+  ${diag.length?`<section class="panel"><h3>설계 돌아보기</h3><ul class="notes">${diag.map(x=>`<li class="note">${esc(x)}</li>`).join('')}</ul></section>`:''}
+  <section class="panel">
+    <h3>신호와 정보 구분하기</h3>
+    <p class="fine">센서는 자연의 신호를 받아 전기 신호로 바꾸고, 기기는 그 신호를 계산해 숫자와 단위로 된 정보로 보여 줘요. 쓴 도구마다 받아들인 신호와 얻은 정보를 고르세요.</p>
+    ${tools.map(t=>{const a=S.match[t]||{};return `<div class="match"><b>${esc(ITEMS[t].name)}</b><select data-t="${t}" data-f="sig" aria-label="${esc(ITEMS[t].name)}가 받아들인 신호"><option value="">받아들인 신호</option>${SIGOPTS.map(o=>`<option ${a.sig===o?'selected':''}>${o}</option>`).join('')}</select><select data-t="${t}" data-f="info" aria-label="${esc(ITEMS[t].name)}로 얻은 정보"><option value="">얻은 정보</option>${['거리','온도','시간','질량'].map(o=>`<option ${a.info===o?'selected':''}>${o}</option>`).join('')}</select></div>`;}).join('')}
+    <div class="row"><button class="btn ghost" id="chkSig">확인</button></div>
+    ${S.matchFb?`<ul class="notes">${S.matchFb.map(f=>`<li class="${f.ok?'ok':'note'}">${esc(f.t)}</li>`).join('')}</ul>`:''}
+  </section>
+  <section class="panel">
+    <h3>생각해 볼 질문</h3>
+    <ol class="qs">${Q.map((x,i)=>`<li><p>${esc(x)}</p><textarea data-q="${i}" placeholder="내 생각">${esc(ans['q'+i]||'')}</textarea></li>`).join('')}</ol>
+    <div class="row"><button class="btn ghost" id="reveal">${S.reveal?'실제 값을 그래프에 표시함':'가상 교실의 실제 값 보기'}</button><span class="fine">실제 실험에서는 참값을 알 수 없어요. 질문에 먼저 답한 뒤 열어 보세요.</span></div>
+    ${S.reveal?`<ul class="notes">${G.map(g=>`<li>${esc(VARS[d.iv].fmt(g.lv))}: 실제 ${d.q==='len'?'길이':'공기 온도'} <span class="mono">${fx(trueOf(g.lv,d),d.q==='len'?3:1)} ${m.unit}</span></li>`).join('')}${d.q==='temp'?`<li>내 온도 도구의 영점 어긋남: <span class="mono">${OFF[d.ctrl.ttool]>=0?'+':''}${fx(OFF[d.ctrl.ttool],2)} °C</span></li>`:''}</ul>`:''}
+  </section>
+  <section class="panel">
+    <h3>키트 실험으로 넘어가기</h3>
+    <ul class="notes">
+      <li>여기서 세운 설계 그대로 키트로 해 보세요. 레이저 거리 측정기가 없다면 스마트폰 측정 앱을 써도 돼요. 앱이 어디를 기준점으로 삼는지 먼저 확인하세요.</li>
+      <li>같은 길이를 줄자로도 한 번 재서 기기 값과 비교해 보세요. 줄자를 이어 잴 때는 끝점마다 마스킹 테이프로 표시해요.</li>
+      <li>온도 센서는 값이 자리 잡을 때까지 걸리는 시간을 먼저 재 보고, 그 시간을 읽는 규칙으로 정해요. 창가에서는 가리개를 씌워 햇빛을 막아요.</li>
+      <li>레이저는 사람 눈에 비추지 않고, 창가에서 몸을 밖으로 내밀지 않아요.</li>
+    </ul>
+  </section>
+  <section class="panel">
+    <h3>내 실험 요약</h3>
+    <pre class="report" id="report">${esc(report(G,d))}</pre>
+    <div class="row end"><button class="btn ghost" id="redo">다른 조건으로 다시 설계</button><button class="btn ghost" id="copy">요약 복사</button></div>
+  </section>`;
+  if($('#chk'))$('#chk').onclick=()=>{
+    const a=num($('#cm').value),b=num($('#cr').value);ans.cm=$('#cm').value;ans.cr=$('#cr').value;
+    const step=Math.pow(10,-m.d),tm=pick.m,tr=pick.max-pick.min;
+    const okM=Math.abs(a-tm)<=step*0.6,okR=Math.abs(b-tr)<=step*0.6;
+    $('#cm').className=okM?'good':'bad';$('#cr').className=okR?'good':'bad';
+    ans.msg=okM&&okR?`맞아요. 평균 ${fx(tm,m.d+1)} ${m.unit}, 범위 ${fx(tr,m.d)} ${m.unit}.${pick.n>=2?` 표준편차를 √n으로 나눈 값 ${fx(pick.u,m.d+1)} ${m.unit}을 불확도로 써서 ${fx(tm,m.d+1)} ± ${fx(pick.u,m.d+1)} ${m.unit}로 나타낼 수 있어요.`:''} 조건 사이 차이가 이 흔들림보다 컸나요?`:`다시 계산해 보세요. ${!okM?'평균은 측정값을 모두 더해 개수로 나눠요. ':''}${!okR?'범위는 가장 큰 값에서 가장 작은 값을 빼요.':''}`;
+    $('#chkmsg').textContent=ans.msg;
+    log(`계산 확인: 평균 ${okM?'정답':'오답'}, 범위 ${okR?'정답':'오답'}`);renderNotebook();
+  };
+  app.querySelectorAll('select[data-t]').forEach(s=>s.onchange=()=>{const t=s.dataset.t;S.match[t]=S.match[t]||{};S.match[t][s.dataset.f]=s.value;});
+  $('#chkSig').onclick=()=>{S.matchFb=tools.map(t=>{const a=S.match[t]||{};return a.sig===SIG[t]&&a.info===INFO[t]?{ok:true,t:`${ITEMS[t].name}: ${SIG[t]} → ${INFO[t]}. ${SIGWHY[t]}`}:{t:`${ITEMS[t].name}: 이 도구가 직접 받아들이는 것이 무엇인지 다시 생각해 보세요.`};});log('신호와 정보 구분 확인');renderAnalysis();renderNotebook();};
+  app.querySelectorAll('textarea[data-q]').forEach(t=>t.oninput=e=>{ans['q'+t.dataset.q]=e.target.value;$('#report').textContent=report(G,d);});
+  $('#reveal').onclick=()=>{if(!S.reveal){S.reveal=true;log('가상 교실의 실제 값 확인');}renderAnalysis();renderNotebook();};
+  $('#redo').onclick=()=>{log('다른 조건으로 다시 설계');S.run=null;S.reveal=false;S.matchFb=null;go(1);};
+  $('#copy').onclick=function(){const txt=report(G,d);const done=()=>{this.textContent='복사했어요';setTimeout(()=>this.textContent='요약 복사',1800);};
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done,()=>{selectReport();});}else selectReport();};
+}
+function selectReport(){const r=document.createRange();r.selectNodeContents($('#report'));const s=window.getSelection();s.removeAllRanges();s.addRange(r);}
+function report(G,d){
+  const m=MEAS[d.q];
+  const L=[];
+  L.push('[PHY3-01] 스마트 기기로 교실의 길이와 온도 재기');
+  L.push(`잴 기본량: ${QN[d.q]} (${m.unit})`);
+  L.push(`조작 변인: ${VARS[d.iv].label} — ${d.levels.map(VARS[d.iv].fmt).join(' / ')}`);
+  L.push('통제 변인: '+VAR_ORDER[d.q].filter(k=>k!==d.iv).map(k=>`${VARS[k].short} ${VARS[k].fmt(d.ctrl[k])}`).join(', '));
+  L.push(`반복 ${d.n}회`);
+  if(d.hypo) L.push(`가설: ${d.hypo}`);
+  if(d.why) L.push(`설계 이유: ${d.why}`);
+  L.push('결과 (평균 ± 표준편차, n):');
+  G.forEach(g=>L.push(`  ${VARS[d.iv].fmt(g.lv)}: ${g.n?fx(g.m,m.d+1):'–'}${isNaN(g.s)?'':' ± '+fx(g.s,m.d+1)} ${m.unit} (n=${g.n})`));
+  const ex=S.run.trials.filter(t=>t.excluded);
+  if(ex.length) L.push(`제외한 측정: ${ex.map(t=>'#'+t.i+'('+t.reason+')').join(', ')}`);
+  questions(d).forEach((q,i)=>{const a=(S.ans['q'+i]||'').trim();if(a)L.push(`Q${i+1}. ${a}`);});
+  return L.join('\n');
+}
+
+setSteps();render();
+})();
+</script>

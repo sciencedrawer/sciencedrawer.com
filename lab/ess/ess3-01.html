@@ -1,0 +1,844 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="sdlab-version" content="2026-12-17">
+<title>ESS3-01 분광기 눈금을 맞춰 별의 원소 찾기 · 스펙트럼 비교</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@700;800&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<style>
+:root{
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+  --bg:#F7F4EE;--surface:#FFFFFF;--surface-2:#FBFAF7;--ink:#0F1A2D;--muted:#565D69;--line:#E4DED3;
+  --accent:#8A5714;--accent-soft:#F4EBDD;--ok:#1F7A55;--warn:#A55A00;--warn-soft:#FBEFDD;
+  --glass:#DCE6EE;--glass-edge:#8FA2B1;--liquid:#E9EFF5;--bench:#C9D0D8;--paper:#FFFFFF;--tint:#BFD0EC;--sheet:#FFFFFF;--rule:#A9AEB6;--nbline:#EFE9DE;
+  --f-display:"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --f-body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F1A2D;--surface:#17243B;--surface-2:#202C42;--ink:#F3F0EA;--muted:#A7B0BE;--line:#2B3A55;
+    --accent:#E3B56E;--accent-soft:#3C3E44;--ok:#5CC897;--warn:#E8A24A;--warn-soft:#33270F;
+    --glass:#243240;--glass-edge:#6F8597;--liquid:#2A3542;--bench:#2A313B;--paper:#E9EDF2;--tint:#34477A;--sheet:#17243B;--rule:#2B3A55;--nbline:#1E2B44;color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F1A2D;--surface:#17243B;--surface-2:#202C42;--ink:#F3F0EA;--muted:#A7B0BE;--line:#2B3A55;
+  --accent:#E3B56E;--accent-soft:#3C3E44;--ok:#5CC897;--warn:#E8A24A;--warn-soft:#33270F;
+  --glass:#243240;--glass-edge:#6F8597;--liquid:#2A3542;--bench:#2A313B;--paper:#E9EDF2;--tint:#34477A;--sheet:#17243B;--rule:#2B3A55;--nbline:#1E2B44;color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+html,body{background:var(--bg);color:var(--ink)}
+body{margin:0;font-family:var(--f-body);font-size:15px;line-height:1.6;padding-inline:16px;padding-block:20px 48px}
+[hidden]{display:none!important}
+img{max-width:100%}
+h1,h2,h3,p,.lede,label,li,td{word-break:keep-all;overflow-wrap:anywhere}
+.sdback{display:inline-flex;align-items:center;gap:6px;font-family:var(--f-mono);font-size:12px;letter-spacing:.06em;color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 12px;align-self:flex-start}
+.sdback:hover,.sdback:focus-visible{color:var(--ink);border-color:var(--ink)}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:20px;align-items:start}
+#app{display:flex;flex-direction:column;gap:20px;min-width:0}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.25}
+h1{font-size:clamp(24px,5vw,34px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:20px;font-weight:800}
+h3{font-size:15px;font-weight:700}
+p{margin:0}
+.eyebrow{font-family:var(--f-mono);font-size:11px;letter-spacing:.08em;color:var(--muted)}
+.lede{color:var(--muted);max-width:62ch}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.fine{font-size:12.5px;color:var(--muted)}
+header{display:flex;flex-direction:column;gap:8px}
+.brand{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.brand-mark{width:18px;height:14px;border:2px solid var(--ink);border-radius:2px;position:relative}
+.brand-mark::after{content:"";position:absolute;left:5px;right:5px;top:4px;height:2px;background:var(--accent)}
+.ver{font-family:var(--f-mono);font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 6px}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{counter-increment:s;font-size:12px;color:var(--muted);border-top:3px solid var(--line);padding-top:6px;min-width:0}
+.steps li::before{content:counter(s) " ";font-family:var(--f-mono);font-weight:600}
+.steps li.on{color:var(--ink);border-color:var(--accent);font-weight:600}
+.steps li.done{color:var(--ink);border-color:var(--ink)}
+.topnav{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.topnav .btn{padding:7px 12px;font-size:13px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.shelf-title{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+.item{all:unset;box-sizing:border-box;cursor:pointer;background:var(--surface-2);border:1.5px solid var(--line);border-radius:8px;padding:8px 10px 8px 6px;display:grid;grid-template-columns:40px minmax(0,1fr);gap:8px;align-items:center;min-width:0}
+.item svg{width:40px;height:40px}
+.item div{display:flex;flex-direction:column;gap:1px;min-width:0}
+.item b{font-weight:600;font-size:14px;line-height:1.35}
+.item span{font-size:12px;color:var(--muted);line-height:1.4}
+.item .lab{color:var(--warn);font-weight:600}
+.item[aria-pressed="true"]{border-color:var(--ink);background:var(--surface);box-shadow:inset 0 0 0 1px var(--ink)}
+.item[aria-pressed="true"] b::before{content:"✓ ";color:var(--accent)}
+.item.fixed{cursor:default;border-style:dashed}
+.item:focus-visible,.btn:focus-visible,.chip:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,canvas:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+svg.ico{fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+svg.ico .f{fill:var(--tint);stroke:none}
+.btn{all:unset;box-sizing:border-box;cursor:pointer;font-family:var(--f-body);font-weight:600;font-size:14px;padding:10px 16px;border-radius:8px;background:var(--ink);color:var(--bg);text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.accent{background:var(--accent);color:#fff}
+.btn[disabled]{opacity:.38;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row.end{justify-content:flex-end}
+.notes{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.notes li{font-size:13.5px;padding:8px 10px;border-radius:6px;background:var(--surface-2);border-left:3px solid var(--muted)}
+.notes li.block{border-color:var(--accent);background:var(--accent-soft)}
+.notes li.note{border-color:var(--warn);background:var(--warn-soft)}
+.notes li.okk{border-color:var(--ok)}
+.safety{font-size:13.5px;padding:10px 12px;border-radius:8px;background:var(--warn-soft);border:1px solid var(--warn);display:flex;gap:10px;align-items:flex-start}
+.safety b{color:var(--warn);flex:none}
+.field{display:flex;flex-direction:column;gap:8px;padding-block:12px;border-top:1px solid var(--line)}
+.field:first-of-type{border-top:0;padding-top:0}
+.field .help{font-size:12.5px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{all:unset;box-sizing:border-box;cursor:pointer;padding:6px 12px;border-radius:999px;border:1.5px solid var(--line);font-size:13.5px}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip[disabled]{opacity:.4;cursor:not-allowed}
+input[type=text],textarea,select{font:inherit;color:var(--ink);background:var(--surface-2);border:1.5px solid var(--line);border-radius:6px;padding:8px 10px;width:100%}
+textarea{min-height:70px;resize:vertical}
+select{width:auto;padding:5px 8px;font-size:13px}
+.check{display:flex;gap:8px;align-items:flex-start;font-size:14px;cursor:pointer}
+.check input{margin-top:4px;accent-color:var(--accent)}
+.check.dis{opacity:.45;cursor:not-allowed}
+.gridwrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:6px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle;font-variant-numeric:tabular-nums}
+th{font-weight:600;color:var(--muted);font-size:12px;white-space:nowrap}
+.reftable{min-width:420px}
+.wide{min-width:560px}
+.colorchip{display:inline-block;width:12px;height:12px;border-radius:50%;border:1px solid var(--glass-edge);vertical-align:-2px;margin-right:4px}
+/* 분광기 화면 */
+.scope{background:#05070A;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.scope canvas{width:100%;display:block;border-radius:4px;cursor:crosshair;touch-action:manipulation}
+.scope .cap{font-family:var(--f-mono);font-size:11.5px;color:#9AA5B5;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.card canvas{width:100%;display:block;cursor:crosshair;touch-action:manipulation}
+.card .cap{font-family:var(--f-mono);font-size:11.5px;color:#586375;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.srcnav{display:flex;flex-wrap:wrap;gap:4px}
+.srcnav button{all:unset;box-sizing:border-box;cursor:pointer;font-size:12.5px;border:1px solid var(--line);border-radius:4px;padding:3px 8px;color:var(--muted)}
+.srcnav button.done{border-color:var(--ink);color:var(--ink)}
+.srcnav button.cur{border-color:var(--accent);color:var(--accent);font-weight:600}
+.srcnav button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.msg{font-size:13.5px;min-height:1.6em}
+.chart svg{width:100%;height:auto;display:block}
+.calc{font-family:var(--f-mono);font-size:13px;line-height:1.7;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:12px;overflow-x:auto;white-space:pre}
+.qa{display:flex;flex-direction:column;gap:12px}
+.qa label{font-size:14px;font-weight:600;line-height:1.5}
+.qa .help{font-size:12.5px;color:var(--muted);font-weight:400}
+.kitnext{border-left:3px solid var(--accent);padding:10px 12px;background:var(--accent-soft);border-radius:6px;font-size:13.5px;display:flex;flex-direction:column;gap:6px}
+pre.report{white-space:pre-wrap;font-family:var(--f-mono);font-size:12.5px;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:12px;margin:0;max-height:320px;overflow:auto}
+.good{color:var(--ok);font-weight:600}.meh{color:var(--warn);font-weight:600}.bad{color:var(--accent);font-weight:600}
+.reveal{border:1px dashed var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:8px}
+/* 기록지 */
+.nb{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);max-height:calc(100vh - 24px);overflow:auto;background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:14px;background-image:linear-gradient(var(--nbline) 1px,transparent 1px);background-size:100% 26px;background-position:0 12px}
+.nb-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.nb section{display:flex;flex-direction:column;gap:6px}
+.nb h3{font-size:13px}
+.kit{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px}
+.kit li{font-size:12px;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:2px 7px}
+.dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:12.5px;margin:0}
+.dl dt{color:var(--muted)}.dl dd{margin:0}
+.entries{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:12.5px}
+.entries li{display:grid;grid-template-columns:38px 1fr;gap:6px;line-height:1.45}
+.entries time{font-family:var(--f-mono);color:var(--muted);font-size:11px;padding-top:1px}
+.entries li.memo span{color:var(--accent);font-weight:500}
+.entries small{color:var(--muted);font-size:11px}
+.memo-in{display:flex;flex-direction:column;gap:6px}
+.memo-in textarea{min-height:56px;background:var(--surface);font-size:13.5px}
+.nbtoggle,.nbclose{display:none}
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr}
+  .nb{position:fixed;left:0;right:0;bottom:0;top:auto;max-height:78vh;z-index:30;border-radius:14px 14px 0 0;transform:translateY(105%);transition:transform .25s ease;box-shadow:0 -8px 30px rgba(0,0,0,.18);padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+  .nb.open{transform:none}
+  .nbtoggle{display:flex;position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:25;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+  .nbclose{display:inline-flex}
+}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+.sdfoot{display:flex;align-items:center;gap:8px;margin-top:4px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.sdfoot .rev{display:none}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .sdfoot .std{display:none}:root:not([data-theme="light"]) .sdfoot .rev{display:block}}
+:root[data-theme="dark"] .sdfoot .std{display:none}:root[data-theme="dark"] .sdfoot .rev{display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="sdback" href="index.html#ESS3">← SD-Lab · ESS3</a>
+  <header>
+    <div class="brand"><span class="eyebrow">ESS3-01</span><span class="ver">v2026-12-17</span></div>
+    <h1>분광기 눈금을 맞춰 별의 원소 찾기</h1>
+    <p class="lede">Researcher, 방전관의 밝은 선으로 분광기 눈금을 파장(nm)으로 바꾼 뒤, 미지의 별 S가 남긴 검은 선이 어떤 원소의 것인지 가려내 보세요. 어떤 분광기와 광원을 고르고 슬릿을 얼마나 열고 어떻게 읽는지에 따라 정확도가 달라져요. 여기서 세운 설계를 들고 키트 실험으로 넘어가면 됩니다.</p>
+  </header>
+  <ol class="steps" id="steps"><li>준비물</li><li>실험 설계</li><li>실험</li><li>결과 분석</li></ol>
+  <div class="topnav">
+    <button class="btn ghost" id="navBack">← 이전 단계</button>
+    <button class="btn ghost" id="navReset">처음부터 다시</button>
+  </div>
+  <div class="layout">
+    <main id="app"></main>
+    <aside class="nb" id="nb" aria-label="실험 기록지">
+      <div class="nb-head"><div><span class="eyebrow">실험 기록지</span><h3 id="nbdate"></h3></div><button class="btn ghost nbclose" id="nbclose">닫기</button></div>
+      <div id="nbdyn" style="display:flex;flex-direction:column;gap:14px"></div>
+      <section class="memo-in">
+        <label class="fine" for="memo">메모 · 관찰한 것, 고민한 것, 바꾸고 싶은 것</label>
+        <textarea id="memo" placeholder="예: 슬릿을 넓혔더니 수은의 노란 선 두 개가 하나로 보였다"></textarea>
+        <button class="btn" id="memoAdd">메모 남기기</button>
+      </section>
+    </aside>
+  </div>
+  <button class="btn nbtoggle" id="nbtoggle">기록지 열기</button>
+  <footer class="sdfoot"><span class="std"><svg style="height:20px;width:auto;display:block" xmlns="http://www.w3.org/2000/svg" width="16" height="16" aria-label="과학자의 서랍 심볼" role="img" viewBox="0 0 16 16"><title>과학자의 서랍 심볼</title><!--! Science Drawer / 과학자의 서랍 symbol, final 2026-10-27: drawer front + brass cup pull + reagent droplet. 16-unit grid.--><rect width="16" height="16" fill="#0F1A2D" rx="3.5"/><path fill="#FFF" d="M2.35 7h11.3c.33 0 .6.27.6.6v5.3a.6.6 0 0 1-.6.6H2.35a.6.6 0 0 1-.6-.6V7.6c0-.33.27-.6.6-.6"/><path fill="#D4A23A" d="M5.5 9.3h5v.6c0 1.08-1.12 1.95-2.5 1.95s-2.5-.87-2.5-1.95ZM8 .9c.21 2.12 1.15 2.81 1.15 3.85 0 .64-.51 1.15-1.15 1.15s-1.15-.51-1.15-1.15c0-1.04.94-1.73 1.15-3.85"/></svg></span><span class="rev"><svg style="height:20px;width:auto;display:block" xmlns="http://www.w3.org/2000/svg" width="16" height="16" aria-label="과학자의 서랍 심볼 — 반전" role="img" viewBox="0 0 16 16"><title>과학자의 서랍 심볼 — 반전</title><!--! Science Drawer / 과학자의 서랍 symbol, final 2026-10-27: drawer front + brass cup pull + reagent droplet. 16-unit grid.--><path fill="#FFF" d="M2.35 7h11.3c.33 0 .6.27.6.6v5.3a.6.6 0 0 1-.6.6H2.35a.6.6 0 0 1-.6-.6V7.6c0-.33.27-.6.6-.6"/><path fill="#D4A23A" d="M5.5 9.3h5v.6c0 1.08-1.12 1.95-2.5 1.95s-2.5-.87-2.5-1.95ZM8 .9c.21 2.12 1.15 2.81 1.15 3.85 0 .64-.51 1.15-1.15 1.15s-1.15-.51-1.15-1.15c0-1.04.94-1.73 1.15-3.85"/></svg></span><span>과학자의 서랍</span></footer>
+</div>
+<script>
+(function(){
+"use strict";
+/* ---------- 상수와 근거 ----------
+ 파장(공기 중, nm): 표준 분광선 값. 수소 발머 계열 656.3·486.1·434.0·410.2,
+ 수은 404.7·407.8·435.8·546.1·577.0·579.1, 헬륨 447.1·471.3·492.2·501.6·587.6·667.8,
+ 나트륨 589.0·589.6, 네온 585.2~692.9 주요선, 태양 프라운호퍼선(H·Na·Mg·Fe, 지구 대기 O2 686.7).
+ 선의 상대 밝기·흡수 깊이, 분광기 눈금 배율, 슬릿 폭, 읽기 오차는 화면 표현을 위한 근사값.
+ 연속 스펙트럼: 플랑크 복사식 B(λ,T) ∝ λ^-5 / (exp(hc/λkT) − 1), hc/k = 1.4388×10^7 nm·K.
+ 회절격자: 눈금 위치가 파장에 거의 비례(직선). 프리즘: 굴절률이 코시 식 n = A + B/λ² 꼴로 변해 눈금이 비선형. */
+const HCK = 1.4388e7;
+const $ = s=>document.querySelector(s);
+const app = $("#app");
+function gauss(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+function U(a,b){return a+Math.random()*(b-a);}
+function esc(t){return String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+function f1(x){return (Math.round(x*10)/10).toFixed(1);}
+function f2(x){return (Math.round(x*100)/100).toFixed(2);}
+function f3(x){return (Math.round(x*1000)/1000).toFixed(3);}
+function now(){const d=new Date();return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");}
+function g(l,mu,s){return Math.exp(-0.5*((l-mu)/s)**2);}
+
+const bbMax={};
+function bbRaw(l,T){return 1/(Math.pow(l,5)*(Math.exp(HCK/(l*T))-1));}
+function bb(l,T){ if(!bbMax[T]){let m=0;for(let x=400;x<=700;x+=5)m=Math.max(m,bbRaw(x,T));bbMax[T]=m;} return bbRaw(l,T)/bbMax[T]; }
+
+function wl2rgb(w){
+  let r=0,gg=0,b=0;
+  if(w<440){r=-(w-440)/60;b=1;} else if(w<490){gg=(w-440)/50;b=1;} else if(w<510){gg=1;b=-(w-510)/20;}
+  else if(w<580){r=(w-510)/70;gg=1;} else if(w<645){r=1;gg=-(w-645)/65;} else {r=1;}
+  let f=1; if(w<420) f=0.3+0.7*(w-380)/40; else if(w>680) f=0.3+0.7*(760-w)/80;
+  return [Math.max(0,r*f),Math.max(0,gg*f),Math.max(0,b*f)];
+}
+function hex(l){const c=wl2rgb(l).map(v=>Math.round(255*Math.pow(v,0.8)));return `rgb(${c[0]},${c[1]},${c[2]})`;}
+function colorName(l){return l<450?"보라":l<490?"파랑":l<500?"청록":l<565?"초록":l<590?"노랑":l<625?"주황":"빨강";}
+
+/* ---------- 광원과 도구 ---------- */
+const H_LINES=[[656.3,1],[486.1,.55],[434.0,.3],[410.2,.12]];
+const HG_LINES=[[404.7,.45],[407.8,.1],[435.8,.8],[546.1,1],[577.0,.42],[579.1,.42]];
+const HE_LINES=[[447.1,.35],[471.3,.12],[492.2,.15],[501.6,.35],[587.6,1],[667.8,.3]];
+const NA_LINES=[[589.0,1],[589.6,.8],[568.6,.07],[498.2,.05]];
+const NE_LINES=[[540.1,.1],[585.2,.8],[588.2,.35],[594.5,.45],[597.6,.2],[603.0,.2],[607.4,.35],[609.6,.45],[614.3,.6],[616.4,.3],[621.7,.35],[626.6,.45],[633.4,.55],[638.3,.5],[640.2,1],[650.7,.7],[659.9,.35],[667.8,.3],[671.7,.2],[692.9,.3]];
+const SRC = {
+  sun:{name:"햇빛",sub:"창가에서 흰 종이에 비친 빛",cont:l=>0.92*bb(l,5800),
+       abs:[[656.3,.6],[686.7,.45],[589.0,.55],[589.6,.5],[527.0,.35],[518.4,.42],[517.3,.4],[516.7,.35],[495.8,.2],[486.1,.55],[438.4,.3],[434.0,.4],[430.8,.45],[410.2,.35]]},
+  inc:{name:"백열등",sub:"필라멘트 전구",cont:l=>bb(l,2800)},
+  fluo:{name:"형광등",sub:"삼파장 형광등",cont:l=>0.06+0.22*g(l,450,24),
+       em:[[404.7,.3],[435.8,.65],[546.1,.9],[577.0,.2],[579.1,.2],[543.5,.5],[487.5,.3],[586.0,.2],[611.6,1],[627.0,.15]]},
+  led:{name:"백색 LED 등",sub:"스탠드 조명",cont:l=>Math.min(1,0.85*g(l,452,11)+0.7*Math.exp(-(((l-565)/62)**2)))},
+  H:{name:"수소 방전관",sub:"",lab:true,el:"H",em:H_LINES},
+  He:{name:"헬륨 방전관",sub:"",lab:true,el:"He",em:HE_LINES},
+  Ne:{name:"네온 방전관",sub:"",lab:true,el:"Ne",em:NE_LINES},
+  Hg:{name:"수은 방전관",sub:"",lab:true,el:"Hg",em:HG_LINES},
+  Na:{name:"나트륨 램프",sub:"주황빛 가로등 램프",lab:true,el:"Na",em:NA_LINES}
+};
+const SRC_ORDER=["sun","inc","fluo","led","H","He","Ne","Hg","Na"];
+const TOOLS = [
+  {id:"grating",name:"종이 회절격자 분광기",sub:"눈금 0~100",kind:"spec"},
+  {id:"prism",name:"프리즘 분광기",sub:"눈금 0~100",kind:"spec"},
+  {id:"cd",name:"CD 조각",sub:"눈금 없음",kind:"spec"},
+  {id:"phone",name:"스마트폰",sub:"사진 촬영·확대",kind:"etc"},
+  {id:"ruler",name:"30 cm 자",sub:"1 mm 눈금",kind:"etc"},
+  {id:"paper",name:"흰 종이",sub:"A4",kind:"etc"},
+  {id:"curtain",name:"암막 커튼",sub:"방을 어둡게",kind:"etc"},
+  {id:"lens",name:"돋보기",sub:"",kind:"etc"},
+  {id:"cello",name:"빨간 셀로판지",sub:"",kind:"etc"},
+  {id:"therm",name:"온도계",sub:"",kind:"etc"}
+];
+const TOOL={}; TOOLS.forEach(t=>TOOL[t.id]=t);
+const EL={H:"수소",He:"헬륨",Ne:"네온",Hg:"수은",Na:"나트륨"};
+/* 보정용 기준선 표(학생에게 주는 값) */
+const REF={H:[656.3,486.1,434.0,410.2], Hg:[404.7,435.8,546.1,577.0,579.1]};
+const CAL_SRC=["H","Hg","fluo"];
+function refOf(id){return id==="fluo"?REF.Hg:REF[id];}
+
+/* 미지의 별 S */
+const STARS={
+  A:{T:9500, label:"A형에 가까운 뜨거운 별", lines:[[656.3,.7,"H"],[486.1,.75,"H"],[434.0,.7,"H"],[410.2,.6,"H"]]},
+  B:{T:20000,label:"B형에 가까운 매우 뜨거운 별", lines:[[656.3,.35,"H"],[486.1,.4,"H"],[434.0,.4,"H"],[410.2,.35,"H"],[447.1,.45,"He"],[471.3,.2,"He"],[492.2,.25,"He"],[501.6,.25,"He"],[587.6,.4,"He"],[667.8,.3,"He"]]},
+  G:{T:5800, label:"태양과 비슷한 G형 별", lines:[[656.3,.4,"H"],[486.1,.35,"H"],[434.0,.3,"H"],[410.2,.2,"H"],[589.0,.6,"Na"],[589.6,.55,"Na"],[516.7,.35,"Mg"],[517.3,.4,"Mg"],[518.4,.45,"Mg"],[527.0,.35,"Fe"],[438.4,.3,"Fe"],[495.8,.2,"Fe"],[430.8,.4,"Fe"]]}
+};
+const ELX={H:"수소",He:"헬륨",Na:"나트륨",Mg:"마그네슘",Fe:"철"};
+
+const SLIT={narrow:{fw:.5,br:.55,sd:.8,label:"좁게"},normal:{fw:1.0,br:1,sd:1,label:"보통"},wide:{fw:2.4,br:1.6,sd:1.8,label:"넓게"}};
+const STAR_FW=1.2, STAR_SD=0.35;
+
+/* ---------- 상태 ---------- */
+let S;
+function fresh(){
+  const keys=Object.keys(STARS);
+  return {
+    step:0, kit:new Set(), cur:0,
+    env:{a:U(4,7), b:U(0.292,0.308), pa:U(4,7), ca:U(3,6), cb:U(0.18,0.2), star:keys[Math.floor(Math.random()*keys.length)]},
+    d:{spec:null, slit:"normal", method:null, reps:3, dark:false, cal:new Set(), hyp:"", why:"", sig:""},
+    obs:{}, star:{lines:[]}, assign:{}, match:{}, concl:"", revealed:false, ans:{}, log:[]
+  };
+}
+S=fresh();
+function has(id){return S.kit.has(id);}
+function kitSrc(){return SRC_ORDER.filter(id=>has(id));}
+function kitSpec(){return TOOLS.filter(t=>t.kind==="spec"&&has(t.id)).map(t=>t.id);}
+function log(text,memo){S.log.push({t:now(),text,memo:!!memo});renderNB();}
+function itemName(id){return SRC[id]?SRC[id].name:TOOL[id].name;}
+
+/* ---------- 분광기 눈금 ---------- */
+function mapPos(l){
+  const e=S.env, sp=S.d.spec;
+  if(sp==="prism"){const f=(1/160000-1/(l*l))/(1/160000-1/490000); return e.pa+90*f;}
+  if(sp==="cd") return e.ca+e.cb*(l-400);
+  return e.a+e.b*(l-400);
+}
+function posMax(){return S.d.spec==="cd"?65:100;}
+function unitRatio(){return S.d.spec==="cd"?S.env.cb/0.3:1;}
+function unitName(){return S.d.spec==="cd"?"mm":"눈금";}
+function canRead(){const d=S.d; if(!d.method) return false; if(d.spec==="cd") return d.method==="photo"&&has("ruler"); return true;}
+function invMap(p){let lo=380,hi=720;for(let i=0;i<32;i++){const m=(lo+hi)/2;if(mapPos(m)<p)lo=m;else hi=m;}return (lo+hi)/2;}
+function readSD(){const d=S.d;const base=d.method==="photo"?(d.spec==="cd"?.2:.1):.25;return base*SLIT[d.slit].sd*(d.dark?1:1.3);}
+
+function labPeaks(id){
+  const L=SRC[id], d=S.d, sl=SLIT[d.slit], fw=sl.fw*unitRatio();
+  const thrE=d.dark?0.1:0.28, thrA=d.dark?0.12:0.22;
+  let it=[];
+  (L.em||[]).forEach(([l,a])=>it.push({l,a:a*sl.br,raw:a,kind:"em"}));
+  (L.abs||[]).forEach(([l,a])=>it.push({l,a:a*Math.min(1,L.cont(l)*1.5),raw:a,kind:"abs"}));
+  it.forEach(x=>x.p=mapPos(x.l)); it=it.filter(x=>x.p>=0&&x.p<=posMax()).sort((x,y)=>x.p-y.p);
+  const gs=[]; it.forEach(x=>{const q=gs[gs.length-1]; if(q&&q.kind===x.kind&&x.p-q.last<0.85*fw){q.items.push(x);q.last=x.p;} else gs.push({kind:x.kind,items:[x],last:x.p});});
+  return gs.map(q=>{const w=q.items.reduce((s,x)=>s+x.a,0);
+    return {key:q.items.map(x=>x.l).join("+"), p:q.items.reduce((s,x)=>s+x.p*x.a,0)/w, l:q.items.reduce((s,x)=>s+x.l*x.a,0)/w,
+      amp:Math.max(...q.items.map(x=>x.a)), raw:Math.max(...q.items.map(x=>x.raw)), kind:q.kind, n:q.items.length, vis:Math.max(...q.items.map(x=>x.a))>=(q.kind==="em"?thrE:thrA)};});
+}
+function starPeaks(){
+  const st=STARS[S.env.star]; const it=st.lines.map(([l,a,el])=>({l,a,el})).sort((x,y)=>x.l-y.l);
+  const gs=[]; it.forEach(x=>{const q=gs[gs.length-1]; if(q&&x.l-q.last<1.0){q.items.push(x);q.last=x.l;} else gs.push({items:[x],last:x.l});});
+  return gs.map(q=>{const w=q.items.reduce((s,x)=>s+x.a,0);return {key:q.items.map(x=>x.l).join("+"), l:q.items.reduce((s,x)=>s+x.l*x.a,0)/w, amp:Math.max(...q.items.map(x=>x.a)), els:[...new Set(q.items.map(x=>x.el))], vis:true};});
+}
+
+/* ---------- 그리기 ---------- */
+function setupCanvas(cv,h){
+  const dpr=window.devicePixelRatio||1, w=cv.clientWidth||600;
+  cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr); cv.style.height=h+"px";
+  const ctx=cv.getContext("2d"); ctx.setTransform(dpr,0,0,dpr,0,0); return {ctx,w,h};
+}
+function drawLab(cv,id){
+  const L=SRC[id], d=S.d, sl=SLIT[d.slit], fw=sl.fw*unitRatio(), PM=posMax();
+  const scale=canRead(), H=scale?96:70, SH=62;
+  const {ctx,w}=setupCanvas(cv,H);
+  ctx.fillStyle="#000"; ctx.fillRect(0,0,w,H);
+  const k=4*Math.LN2/(fw*fw);
+  const lines=(L.em||[]).map(([l,a])=>[mapPos(l),a*sl.br]);
+  const abs=(L.abs||[]).map(([l,a])=>[mapPos(l),a]);
+  for(let x=0;x<w;x++){
+    const p=(x+0.5)/w*PM, l=invMap(p);
+    if(l<385||l>715) continue;
+    let I=L.cont?L.cont(l)*Math.min(1,0.9*sl.br):0;
+    if(abs.length){let f=1;abs.forEach(([lp,a])=>{f*=1-a*Math.exp(-k*(p-lp)**2);});I*=f;}
+    lines.forEach(([lp,a])=>{I+=a*Math.exp(-k*(p-lp)**2);});
+    I=Math.min(1,I);
+    const c=wl2rgb(l).map(v=>{let y=Math.pow(v*I,0.8); if(!d.dark) y=y*0.78+0.17; return Math.round(255*Math.min(1,y));});
+    ctx.fillStyle=`rgb(${c[0]},${c[1]},${c[2]})`; ctx.fillRect(x,0,1.2,SH);
+  }
+  const o=S.obs[id];
+  if(o) o.lines.forEach((ln,i)=>{ if(ln.p==null) return; const x=ln.true/PM*w; ctx.fillStyle="#fff"; ctx.beginPath(); ctx.moveTo(x,SH+1); ctx.lineTo(x-4,SH+7); ctx.lineTo(x+4,SH+7); ctx.fill(); ctx.font="10px IBM Plex Mono, monospace"; ctx.textAlign="center"; ctx.fillText(String(i+1),x,SH+17); });
+  if(scale){
+    ctx.strokeStyle="#C8D0DA"; ctx.fillStyle="#C8D0DA"; ctx.font="10px IBM Plex Mono, monospace"; ctx.textAlign="center"; ctx.lineWidth=1;
+    const y0=H-22;
+    ctx.beginPath(); ctx.moveTo(0,y0+.5); ctx.lineTo(w,y0+.5); ctx.stroke();
+    for(let t=0;t<=PM;t++){const x=Math.round(t/PM*w)+.5; const len=t%10===0?9:t%5===0?6:3; if(w/PM<3&&t%5) continue; ctx.beginPath(); ctx.moveTo(x,y0); ctx.lineTo(x,y0+len); ctx.stroke(); if(t%10===0) ctx.fillText(String(t),Math.min(w-8,Math.max(8,x)),y0+20);}
+  }
+}
+function drawStar(cv){
+  const st=STARS[S.env.star], H=92, SH=56;
+  const {ctx,w}=setupCanvas(cv,H);
+  ctx.fillStyle="#000"; ctx.fillRect(0,0,w,SH);
+  const k=4*Math.LN2/(STAR_FW*STAR_FW);
+  for(let x=0;x<w;x++){
+    const l=400+(x+0.5)/w*300; let I=0.95*bb(l,st.T); let f=1;
+    st.lines.forEach(([lp,a])=>{f*=1-a*Math.exp(-k*(l-lp)**2);}); I*=f;
+    const c=wl2rgb(l).map(v=>Math.round(255*Math.min(1,Math.pow(v*I,0.8))));
+    ctx.fillStyle=`rgb(${c[0]},${c[1]},${c[2]})`; ctx.fillRect(x,0,1.2,SH);
+  }
+  S.star.lines.forEach((ln,i)=>{const x=(ln.true-400)/300*w; ctx.fillStyle="#141C2B"; ctx.beginPath(); ctx.moveTo(x,SH+1); ctx.lineTo(x-4,SH+7); ctx.lineTo(x+4,SH+7); ctx.fill();});
+  ctx.strokeStyle="#586375"; ctx.fillStyle="#586375"; ctx.font="10px IBM Plex Mono, monospace"; ctx.textAlign="center";
+  const y0=H-24; ctx.beginPath(); ctx.moveTo(0,y0+.5); ctx.lineTo(w,y0+.5); ctx.stroke();
+  for(let t=400;t<=700;t+=5){const x=Math.round((t-400)/300*w)+.5; const len=t%50===0?9:t%10===0?5:2; if(w<420&&t%10) continue; ctx.beginPath(); ctx.moveTo(x,y0); ctx.lineTo(x,y0+len); ctx.stroke(); if(t%50===0) ctx.fillText(String(t),Math.min(w-12,Math.max(12,x)),y0+20);}
+}
+
+/* ---------- 단계 표시 ---------- */
+function renderSteps(){
+  document.querySelectorAll("#steps li").forEach((li,i)=>{li.className=i===S.step?"on":(i<S.step?"done":"");});
+  $("#navBack").disabled=S.step===0;
+}
+function go(n){S.step=n;render();window.scrollTo({top:0,behavior:"smooth"});}
+$("#navBack").onclick=()=>{if(S.step>0) go(S.step-1);};
+$("#navReset").onclick=()=>{if(confirm("기록지까지 모두 지우고 처음부터 다시 시작할까요? 별 S도 새로 정해져요.")){S=fresh();render();}};
+
+/* ---------- 1. 준비물 ---------- */
+function icon(id){
+  if(SRC[id]&&SRC[id].lab) return '<svg class="ico" viewBox="0 0 40 40" aria-hidden="true"><rect class="f" x="16" y="6" width="8" height="26" rx="4"/><rect x="16" y="6" width="8" height="26" rx="4"/><path d="M14 32h12v4H14zM20 2v4"/></svg>';
+  if(id==="sun") return '<svg class="ico" viewBox="0 0 40 40" aria-hidden="true"><circle class="f" cx="20" cy="20" r="7"/><circle cx="20" cy="20" r="7"/><path d="M20 5v5M20 30v5M5 20h5M30 20h5M9 9l3.5 3.5M27.5 27.5L31 31M9 31l3.5-3.5M27.5 12.5L31 9"/></svg>';
+  if(SRC[id]) return '<svg class="ico" viewBox="0 0 40 40" aria-hidden="true"><path class="f" d="M20 5a10 10 0 0 0-6 18v5h12v-5a10 10 0 0 0-6-18z"/><path d="M20 5a10 10 0 0 0-6 18v5h12v-5a10 10 0 0 0-6-18zM15 32h10M16 36h8"/></svg>';
+  if(id==="grating"||id==="prism") return '<svg class="ico" viewBox="0 0 40 40" aria-hidden="true"><rect class="f" x="6" y="14" width="28" height="12" rx="2"/><rect x="6" y="14" width="28" height="12" rx="2"/><path d="M10 26v4M14 26v2M18 26v4M22 26v2M26 26v4M30 26v2"/></svg>';
+  if(id==="cd") return '<svg class="ico" viewBox="0 0 40 40" aria-hidden="true"><path class="f" d="M20 6a14 14 0 0 1 14 14H24a4 4 0 0 0-4-4z"/><path d="M20 6a14 14 0 0 1 14 14H24a4 4 0 0 0-4-4z"/></svg>';
+  if(id==="phone") return '<svg class="ico" viewBox="0 0 40 40" aria-hidden="true"><rect class="f" x="12" y="5" width="16" height="30" rx="3"/><rect x="12" y="5" width="16" height="30" rx="3"/><circle cx="20" cy="30" r="1.5"/></svg>';
+  if(id==="ruler") return '<svg class="ico" viewBox="0 0 40 40" aria-hidden="true"><rect class="f" x="4" y="15" width="32" height="10" rx="1"/><rect x="4" y="15" width="32" height="10" rx="1"/><path d="M9 15v4M14 15v3M19 15v4M24 15v3M29 15v4"/></svg>';
+  return '<svg class="ico" viewBox="0 0 40 40" aria-hidden="true"><rect class="f" x="9" y="9" width="22" height="22" rx="4"/><rect x="9" y="9" width="22" height="22" rx="4"/></svg>';
+}
+function itemBtn(id,name,sub,lab){
+  return `<button class="item" data-item="${id}" aria-pressed="${has(id)}">${icon(id)}<div><b>${esc(name)}</b>${sub?`<span>${esc(sub)}</span>`:""}${lab?'<span class="lab">실험실 전용·키트 미포함</span>':""}</div></button>`;
+}
+function kitCheck(){
+  const n=[], sp=kitSpec(), src=kitSrc();
+  if(!sp.length) n.push(["block","분광기가 없으면 빛을 파장별로 나눠 볼 수 없어요."]);
+  if(!src.length) n.push(["block","관찰할 광원을 하나 이상 고르세요."]);
+  if(has("sun")&&!has("paper")) n.push(["block","햇빛을 분광기로 직접 보면 눈이 다칠 수 있어요. 흰 종이에 비친 빛을 보도록 흰 종이를 함께 고르세요."]);
+  if(sp.length>1) n.push(["okk","분광기를 두 종류 이상 골랐어요. 설계 단계에서 하나를 정해요."]);
+  if(src.length&&!CAL_SRC.some(id=>has(id))) n.push(["note","파장을 아는 선(수소 선, 수은 선)을 주는 광원이 없어요. 그러면 눈금을 nm로 바꿀 수 없어서 별 S와 비교하기 어려워요."]);
+  if(has("cd")&&sp.length===1&&!(has("phone")&&has("ruler"))) n.push(["note","CD 조각에는 눈금이 없어요. 선의 위치를 재려면 스마트폰 사진과 자가 필요해요."]);
+  if(src.length&&!has("curtain")) n.push(["note","방을 어둡게 하지 않으면 희미한 선이 주변 빛에 묻힐 수 있어요."]);
+  return n;
+}
+function renderKit(){
+  const notes=kitCheck(), blocked=notes.some(x=>x[0]==="block");
+  const labOn=SRC_ORDER.some(id=>SRC[id].lab&&has(id));
+  app.innerHTML=`
+  <section class="panel">
+    <div class="shelf-title"><h2>기구 선반</h2><span class="fine">실험대에 올릴 것을 고르세요. 필요 없는 것도 섞여 있어요.</span></div>
+    <div class="items">${TOOLS.map(t=>itemBtn(t.id,t.name,t.sub,false)).join("")}</div>
+  </section>
+  <section class="panel">
+    <div class="shelf-title"><h2>광원 선반</h2><span class="fine">방전관은 기체마다 하나씩 있어요.</span></div>
+    <div class="items">${SRC_ORDER.map(id=>itemBtn(id,SRC[id].name,SRC[id].sub,SRC[id].lab)).join("")}</div>
+    <div class="items"><div class="item fixed" aria-label="관측 자료 카드, 늘 제공됨">${'<svg class="ico" viewBox="0 0 40 40" aria-hidden="true"><rect class="f" x="5" y="12" width="30" height="16" rx="2"/><rect x="5" y="12" width="30" height="16" rx="2"/><path d="M12 12v16M19 12v16M25 12v16"/></svg>'}<div><b>관측 자료 카드 · 별 S</b><span>망원경으로 얻은 스펙트럼. 늘 제공돼요</span></div></div></div>
+    ${labOn?'<div class="safety"><b>안전</b><span>방전관 전원은 수천 볼트의 고전압이에요. 전원은 선생님만 켜고 끄며, 켜진 방전관과 전원 단자에는 손대지 않아요. 방전관은 뜨거워지니 바꿀 때는 전원을 끄고 충분히 식힌 뒤 다뤄요.</span></div>':""}
+    ${has("sun")?'<div class="safety"><b>안전</b><span>태양을 직접 보지 않아요. 분광기는 흰 종이에 비친 햇빛이나 창밖의 밝은 하늘로 향해요.</span></div>':""}
+  </section>
+  <section class="panel">
+    <ul class="notes">${notes.map(x=>`<li class="${x[0]}">${x[1]}</li>`).join("")||"<li>준비물을 고르면 여기에 점검 결과가 나와요.</li>"}</ul>
+    <div class="row end"><button class="btn accent" id="toDesign" ${blocked?"disabled":""}>이 준비물로 설계하기</button></div>
+  </section>`;
+  app.querySelectorAll("button.item").forEach(b=>b.onclick=()=>{const id=b.dataset.item; has(id)?S.kit.delete(id):S.kit.add(id); renderKit(); renderNB();});
+  $("#toDesign").onclick=()=>{
+    const d=S.d, sp=kitSpec();
+    if(!d.spec||!has(d.spec)) d.spec=sp.includes("grating")?"grating":sp[0];
+    fixMethod();
+    d.cal=new Set([...d.cal].filter(id=>has(id)));
+    if(!d.cal.size) CAL_SRC.filter(id=>has(id)).forEach(id=>d.cal.add(id));
+    if(!has("curtain")) d.dark=false;
+    log("준비물 확정: "+[...S.kit].map(itemName).join(", "));
+    go(1);
+  };
+}
+function fixMethod(){
+  const d=S.d;
+  if(d.spec==="cd"){ d.method=has("phone")?"photo":null; }
+  else if(!d.method||(d.method==="photo"&&!has("phone"))) d.method="eye";
+}
+
+/* ---------- 2. 설계 ---------- */
+function designSig(){const d=S.d;return [d.spec,d.slit,d.method,d.reps,d.dark].join("|");}
+function renderDesign(){
+  const d=S.d, sp=kitSpec(), calOpts=CAL_SRC.filter(id=>has(id));
+  const methods=[["eye","눈으로 눈금 읽기",d.spec!=="cd"],["photo","사진을 찍어 확대해 읽기",has("phone")&&(d.spec!=="cd"||has("ruler"))]];
+  app.innerHTML=`
+  <section class="panel">
+    <h2>실험 설계</h2>
+    <div class="field">
+      <h3>탐구 질문</h3>
+      <p>별 S의 스펙트럼에 나타난 검은 선은 어떤 원소가 만든 것일까?</p>
+      <p class="help">별 S의 관측 자료 카드에는 파장(nm) 눈금이 있어요. 내 분광기의 눈금을 같은 nm로 바꿔야 두 스펙트럼을 견줄 수 있어요.</p>
+    </div>
+    <div class="field">
+      <h3>어떤 분광기로 볼까요?</h3>
+      <div class="chips">${sp.map(id=>`<button class="chip" data-spec="${id}" aria-pressed="${d.spec===id}">${TOOL[id].name}</button>`).join("")}</div>
+    </div>
+    <div class="field">
+      <h3>슬릿을 얼마나 열까요?</h3>
+      <div class="chips">${Object.keys(SLIT).map(k=>`<button class="chip" data-slit="${k}" aria-pressed="${d.slit===k}">${SLIT[k].label}</button>`).join("")}</div>
+      <p class="help">빛이 들어오는 틈의 너비예요. 좁히면 선이 가늘어지지만 어두워지고, 넓히면 밝아지지만 선이 굵어져요.</p>
+    </div>
+    <div class="field">
+      <h3>선의 위치를 어떻게 읽을까요?</h3>
+      <div class="chips">${methods.map(m=>`<button class="chip" data-method="${m[0]}" aria-pressed="${d.method===m[0]}" ${m[2]?"":"disabled"}>${m[1]}</button>`).join("")}</div>
+      ${d.spec==="cd"?`<p class="help">CD 조각에는 눈금이 없어요. 사진 위에 자를 대고 mm로 재야 해요.${(has("phone")&&has("ruler"))?"":" 지금 준비물로는 위치를 잴 수 없어서 색과 종류만 기록하게 돼요."}</p>`:""}
+      <div class="chips"><span class="fine" style="align-self:center">선 하나를</span>${[1,3,5].map(n=>`<button class="chip" data-reps="${n}" aria-pressed="${d.reps===n}">${n}번</button>`).join("")}<span class="fine" style="align-self:center">읽어 평균 내기</span></div>
+      <label class="check ${has("curtain")?"":"dis"}"><input type="checkbox" id="dark" ${d.dark?"checked":""} ${has("curtain")?"":"disabled"}> 암막 커튼으로 방을 어둡게 하고 관찰하기 ${has("curtain")?"":"(암막 커튼이 없어요)"}</label>
+    </div>
+    <div class="field">
+      <h3>눈금 보정에 쓸 기준 광원</h3>
+      ${calOpts.length?`<div class="chips">${calOpts.map(id=>`<button class="chip" data-cal="${id}" aria-pressed="${d.cal.has(id)}">${SRC[id].name}</button>`).join("")}</div>`:'<p class="help">파장을 아는 선을 주는 광원(수소 방전관, 수은 방전관, 형광등)을 고르지 않았어요.</p>'}
+      <p class="help">아래 표의 파장을 기준으로 내 분광기 눈금을 nm로 바꿔요. 형광등 안에는 수은 기체가 들어 있어 수은 선이 함께 보여요.</p>
+      <div class="gridwrap"><table class="reftable"><thead><tr><th>기준 광원</th><th>알려진 파장(nm, 공기 중)</th></tr></thead><tbody>
+        <tr><td>수소</td><td class="mono">${REF.H.map(x=>`<span class="colorchip" style="background:${hex(x)}"></span>${x.toFixed(1)}`).join("&nbsp;&nbsp;")}</td></tr>
+        <tr><td>수은</td><td class="mono">${REF.Hg.map(x=>`<span class="colorchip" style="background:${hex(x)}"></span>${x.toFixed(1)}`).join("&nbsp;&nbsp;")}</td></tr>
+      </tbody></table></div>
+    </div>
+    <div class="field">
+      <h3>가설</h3>
+      <textarea id="hyp" placeholder="예: 별 S의 검은 선 중 몇 개는 수소 방전관의 밝은 선과 같은 파장에 있을 것이다">${esc(d.hyp)}</textarea>
+      <h3>이렇게 설계한 이유</h3>
+      <textarea id="why" placeholder="슬릿 폭, 읽는 방법, 기준 광원을 왜 이렇게 골랐는지 적어요">${esc(d.why)}</textarea>
+    </div>
+    <ul class="notes" id="dnotes"></ul>
+    <div class="row end"><button class="btn accent" id="toRun">이 설계로 실험하기</button></div>
+  </section>`;
+  bindDesign(); designNotes();
+}
+function designNotes(){
+  const d=S.d, n=[];
+  if(d.hyp.trim().length<5) n.push(["block","가설을 한 문장으로 적어 주세요."]);
+  if(!d.why.trim()) n.push(["note","설계 이유 칸이 비어 있어요. 나중에 결과를 해석할 때 가장 먼저 돌아보게 되는 칸이에요."]);
+  if(!canRead()) n.push(["note","지금 설계로는 선의 위치를 숫자로 읽을 수 없어요. 색과 스펙트럼 종류만 기록하게 돼요."]);
+  if(!d.cal.size) n.push(["note","보정에 쓸 기준 광원이 없어요. 눈금을 nm로 바꾸지 못하면 별 S와 파장으로 비교할 수 없어요."]);
+  const el=$("#dnotes"); el.innerHTML=n.map(x=>`<li class="${x[0]}">${x[1]}</li>`).join("");
+  $("#toRun").disabled=n.some(x=>x[0]==="block");
+}
+function bindDesign(){
+  const d=S.d;
+  app.querySelectorAll("[data-spec]").forEach(b=>b.onclick=()=>{d.spec=b.dataset.spec; fixMethod(); renderDesign();});
+  app.querySelectorAll("[data-slit]").forEach(b=>b.onclick=()=>{d.slit=b.dataset.slit; renderDesign();});
+  app.querySelectorAll("[data-method]").forEach(b=>b.onclick=()=>{d.method=b.dataset.method; renderDesign();});
+  app.querySelectorAll("[data-reps]").forEach(b=>b.onclick=()=>{d.reps=+b.dataset.reps; renderDesign();});
+  app.querySelectorAll("[data-cal]").forEach(b=>b.onclick=()=>{const k=b.dataset.cal; d.cal.has(k)?d.cal.delete(k):d.cal.add(k); renderDesign();});
+  const dk=$("#dark"); if(dk) dk.onchange=()=>{d.dark=dk.checked;};
+  $("#hyp").oninput=e=>{d.hyp=e.target.value; designNotes();};
+  $("#why").oninput=e=>{d.why=e.target.value; designNotes();};
+  $("#toRun").onclick=()=>{
+    const sig=designSig();
+    if(d.sig&&d.sig!==sig&&(Object.keys(S.obs).length)){ S.obs={}; S.assign={}; log("설계가 바뀌어 이전 측정값을 지웠어요"); }
+    d.sig=sig; S.cur=0;
+    log(`설계 확정: ${TOOL[d.spec].name}, 슬릿 ${SLIT[d.slit].label}, ${d.method==="photo"?"사진으로 읽기":d.method==="eye"?"눈으로 읽기":"위치 읽기 불가"}, ${d.reps}번 반복${d.dark?", 암막":""}`);
+    go(2);
+  };
+}
+
+/* ---------- 3. 실험 ---------- */
+function runList(){return kitSrc().concat(["star"]);}
+function obsOf(id){if(!S.obs[id]) S.obs[id]={type:"",lines:[]}; return S.obs[id];}
+function renderRun(){
+  const list=runList(); if(S.cur>=list.length) S.cur=list.length-1;
+  const id=list[S.cur];
+  const nav=`<div class="srcnav">${list.map((x,i)=>{const done=x==="star"?S.star.lines.length>0:(S.obs[x]&&(S.obs[x].type||S.obs[x].lines.length));return `<button data-go="${i}" class="${i===S.cur?"cur":done?"done":""}">${x==="star"?"별 S":SRC[x].name}</button>`;}).join("")}</div>`;
+  if(id==="star"){ renderStarRun(nav); return; }
+  const L=SRC[id], o=obsOf(id), d=S.d, peaks=labPeaks(id);
+  app.innerHTML=`
+  <section class="panel">
+    <div class="shelf-title"><h2>${L.name}</h2>${nav}</div>
+    ${L.lab?'<div class="safety"><b>안전</b><span>선생님이 전원을 켠 뒤 30 cm 이상 떨어져서 관찰해요. 방전관과 전원 단자에는 손대지 않아요.</span></div>':""}
+    ${id==="sun"?'<div class="safety"><b>안전</b><span>분광기를 태양으로 향하지 않아요. 창가에 둔 흰 종이에 비친 빛을 봐요.</span></div>':""}
+    <div class="scope">
+      <div class="cap"><span>${TOOL[d.spec].name} · 슬릿 ${SLIT[d.slit].label}${d.dark?" · 암막":" · 불 켠 교실"}</span><span>${canRead()?unitName()+" 0~"+posMax():"눈금 없음"}</span></div>
+      <canvas id="cv" tabindex="0" aria-label="${L.name}의 스펙트럼. 선을 눌러 위치를 읽어요"></canvas>
+    </div>
+    <p class="msg" id="msg">${canRead()?`밝은 선이나 검은 선을 누르면 그 위치를 ${d.reps}번 읽어 기록해요. 같은 선을 다시 누르면 새로 읽어요.`:"위치를 숫자로 읽을 수 없어요. 보이는 선의 색과 스펙트럼 종류를 기록하세요."}</p>
+    ${!canRead()?`<div class="row"><button class="btn ghost" id="qual">보이는 선의 색 기록하기</button></div>`:""}
+    ${o.lines.length?`<div class="gridwrap"><table class="wide"><thead><tr><th>#</th><th>선</th><th>읽은 값(${unitName()})</th><th>평균</th><th></th></tr></thead><tbody>
+      ${o.lines.map((ln,i)=>`<tr><td>${i+1}</td><td><span class="colorchip" style="background:${ln.kind==="abs"?"#000":hex(ln.l)}"></span>${ln.kind==="abs"?"검은 선 ("+colorName(ln.l)+" 부근)":colorName(ln.l)}</td><td class="mono">${ln.reads?ln.reads.map(f1).join(", "):"–"}</td><td class="mono">${ln.mean!=null?f1(ln.mean):"–"}</td><td><button class="btn ghost" style="padding:4px 9px" data-del="${i}" aria-label="${i+1}번 선 지우기">×</button></td></tr>`).join("")}
+    </tbody></table></div>`:""}
+    <div class="field">
+      <h3>스펙트럼 종류</h3>
+      <div class="chips">${["연속 스펙트럼","방출 스펙트럼","흡수 스펙트럼"].map(t=>`<button class="chip" data-type="${t}" aria-pressed="${o.type===t}">${t}</button>`).join("")}</div>
+    </div>
+    <div class="row end"><button class="btn ghost" id="prev" ${S.cur===0?"disabled":""}>이전 광원</button><button class="btn accent" id="next">${S.cur+1<list.length?"다음 광원":"측정 마치기"}</button></div>
+  </section>`;
+  const cv=$("#cv"); drawLab(cv,id);
+  cv.onclick=e=>{
+    if(!canRead()) return;
+    const r=cv.getBoundingClientRect(), p=(e.clientX-r.left)/r.width*posMax();
+    const vis=peaks.filter(x=>x.vis); let best=null,bd=1e9; vis.forEach(x=>{const dd=Math.abs(x.p-p); if(dd<bd){bd=dd;best=x;}});
+    const tol=3*unitRatio();
+    if(!best||bd>tol){ $("#msg").textContent=L.em||L.abs?"그 위치에는 뚜렷한 선이 보이지 않아요. 선 바로 위를 눌러 보세요.":"이 빛에는 끊긴 선이 보이지 않아요. 색이 끊김 없이 이어져 있어요."; return; }
+    const sd=readSD(); const reads=[]; for(let i=0;i<d.reps;i++) reads.push(Math.round((best.p+gauss()*sd)*10)/10);
+    const mean=reads.reduce((a,b)=>a+b,0)/reads.length;
+    const ex=o.lines.findIndex(x=>x.key===best.key);
+    const rec={key:best.key,p:mean,true:best.p,l:best.l,kind:best.kind,n:best.n,reads,mean};
+    if(ex>=0) o.lines[ex]=rec; else { o.lines.push(rec); o.lines.sort((a,b)=>a.true-b.true); }
+    log(`${L.name}: ${best.kind==="abs"?"검은":colorName(best.l)} 선 ${reads.map(f1).join(", ")} ${unitName()} → 평균 ${f1(mean)}`);
+    renderRun();
+  };
+  cv.onkeydown=e=>{if(e.key==="Enter"){$("#msg").textContent="키보드로는 선택할 수 없어요. 화면의 선을 눌러 주세요.";}};
+  const q=$("#qual"); if(q) q.onclick=()=>{
+    const vis=peaks.filter(x=>x.vis);
+    const txt=vis.length?vis.map(x=>(x.kind==="abs"?"검은 선(":"")+colorName(x.l)+(x.kind==="abs"?")":"")).join(", "):"끊긴 선 없음";
+    log(`${L.name}: 보이는 선 ${txt}`); $("#msg").textContent="기록지에 적었어요: "+txt;
+  };
+  app.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{o.lines.splice(+b.dataset.del,1);renderRun();});
+  app.querySelectorAll("[data-type]").forEach(b=>b.onclick=()=>{o.type=b.dataset.type; log(`${L.name}: ${o.type}로 판단`); renderRun();});
+  app.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{S.cur=+b.dataset.go;renderRun();});
+  $("#prev").onclick=()=>{S.cur--;renderRun();};
+  $("#next").onclick=()=>{S.cur++;renderRun();};
+}
+function renderStarRun(nav){
+  const d=S.d, peaks=starPeaks();
+  app.innerHTML=`
+  <section class="panel">
+    <div class="shelf-title"><h2>관측 자료 카드 · 별 S</h2>${nav}</div>
+    <p>망원경에 붙인 분광기로 얻은 별 S의 스펙트럼이에요. 이 카드에는 파장이 nm로 적혀 있어요.</p>
+    <div class="card">
+      <div class="cap"><span>별 S · 가시광선 영역</span><span>파장(nm)</span></div>
+      <canvas id="cv" tabindex="0" aria-label="별 S의 스펙트럼. 검은 선을 눌러 파장을 읽어요"></canvas>
+    </div>
+    <p class="msg" id="msg">검은 선을 누르면 카드 눈금으로 파장을 ${d.reps}번 읽어요.</p>
+    ${S.star.lines.length?`<div class="gridwrap"><table class="wide"><thead><tr><th>#</th><th>부근 색</th><th>읽은 값(nm)</th><th>평균</th><th></th></tr></thead><tbody>
+      ${S.star.lines.map((ln,i)=>`<tr><td>${i+1}</td><td><span class="colorchip" style="background:${hex(ln.true)}"></span>${colorName(ln.true)}</td><td class="mono">${ln.reads.map(f1).join(", ")}</td><td class="mono">${f1(ln.mean)}</td><td><button class="btn ghost" style="padding:4px 9px" data-del="${i}" aria-label="${i+1}번 선 지우기">×</button></td></tr>`).join("")}
+    </tbody></table></div>`:""}
+    <p class="fine">찾은 선이 많을수록 원소를 가려내기 쉬워요. 희미한 선도 놓치지 마세요.</p>
+    <div class="row end"><button class="btn ghost" id="prev">이전 광원</button><button class="btn accent" id="next">측정 마치기</button></div>
+  </section>`;
+  const cv=$("#cv"); drawStar(cv);
+  cv.onclick=e=>{
+    const r=cv.getBoundingClientRect(), l=400+(e.clientX-r.left)/r.width*300;
+    let best=null,bd=1e9; peaks.forEach(x=>{const dd=Math.abs(x.l-l); if(dd<bd){bd=dd;best=x;}});
+    if(!best||bd>4){$("#msg").textContent="그 위치에는 검은 선이 없어요. 선 바로 위를 눌러 보세요.";return;}
+    const reads=[]; for(let i=0;i<d.reps;i++) reads.push(Math.round((best.l+gauss()*STAR_SD)*10)/10);
+    const mean=reads.reduce((a,b)=>a+b,0)/reads.length;
+    const ex=S.star.lines.findIndex(x=>x.key===best.key);
+    const rec={key:best.key,true:best.l,reads,mean,els:best.els};
+    if(ex>=0) S.star.lines[ex]=rec; else {S.star.lines.push(rec); S.star.lines.sort((a,b)=>a.true-b.true);}
+    log(`별 S: 검은 선 ${reads.map(f1).join(", ")} nm → 평균 ${f1(mean)}`);
+    renderRun();
+  };
+  app.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{S.star.lines.splice(+b.dataset.del,1);renderRun();});
+  app.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{S.cur=+b.dataset.go;renderRun();});
+  $("#prev").onclick=()=>{S.cur--;renderRun();};
+  $("#next").onclick=()=>go(3);
+}
+
+/* ---------- 4. 결과 분석 ---------- */
+function calRows(){
+  const rows=[]; [...S.d.cal].forEach(id=>{const o=S.obs[id]; if(!o) return; o.lines.forEach((ln,i)=>{ if(ln.mean==null||ln.kind!=="em") return; rows.push({id,i,ln,k:id+"|"+ln.key}); });});
+  return rows;
+}
+function fit(){
+  const pts=calRows().filter(r=>S.assign[r.k]).map(r=>[r.ln.mean,S.assign[r.k]]);
+  if(pts.length<2) return {pts,ok:false};
+  const n=pts.length; let sx=0,sy=0,sxx=0,sxy=0; pts.forEach(([x,y])=>{sx+=x;sy+=y;sxx+=x*x;sxy+=x*y;});
+  const den=n*sxx-sx*sx; if(Math.abs(den)<1e-9) return {pts,ok:false,same:true};
+  const m=(n*sxy-sx*sy)/den, c=(sy-m*sx)/n;
+  const res=pts.map(([x,y])=>y-(m*x+c));
+  return {pts,ok:true,m,c,res,range:Math.max(...pts.map(p=>p[0]))-Math.min(...pts.map(p=>p[0]))};
+}
+function sdOf(a){if(a.length<2) return null; const m=a.reduce((s,x)=>s+x,0)/a.length; return Math.sqrt(a.reduce((s,x)=>s+(x-m)**2,0)/(a.length-1));}
+function labNm(F){
+  const out=[]; kitSrc().forEach(id=>{const o=S.obs[id]; if(!o) return; o.lines.forEach(ln=>{ if(ln.mean==null) return; out.push({id,ln,nm:F.ok?F.m*ln.mean+F.c:null}); });});
+  return out;
+}
+function elemLamps(){return ["H","He","Ne","Hg","Na"].filter(id=>has(id));}
+function calChart(F){
+  const W=560,H=280,pl=50,pr=14,pt=12,pb=40, PM=posMax();
+  const xs=x=>pl+(W-pl-pr)*x/PM, ys=y=>H-pb-(H-pt-pb)*(y-400)/300;
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="눈금과 파장의 관계 그래프">`;
+  for(let y=400;y<=700;y+=50) s+=`<line x1="${pl}" x2="${W-pr}" y1="${ys(y)}" y2="${ys(y)}" stroke="var(--rule)"/><text x="${pl-6}" y="${ys(y)+4}" font-size="11" text-anchor="end" fill="var(--muted)" font-family="var(--f-mono)">${y}</text>`;
+  for(let x=0;x<=PM;x+=PM>70?20:10) s+=`<text x="${xs(x)}" y="${H-pb+16}" font-size="11" text-anchor="middle" fill="var(--muted)" font-family="var(--f-mono)">${x}</text>`;
+  s+=`<line x1="${pl}" y1="${H-pb}" x2="${W-pr}" y2="${H-pb}" stroke="var(--ink)"/><line x1="${pl}" y1="${pt}" x2="${pl}" y2="${H-pb}" stroke="var(--ink)"/>`;
+  s+=`<text x="${(pl+W-pr)/2}" y="${H-6}" font-size="12" text-anchor="middle" fill="var(--ink)">분광기 눈금(${unitName()})</text><text x="12" y="${(pt+H-pb)/2}" font-size="12" text-anchor="middle" fill="var(--ink)" transform="rotate(-90 12 ${(pt+H-pb)/2})">파장(nm)</text>`;
+  if(F.ok){const x0=0,x1=PM; s+=`<line x1="${xs(x0)}" y1="${ys(F.m*x0+F.c)}" x2="${xs(x1)}" y2="${ys(F.m*x1+F.c)}" stroke="var(--accent)" stroke-width="1.8" stroke-dasharray="6 4"/>`;}
+  F.pts.forEach(([x,y])=>{s+=`<circle cx="${xs(x)}" cy="${ys(y)}" r="5" fill="${hex(y)}" stroke="var(--ink)" stroke-width="1.5"/>`;});
+  return s+"</svg>";
+}
+function compareChart(F,lab){
+  const W=560,pl=70,pr=10,rowH=26, els=elemLamps(), rows=["star",...els], H=rows.length*rowH+30;
+  const xs=l=>pl+(W-pl-pr)*(l-400)/300;
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="별 S의 흡수선과 원소별 방출선 비교">`;
+  rows.forEach((r,i)=>{
+    const y=i*rowH+4; s+=`<rect x="${pl}" y="${y}" width="${W-pl-pr}" height="${rowH-8}" fill="${r==="star"?"var(--surface-2)":"#000"}" rx="2"/>`;
+    s+=`<text x="${pl-6}" y="${y+13}" font-size="11.5" text-anchor="end" fill="var(--ink)">${r==="star"?"별 S":EL[r]}</text>`;
+    if(r==="star") S.star.lines.forEach(ln=>{s+=`<line x1="${xs(ln.mean)}" x2="${xs(ln.mean)}" y1="${y}" y2="${y+rowH-8}" stroke="var(--ink)" stroke-width="2"/>`;});
+    else lab.filter(x=>x.id===r&&x.nm!=null).forEach(x=>{s+=`<line x1="${xs(x.nm)}" x2="${xs(x.nm)}" y1="${y}" y2="${y+rowH-8}" stroke="${hex(x.nm)}" stroke-width="2"/>`;});
+  });
+  const yb=rows.length*rowH+2;
+  for(let l=400;l<=700;l+=50) s+=`<text x="${xs(l)}" y="${yb+14}" font-size="10.5" text-anchor="middle" fill="var(--muted)" font-family="var(--f-mono)">${l}</text>`;
+  s+=`<text x="${W-pr}" y="${yb+26}" font-size="10.5" text-anchor="end" fill="var(--muted)">nm</text>`;
+  return s+"</svg>";
+}
+function matchInfo(F,lab,i){
+  const el=S.match[i]; const ln=S.star.lines[i]; if(!el||el==="none"||!F.ok) return null;
+  const c=lab.filter(x=>x.id===el&&x.nm!=null); if(!c.length) return {none:true};
+  let best=c[0]; c.forEach(x=>{if(Math.abs(x.nm-ln.mean)<Math.abs(best.nm-ln.mean)) best=x;});
+  return {nm:best.nm, dl:ln.mean-best.nm};
+}
+function renderAna(){
+  const d=S.d, F=fit(), lab=labNm(F), cr=calRows();
+  const types=kitSrc().map(id=>({id,t:(S.obs[id]&&S.obs[id].type)||"–"}));
+  let calc="";
+  if(F.ok){
+    calc=`직선 λ = m × (눈금) + c 를 최소제곱법으로 맞춤 (기준선 ${F.pts.length}개)\n\n`+
+      F.pts.map(([x,y],i)=>`  눈금 ${f1(x).padStart(5)}  →  알려진 파장 ${y.toFixed(1)} nm   잔차 ${(F.res[i]>=0?"+":"")+f1(F.res[i])} nm`).join("\n")+
+      `\n\n  m = ${f3(F.m)} nm/${unitName()},  c = ${f1(F.c)} nm\n  눈금 1칸은 약 ${f1(F.m)} nm에 해당해요.\n  가장 큰 잔차: ${f1(Math.max(...F.res.map(Math.abs)))} nm`;
+  } else if(F.same) calc="기준선이 모두 같은 눈금에 있어 직선을 정할 수 없어요.";
+  else calc="기준선을 2개 이상 알려진 파장과 짝지으면 보정식이 계산돼요.";
+  app.innerHTML=`
+  <section class="panel">
+    <h2>스펙트럼 종류</h2>
+    <div class="gridwrap"><table><thead><tr><th>광원</th><th>내 판단</th><th>읽은 선</th></tr></thead><tbody>
+      ${types.map(x=>`<tr><td>${SRC[x.id].name}</td><td>${x.t}</td><td class="mono">${S.obs[x.id]?S.obs[x.id].lines.length:0}개</td></tr>`).join("")}
+    </tbody></table></div>
+  </section>
+  <section class="panel">
+    <h2>눈금 보정</h2>
+    ${cr.length?`<p class="fine">기준 광원에서 읽은 밝은 선마다 알려진 파장을 짝지어 주세요. 색과 선의 순서가 단서예요. 확실하지 않은 선은 ‘보정에 안 씀’으로 두세요.</p>
+    <div class="gridwrap"><table class="wide"><thead><tr><th>광원</th><th>선</th><th>평균 눈금</th>${d.reps>1?"<th>표준편차</th>":""}<th>알려진 파장</th></tr></thead><tbody>
+      ${cr.map(r=>`<tr><td>${SRC[r.id].name}</td><td><span class="colorchip" style="background:${hex(r.ln.l)}"></span>${colorName(r.ln.l)}</td><td class="mono">${f1(r.ln.mean)}</td>${d.reps>1?`<td class="mono">${sdOf(r.ln.reads)!=null?f2(sdOf(r.ln.reads)):"–"}</td>`:""}
+        <td><select data-asg="${esc(r.k)}"><option value="">보정에 안 씀</option>${refOf(r.id).map(v=>`<option value="${v}" ${S.assign[r.k]===v?"selected":""}>${v.toFixed(1)} nm</option>`).join("")}</select></td></tr>`).join("")}
+    </tbody></table></div>`:`<p>${d.cal.size?"기준 광원에서 읽은 밝은 선이 없어요. 실험 단계로 돌아가 기준 광원의 선을 읽어 오세요.":"보정에 쓸 기준 광원을 고르지 않았어요."}</p>`}
+    <div class="chart">${calChart(F)}</div>
+    <div class="calc">${esc(calc)}</div>
+  </section>
+  <section class="panel">
+    <h2>내가 잰 선을 파장으로 바꾸기</h2>
+    ${F.ok&&lab.length?`<div class="gridwrap"><table class="wide"><thead><tr><th>광원</th><th>선</th><th>평균 눈금</th><th>파장(nm)</th></tr></thead><tbody>
+      ${lab.map(x=>`<tr><td>${SRC[x.id].name}</td><td><span class="colorchip" style="background:${x.ln.kind==="abs"?"#000":hex(x.ln.l)}"></span>${x.ln.kind==="abs"?"검은 선":colorName(x.ln.l)}</td><td class="mono">${f1(x.ln.mean)}</td><td class="mono">${f1(x.nm)}</td></tr>`).join("")}
+    </tbody></table></div>`:`<p class="fine">${F.ok?"읽은 선이 없어요.":"보정식이 있어야 눈금을 파장으로 바꿀 수 있어요."}</p>`}
+  </section>
+  <section class="panel">
+    <h2>별 S와 견주기</h2>
+    ${S.star.lines.length?`<div class="chart">${compareChart(F,lab)}</div>
+    <p class="fine">맨 위가 별 S의 검은 선, 아래가 내가 잰 원소별 밝은 선이에요. 같은 원소라면 여러 선이 한꺼번에 맞아야 해요.</p>
+    <div class="gridwrap"><table class="wide"><thead><tr><th>#</th><th>별 S 선(nm)</th><th>어떤 원소일까</th><th>가장 가까운 내 선</th><th>차이</th></tr></thead><tbody>
+      ${S.star.lines.map((ln,i)=>{const mi=matchInfo(F,lab,i); let tag="–",near="–";
+        if(mi&&mi.none) near="그 원소의 선을 재지 않았어요";
+        else if(mi){near=f1(mi.nm)+" nm"; const a=Math.abs(mi.dl); tag=a<=2?`<span class="good">${(mi.dl>=0?"+":"")+f1(mi.dl)} 잘 맞아요</span>`:a<=4?`<span class="meh">${(mi.dl>=0?"+":"")+f1(mi.dl)} 애매해요</span>`:`<span class="bad">${(mi.dl>=0?"+":"")+f1(mi.dl)} 차이가 커요</span>`;}
+        return `<tr><td>${i+1}</td><td class="mono">${f1(ln.mean)}</td><td><select data-match="${i}"><option value="">고르기</option>${elemLamps().map(e=>`<option value="${e}" ${S.match[i]===e?"selected":""}>${EL[e]}</option>`).join("")}<option value="none" ${S.match[i]==="none"?"selected":""}>맞는 원소 없음</option></select></td><td class="mono">${near}</td><td>${tag}</td></tr>`;}).join("")}
+    </tbody></table></div>`:"<p>별 S의 선을 아직 읽지 않았어요. 실험 단계의 관측 자료 카드에서 검은 선을 읽어 오세요.</p>"}
+    <div class="field">
+      <h3>내 결론</h3>
+      <textarea id="concl" placeholder="예: 별 S에는 수소가 있다. 656, 486, 434 nm 부근 세 선이 모두 수소 방전관의 선과 2 nm 안에서 맞았다. 589 nm 선은 내가 잰 원소 중 맞는 것이 없었다">${esc(S.concl)}</textarea>
+      <div class="row"><button class="btn ghost" id="reveal" ${S.concl.trim().length<10?"disabled":""}>관측 자료 해설 보기</button><span class="fine">결론을 먼저 적으면 열려요.</span></div>
+      ${S.revealed?revealHTML():""}
+    </div>
+  </section>
+  <section class="panel">
+    <h2>설계 점검</h2>
+    <ul class="notes">${designReview(F).map(c=>`<li class="${c[0]}">${c[1]}</li>`).join("")}</ul>
+  </section>
+  <section class="panel qa">
+    <h2>생각해 보기</h2>
+    ${QS.map((q,i)=>`<div><label for="q${i}">${i+1}. ${q[0]}<br><span class="help">${q[1]}</span></label><textarea id="q${i}" data-q="${i}">${esc(S.ans[i]||"")}</textarea></div>`).join("")}
+  </section>
+  <section class="panel">
+    <h2>키트 실험으로 넘어가기</h2>
+    <div class="kitnext">
+      <p>키트에는 종이 회절격자 분광기가 들어 있어요. 방전관과 나트륨 램프는 고전압 장비라 키트에 없어요.</p>
+      <p>1. 집에서는 형광등이 기준 광원이에요. 수은의 435.8 nm(파랑)와 546.1 nm(초록) 선으로 눈금을 보정하세요. 546.1 nm 바로 옆에 형광 물질의 빛이 겹쳐 있으니, 슬릿을 좁게 했을 때와 넓게 했을 때 위치가 달라지는지 확인해 보세요.</p>
+      <p>2. 백열등, 백색 LED, 흰 종이에 비친 햇빛, 휴대폰 화면처럼 주변의 빛을 골라 관찰하고, 스마트폰으로 분광기 속을 찍어 자로 선의 위치를 재요.</p>
+      <p>3. 햇빛에서 찾은 검은 선을 보정식으로 nm로 바꿔, 이 화면에서 본 별 S나 수소 선과 견줘 보세요.</p>
+      <p>어떤 경우에도 분광기를 태양으로 향하지 않아요. 흰 종이에 비친 빛만 봐요.</p>
+    </div>
+  </section>
+  <section class="panel">
+    <h2>보고서 초안</h2>
+    <pre class="report" id="rep">${esc(report(F,lab))}</pre>
+    <div class="row end"><button class="btn ghost" id="copy">보고서 초안 복사</button></div>
+  </section>`;
+  app.querySelectorAll("[data-asg]").forEach(s=>s.onchange=()=>{const v=s.value?+s.value:null; if(v) S.assign[s.dataset.asg]=v; else delete S.assign[s.dataset.asg]; renderAna();});
+  app.querySelectorAll("[data-match]").forEach(s=>s.onchange=()=>{S.match[+s.dataset.match]=s.value; renderAna();});
+  $("#concl").oninput=e=>{S.concl=e.target.value; $("#reveal").disabled=S.concl.trim().length<10; $("#rep").textContent=report(F,lab);};
+  $("#reveal").onclick=()=>{S.revealed=true; log("관측 자료 해설을 열었어요"); renderAna();};
+  app.querySelectorAll("[data-q]").forEach(t=>t.oninput=()=>{S.ans[+t.dataset.q]=t.value; $("#rep").textContent=report(F,lab);});
+  $("#copy").onclick=()=>{const txt=$("#rep").textContent; if(navigator.clipboard) navigator.clipboard.writeText(txt).then(()=>{$("#copy").textContent="복사했어요";},()=>{$("#copy").textContent="복사하지 못했어요. 직접 선택해 주세요";});};
+}
+function revealHTML(){
+  const st=STARS[S.env.star], els=[...new Set(st.lines.map(x=>x[2]))];
+  const have=elemLamps();
+  return `<div class="reveal">
+    <h3>관측 자료 해설: ${st.label}</h3>
+    <p>별 S의 흡수선을 만든 원소는 ${els.map(e=>ELX[e]).join(", ")}이에요.</p>
+    <div class="gridwrap"><table><thead><tr><th>파장(nm)</th><th>원소</th><th>내 광원으로 확인할 수 있었나</th></tr></thead><tbody>
+      ${st.lines.slice().sort((a,b)=>a[0]-b[0]).map(x=>`<tr><td class="mono">${x[0].toFixed(1)}</td><td>${ELX[x[2]]}</td><td>${have.includes(x[2])?"예":(x[2]==="Mg"||x[2]==="Fe")?"아니요. 이번 실험실에는 이 원소의 광원이 없어요":"아니요. 이 원소의 광원을 고르지 않았어요"}</td></tr>`).join("")}
+    </tbody></table></div>
+    ${S.env.star==="B"?"<p class=\"fine\">667.8 nm에는 헬륨과 네온 모두 선이 있어요. 선 하나만으로 원소를 정하지 않고, 같은 원소의 다른 선(헬륨이라면 587.6 nm 등)도 함께 맞는지 봐야 하는 까닭이에요.</p>":""}
+    ${S.env.star==="G"?"<p class=\"fine\">589 nm 부근 선은 나트륨의 두 선(589.0, 589.6 nm)이 겹친 거예요. 마그네슘과 철의 선은 기준 스펙트럼이 없으면 ‘맞는 원소 없음’이 정직한 결론이에요.</p>":""}
+    <p class="fine">별의 스펙트럼에서 선이 보이지 않는다고 그 원소가 없다고 단정할 수는 없어요. 별의 온도에 따라 같은 원소라도 선이 강해지거나 약해져요.</p>
+  </div>`;
+}
+const QS=[
+  ["백열등, 백색 LED, 형광등의 스펙트럼은 각각 어떤 종류였나요? 형광등만 다르게 보인 까닭은 무엇일까요?","형광등 안에는 무엇이 들어 있고, 어떻게 빛을 내는지 떠올려 보세요."],
+  ["눈금 보정에 기준선을 몇 개, 어느 범위에서 골랐나요? 기준선이 한쪽에 몰려 있으면 반대쪽 끝의 파장은 어떻게 될까요?","보정 그래프에서 기준점이 없는 구간의 직선을 보세요. 프리즘을 썼다면 잔차가 어떤 모양인지도 보세요."],
+  ["별 S의 선 중에 내 기준 스펙트럼 어디에도 맞지 않는 선이 있었나요? 그 선에 대해 말할 수 있는 것과 말할 수 없는 것은 무엇인가요?","‘없다’와 ‘확인하지 못했다’는 다른 말이에요."],
+  ["햇빛 스펙트럼의 검은 선은 어디에서 생겼을까요? 그 가운데 태양이 아닌 곳에서 생긴 선도 있을 수 있을까요?","햇빛이 우리 눈에 오기까지 지나는 곳을 차례로 떠올려 보세요."],
+  ["내 측정에서 가장 큰 오차 원인은 무엇이었나요? 슬릿 폭, 읽는 방법, 방의 밝기 중 하나만 바꿔 다시 잰다면 무엇을 바꾸겠어요?","반복해 읽은 값의 흩어짐과 보정 잔차를 근거로 들어 보세요."]
+];
+function hiddenCount(){
+  let h=0; kitSrc().forEach(id=>{const L=SRC[id]; if(!L.em&&!L.abs) return; labPeaks(id).forEach(p=>{if(!p.vis&&p.raw>=0.1) h++;});}); return h;
+}
+function mergedCount(){let m=0; kitSrc().forEach(id=>{labPeaks(id).forEach(p=>{if(p.n>1&&p.vis) m++;});}); return m;}
+function designReview(F){
+  const d=S.d, out=[];
+  if(!canRead()) out.push(["note","선의 위치를 숫자로 읽지 못해 보정과 비교를 할 수 없었어요. 눈금이 있는 분광기나 사진과 자가 필요해요."]);
+  if(F.ok&&F.pts.length===2) out.push(["note","기준선이 2개뿐이에요. 두 점은 언제나 직선 위에 있으니, 보정이 직선으로 맞는지 확인할 방법이 없어요."]);
+  if(F.ok&&F.pts.length>=3&&d.spec==="prism"&&Math.max(...F.res.map(Math.abs))>1.5) out.push(["note",`보정 잔차가 최대 ${f1(Math.max(...F.res.map(Math.abs)))} nm예요. 프리즘은 파장에 따라 빛이 꺾이는 정도가 고르지 않아 눈금과 파장이 직선 관계가 아니에요.`]);
+  if(F.ok&&F.range<30*unitRatio()) out.push(["note","기준선이 눈금의 한쪽에 몰려 있어요. 기준선이 없는 쪽의 파장은 직선을 멀리 늘려 어림한 값이라 오차가 커져요."]);
+  const hid=hiddenCount(); if(hid>0) out.push(["note",`실제로는 있지만 이번 조건에서 보이지 않은 희미한 선이 ${hid}개 있었어요. ${!d.dark?"방이 밝았고, ":""}${d.slit==="narrow"?"슬릿을 좁혀 빛이 어두워졌어요.":"더 어둡게 하거나 슬릿을 넓히면 보일 수 있어요."}`]);
+  const mg=mergedCount(); if(mg>0) out.push(["note",`가까운 선 두 개 이상이 하나로 합쳐져 보인 곳이 ${mg}군데 있었어요. ${d.slit==="wide"?"슬릿이 넓어 선이 굵어졌기 때문이에요.":"슬릿을 더 좁히면 갈라질 수 있어요."} 합쳐진 선의 위치는 두 선 사이 어딘가로 읽혀요.`]);
+  if(d.cal.has("fluo")&&d.slit!=="narrow"&&Object.keys(S.assign).some(k=>k.startsWith("fluo|")&&S.assign[k]===546.1)) out.push(["note","형광등의 546.1 nm 수은 선 옆에는 형광 물질이 내는 544 nm 부근 빛이 있어요. 슬릿이 좁지 않으면 두 빛이 겹쳐 기준선 위치가 조금 밀려요."]);
+  if(d.reps===1) out.push(["note","선마다 한 번씩만 읽었어요. 같은 선을 여러 번 읽어야 내 읽기가 얼마나 흔들리는지 알 수 있어요."]);
+  else { const sds=[]; Object.values(S.obs).forEach(o=>o.lines.forEach(l=>{const s=sdOf(l.reads||[]); if(s!=null) sds.push(s);})); if(sds.length) out.push(["okk",`같은 선을 ${d.reps}번 읽은 값의 표준편차는 평균 ${f2(sds.reduce((a,b)=>a+b,0)/sds.length)} ${unitName()}였어요. ${d.method==="eye"?"사진을 찍어 확대해 읽으면 더 줄일 수 있어요.":"사진으로 읽어 눈으로 읽을 때보다 흔들림이 작아요."}`]); }
+  if(S.star.lines.length&&S.star.lines.length<starPeaks().length) out.push(["note",`별 S 카드에는 검은 선이 ${starPeaks().length}개 있었는데 ${S.star.lines.length}개를 읽었어요. 희미한 선이 원소를 가려내는 결정적인 단서일 때가 많아요.`]);
+  const labEl=elemLamps().filter(e=>e!=="Hg"); if(!labEl.length) out.push(["note","기준 광원 말고는 원소 광원을 고르지 않아, 별 S의 선과 견줄 원소가 적었어요."]);
+  if(!out.length) out.push(["okk","설계와 실제 측정이 잘 맞았어요."]);
+  return out;
+}
+function report(F,lab){
+  const d=S.d;
+  let s=`[ESS3-01] 분광기 눈금을 맞춰 별의 원소 찾기\n\n탐구 질문: 별 S의 스펙트럼에 나타난 검은 선은 어떤 원소가 만든 것일까?\n가설: ${d.hyp}\n설계 이유: ${d.why||"(비어 있음)"}\n`;
+  s+=`설계: ${TOOL[d.spec].name}, 슬릿 ${SLIT[d.slit].label}, ${d.method==="photo"?"사진으로 읽기":d.method==="eye"?"눈으로 읽기":"위치 읽기 불가"}, 선마다 ${d.reps}번, ${d.dark?"암막":"밝은 교실"}\n기준 광원: ${[...d.cal].map(id=>SRC[id].name).join(", ")||"없음"}\n\n스펙트럼 종류\n`;
+  kitSrc().forEach(id=>{s+=`  ${SRC[id].name}: ${(S.obs[id]&&S.obs[id].type)||"기록 안 함"}\n`;});
+  s+=`\n눈금 보정\n`;
+  if(F.ok) s+=`  λ = ${f3(F.m)} × 눈금 + ${f1(F.c)} (기준선 ${F.pts.length}개, 최대 잔차 ${f1(Math.max(...F.res.map(Math.abs)))} nm)\n`; else s+="  보정식 없음\n";
+  if(F.ok&&lab.length){ s+="\n파장으로 바꾼 선\n"; lab.forEach(x=>{s+=`  ${SRC[x.id].name} ${x.ln.kind==="abs"?"검은 선":colorName(x.ln.l)}: 눈금 ${f1(x.ln.mean)} → ${f1(x.nm)} nm\n`;}); }
+  if(S.star.lines.length){ s+="\n별 S의 선과 내 판단\n"; S.star.lines.forEach((ln,i)=>{const m=S.match[i]; s+=`  ${f1(ln.mean)} nm → ${m==="none"?"맞는 원소 없음":m?EL[m]:"판단 안 함"}\n`;}); }
+  s+=`\n결론: ${S.concl||"(비어 있음)"}\n\n생각해 보기\n`; QS.forEach((q,i)=>{s+=`${i+1}. ${q[0]}\n   ${S.ans[i]||""}\n`;});
+  const memos=S.log.filter(l=>l.memo); if(memos.length){s+="\n메모\n"; memos.forEach(m=>{s+=`  ${m.t} ${m.text}\n`;});}
+  return s;
+}
+
+/* ---------- 기록지 ---------- */
+function renderNB(){
+  const d=S.d;
+  $("#nbdate").textContent=new Date().toLocaleDateString("ko-KR",{year:"numeric",month:"long",day:"numeric"});
+  const kit=[...S.kit];
+  const meas=Object.keys(S.obs).filter(id=>S.obs[id].lines.length||S.obs[id].type);
+  $("#nbdyn").innerHTML=`
+   <section><h3>고른 준비물</h3>${kit.length?`<ul class="kit">${kit.map(id=>`<li>${esc(itemName(id))}</li>`).join("")}</ul>`:'<p class="fine">아직 없어요.</p>'}</section>
+   ${S.step>=1&&d.spec?`<section><h3>설계</h3><dl class="dl">
+     <dt>분광기</dt><dd>${TOOL[d.spec].name}</dd>
+     <dt>슬릿</dt><dd>${SLIT[d.slit].label}</dd>
+     <dt>읽기</dt><dd>${d.method==="photo"?"사진":d.method==="eye"?"눈":"불가"} · ${d.reps}번</dd>
+     <dt>방</dt><dd>${d.dark?"암막":"밝음"}</dd>
+     <dt>기준</dt><dd>${[...d.cal].map(id=>SRC[id].name).join(", ")||"–"}</dd>
+     ${d.hyp?`<dt>가설</dt><dd>${esc(d.hyp)}</dd>`:""}</dl></section>`:""}
+   ${meas.length?`<section><h3>측정값</h3><div class="gridwrap"><table><tr><th>광원</th><th>종류</th><th>선 위치</th></tr>${meas.map(id=>`<tr><td>${SRC[id].name}</td><td>${S.obs[id].type?S.obs[id].type.replace(" 스펙트럼",""):"–"}</td><td class="mono">${S.obs[id].lines.filter(l=>l.mean!=null).map(l=>f1(l.mean)).join(", ")||"–"}</td></tr>`).join("")}</table></div></section>`:""}
+   ${S.star.lines.length?`<section><h3>별 S 검은 선(nm)</h3><p class="mono" style="font-size:12.5px">${S.star.lines.map(l=>f1(l.mean)).join(", ")}</p></section>`:""}
+   <section><h3>기록</h3><ul class="entries">${S.log.map(l=>`<li class="${l.memo?"memo":""}"><time>${l.t}</time><span>${esc(l.text)}</span></li>`).join("")||'<li><time></time><small>실험을 진행하면 여기에 쌓여요.</small></li>'}</ul></section>`;
+}
+$("#memoAdd").onclick=()=>{const m=$("#memo"); if(m.value.trim()){log(m.value.trim(),true); m.value="";}};
+$("#nbtoggle").onclick=()=>$("#nb").classList.add("open");
+$("#nbclose").onclick=()=>$("#nb").classList.remove("open");
+
+function render(){
+  renderSteps();
+  if(S.step===0) renderKit(); else if(S.step===1) renderDesign(); else if(S.step===2) renderRun(); else renderAna();
+  renderNB();
+}
+let rt=null;
+window.addEventListener("resize",()=>{clearTimeout(rt); rt=setTimeout(()=>{if(S.step===2){const cv=$("#cv"); if(!cv) return; const id=runList()[S.cur]; if(id==="star") drawStar(cv); else drawLab(cv,id);}},150);});
+render();
+})();
+</script>
+</body>
+</html>

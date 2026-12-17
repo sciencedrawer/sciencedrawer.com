@@ -1,0 +1,734 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="sdlab-version" content="2026-12-17">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}
+.sdback{display:inline-flex;align-items:center;gap:6px;font-family:var(--f-mono);font-size:12px;letter-spacing:.06em;color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 12px;align-self:flex-start}
+.sdback:hover,.sdback:focus-visible{color:var(--ink);border-color:var(--ink)}
+.sdfoot{display:flex;align-items:center;gap:8px;margin-top:4px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.sdfoot .rev{display:none}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .sdfoot .std{display:none}:root:not([data-theme="light"]) .sdfoot .rev{display:block}}
+:root[data-theme="dark"] .sdfoot .std{display:none}:root[data-theme="dark"] .sdfoot .rev{display:block}
+</style>
+<title>산소 발생 속도로 반응 차수 정하기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@700;800&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<style>
+
+/* Layout: single-column lab bench; a 4-step sequence runs top to bottom */
+:root{
+ --bg:#F7F4EE; /* bench resin, faint green-grey */
+ --surface:#FFFFFF;
+ --surface-2:#FBFAF7;
+ --ink:#0F1A2D;
+ --muted:#565D69;
+ --line:#E4DED3;
+ --accent:#A51E5E; /* phenolphthalein endpoint */
+ --accent-soft:#F7E7EF;
+ --ok:#1F7A55;
+ --warn:#A55A00;
+ --warn-soft:#FBEFDD;
+ --glass:#DCE9EE;
+ --glass-edge:#8FA7B1;
+ --liquid:#E9F2F5;
+ --bench:#C9D2CE;
+ --paper:#FFFFFF;
+ --tint:#BCDCE7;
+ --sheet:#FFFFFF;
+ --rule:#A9AEB6;--nbline:#EFE9DE;
+ --f-display:"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+ --f-body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+ --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+ :root:not([data-theme="light"]){
+ --bg:#0F1A2D;--surface:#17243B;--surface-2:#202C42;--ink:#F3F0EA;--muted:#A7B0BE;--line:#2B3A55;
+ --accent:#F290BC;--accent-soft:#3E3752;--ok:#5CC897;--warn:#E8A24A;--warn-soft:#33270F;
+ --glass:#24343A;--glass-edge:#6F8C97;--liquid:#2A3B42;--bench:#2A3336;--paper:#E9EEEC;--tint:#3A6270;--sheet:#17243B;--rule:#2B3A55;--nbline:#1E2B44;color-scheme:dark;
+ }
+}
+:root[data-theme="dark"]{
+ --bg:#0F1A2D;--surface:#17243B;--surface-2:#202C42;--ink:#F3F0EA;--muted:#A7B0BE;--line:#2B3A55;
+ --accent:#F290BC;--accent-soft:#3E3752;--ok:#5CC897;--warn:#E8A24A;--warn-soft:#33270F;
+ --glass:#24343A;--glass-edge:#6F8C97;--liquid:#2A3B42;--bench:#2A3336;--paper:#E9EEEC;--tint:#3A6270;--sheet:#17243B;--rule:#2B3A55;--nbline:#1E2B44;color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{background:var(--bg);color:var(--ink)}
+body{font-family:var(--f-body);font-size:15px;line-height:1.6;padding-inline:16px;padding-block:20px 48px}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:20px;align-items:start}
+#app{display:flex;flex-direction:column;gap:20px;min-width:0}
+/* notebook */
+.nb{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);max-height:calc(100vh - 24px);overflow:auto;background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:14px;
+ background-image:linear-gradient(var(--nbline) 1px,transparent 1px);background-size:100% 26px;background-position:0 12px}
+.nb-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.nb section{display:flex;flex-direction:column;gap:6px}
+.nb h3{font-size:13px}
+.kit{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.kit li{display:flex;align-items:center;gap:5px;font-size:12px;line-height:1.3;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:3px 6px 3px 3px;min-width:0}
+.kit li .ico{width:26px;height:26px;flex:none}
+.kit li.off{opacity:.45;text-decoration:line-through}
+.kit li.use{border-color:var(--ink)}
+.dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:12.5px;margin:0}
+.dl dt{color:var(--muted)}.dl dd{margin:0;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.nbtable{width:100%;min-width:0;font-size:12px;background:var(--surface);border-radius:6px}
+.nbtable th,.nbtable td{padding:4px 5px}
+.entries{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:12.5px}
+.entries li{display:grid;grid-template-columns:38px 1fr;gap:6px;line-height:1.45}
+.entries time{font-family:var(--f-mono);color:var(--muted);font-size:11px;padding-top:1px}
+.entries li.memo span{color:var(--accent);font-weight:500}
+.entries small{color:var(--muted);font-size:11px}
+.memo-in{display:flex;flex-direction:column;gap:6px}
+.memo-in textarea{min-height:56px;background:var(--surface);font-size:13.5px}
+.nbtoggle{display:none}
+.nbclose{display:none}
+@media (max-width:900px){
+ .layout{grid-template-columns:1fr}
+ .nb{position:fixed;left:0;right:0;bottom:0;top:auto;max-height:78vh;z-index:30;border-radius:14px 14px 0 0;transform:translateY(105%);transition:transform .25s ease;box-shadow:0 -8px 30px rgba(0,0,0,.18);padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+ .nb.open{transform:none}
+ .nbtoggle{display:flex;position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:25;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+ .nbclose{display:inline-flex}
+}
+/* icons */
+svg.ico{fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+svg.ico .f{fill:var(--tint);stroke:none}
+svg.ico .red{fill:#D2524A;stroke:none}
+svg.ico .lab{fill:var(--surface);stroke-width:1}
+svg.ico .lt{fill:var(--ink);stroke:none;font:600 6.5px var(--f-mono)}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.25}
+h1{font-size:clamp(24px,5vw,34px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:20px;font-weight:800}
+h3{font-size:15px;font-weight:700}
+p{margin:0}
+.eyebrow{font-family:var(--f-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.lede{color:var(--muted);max-width:60ch}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+
+header{display:flex;flex-direction:column;gap:8px}
+.brand{display:flex;align-items:center;gap:8px}
+.brand-mark{width:18px;height:14px;border:2px solid var(--ink);border-radius:2px;position:relative}
+.brand-mark::after{content:"";position:absolute;left:5px;right:5px;top:4px;height:2px;background:var(--accent)}
+
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{counter-increment:s;font-size:12px;color:var(--muted);border-top:3px solid var(--line);padding-top:6px;min-width:0}
+.steps li::before{content:counter(s) " ";font-family:var(--f-mono);font-weight:600}
+.steps li.on{color:var(--ink);border-color:var(--accent);font-weight:600}
+.steps li.done{color:var(--ink);border-color:var(--ink)}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.shelf-title{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.item{all:unset;box-sizing:border-box;cursor:pointer;background:var(--surface-2);border:1.5px solid var(--line);border-radius:8px;padding:8px 10px 8px 6px;display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-items:center;min-width:0}
+.item .ico{width:44px;height:44px}
+.item div{display:flex;flex-direction:column;gap:1px;min-width:0}
+.item b{font-weight:600;font-size:14px;line-height:1.35}
+.item span{font-size:12px;color:var(--muted);line-height:1.4}
+.topnav{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.topnav .btn{padding:7px 12px;font-size:13px}
+.item[aria-pressed="true"]{border-color:var(--ink);background:var(--surface);box-shadow:inset 0 0 0 1px var(--ink)}
+.item[aria-pressed="true"] b::before{content:"✓ ";color:var(--accent)}
+.item:focus-visible,.btn:focus-visible,.chip:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.btn{all:unset;box-sizing:border-box;cursor:pointer;font-family:var(--f-body);font-weight:600;font-size:14px;padding:10px 16px;border-radius:8px;background:var(--ink);color:var(--bg);text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.accent{background:var(--accent);color:#fff}
+.btn[disabled]{opacity:.38;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row.end{justify-content:flex-end}
+
+.notes{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.notes li{font-size:13.5px;padding:8px 10px;border-radius:6px;background:var(--surface-2);border-left:3px solid var(--muted)}
+.notes li.block{border-color:var(--accent);background:var(--accent-soft)}
+.notes li.note{border-color:var(--warn);background:var(--warn-soft)}
+
+.field{display:flex;flex-direction:column;gap:8px;padding-block:12px;border-top:1px solid var(--line)}
+.field:first-of-type{border-top:0;padding-top:0}
+.field .help{font-size:12.5px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{all:unset;box-sizing:border-box;cursor:pointer;padding:6px 12px;border-radius:999px;border:1.5px solid var(--line);font-size:13.5px;font-family:var(--f-mono)}
+.chip.txt{font-family:var(--f-body)}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+input[type=text],textarea{font:inherit;color:var(--ink);background:var(--surface-2);border:1.5px solid var(--line);border-radius:6px;padding:8px 10px;width:100%}
+textarea{min-height:72px;resize:vertical}
+.rangeval{font-family:var(--f-mono);font-weight:600}
+
+/* analysis */
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:440px}
+th,td{text-align:right;padding:7px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+th{font-weight:600;color:var(--muted);font-size:12px}
+td:first-child,th:first-child{text-align:left}
+td.mono{font-family:var(--f-mono)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.stat{background:var(--surface-2);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.stat .k{font-size:12px;color:var(--muted)}
+.stat .v{font-family:var(--f-mono);font-size:19px;font-weight:600;font-variant-numeric:tabular-nums}
+.qs{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px}
+.qs li{padding-left:2px}
+pre.report{white-space:pre-wrap;font-family:var(--f-mono);font-size:12.5px;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:12px;margin:0;max-height:300px;overflow:auto}
+.curve svg{width:100%;height:auto;display:block}
+.fine{font-size:12px;color:var(--muted)}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+/* shared with CHM301-02 */
+.vchip{font-family:var(--f-mono);font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 8px;margin-left:6px}
+.tag{display:inline-block;font-size:11px;font-weight:600;color:var(--warn);background:var(--warn-soft);border-radius:4px;padding:1px 6px;margin-top:3px;width:max-content;max-width:100%}
+.safety{border:1.5px solid var(--warn);background:var(--warn-soft);border-radius:10px;padding:12px 14px;font-size:13.5px;display:flex;flex-direction:column;gap:6px}
+.safety b{color:var(--warn)}
+.safety ul{margin:0;padding-left:18px}
+.tank{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:640px){.tank{grid-template-columns:1fr}}
+.tank svg{width:100%;height:auto;display:block;max-width:360px}
+.obs{font-size:13.5px;background:var(--surface-2);border-radius:8px;padding:10px 12px;border:1px solid var(--line);line-height:1.55}
+.readings{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px}
+.readings .stat .v{font-size:17px}
+.thermo-read{display:grid;grid-template-columns:70px minmax(0,1fr);gap:10px;align-items:center}
+.thermo-read svg{width:70px;height:auto}
+.inline-in{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.inline-in input{max-width:110px;font-family:var(--f-mono)}
+.chart svg{width:100%;height:auto;display:block;max-width:560px}
+.btn.nbtoggle,.btn.nbclose{display:none}
+@media (max-width:900px){.btn.nbtoggle,.btn.nbclose{display:inline-flex}}
+.reveal{border-left:3px solid var(--accent);background:var(--accent-soft);border-radius:6px;padding:10px 12px;font-size:13.5px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.piece{transition:transform .2s linear}
+@keyframes rise{from{transform:translateY(0);opacity:.9}to{transform:translateY(-38px);opacity:0}}
+.bub{animation:rise 1.1s linear infinite}
+@keyframes flick{0%,100%{opacity:.85}50%{opacity:.35}}
+.flame{animation:flick .25s linear infinite}
+</style>
+</head>
+<body>
+<style>
+/* CHM4-03 */
+.runs{width:100%;border-collapse:collapse;min-width:560px;font-size:13.5px}
+.runs th,.runs td{padding:6px 6px;border-bottom:1px solid var(--line);text-align:right;vertical-align:middle}
+.runs th:first-child,.runs td:first-child{text-align:left}
+.runs input{width:72px;font:inherit;font-family:var(--f-mono);text-align:right;color:var(--ink);background:var(--surface-2);border:1.5px solid var(--line);border-radius:6px;padding:5px 6px}
+.runs td.c{font-family:var(--f-mono);font-variant-numeric:tabular-nums;color:var(--muted);font-size:12.5px}
+.runs .del{all:unset;cursor:pointer;color:var(--muted);font-size:13px;padding:2px 6px;border-radius:4px}
+.runs .del:focus-visible{outline:2px solid var(--accent)}
+.rig{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:640px){.rig{grid-template-columns:1fr}}
+.rig svg{width:100%;height:auto;display:block;max-width:380px}
+.rig svg text{font-family:var(--f-mono);font-size:10px;fill:var(--muted)}
+.trialhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.progress{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.live{max-height:260px;overflow:auto}
+.live table{min-width:0}
+.chart{overflow-x:auto}
+.chart svg{max-width:640px}
+.chart svg text{font-family:var(--f-mono);font-size:10px;fill:var(--muted)}
+.chart .ax{fill:none;stroke:var(--muted);stroke-width:1}
+.chart .gr{fill:none;stroke:var(--rule);stroke-width:1}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.calc{font-family:var(--f-mono);font-size:13px;background:var(--surface-2);border-radius:8px;padding:10px 12px;line-height:1.75;overflow-x:auto;white-space:nowrap}
+</style>
+<div class="wrap">
+ <a class="sdback" href="index.html#CHM4">← SD-Lab · CHM4</a>
+ <header>
+  <div class="brand"><span class="eyebrow">과학자의 서랍 · 온라인 실험실 · CHM4-03</span><span class="vchip">v2026-12-17</span></div>
+  <h1>산소 발생 속도로 반응 차수 정하기</h1>
+  <p class="lede">아이오딘화 칼륨을 넣은 과산화 수소수에서 산소가 나오는 속도를 재고, 그 속도가 H₂O₂와 KI의 농도에 어떻게 달려 있는지 Fellow가 농도 조합과 측정 방법을 직접 정해 밝혀요. 여기서 세운 설계를 들고 키트 실험으로 넘어가면 돼요.</p>
+ </header>
+ <ol class="steps" id="steps"><li>준비물</li><li>실험 설계</li><li>실험</li><li>결과 분석</li></ol>
+ <div class="topnav">
+  <button class="btn ghost" id="navBack">← 이전 단계</button>
+  <button class="btn ghost" id="navReset">처음부터 다시</button>
+ </div>
+ <div class="layout">
+  <main id="app"></main>
+  <aside class="nb" id="nb" aria-label="실험 기록지">
+   <div class="nb-head"><div><span class="eyebrow">실험 기록지</span><h3 id="nbdate"></h3></div><button class="btn ghost nbclose" id="nbclose">닫기</button></div>
+   <div id="nbdyn" style="display:flex;flex-direction:column;gap:14px"></div>
+   <section class="memo-in">
+    <label class="fine" for="memo">메모 · 관찰한 것, 고민한 것, 바꾸고 싶은 것</label>
+    <textarea id="memo" placeholder="예: 처음 20초 동안은 기체가 거의 모이지 않음"></textarea>
+    <button class="btn" id="memoAdd">메모 남기기</button>
+   </section>
+  </aside>
+ </div>
+ <button class="btn nbtoggle" id="nbtoggle">기록지 열기</button>
+ <footer class="sdfoot"><span class="std"><svg style="height:20px;width:auto;display:block" xmlns="http://www.w3.org/2000/svg" width="16" height="16" aria-label="과학자의 서랍 심볼" role="img" viewBox="0 0 16 16"><title>과학자의 서랍 심볼</title><!--! Science Drawer / 과학자의 서랍 symbol, final 2026-10-27: drawer front + brass cup pull + reagent droplet. 16-unit grid.--><rect width="16" height="16" fill="#0F1A2D" rx="3.5"/><path fill="#FFF" d="M2.35 7h11.3c.33 0 .6.27.6.6v5.3a.6.6 0 0 1-.6.6H2.35a.6.6 0 0 1-.6-.6V7.6c0-.33.27-.6.6-.6"/><path fill="#D4A23A" d="M5.5 9.3h5v.6c0 1.08-1.12 1.95-2.5 1.95s-2.5-.87-2.5-1.95ZM8 .9c.21 2.12 1.15 2.81 1.15 3.85 0 .64-.51 1.15-1.15 1.15s-1.15-.51-1.15-1.15c0-1.04.94-1.73 1.15-3.85"/></svg></span><span class="rev"><svg style="height:20px;width:auto;display:block" xmlns="http://www.w3.org/2000/svg" width="16" height="16" aria-label="과학자의 서랍 심볼 — 반전" role="img" viewBox="0 0 16 16"><title>과학자의 서랍 심볼 — 반전</title><!--! Science Drawer / 과학자의 서랍 symbol, final 2026-10-27: drawer front + brass cup pull + reagent droplet. 16-unit grid.--><path fill="#FFF" d="M2.35 7h11.3c.33 0 .6.27.6.6v5.3a.6.6 0 0 1-.6.6H2.35a.6.6 0 0 1-.6-.6V7.6c0-.33.27-.6.6-.6"/><path fill="#D4A23A" d="M5.5 9.3h5v.6c0 1.08-1.12 1.95-2.5 1.95s-2.5-.87-2.5-1.95ZM8 .9c.21 2.12 1.15 2.81 1.15 3.85 0 .64-.51 1.15-1.15 1.15s-1.15-.51-1.15-1.15c0-1.04.94-1.73 1.15-3.85"/></svg></span><span>과학자의 서랍</span></footer>
+</div>
+<script>
+(function(){
+"use strict";
+const $=(s,el=document)=>el.querySelector(s);
+const app=$('#app');
+const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fx=(n,d=2)=>Number(n).toFixed(d);
+const now=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');};
+const sci=(x,d=2)=>{if(!isFinite(x)||x===0)return String(x);const e=Math.floor(Math.log10(Math.abs(x)));return `${fx(x/10**e,d)}×10<sup>${e}</sup>`;};
+const sciT=(x,d=2)=>isFinite(x)&&x!==0?x.toExponential(d):String(x);
+const reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- 시뮬레이션 ----------
+ 모델 속도식 d[O2]/dt = k[H2O2][I-] (H2O2·I- 각각 1차, 느린 단계 H2O2 + I- → H2O + IO-)
+ −d[H2O2]/dt = 2 d[O2]/dt
+ k(T) = K25·exp(−Ea/R·(1/T − 1/298.15))
+ 발생한 O2는 먼저 용액에 녹아 있다가(과포화 문턱 Dth) 흔드는 정도에 비례하는 속도로 기체로 빠져나와요 → 처음 수십 초의 지연 */
+const H2O2_M=0.882;   /* 3.0 % H2O2, 밀도 1.0 g/mL → 30.0 g/L ÷ 34.01 g/mol */
+const KI_M=0.15;
+const K25=0.0115;     /* L/(mol·s), 25 °C — 자료 외 값, 확인 필요 */
+const EA=56000;       /* J/mol — 자료 외 값, 확인 필요 */
+const RG=8.314, RL=0.082057, P_ATM=101.3;
+const DH=94600;       /* J/mol H2O2 — 표준 생성 엔탈피로 계산한 자료 외 값 */
+const BATH_T=20.0;
+const kOf=T=>K25*Math.exp(-EA/RG*(1/(T+273.15)-1/298.15));
+function simulate(cond,D,sess,tools){
+ const g=gauss;
+ const err=tools.pip?0.03:0.25;
+ const vh=cond.h>0?Math.max(0,cond.h+g()*err):0, vi=cond.i>0?Math.max(0,cond.i+g()*err):0, vw=cond.w>0?Math.max(0,cond.w+g()*err):0;
+ const Vt=(vh+vi+vw)/1000;
+ let cH=H2O2_M*sess.hf*(vh/1000)/Vt, cI=KI_M*(vi/1000)/Vt;
+ const room=sess.room;
+ let T=D.temp==='bath'?BATH_T+g()*0.1:room+g()*0.2; const T0=T;
+ const kap={stir:0.12,neck:0.06,body:0.06,none:0.015}[D.mix]*(1+g()*0.12);
+ const Dth=2.4e-5*(1+g()*0.15);
+ let Dx=0,ng=0;const dt=0.25;
+ const Vm=RL*(room+273.15);
+ const Vhead=0.260-Vt;
+ const cap=D.meas==='syringe'?100:(D.meas==='water'?50:Infinity);
+ const fine=[];let end='ok';
+ for(let t=0;t<=D.dur+1e-9;t+=dt){
+  fine.push({t,ng,T});
+  const r=kOf(T)*cH*cI;
+  cH=Math.max(0,cH-2*r*dt);
+  Dx+=r*Vt*dt;
+  const rel=kap*Math.max(0,Dx-Dth)*dt;Dx-=rel;ng+=rel;
+  const exo=DH*2*r*Vt*dt/(Vt*1000*4.18);
+  if(D.temp==='bath')T+=exo-(T-BATH_T)*0.05*dt;
+  else T+=exo-0.002*(T-room)*dt+(D.mix==='body'?0.0008*(33-T)*dt:0);
+ }
+ const at=t=>{const i=Math.min(fine.length-1,Math.max(0,Math.round(t/dt)));return fine[i];};
+ const pts=[];const manual=D.meas!=='sensor';let lastV=0;
+ for(let t=0;t<=D.dur+1e-9;t+=D.dt){
+  const f=at(t+(manual&&t>0?g()*0.4:0));
+  const Vtrue=f.ng*Vm*1000;
+  const p={t,T:+(f.T+g()*0.03).toFixed(1)};
+  if(D.meas==='syringe'){
+   if(Vtrue>cap){end='full';break;}
+   const stick=t>0?Math.random()*0.3:0; /* 피스톤 마찰로 늦게 밀리는 양 */
+   p.V=Math.max(lastV,Math.round((Vtrue-stick+g()*0.15)*2)/2);lastV=p.V; /* 피스톤은 되돌아가지 않아요 */
+  }else if(D.meas==='water'){
+   if(Vtrue>cap){end='full';break;}
+   const h=Math.max(0,(50-Vtrue)*0.5);
+   const fac=D.level?1:P_ATM/(P_ATM-0.0981*h);
+   p.V=Math.max(0,Math.round((Vtrue*fac+g()*0.15)*10)/10);
+  }else{
+   const Tg=room+0.5*(f.T-T0);
+   const dP=f.ng*RG*(Tg+273.15)/(Vhead/1000)/1000+P_ATM*(Tg-room)/(room+273.15);
+   if(dP>25){end='pop';break;}
+   p.P=Math.round((dP+g()*0.02)*100)/100;
+   p.V=Math.round(p.P*Vhead/P_ATM*1000*100)/100;
+  }
+  pts.push(p);
+ }
+ return {pts,end,Vt,T0,Tend:fine[fine.length-1].T,Vhead};
+}
+function linfit(xs,ys){const n=xs.length;if(n<2)return null;const mx=xs.reduce((a,b)=>a+b,0)/n,my=ys.reduce((a,b)=>a+b,0)/n;let sxy=0,sxx=0,syy=0;for(let i=0;i<n;i++){sxy+=(xs[i]-mx)*(ys[i]-my);sxx+=(xs[i]-mx)**2;syy+=(ys[i]-my)**2;}if(!sxx)return null;const b=sxy/sxx;return {b,a:my-b*mx,r2:syy?sxy*sxy/(sxx*syy):1,n};}
+
+/* ---------- 준비물 ---------- */
+const ITEMS=[
+ {id:'flask',g:'t',name:'삼각 플라스크',spec:'250 mL, 조건마다 깨끗한 것',ic:'flask'},
+ {id:'stopper',g:'t',name:'고무마개 + 유리관',spec:'구멍 하나, 플라스크 입구에 맞음',ic:'stopper'},
+ {id:'hose',g:'t',name:'고무관',spec:'유리관과 측정 장치를 이어요',ic:'hose'},
+ {id:'syringe',g:'t',name:'기체 주사기',spec:'100 mL 유리, 1 mL 눈금',ic:'syringe'},
+ {id:'trough',g:'t',name:'수조 + 뒤집은 눈금실린더',spec:'50 mL 실린더에 물을 채워 거꾸로 세움',ic:'trough'},
+ {id:'sensor',g:'t',name:'기체 압력 센서',spec:'0.01 kPa 표시, 1초마다 자동 기록',ic:'sensor'},
+ {id:'pip',g:'t',name:'눈금 피펫 + 필러',spec:'10 mL, 0.1 mL 눈금',ic:'pip'},
+ {id:'cyl',g:'t',name:'눈금실린더',spec:'25 mL, 0.5 mL 눈금',ic:'cyl'},
+ {id:'clock',g:'t',name:'초시계',spec:'눈으로 읽어 기록할 때',ic:'clock'},
+ {id:'thermo',g:'t',name:'디지털 온도계',spec:'0.1 °C 표시',ic:'thermo'},
+ {id:'bath',g:'t',name:'항온 수조',spec:'20.0 °C로 맞춤',ic:'bath'},
+ {id:'stir',g:'t',name:'자석 교반기',spec:'젓개 막대 포함',ic:'stir'},
+ {id:'goggles',g:'t',name:'보안경',spec:'측면 보호형',ic:'goggles'},
+ {id:'lamp',g:'t',name:'알코올램프',spec:'직접 가열',ic:'lamp'},
+ {id:'h3',g:'r',name:'과산화 수소수',spec:'3.0 %',ic:'jar'},
+ {id:'h30',g:'r',name:'과산화 수소수',spec:'30 %',ic:'jar',tag:'실험실 전용 · 키트 미포함'},
+ {id:'ki',g:'r',name:'아이오딘화 칼륨 용액',spec:'0.15 M KI',ic:'jar'},
+ {id:'dw',g:'r',name:'증류수',spec:'씻기병',ic:'jar'},
+ {id:'mno2',g:'r',name:'이산화 망가니즈',spec:'검은 가루',ic:'jar'},
+ {id:'starch',g:'r',name:'녹말 용액',spec:'1 %',ic:'jar'}
+];
+const ICON={
+ flask:'<path d="M19 6h10M20 6v12L9 40a2 2 0 0 0 2 3h26a2 2 0 0 0 2-3L28 18V6"/><path class="f" d="M13.5 32h21L38 40a1.5 1.5 0 0 1-1.5 2h-25A1.5 1.5 0 0 1 10 40z"/>',
+ stopper:'<path d="M16 22h16l-2 14H18z"/><path d="M24 6v30"/>',
+ hose:'<path d="M8 38c0-14 8-26 20-26s12 10 12 22"/><path d="M5 38h6M37 34h6"/>',
+ syringe:'<rect x="6" y="18" width="30" height="12" rx="1"/><path d="M36 24h7M2 24h4M16 18v12M10 21v6M20 20h0"/><path d="M6 18v-3M6 30v3"/>',
+ trough:'<path d="M6 30v12h36V30"/><path class="f" d="M7 34h34v7H7z"/><path d="M20 4h8v34h-8z"/><path class="f" d="M21 16h6v22h-6z"/>',
+ sensor:'<rect x="10" y="10" width="28" height="20" rx="3"/><rect class="lab" x="14" y="14" width="20" height="8"/><path d="M24 30v12"/>',
+ pip:'<path d="M23 4h2v30l-1 8-1-8z"/><path d="M21 10h3M21 16h3M21 22h3M21 28h3"/>',
+ cyl:'<path d="M18 6v34h12V6M15 6h18M14 42h20M18 14h4M18 20h4M18 26h4M18 32h4"/>',
+ clock:'<circle cx="24" cy="26" r="15"/><path d="M24 26V17M24 26l6 4M21 7h6"/>',
+ thermo:'<rect x="18" y="6" width="12" height="20" rx="2"/><rect class="lab" x="20" y="9" width="8" height="6"/><path d="M24 26v14"/><circle cx="24" cy="41" r="2"/>',
+ bath:'<rect x="6" y="16" width="36" height="24" rx="2"/><path class="f" d="M8 24h32v14H8z"/><path d="M14 10c0 3 3 3 3 6M24 10c0 3 3 3 3 6"/>',
+ stir:'<rect x="8" y="32" width="32" height="10" rx="2"/><path d="M18 26h12" stroke-width="3"/><circle cx="34" cy="37" r="2"/>',
+ goggles:'<path d="M6 20h36v8a6 6 0 0 1-6 6h-6l-3-4h-6l-3 4h-6a6 6 0 0 1-6-6z"/>',
+ lamp:'<path d="M14 42h20l-3-16H17z"/><path d="M24 26v-6"/><path class="red" d="M24 8c4 5 3 10 0 12-3-2-4-7 0-12z"/>',
+ jar:'<rect x="13" y="14" width="22" height="27" rx="3"/><path d="M16 9h16v5H16z"/><rect class="lab" x="16" y="22" width="16" height="9"/>'
+};
+const ico=(k,cls='ico')=>`<svg class="${cls}" viewBox="0 0 48 48" aria-hidden="true">${ICON[k]||''}</svg>`;
+
+const MEAS={syringe:'기체 주사기',water:'수상 치환(뒤집은 눈금실린더)',sensor:'압력 센서'};
+const MIX={stir:'자석 교반기로 계속 젓기',neck:'마개 쪽을 잡고 흔들기',body:'플라스크 몸통을 쥐고 흔들기',none:'흔들지 않기'};
+const TEMP={bath:'항온 수조(20.0 °C)',bench:'실험대 위(실온)'};
+const COL=['var(--accent)','var(--ink)','var(--ok)','var(--warn)','#3E7CB1','#8A5CC2'];
+
+/* ---------- 상태 ---------- */
+let S;
+function fresh(){
+ S={step:0,picked:new Set(),
+  design:{runs:[{h:4,i:8,w:18}],reps:1,meas:null,level:true,mix:'neck',temp:'bench',dt:10,dur:180,hyp:'',why:''},
+  trials:[],cur:0,memos:[],view:{start:'flow',len:60,m:null,n:null},revealed:false,
+  sess:{hf:1+gauss()*0.02,room:21.5+gauss()*0.8}};
+ /* hf: 이 병의 실제 농도 / 표시 농도(시판 과산화 수소수는 보관 중 조금씩 분해돼요). room: 실험실 온도 */
+}
+fresh();
+const has=id=>S.picked.has(id);
+const measAvail=()=>['syringe','water','sensor'].filter(m=>has(m==='water'?'trough':m));
+const mixAvail=()=>(has('stir')?['stir']:[]).concat(['neck','body','none']);
+const tempAvail=()=>(has('bath')?['bath']:[]).concat(['bench']);
+const tot=r=>(+r.h||0)+(+r.i||0)+(+r.w||0);
+const concH=r=>tot(r)?H2O2_M*r.h/tot(r):0;
+const concI=r=>tot(r)?KI_M*r.i/tot(r):0;
+
+/* ---------- 1. 준비물 ---------- */
+function checkKit(){
+ const n=[];let ok=true;
+ const need=(c,msg)=>{if(!c){n.push(['block',msg]);ok=false;}};
+ need(has('goggles'),'보안경이 없어요. 과산화 수소수는 눈에 튀면 위험해서, 보안경을 쓰기 전에는 실험을 시작하지 않아요.');
+ need(has('h3'),'분해시킬 과산화 수소수가 시약장에서 선택되지 않았어요.');
+ need(has('ki'),'아이오딘화 칼륨 용액이 없어요. 이 실험에서 KI는 분해를 빠르게 하는 물질이면서, 농도를 바꿔 볼 반응물이기도 해요.');
+ need(has('dw'),'조건마다 전체 부피를 맞추려면 증류수가 필요해요.');
+ need(has('flask'),'반응을 일으킬 삼각 플라스크가 필요해요.');
+ need(has('stopper'),'발생한 산소를 가두려면 유리관이 꽂힌 고무마개가 필요해요.');
+ need(has('hose'),'플라스크의 유리관과 측정 장치를 이을 고무관이 필요해요.');
+ need(measAvail().length>0,'발생한 산소의 양을 잴 장치가 없어요. 기체 주사기, 수상 치환 장치, 압력 센서 가운데 하나 이상 골라요.');
+ need(has('pip')||has('cyl'),'시약의 부피를 잴 기구가 없어요.');
+ if((has('syringe')||has('trough'))&&!has('sensor'))need(has('clock'),'기체 주사기나 수상 치환은 눈금을 눈으로 읽어요. 시간을 재려면 초시계가 필요해요.');
+ if(has('pip')&&has('cyl'))n.push(['','부피 측정 기구가 두 가지예요. 더 정밀한 눈금 피펫으로 잴게요.']);
+ else if(has('cyl'))n.push(['note','25 mL 눈금실린더로 4 mL를 재면 한 번에 0.2~0.3 mL쯤 어긋날 수 있어요. 농도 오차로 이어지는지 결과에서 확인해 봐요.']);
+ if(measAvail().length>1)n.push(['','측정 장치를 여러 개 골랐어요. 실험 설계에서 하나를 정해요.']);
+ if(has('h30'))n.push(['note','30 % 과산화 수소수는 피부에 닿으면 하얗게 화상을 입히고, KI와 만나면 거품이 넘칠 만큼 빨라서 초기 속도를 잴 수 없어요. 쓰지 않아요.']);
+ if(has('mno2'))n.push(['','이산화 망가니즈도 분해를 빠르게 하지만 가루 표면에서 반응해요. 농도로 속도식을 세우는 이번 실험에서는 쓰지 않아요.']);
+ if(has('starch'))n.push(['','녹말 용액은 아이오딘(I₂)을 찾을 때 써요. 산소의 양을 재는 데는 필요 없어요.']);
+ if(has('lamp'))n.push(['note','가열하면 반응 속도가 온도에 따라 계속 변해서 농도의 효과만 따로 볼 수 없어요. 알코올램프는 쓰지 않아요.']);
+ if(!has('thermo'))n.push(['note','온도계가 없으면 반응하는 동안 온도가 변했는지 확인할 수 없어요.']);
+ return {ok,n};
+}
+function rStep1(){
+ const shelf=g=>ITEMS.filter(i=>i.g===g).map(i=>`<button class="item" aria-pressed="${has(i.id)}" data-id="${i.id}">${ico(i.ic)}<div><b>${esc(i.name)}</b><span>${esc(i.spec)}</span>${i.tag?`<span class="tag">${esc(i.tag)}</span>`:''}</div></button>`).join('');
+ const {ok,n}=checkKit();
+ app.innerHTML=`<section class="panel"><div class="shelf-title"><h2>기구 선반</h2><span class="fine">필요 없는 물품도 섞여 있어요</span></div><div class="items">${shelf('t')}</div></section>
+ <section class="panel"><div class="shelf-title"><h2>시약장</h2></div><div class="items">${shelf('r')}</div></section>
+ <section class="panel"><h3>실험대 점검</h3>${S.picked.size?`<ul class="notes">${n.map(([c,t])=>`<li class="${c}">${esc(t)}</li>`).join('')||'<li>필요한 것이 모두 실험대에 있어요.</li>'}</ul>`:'<p class="fine">실험대에 올릴 물품을 눌러 고르세요.</p>'}
+ <div class="row end"><button class="btn" id="next1" ${ok?'':'disabled'}>실험 설계로</button></div></section>`;
+ app.querySelectorAll('.item').forEach(b=>b.onclick=()=>{const id=b.dataset.id;has(id)?S.picked.delete(id):S.picked.add(id);rStep1();nb();});
+ $('#next1').onclick=()=>{const D=S.design;const ma=measAvail();if(!ma.includes(D.meas))D.meas=ma[0];if(!mixAvail().includes(D.mix))D.mix='neck';if(!tempAvail().includes(D.temp))D.temp='bench';if(D.meas!=='sensor'&&D.dt<10)D.dt=10;go(1);};
+}
+
+/* ---------- 2. 설계 ---------- */
+function designNotes(){
+ const D=S.design,n=[];let ok=true;
+ const R=D.runs;
+ if(R.some(r=>tot(r)<=0)){n.push(['block','전체 부피가 0인 조건이 있어요.']);ok=false;}
+ if(R.some(r=>tot(r)>100)){n.push(['block','250 mL 플라스크에 100 mL가 넘는 용액을 넣으면 흔들 때 넘쳐요. 전체 부피를 줄여요.']);ok=false;}
+ if(R.some(r=>r.h>0&&r.i===0))n.push(['note','KI를 넣지 않은 조건이 있어요. 그 조건에서 무엇이 보일지 먼저 예상해 봐요.']);
+ if(R.some(r=>r.h===0))n.push(['note','과산화 수소수를 넣지 않은 조건이 있어요. 산소가 나올 곳이 없어요.']);
+ const ts=[...new Set(R.map(tot))];
+ if(R.length>1&&ts.length>1)n.push(['note','조건마다 전체 부피가 달라요. 한 시약의 부피만 바꿨어도 다른 시약의 농도까지 함께 바뀌어요. 아래 농도 열을 확인해 봐요.']);
+ if(R.length<2)n.push(['note','조건이 하나뿐이면 농도에 따라 속도가 어떻게 변하는지 비교할 수 없어요.']);
+ if(D.meas==='sensor'){
+  const mx=Math.max(...R.map(r=>concH(r)*tot(r)/1000/2*RG*295/((0.260-tot(r)/1000)/1000)/1000));
+  if(mx>25)n.push(['note','압력 센서는 밀폐된 플라스크의 압력을 재요. 이 조합은 반응이 끝까지 가면 압력이 25 kPa 넘게 오를 수 있어요. 그 전에 측정을 마치거나, 마개가 튀어 나갈 수 있어요.']);
+ }
+ if(D.meas!=='sensor'&&D.dt<10){n.push(['block','5초마다 눈으로 눈금을 읽고 적기는 어려워요. 자동 기록하는 압력 센서에서만 고를 수 있어요.']);ok=false;}
+ const nT=R.length*D.reps;
+ n.push(['',`모두 ${nT}번 측정해요. 한 번에 ${D.dur/60}분씩, ${D.dt}초마다 기록해요.`]);
+ return {ok,n};
+}
+function rStep2(){
+ const D=S.design;
+ const chip=(grp,val,label,on,txt)=>`<button class="chip${txt?' txt':''}" data-g="${grp}" data-v="${val}" aria-pressed="${on}">${label}</button>`;
+ const rows=D.runs.map((r,k)=>`<tr data-k="${k}"><td>${k+1}</td>
+   <td><input type="number" step="0.5" min="0" max="50" data-f="h" value="${r.h}" aria-label="조건 ${k+1} 과산화 수소수 mL"></td>
+   <td><input type="number" step="0.5" min="0" max="50" data-f="i" value="${r.i}" aria-label="조건 ${k+1} KI 용액 mL"></td>
+   <td><input type="number" step="0.5" min="0" max="80" data-f="w" value="${r.w}" aria-label="조건 ${k+1} 증류수 mL"></td>
+   <td class="c">${fx(tot(r),1)}</td><td class="c">${fx(concH(r),3)}</td><td class="c">${fx(concI(r),4)}</td>
+   <td>${D.runs.length>1?`<button class="del" data-del="${k}" aria-label="조건 ${k+1} 지우기">지우기</button>`:''}</td></tr>`).join('');
+ const {ok,n}=designNotes();
+ app.innerHTML=`<section class="panel"><h2>실험 설계</h2>
+ <div class="field"><h3>조작 변인 · 섞을 부피</h3><p class="help">조건마다 3.0 % H₂O₂수, 0.15 M KI 용액, 증류수의 부피를 정해요. 농도는 섞은 직후의 값이에요(3.0 % = 0.882 M, 밀도 1.0 g/mL로 계산). 두 반응물의 차수를 모두 구하려면 어떤 조건이 짝을 이뤄야 할지 생각해 봐요.</p>
+  <div class="tablewrap"><table class="runs"><thead><tr><th>조건</th><th>H₂O₂수 mL</th><th>KI mL</th><th>증류수 mL</th><th>전체 mL</th><th>[H₂O₂]₀ M</th><th>[I⁻]₀ M</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+  <div class="row">${D.runs.length<6?'<button class="btn ghost" id="addRun">조건 추가</button>':''}<span class="fine">최대 6개</span></div></div>
+ <div class="field"><h3>측정 방법 · 산소의 양</h3><div class="chips">${measAvail().map(m=>chip('meas',m,MEAS[m],D.meas===m,1)).join('')}</div>
+  ${D.meas==='water'?`<p class="help">실린더 안 수면과 수조 수면의 높이가 다르면 안쪽 기체의 압력이 대기압과 달라져요.</p><div class="chips">${chip('level','1','읽을 때마다 수면 높이 맞추기',D.level,1)}${chip('level','0','그대로 읽기',!D.level,1)}</div>`:''}
+  ${D.meas==='sensor'?'<p class="help">플라스크를 밀폐하고 압력 증가 ΔP를 재요. 산소의 부피로 바꿀 때는 V = ΔP × V<sub>빈 공간</sub> ÷ P<sub>대기</sub>를 써요.</p>':''}
+  ${D.meas==='syringe'?'<p class="help">발생한 산소가 피스톤을 밀어내요. 눈금은 1 mL마다 있어 0.5 mL까지 어림해요.</p>':''}</div>
+ <div class="field"><h3>통제 변인 · 온도</h3><div class="chips">${tempAvail().map(t=>chip('temp',t,TEMP[t],D.temp===t,1)).join('')}</div></div>
+ <div class="field"><h3>통제 변인 · 섞는 방법</h3><div class="chips">${mixAvail().map(m=>chip('mix',m,MIX[m],D.mix===m,1)).join('')}</div></div>
+ <div class="field"><h3>측정 방법 · 기록 간격과 시간</h3>
+  <div class="chips">${[5,10,20,30].map(s=>chip('dt',s,s+' s마다',D.dt===s)).join('')}</div>
+  <div class="chips">${[120,180,300].map(s=>chip('dur',s,(s/60)+' 분 동안',D.dur===s)).join('')}</div></div>
+ <div class="field"><h3>반복 횟수</h3><div class="chips">${[1,2].map(r=>chip('reps',r,r+'회',D.reps===r)).join('')}</div></div>
+ <div class="field"><h3>가설</h3><textarea id="hyp" placeholder="예: [H₂O₂]를 2배로 하면 산소가 나오는 초기 속도도 2배가 될 것이다">${esc(D.hyp)}</textarea></div>
+ <div class="field"><h3>이렇게 설계한 이유</h3><textarea id="why" placeholder="조건을 왜 이렇게 짝지었는지, 측정 방법과 통제 방법을 왜 골랐는지 적어요">${esc(D.why)}</textarea></div>
+ <ul class="notes">${n.map(([c,t])=>`<li class="${c}">${esc(t)}</li>`).join('')}</ul>
+ <div class="row end"><button class="btn" id="next2" ${ok?'':'disabled'}>실험 시작</button></div></section>`;
+ app.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{const g=c.dataset.g,v=c.dataset.v;
+  if(g==='meas')D.meas=v;if(g==='level')D.level=v==='1';if(g==='temp')D.temp=v;if(g==='mix')D.mix=v;
+  if(g==='dt')D.dt=+v;if(g==='dur')D.dur=+v;if(g==='reps')D.reps=+v;rStep2();nb();});
+ app.querySelectorAll('.runs input').forEach(inp=>inp.onchange=()=>{const k=+inp.closest('tr').dataset.k,f=inp.dataset.f;let v=Math.round((parseFloat(inp.value)||0)*2)/2;v=Math.max(0,Math.min(f==='w'?80:50,v));D.runs[k][f]=v;rStep2();nb();});
+ app.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{D.runs.splice(+b.dataset.del,1);rStep2();nb();});
+ const a=$('#addRun');if(a)a.onclick=()=>{const l=D.runs[D.runs.length-1];D.runs.push({h:l.h,i:l.i,w:l.w});rStep2();nb();};
+ $('#hyp').oninput=e=>{D.hyp=e.target.value;};$('#why').oninput=e=>{D.why=e.target.value;};
+ $('#hyp').onchange=$('#why').onchange=()=>nb();
+ $('#next2').onclick=()=>{
+  S.trials=[];D.runs.forEach((r,c)=>{for(let k=0;k<D.reps;k++)S.trials.push({c,rep:k+1,run:{...r},done:false,res:null});});
+  S.cur=0;log(`설계 확정: 조건 ${D.runs.length}개 × ${D.reps}회, ${MEAS[D.meas]}`);go(2);};
+}
+
+/* ---------- 3. 실험 ---------- */
+const trialLabel=t=>`조건 ${t.c+1}${S.design.reps>1?'-'+t.rep:''}`;
+let anim=null;
+function rigSVG(t,V,P,running){
+ const D=S.design,r=t.run,fill=Math.min(1,tot(r)/100);
+ const ly=Math.max(140,188-fill*130);
+ const xl=38-18*(ly-136)/54, xr=86+18*(ly-136)/54;
+ const bubbles=running?[0,1,2,3].map(i=>`<circle class="bub" style="animation-delay:${i*0.27}s" cx="${48+i*9}" cy="${186-i*4}" r="2" fill="var(--glass-edge)"/>`).join(''):'';
+ let dev='';
+ if(D.meas==='syringe'){const px=160+Math.min(1,V/100)*150;
+  dev=`<rect x="150" y="70" width="170" height="22" rx="2" fill="var(--glass)" stroke="var(--glass-edge)"/>${[0,20,40,60,80,100].map(m=>`<path d="M${160+m*1.5} 92v-6" stroke="var(--glass-edge)"/><text x="${157+m*1.5}" y="104">${m}</text>`).join('')}
+   <rect x="160" y="73" width="${px-160}" height="16" fill="var(--accent-soft)"/><rect x="${px}" y="72" width="5" height="18" fill="var(--ink)"/><path d="M${px+5} 81H${px+40}" stroke="var(--ink)" stroke-width="3"/><text x="150" y="62">${fx(V,1)} mL</text>`;}
+ else if(D.meas==='water'){const gh=Math.min(1,V/50)*110;
+  dev=`<rect x="150" y="150" width="170" height="40" fill="var(--liquid)" stroke="var(--glass-edge)"/><rect x="215" y="40" width="40" height="140" fill="var(--liquid)" stroke="var(--glass-edge)"/><rect x="216" y="41" width="38" height="${gh}" fill="var(--surface)"/>${[0,10,20,30,40,50].map(m=>`<path d="M255 ${41+m*2.2}h-6" stroke="var(--glass-edge)"/><text x="260" y="${44+m*2.2}">${m}</text>`).join('')}<text x="150" y="30">${fx(V,1)} mL</text>`;}
+ else {dev=`<rect x="170" y="60" width="130" height="64" rx="8" fill="var(--surface)" stroke="var(--ink)"/><rect x="182" y="72" width="106" height="30" rx="3" fill="var(--surface-2)" stroke="var(--line)"/><text x="190" y="93" style="font-size:16px;fill:var(--ink)">+${fx(P||0,2)} kPa</text><text x="182" y="116">ΔP · 1 s 기록</text>`;}
+ const hoseEnd=D.meas==='syringe'?'150 81':(D.meas==='water'?'235 175':'170 92');
+ return `<svg viewBox="0 0 340 200" role="img" aria-label="반응 장치">
+    <path d="M38 100v36L20 190a4 4 0 0 0 4 6h76a4 4 0 0 0 4-6L86 136V100" fill="var(--glass)" stroke="var(--glass-edge)" stroke-width="1.5"/>
+  <path d="M${xl.toFixed(1)} ${ly.toFixed(1)}H${xr.toFixed(1)}L104 190a4 4 0 0 1-4 6H24a4 4 0 0 1-4-6z" fill="${t.done||running?'#F3E6A8':'var(--liquid)'}" opacity=".85"/>
+  <path d="M36 88h52l-3 14H39z" fill="var(--bench)" stroke="var(--ink)"/>
+  <path d="M62 88V40" stroke="var(--ink)" stroke-width="2"/>
+  <path d="M62 40C62 20 120 18 ${hoseEnd.split(' ')[0]-20} ${hoseEnd.split(' ')[1]}L${hoseEnd}" fill="none" stroke="var(--ink)" stroke-width="3"/>
+  ${bubbles}${dev}</svg>`;
+}
+function rStep3(){
+ const D=S.design,t=S.trials[S.cur],all=S.trials.length,doneN=S.trials.filter(x=>x.done).length;
+ const pts=t.res?t.res.pts:[];
+ const last=pts.length?pts[pts.length-1]:{V:0,P:0};
+ const sensor=D.meas==='sensor';
+ const obs=[];
+ if(t.done){
+  const r=t.res;
+  if(t.run.i===0)obs.push('KI가 없으니 기포가 거의 생기지 않았어요.');
+  else{obs.push('KI 용액을 넣자 무색이던 용액이 옅은 노란색을 띠었어요. 처음 몇십 초는 기포가 용액 속에 머물다가 점점 꾸준히 올라와요.');}
+  if(has('thermo'))obs.push(`용액 온도: 시작 ${fx(r.T0,1)} °C → 끝 ${fx(r.Tend,1)} °C`);
+  if(r.end==='full')obs.push('측정 장치의 눈금 끝까지 기체가 차서 측정을 멈췄어요.');
+  if(r.end==='pop')obs.push('플라스크 안 압력이 너무 높아져 고무마개가 튀어 나갔어요. 그 뒤로는 기록하지 못했어요.');
+ }
+ const head=sensor?'<th>t (s)</th><th>ΔP (kPa)</th>':'<th>t (s)</th><th>V<sub>O₂</sub> (mL)</th>';
+ const rows=pts.map(p=>`<tr><td>${p.t}</td><td class="mono">${sensor?fx(p.P,2):fx(p.V,D.meas==='syringe'?1:1)}</td></tr>`).join('');
+ app.innerHTML=`<section class="panel">
+  <div class="trialhead"><h2>${esc(trialLabel(t))}</h2><span class="progress">${doneN} / ${all} 완료</span></div>
+  <div class="safety"><b>안전</b><ul><li>보안경을 쓰고, 과산화 수소수가 피부에 묻으면 바로 물로 씻어요.</li><li>KI 용액을 넣은 뒤 과산화 수소수를 마지막에 넣고, 곧바로 마개를 닫아요.</li>${sensor?'<li>밀폐한 플라스크는 압력이 오르면 마개가 튈 수 있어요. 얼굴을 플라스크 위에 두지 않아요.</li>':''}${D.meas==='syringe'?'<li>유리 주사기는 피스톤이 빠지지 않게 끝까지 당기지 않아요.</li>':''}<li>다 쓴 용액은 지정된 폐액통에 모아요.</li></ul></div>
+  <p class="fine">H₂O₂수 ${fx(t.run.h,1)} mL · KI ${fx(t.run.i,1)} mL · 증류수 ${fx(t.run.w,1)} mL · ${TEMP[D.temp]} · ${MIX[D.mix]}</p>
+  <div class="rig"><div id="rigbox">${rigSVG(t,last.V||0,last.P||0,false)}</div>
+   <div class="live tablewrap"><table><thead><tr>${head}</tr></thead><tbody id="livebody">${rows||'<tr><td colspan="2" class="fine">아직 기록이 없어요</td></tr>'}</tbody></table></div></div>
+  ${obs.length?`<div class="obs">${obs.map(esc).join('<br>')}</div>`:''}
+  <div class="row end">
+   ${!t.done?'<button class="btn accent" id="bRun">시약 넣고 마개 닫기 · 측정 시작</button>':''}
+   ${t.done&&S.cur<all-1?'<button class="btn" id="bNext">다음 조건</button>':''}
+   ${t.done&&S.cur===all-1?'<button class="btn" id="bAna">결과 분석으로</button>':''}
+  </div></section>
+  ${S.trials.length>1?`<section class="panel"><h3>측정 순서</h3><div class="chips">${S.trials.map((x,i)=>`<button class="chip txt" data-i="${i}" aria-pressed="${i===S.cur}">${esc(trialLabel(x))}${x.done?' ✓':''}</button>`).join('')}</div></section>`:''}`;
+ const b=$('#bRun');if(b)b.onclick=run;
+ const nx=$('#bNext');if(nx)nx.onclick=()=>{const i=S.trials.findIndex(x=>!x.done);S.cur=i<0?S.cur+1:i;rStep3();};
+ const an=$('#bAna');if(an)an.onclick=()=>go(3);
+ app.querySelectorAll('[data-i]').forEach(c=>c.onclick=()=>{if(anim)return;S.cur=+c.dataset.i;rStep3();});
+}
+function run(){
+ const t=S.trials[S.cur],D=S.design;
+ const res=simulate(t.run,D,S.sess,{pip:has('pip')});
+ const btn=$('#bRun');btn.disabled=true;
+ const total=res.pts.length;let i=0;const sensor=D.meas==='sensor';
+ const body=$('#livebody');body.innerHTML='';
+ const stepMs=reduce?0:Math.max(25,Math.min(160,4500/total));
+ const tick=()=>{
+  const p=res.pts[i];
+  body.insertAdjacentHTML('beforeend',`<tr><td>${p.t}</td><td class="mono">${sensor?fx(p.P,2):fx(p.V,1)}</td></tr>`);
+  body.parentElement.parentElement.scrollTop=1e6;
+  $('#rigbox').innerHTML=rigSVG(t,p.V,p.P,true);
+  i++;
+  if(i<total){if(!reduce)anim=setTimeout(tick,stepMs);}else finish();
+ };
+ const finish=()=>{anim=null;t.res=res;t.done=true;
+  log(`${trialLabel(t)} 측정 완료 (${res.pts.length}개 기록${res.end==='ok'?'':res.end==='full'?', 눈금 끝 도달':', 마개 튐'})`);
+  rStep3();nb();};
+ if(!total){finish();return;}
+ if(reduce){while(i<total)tick();}else tick();
+}
+
+/* ---------- 4. 결과 분석 ---------- */
+function analyse(){
+ const D=S.design,V=S.view;
+ const Vm=RL*(S.sess.room+273.15);
+ const tr=S.trials.filter(t=>t.done).map(t=>{
+  const pts=t.res.pts;let t0=0;
+  if(V.start==='flow'){const f=pts.find(p=>p.V>=1.5);t0=f?f.t:0;}
+  const win=pts.filter(p=>p.t>=t0&&p.t<=t0+V.len);
+  const f=linfit(win.map(p=>p.t),win.map(p=>p.V));
+  return {t,t0,win,fit:f,rate:f?f.b:NaN};
+ });
+ const conds=D.runs.map((r,c)=>{const rs=tr.filter(x=>x.t.c===c&&isFinite(x.rate));
+  const m=rs.length?rs.reduce((a,b)=>a+b.rate,0)/rs.length:NaN;
+  const sd=rs.length>1?Math.sqrt(rs.reduce((a,b)=>a+(b.rate-m)**2,0)/(rs.length-1)):NaN;
+  return {c,r,cH:concH(r),cI:concI(r),rate:m,sd,n:rs.length};});
+ const ok=conds.filter(x=>isFinite(x.rate)&&x.rate>0&&x.cH>0&&x.cI>0);
+ const pairs={m:[],n:[]};
+ for(let a=0;a<ok.length;a++)for(let b=a+1;b<ok.length;b++){const A=ok[a],B=ok[b];
+  const dH=Math.log(B.cH/A.cH),dI=Math.log(B.cI/A.cI),dv=Math.log(B.rate/A.rate);
+  if(Math.abs(dI)<0.01&&Math.abs(dH)>0.15)pairs.m.push({A,B,val:dv/dH});
+  if(Math.abs(dH)<0.01&&Math.abs(dI)>0.15)pairs.n.push({A,B,val:dv/dI});}
+ const avg=a=>a.length?a.reduce((x,y)=>x+y.val,0)/a.length:NaN;
+ let reg=null;
+ if(ok.length>=3){/* ln v = ln k' + m ln[H] + n ln[I] */
+  const X=ok.map(o=>[1,Math.log(o.cH),Math.log(o.cI)]),Y=ok.map(o=>Math.log(o.rate));
+  const XT=[0,1,2].map(i=>X.map(r=>r[i]));const A=XT.map(r=>[0,1,2].map(j=>r.reduce((s,v,k)=>s+v*X[k][j],0)));const bv=XT.map(r=>r.reduce((s,v,k)=>s+v*Y[k],0));
+  const det=M=>M[0][0]*(M[1][1]*M[2][2]-M[1][2]*M[2][1])-M[0][1]*(M[1][0]*M[2][2]-M[1][2]*M[2][0])+M[0][2]*(M[1][0]*M[2][1]-M[1][1]*M[2][0]);
+  const d=det(A);
+  const sx=v=>{const m=ok.map(o=>Math.log(v(o)));const mu=m.reduce((a,b)=>a+b,0)/m.length;return Math.sqrt(m.reduce((a,b)=>a+(b-mu)**2,0));};
+  if(Math.abs(d)>1e-6&&sx(o=>o.cH)>0.1&&sx(o=>o.cI)>0.1){const sol=[0,1,2].map(i=>{const M=A.map((r,ri)=>r.map((v,ci)=>ci===i?bv[ri]:v));return det(M)/d;});reg={m:sol[1],n:sol[2]};}
+ }
+ const mEst=pairs.m.length?avg(pairs.m):(reg?reg.m:NaN), nEst=pairs.n.length?avg(pairs.n):(reg?reg.n:NaN);
+ const half=x=>isFinite(x)?Math.max(0,Math.round(x*2)/2):1;
+ const m=V.m??half(mEst), n=V.n??half(nEst);
+ const ks=ok.map(o=>{const vM=o.rate/1000/Vm/(tot(o.r)/1000);return {o,vM,k:vM/(o.cH**m*o.cI**n)};});
+ const km=ks.length?ks.reduce((a,b)=>a+b.k,0)/ks.length:NaN;
+ const ksd=ks.length>1?Math.sqrt(ks.reduce((a,b)=>a+(b.k-km)**2,0)/(ks.length-1)):NaN;
+ return {tr,conds,ok,pairs,reg,mEst,nEst,m,n,ks,km,ksd,Vm};
+}
+function chartSVG(A){
+ const D=S.design,W=560,H=300,L=46,Rr=14,T=14,B=36;
+ const tmax=D.dur;const vmax=Math.max(2,...A.tr.flatMap(x=>x.t.res.pts.map(p=>p.V)))*1.08;
+ const X=t=>L+(W-L-Rr)*t/tmax,Y=v=>H-B-(H-T-B)*v/vmax;
+ const st=niceStep(vmax);
+ let g='';
+ for(let v=0;v<=vmax;v+=st)g+=`<path class="gr" d="M${L} ${Y(v)}H${W-Rr}"/><text x="${L-6}" y="${Y(v)+3}" text-anchor="end">${+v.toFixed(2)}</text>`;
+ for(let t=0;t<=tmax;t+=tmax>200?60:30)g+=`<path class="gr" d="M${X(t)} ${T}V${H-B}"/><text x="${X(t)}" y="${H-B+14}" text-anchor="middle">${t}</text>`;
+ const lines=A.tr.map(x=>{const col=COL[x.t.c%COL.length];const dash=x.t.rep>1?' stroke-dasharray="5 3"':'';
+  const d=x.t.res.pts.map((p,i)=>(i?'L':'M')+X(p.t).toFixed(1)+' '+Y(p.V).toFixed(1)).join('');
+  const fl=x.fit&&x.win.length?`<path d="M${X(x.win[0].t)} ${Y(x.fit.a+x.fit.b*x.win[0].t)}L${X(x.win[x.win.length-1].t)} ${Y(x.fit.a+x.fit.b*x.win[x.win.length-1].t)}" fill="none" stroke="${col}" stroke-width="4" opacity=".3"/>`:'';
+  const pts=x.t.res.pts.map(p=>`<circle cx="${X(p.t).toFixed(1)}" cy="${Y(p.V).toFixed(1)}" r="2" fill="${col}"/>`).join('');
+  return `<path d="${d}" fill="none" stroke="${col}" stroke-width="1.4"${dash}/>${fl}${pts}`;}).join('');
+ return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="시간에 따른 산소 부피 그래프">${g}<path class="ax" d="M${L} ${T}V${H-B}H${W-Rr}"/>${lines}
+ <text x="${(W+L)/2}" y="${H-4}" text-anchor="middle">시간 t (s)</text><text x="12" y="${(H)/2}" transform="rotate(-90 12 ${H/2})" text-anchor="middle">산소 부피 V (mL)</text></svg>`;
+}
+function niceStep(v){const r=v/5,p=10**Math.floor(Math.log10(r)),f=r/p;return (f<1.5?1:f<3.5?2:f<7.5?5:10)*p;}
+function rStep4(){
+ const D=S.design,V=S.view,A=analyse();
+ const chip=(grp,val,label,on,txt)=>`<button class="chip${txt?' txt':''}" data-g="${grp}" data-v="${val}" aria-pressed="${on}">${label}</button>`;
+ const unitK=(()=>{const o=A.m+A.n;const p=o-1;return p===0?'s⁻¹':`L${p===1?'':'<sup>'+fx(p,1).replace('.0','')+'</sup>'}·mol<sup>−${fx(p,1).replace('.0','')}</sup>·s⁻¹`.replace('mol<sup>−1</sup>','mol⁻¹');})();
+ const legend=D.runs.map((r,c)=>`<span><i style="background:${COL[c%COL.length]}"></i>조건 ${c+1}</span>`).join('')+(D.reps>1?'<span>점선 = 2회째</span>':'');
+ const rateRows=A.tr.map(x=>`<tr><td>${esc(trialLabel(x.t))}</td><td>${x.t0}–${x.win.length?x.win[x.win.length-1].t:'-'}</td><td>${x.win.length}</td><td class="mono">${x.fit?fx(x.fit.b,4):'-'}</td><td class="mono">${x.fit?fx(x.fit.r2,3):'-'}</td></tr>`).join('');
+ const condRows=A.conds.map(o=>`<tr><td>조건 ${o.c+1}</td><td class="mono">${fx(o.cH,3)}</td><td class="mono">${fx(o.cI,4)}</td><td class="mono">${isFinite(o.rate)?fx(o.rate,4):'-'}${isFinite(o.sd)?' ± '+fx(o.sd,4):''}</td></tr>`).join('');
+ const pairTxt=(arr,sp,lab)=>arr.length?arr.map(p=>`조건 ${p.A.c+1}→${p.B.c+1}: ${lab} = ln(${fx(p.B.rate,4)}/${fx(p.A.rate,4)}) ÷ ln(${fx(sp==='H'?p.B.cH:p.B.cI,sp==='H'?3:4)}/${fx(sp==='H'?p.A.cH:p.A.cI,sp==='H'?3:4)}) = ${fx(p.val,2)}`).join('<br>'):'';
+ const lacking=[];
+ if(!A.pairs.m.length)lacking.push('[I⁻]는 같고 [H₂O₂]만 다른 조건 짝이 없어요. H₂O₂의 차수 m을 따로 구할 수 없어요.');
+ if(!A.pairs.n.length)lacking.push('[H₂O₂]는 같고 [I⁻]만 다른 조건 짝이 없어요. KI의 차수 n을 따로 구할 수 없어요.');
+ const tempNote=D.temp==='bench'&&has('thermo')?(()=>{const dT=A.tr.map(x=>x.t.res.Tend-x.t.res.T0);const mx=Math.max(...dT);return mx>0.5?`<li class="note">수조 없이 재는 동안 용액 온도가 최대 ${fx(mx,1)} °C 올랐어요. 반응열과 손의 온기가 속도를 얼마나 바꿨을지 생각해 봐요.</li>`:'';})():'';
+ const ord=(g,cur)=>[0,0.5,1,1.5,2].map(v=>chip(g,v,String(v),cur===v)).join('');
+ app.innerHTML=`<section class="panel"><h2>결과 분석</h2>
+ <div class="field"><h3>시간–산소 부피 그래프</h3><div class="chart">${chartSVG(A)}</div><div class="legend">${legend}</div>
+  ${D.meas==='sensor'?`<p class="help">압력 센서 값은 V = ΔP × V<sub>빈 공간</sub> ÷ ${P_ATM} kPa로 바꿨어요(V<sub>빈 공간</sub> = 260 mL − 용액 부피, 플라스크와 관 포함, 자료 외 값).</p>`:''}</div>
+ <div class="field"><h3>초기 속도를 구할 구간</h3><p class="help">그래프에서 옅은 굵은 선이 기울기를 구한 구간이에요. 구간을 바꾸면 속도와 차수가 어떻게 달라지는지 비교해 봐요.</p>
+  <div class="chips">${chip('start','zero','0 s부터',V.start==='zero',1)}${chip('start','flow','1.5 mL가 모인 뒤부터',V.start==='flow',1)}</div>
+  <div class="chips">${[30,60,90,120].map(s=>chip('len',s,s+' s 구간',V.len===s)).join('')}</div>
+  <div class="tablewrap"><table><thead><tr><th>측정</th><th>구간 (s)</th><th>점 수</th><th>기울기 (mL/s)</th><th>R²</th></tr></thead><tbody>${rateRows}</tbody></table></div>
+  ${A.tr.some(x=>x.win.length<3)?'<ul class="notes"><li class="note">점이 3개보다 적은 구간이 있어요. 구간을 늘리거나 기록 간격을 줄여야 해요.</li></ul>':''}</div>
+ <div class="field"><h3>조건별 초기 속도</h3><div class="tablewrap"><table><thead><tr><th>조건</th><th>[H₂O₂]₀ (M)</th><th>[I⁻]₀ (M)</th><th>초기 속도 (mL/s)</th></tr></thead><tbody>${condRows}</tbody></table></div></div>
+ <div class="field"><h3>반응 차수</h3>
+  ${A.pairs.m.length||A.pairs.n.length?`<div class="calc">${[pairTxt(A.pairs.m,'H','m'),pairTxt(A.pairs.n,'I','n')].filter(Boolean).join('<br>')}</div>`:''}
+  ${lacking.length?`<ul class="notes">${lacking.map(t=>`<li class="block">${t}</li>`).join('')}${A.reg?`<li>대신 세 조건 이상을 한꺼번에 맞춘 ln v = ln k′ + m ln[H₂O₂] + n ln[I⁻] 회귀로는 m = ${fx(A.reg.m,2)}, n = ${fx(A.reg.n,2)}이에요. 조건이 적을수록 이 값은 흔들려요.</li>`:''}</ul>`:''}
+  <div class="stats"><div class="stat"><span class="k">m 계산값</span><span class="v">${isFinite(A.mEst)?fx(A.mEst,2):'—'}</span></div><div class="stat"><span class="k">n 계산값</span><span class="v">${isFinite(A.nEst)?fx(A.nEst,2):'—'}</span></div></div>
+  <p class="help">차수는 보통 정수나 반정수예요. 계산값을 보고 Fellow가 정해요.</p>
+  <div class="row"><span class="fine">m</span><div class="chips">${ord('m',A.m)}</div></div>
+  <div class="row"><span class="fine">n</span><div class="chips">${ord('n',A.n)}</div></div></div>
+ <div class="field"><h3>속도 상수 k</h3>
+  <div class="calc">V<sub>m</sub> = RT/P = 0.08206 × ${fx(S.sess.room+273.15,1)} = ${fx(A.Vm,2)} L/mol (실온, 1 atm)<br>
+  v = d[O₂]/dt = (기울기 mL/s ÷ 1000) ÷ V<sub>m</sub> ÷ 용액 부피(L)<br>
+  ${A.ks.map(x=>`조건 ${x.o.c+1}: v = ${sciT(x.vM,2)} M/s, k = v ÷ ([H₂O₂]<sup>${A.m}</sup>[I⁻]<sup>${A.n}</sup>) = ${sciT(x.k,2)}`).join('<br>')||'계산할 조건이 없어요'}</div>
+  <div class="stats"><div class="stat"><span class="k">k 평균</span><span class="v">${isFinite(A.km)?sci(A.km,2):'—'}</span></div><div class="stat"><span class="k">단위</span><span class="v" style="font-size:14px">${unitK}</span></div><div class="stat"><span class="k">조건 사이 편차</span><span class="v">${isFinite(A.ksd)&&A.km?fx(A.ksd/A.km*100,0)+' %':'—'}</span></div></div>
+  <p class="help">여기서 k는 산소가 생기는 속도 d[O₂]/dt로 정의했어요. 과산화 수소가 줄어드는 속도로 정의하면 2배가 돼요. 차수를 잘못 정하면 조건마다 k가 크게 달라져요.</p></div>
+ <ul class="notes">${tempNote}${D.meas==='water'&&!D.level?'<li class="note">수면 높이를 맞추지 않고 읽었어요. 실린더 안 기체가 대기압보다 낮은 압력에 있었다면 부피는 어느 쪽으로 치우쳤을까요?</li>':''}</ul>
+ </section>
+ <section class="panel"><h3>생각해 볼 질문</h3><ol class="qs">
+  <li>반응을 시작하고 처음 몇십 초 동안 그래프가 0 근처에 머물다가 휘어 올라가요. 그동안 생긴 산소는 어디에 있었을까요? 구간 시작점을 '0 s부터'로 바꾸면 차수가 어떻게 달라지는지 확인해 봐요.</li>
+  <li>구간 길이를 30 s에서 120 s로 늘려 보세요. 기울기가 작아지는 조건이 있다면 왜 그럴까요? 차수를 구할 때 '초기' 속도를 쓰는 까닭과 연결해 설명해 봐요.</li>
+  <li>KI는 전체 반응식 2H₂O₂ → 2H₂O + O₂에 나타나지 않는데 속도식에는 들어가요. Fellow가 구한 m, n에 맞는 느린 단계를 하나 제안해 보세요. 그 단계에서 무엇이 생기고, 뒤이어 어떤 빠른 단계가 일어나야 I⁻가 다시 돌아올까요?</li>
+  <li>어떤 조건에서 증류수를 빼고 H₂O₂수만 더 넣었다면 [I⁻]는 어떻게 바뀌고, 그 짝으로 구한 m은 어느 쪽으로 치우칠까요?</li>
+  <li>${D.meas==='sensor'?'압력 센서는 기체의 양뿐 아니라 온도에도 반응해요. 반응열로 플라스크 안 공기가 1 °C 데워지면 ΔP는 얼마나 달라질까요?':(D.meas==='water'?'수상 치환으로 모은 산소에는 수증기가 섞여 있어요. 이 사실이 초기 속도와 차수, k에 각각 영향을 주는지 따져 봐요.':'기체 주사기의 피스톤은 마찰 때문에 조금씩 끊기듯 움직여요. 이 오차는 기울기에 어떤 식으로 나타날까요? 반복 측정으로 줄일 수 있는 오차일까요?')}</li>
+  <li>실험실 온도가 2 °C 높았다면 k는 몇 % 달라졌을까요? 활성화 에너지를 56 kJ/mol로 놓고 어림해 보고, 온도를 통제하는 방법을 제안해 봐요.</li>
+ </ol></section>
+ <section class="panel"><h3>시뮬레이션에 넣은 속도식</h3>
+ ${S.revealed?`<div class="reveal">이 실험실의 반응은 d[O₂]/dt = k[H₂O₂][I⁻]로 움직이도록 만들었어요(m = 1, n = 1). 느린 단계 H₂O₂ + I⁻ → H₂O + IO⁻ 뒤에 빠른 단계 H₂O₂ + IO⁻ → H₂O + O₂ + I⁻가 이어지는 메커니즘과 맞아요. Fellow가 정한 차수는 m = ${A.m}, n = ${A.n}이에요. 다르다면 설계, 구간 선택, 통제 변인 가운데 어디에서 갈렸는지 기록지를 다시 보며 찾아보세요.</div>`:`<p class="fine">먼저 직접 정한 차수와 그 근거를 기록지에 메모한 뒤 확인하세요.</p><div class="row"><button class="btn ghost" id="bRev">속도식 확인하기</button></div>`}
+ </section>
+ <section class="panel"><h3>키트 실험으로 넘어갈 때</h3><ul class="notes">
+  <li>이 화면에서 정한 부피 조합, 측정 방법, 기록 간격, 온도와 섞는 방법을 그대로 실험 계획에 옮겨 적어요.</li>
+  <li>모든 조건에서 같은 방법으로 섞고, 과산화 수소수는 항상 마지막에 넣어 그 순간을 0 s로 정해요.</li>
+  <li>과산화 수소수 병은 오래되면 농도가 낮아져요. 같은 병을 끝까지 쓰면 이 오차는 모든 조건에 똑같이 들어가요. 차수와 k 가운데 어느 쪽에 영향을 줄지 생각해 봐요.</li>
+  <li>화면 속 결과와 실제 결과가 다르면, 어느 단계가 달랐는지가 가장 좋은 탐구 질문이에요.</li>
+ </ul></section>
+ <section class="panel"><h3>보고서 초안</h3><pre class="report">${esc(report(A))}</pre></section>`;
+ app.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{const g=c.dataset.g,v=c.dataset.v;
+  if(g==='start')V.start=v;if(g==='len')V.len=+v;if(g==='m')V.m=+v;if(g==='n')V.n=+v;rStep4();nb();});
+ const r=$('#bRev');if(r)r.onclick=()=>{S.revealed=true;log('속도식 확인');rStep4();nb();};
+}
+function report(A){
+ const D=S.design,V=S.view;
+ return [`CHM4-03 산소 발생 속도로 반응 차수 정하기`,
+ `가설: ${D.hyp||'(작성 안 함)'}`,`설계 이유: ${D.why||'(작성 안 함)'}`,
+ `조건(H2O2수/KI/증류수 mL): ${D.runs.map((r,c)=>`${c+1}) ${fx(r.h,1)}/${fx(r.i,1)}/${fx(r.w,1)}`).join(', ')}, 반복 ${D.reps}회`,
+ `측정: ${MEAS[D.meas]}${D.meas==='water'?(D.level?'(수면 맞춤)':'(수면 안 맞춤)'):''}, ${D.dt} s 간격, ${D.dur} s`,
+ `통제: ${TEMP[D.temp]}, ${MIX[D.mix]}, 부피 측정 ${has('pip')?'눈금 피펫':'눈금실린더'}`,
+ `초기 속도 구간: ${V.start==='flow'?'1.5 mL 이후':'0 s부터'} ${V.len} s`,
+ ...A.conds.map(o=>`  조건 ${o.c+1}: [H2O2]0 ${fx(o.cH,3)} M, [I-]0 ${fx(o.cI,4)} M, v0 ${isFinite(o.rate)?fx(o.rate,4):'-'} mL/s`),
+ `차수: m 계산 ${isFinite(A.mEst)?fx(A.mEst,2):'-'} → ${A.m}, n 계산 ${isFinite(A.nEst)?fx(A.nEst,2):'-'} → ${A.n}`,
+ `k(d[O2]/dt 기준) = ${isFinite(A.km)?A.km.toExponential(2):'-'}`,
+ `메모: ${S.memos.filter(x=>!x.auto).map(x=>x.t).join(' / ')||'-'}`].join('\n');
+}
+
+/* ---------- 기록지 · 공통 ---------- */
+function log(t){S.memos.push({time:now(),t,auto:true});}
+function nb(){
+ const D=S.design,kit=ITEMS.filter(i=>has(i.id));
+ const done=S.trials.filter(t=>t.done);
+ $('#nbdyn').innerHTML=`
+ <section><h3>고른 준비물</h3>${kit.length?`<ul class="kit">${kit.map(i=>`<li class="use">${ico(i.ic)}<span>${esc(i.name)}${i.g==='r'?' '+esc(i.spec):''}</span></li>`).join('')}</ul>`:'<p class="fine">아직 없어요.</p>'}</section>
+ ${S.step>=1?`<section><h3>설계</h3><table class="nbtable"><tbody>${D.runs.map((r,c)=>`<tr><td>${c+1}</td><td class="mono">${fx(r.h,1)} / ${fx(r.i,1)} / ${fx(r.w,1)} mL</td></tr>`).join('')}</tbody></table><dl class="dl"><dt>측정</dt><dd>${D.meas?MEAS[D.meas]:'—'}</dd><dt>온도</dt><dd>${TEMP[D.temp]}</dd><dt>섞기</dt><dd>${MIX[D.mix]}</dd><dt>기록</dt><dd>${D.dt} s · ${D.dur} s</dd><dt>반복</dt><dd>${D.reps}회</dd></dl>${D.hyp?`<p class="fine">가설: ${esc(D.hyp)}</p>`:''}${D.why?`<p class="fine">이유: ${esc(D.why)}</p>`:''}</section>`:''}
+ ${done.length?`<section><h3>측정값</h3><table class="nbtable"><tbody>${done.map(t=>{const p=t.res.pts;const l=p[p.length-1];return `<tr><td>${esc(trialLabel(t))}</td><td class="mono">${l.t} s → ${fx(l.V,1)} mL</td></tr>`;}).join('')}</tbody></table></section>`:''}
+ ${S.memos.length?`<section><h3>기록</h3><ul class="entries">${S.memos.map(e=>`<li class="${e.auto?'':'memo'}"><time>${e.time}</time><span>${esc(e.t)}</span></li>`).join('')}</ul></section>`:''}`;
+}
+function go(n){S.step=n;render();window.scrollTo({top:0,behavior:reduce?'auto':'smooth'});}
+function render(){
+ [...$('#steps').children].forEach((li,i)=>{li.className=i===S.step?'on':(i<S.step?'done':'');});
+ $('#navBack').disabled=S.step===0;
+ [rStep1,rStep2,rStep3,rStep4][S.step]();nb();
+}
+$('#navBack').onclick=()=>{if(anim)return;if(S.step>0)go(S.step-1);};
+$('#navReset').onclick=()=>{if(confirm('처음부터 다시 할까요? 고른 준비물과 측정값이 지워져요.')){if(anim){clearTimeout(anim);anim=null;}fresh();go(0);}};
+$('#memoAdd').onclick=()=>{const v=$('#memo').value.trim();if(!v)return;S.memos.push({time:now(),t:v});$('#memo').value='';nb();};
+$('#nbtoggle').onclick=()=>$('#nb').classList.add('open');
+$('#nbclose').onclick=()=>$('#nb').classList.remove('open');
+const d=new Date();$('#nbdate').textContent=`${d.getFullYear()}. ${d.getMonth()+1}. ${d.getDate()}.`;
+render();
+})();
+</script>
+
+</body>
+</html>

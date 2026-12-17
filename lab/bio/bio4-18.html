@@ -1,0 +1,976 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}
+.sdback{display:inline-flex;align-items:center;gap:6px;font-family:var(--f-mono);font-size:12px;letter-spacing:.06em;color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 12px;align-self:flex-start}
+.sdback:hover,.sdback:focus-visible{color:var(--ink);border-color:var(--ink)}
+.sdfoot{display:flex;align-items:center;gap:8px;margin-top:4px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.sdfoot .rev{display:none}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .sdfoot .std{display:none}:root:not([data-theme="light"]) .sdfoot .rev{display:block}}
+:root[data-theme="dark"] .sdfoot .std{display:none}:root[data-theme="dark"] .sdfoot .rev{display:block}
+</style>
+<meta name="sdlab-version" content="2026-12-17">
+<title>체세포 분열 관찰 실험실</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@700;800&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<style>
+/* Layout: lab bench + sticky notebook; 4-step sequence; experiment step = microscope field + tally */
+:root{
+  --bg:#F7F4EE;
+  --surface:#FFFFFF;
+  --surface-2:#FBFAF7;
+  --ink:#0F1A2D;
+  --muted:#565D69;
+  --line:#E4DED3;
+  --accent:#1D6B53;
+  --accent-soft:#E3F1EB;
+  --potato:#E9D59A;
+  --s2:#B8601A;
+  --s3:#2F5FC0;
+  --ok:#1F7A55;
+  --warn:#A55A00;
+  --warn-soft:#FBEFDD;
+  --glass:#DCE9EE;
+  --glass-edge:#8FA7B1;
+  --liquid:#E9F2F5;
+  --bench:#C9D2CE;
+  --paper:#FFFFFF;
+  --tint:#BCDCE7;
+  --sheet:#FFFFFF;
+  --rule:#A9AEB6;--nbline:#EFE9DE;
+  --f-display:"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --f-body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F1A2D;--surface:#17243B;--surface-2:#202C42;--ink:#F3F0EA;--muted:#A7B0BE;--line:#2B3A55;
+    --accent:#74D1B1;--accent-soft:#284350;--potato:#BFA35E;--s2:#E8A24A;--s3:#82A8F2;--ok:#5CC897;--warn:#E8A24A;--warn-soft:#33270F;
+    --glass:#24343A;--glass-edge:#6F8C97;--liquid:#2A3B42;--bench:#2A3336;--paper:#E9EEEC;--tint:#3A6270;--sheet:#17243B;--rule:#2B3A55;--nbline:#1E2B44;color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F1A2D;--surface:#17243B;--surface-2:#202C42;--ink:#F3F0EA;--muted:#A7B0BE;--line:#2B3A55;
+  --accent:#74D1B1;--accent-soft:#284350;--potato:#BFA35E;--s2:#E8A24A;--s3:#82A8F2;--ok:#5CC897;--warn:#E8A24A;--warn-soft:#33270F;
+  --glass:#24343A;--glass-edge:#6F8C97;--liquid:#2A3B42;--bench:#2A3336;--paper:#E9EEEC;--tint:#3A6270;--sheet:#17243B;--rule:#2B3A55;--nbline:#1E2B44;color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{background:var(--bg);color:var(--ink)}
+body{font-family:var(--f-body);font-size:15px;line-height:1.6;word-break:keep-all;overflow-wrap:anywhere;padding-inline:16px;padding-block:20px 48px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:20px;align-items:start}
+#app{display:flex;flex-direction:column;gap:20px;min-width:0}
+/* notebook */
+.nb{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);max-height:calc(100vh - 24px);overflow:auto;background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:14px;
+  background-image:linear-gradient(var(--nbline) 1px,transparent 1px);background-size:100% 26px;background-position:0 12px}
+.nb-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.nb section{display:flex;flex-direction:column;gap:6px}
+.nb h3{font-size:13px}
+.kit{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.kit li{display:flex;align-items:center;gap:5px;font-size:12px;line-height:1.3;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:3px 6px 3px 3px;min-width:0}
+.kit li .ico{width:26px;height:26px;flex:none}
+.kit li.off{opacity:.45;text-decoration:line-through}
+.kit li.use{border-color:var(--ink)}
+.dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:12.5px;margin:0}
+.dl dt{color:var(--muted)}.dl dd{margin:0;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.nbtable{width:100%;min-width:0;font-size:12px;background:var(--surface);border-radius:6px}
+.nbtable th,.nbtable td{padding:4px 5px}
+.entries{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:12.5px}
+.entries li{display:grid;grid-template-columns:38px 1fr;gap:6px;line-height:1.45}
+.entries time{font-family:var(--f-mono);color:var(--muted);font-size:11px;padding-top:1px}
+.entries li.memo span{color:var(--accent);font-weight:500}
+.entries small{color:var(--muted);font-size:11px}
+.memo-in{display:flex;flex-direction:column;gap:6px}
+.memo-in textarea{min-height:56px;background:var(--surface);font-size:13.5px}
+.btn.nbtoggle{display:none}
+.btn.nbclose{display:none}
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr}
+  .nb{position:fixed;left:0;right:0;bottom:0;top:auto;max-height:78vh;z-index:30;border-radius:14px 14px 0 0;transform:translateY(105%);transition:transform .25s ease;box-shadow:0 -8px 30px rgba(0,0,0,.18);padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+  .nb.open{transform:none}
+  .btn.nbtoggle{display:flex;position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:25;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+  .btn.nbclose{display:inline-flex}
+}
+/* icons */
+svg.ico{fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+svg.ico .f{fill:var(--tint);stroke:none}
+svg.ico .red{fill:#B8325A;stroke:none}
+svg.ico .lab{fill:var(--surface);stroke-width:1}
+svg.ico .lt{fill:var(--ink);stroke:none;font:600 6.5px var(--f-mono)}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;word-break:keep-all;margin:0;line-height:1.25}
+h1{font-size:clamp(24px,5vw,34px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:20px;font-weight:800}
+h3{font-size:15px;font-weight:700}
+p{margin:0}
+.eyebrow{font-family:var(--f-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.lede{color:var(--muted);max-width:60ch}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+header{display:flex;flex-direction:column;gap:8px}
+.brand{display:flex;align-items:center;gap:8px}
+.brand-mark{width:18px;height:14px;border:2px solid var(--ink);border-radius:2px;position:relative}
+.brand-mark::after{content:"";position:absolute;left:5px;right:5px;top:4px;height:2px;background:var(--accent)}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{counter-increment:s;font-size:12px;color:var(--muted);border-top:3px solid var(--line);padding-top:6px;min-width:0}
+.steps li::before{content:counter(s) " ";font-family:var(--f-mono);font-weight:600}
+.steps li.on{color:var(--ink);border-color:var(--accent);font-weight:600}
+.steps li.done{color:var(--ink);border-color:var(--ink)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.shelf-title{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.item{all:unset;box-sizing:border-box;cursor:pointer;background:var(--surface-2);border:1.5px solid var(--line);border-radius:8px;padding:8px 10px 8px 6px;display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-items:center;min-width:0}
+.item .ico{width:44px;height:44px}
+.item div{display:flex;flex-direction:column;gap:1px;min-width:0}
+.item b{font-weight:600;font-size:14px;line-height:1.35}
+.item span{font-size:12px;color:var(--muted);line-height:1.4}
+.topnav{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.topnav .btn{padding:7px 12px;font-size:13px}
+.item[aria-pressed="true"]{border-color:var(--ink);background:var(--surface);box-shadow:inset 0 0 0 1px var(--ink)}
+.item[aria-pressed="true"] b::before{content:"✓ ";color:var(--accent)}
+.item:focus-visible,.btn:focus-visible,.chip:focus-visible,input:focus-visible,textarea:focus-visible,.cellhit:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{all:unset;box-sizing:border-box;cursor:pointer;font-family:var(--f-body);font-weight:600;font-size:14px;padding:10px 16px;border-radius:8px;background:var(--ink);color:var(--bg);text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.accent{background:var(--accent);color:#fff}
+.btn[disabled]{opacity:.38;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row.end{justify-content:flex-end}
+.notes{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.notes li{font-size:13.5px;padding:8px 10px;border-radius:6px;background:var(--surface-2);border-left:3px solid var(--muted)}
+.notes li.block{border-color:var(--accent);background:var(--accent-soft)}
+.notes li.note{border-color:var(--warn);background:var(--warn-soft)}
+.notes li.safe{border-color:var(--warn);background:var(--warn-soft)}
+.field{display:flex;flex-direction:column;gap:8px;padding-block:12px;border-top:1px solid var(--line)}
+.field:first-of-type{border-top:0;padding-top:0}
+.field .help{font-size:12.5px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{all:unset;box-sizing:border-box;cursor:pointer;padding:6px 12px;border-radius:999px;border:1.5px solid var(--line);font-size:13.5px;font-family:var(--f-mono)}
+.chip.txt{font-family:var(--f-body)}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip.sm{padding:4px 9px;font-size:12px}
+input[type=text],textarea{font:inherit;color:var(--ink);background:var(--surface-2);border:1.5px solid var(--line);border-radius:6px;padding:8px 10px;width:100%}
+textarea{min-height:72px;resize:vertical}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:440px}
+th,td{text-align:right;padding:7px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+th{font-weight:600;color:var(--muted);font-size:12px}
+td:first-child,th:first-child{text-align:left}
+td.mono{font-family:var(--f-mono)}
+.qs{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px}
+pre.report{white-space:pre-wrap;font-family:var(--f-mono);font-size:12.5px;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:12px;margin:0;max-height:300px;overflow:auto}
+.fine{font-size:12px;color:var(--muted)}
+.cellin{max-width:90px;margin-left:auto;display:block;text-align:right;font-family:var(--f-mono)}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+/* microscope */
+.scope{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:700px){.scope{grid-template-columns:1fr}}
+.eyepiece{position:relative;max-width:520px;width:100%}
+.eyepiece svg{width:100%;height:auto;display:block}
+.eyepiece .ring{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 6px var(--ink) inset,0 0 0 1px var(--line);pointer-events:none}
+.cellhit{cursor:pointer;outline:none}
+.cellhit:hover .hl,.cellhit:focus-visible .hl{stroke:#1F7A5E;stroke-width:2.2}
+.pop{position:absolute;z-index:5;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px;display:grid;grid-template-columns:repeat(3,auto);gap:4px;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+.pop .chip{font-family:var(--f-body);font-size:13px;padding:6px 10px;text-align:center}
+.tally{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.tal{background:var(--surface-2);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:0}
+.tal .k{font-size:12px;color:var(--muted)}
+.tal .v{font-family:var(--f-mono);font-size:19px;font-weight:600;font-variant-numeric:tabular-nums}
+.bar{height:8px;background:var(--surface-2);border-radius:99px;overflow:hidden;border:1px solid var(--line)}
+.bar i{display:block;height:100%;background:var(--accent)}
+.grid-runs{display:grid;gap:4px;font-size:12.5px}
+.grid-runs .cell{all:unset;box-sizing:border-box;cursor:pointer;border:1.5px solid var(--line);border-radius:6px;padding:5px 4px;text-align:center;font-family:var(--f-mono);background:var(--surface-2);min-width:0}
+.grid-runs .cell.done{background:var(--accent-soft);border-color:var(--accent)}
+.grid-runs .cell.sel{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.grid-runs .hd{font-size:11px;color:var(--muted);text-align:center;align-self:end}
+.grid-runs .rl{font-size:12px;font-weight:600;align-self:center;min-width:0}
+.legend-phase{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px}
+.legend-phase div{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--muted);background:var(--surface-2);border-radius:6px;padding:4px 6px}
+.legend-phase svg{width:44px;height:38px;flex:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="sdback" href="index.html#BIO4">← SD-Lab · BIO4</a>
+  <header>
+    <div class="brand"><span class="eyebrow">과학자의 서랍 · 온라인 실험실 · 생명과학</span></div>
+    <h1>뿌리 끝 어디에서 세포가 가장 많이 나뉠까</h1>
+    <p class="lede">양파 뿌리 끝을 현미경으로 보면서 분열 중인 세포를 직접 세는 실험이에요. 어느 부분을, 몇 개의 세포를, 어떤 방법으로 셀지는 Researcher인 여러분이 정해요. 여기서 세운 설계를 들고 키트 실험으로 넘어가면 됩니다.</p>
+  </header>
+  <ol class="steps" id="steps">
+    <li>준비물</li><li>실험 설계</li><li>관찰과 계수</li><li>결과 분석</li>
+  </ol>
+  <div class="topnav">
+    <button class="btn ghost" id="navBack">← 이전 단계</button>
+    <button class="btn ghost" id="navReset">처음부터 다시</button>
+  </div>
+  <div class="layout">
+    <main id="app"></main>
+    <aside class="nb" id="nb" aria-label="실험 기록지">
+      <div class="nb-head"><div><span class="eyebrow">실험 기록지</span><h3 id="nbdate"></h3></div><button class="btn ghost nbclose" id="nbclose">닫기</button></div>
+      <div id="nbdyn" style="display:flex;flex-direction:column;gap:14px"></div>
+      <section class="memo-in">
+        <label class="fine" for="memo">메모 · 관찰한 것, 헷갈린 것, 바꾸고 싶은 것</label>
+        <textarea id="memo" placeholder="예: 중기 세포는 염색체가 가운데 한 줄로 모여 있어서 찾기 쉬웠다"></textarea>
+        <button class="btn" id="memoAdd">메모 남기기</button>
+      </section>
+    </aside>
+  </div>
+  <button class="btn nbtoggle" id="nbtoggle">기록지 열기</button>
+  <footer class="sdfoot"><span class="std"><svg style="height:20px;width:auto;display:block" xmlns="http://www.w3.org/2000/svg" width="16" height="16" aria-label="과학자의 서랍 심볼" role="img" viewBox="0 0 16 16"><title>과학자의 서랍 심볼</title><!--! Science Drawer / 과학자의 서랍 symbol, final 2026-10-27: drawer front + brass cup pull + reagent droplet. 16-unit grid.--><rect width="16" height="16" fill="#0F1A2D" rx="3.5"/><path fill="#FFF" d="M2.35 7h11.3c.33 0 .6.27.6.6v5.3a.6.6 0 0 1-.6.6H2.35a.6.6 0 0 1-.6-.6V7.6c0-.33.27-.6.6-.6"/><path fill="#D4A23A" d="M5.5 9.3h5v.6c0 1.08-1.12 1.95-2.5 1.95s-2.5-.87-2.5-1.95ZM8 .9c.21 2.12 1.15 2.81 1.15 3.85 0 .64-.51 1.15-1.15 1.15s-1.15-.51-1.15-1.15c0-1.04.94-1.73 1.15-3.85"/></svg></span><span class="rev"><svg style="height:20px;width:auto;display:block" xmlns="http://www.w3.org/2000/svg" width="16" height="16" aria-label="과학자의 서랍 심볼 — 반전" role="img" viewBox="0 0 16 16"><title>과학자의 서랍 심볼 — 반전</title><!--! Science Drawer / 과학자의 서랍 symbol, final 2026-10-27: drawer front + brass cup pull + reagent droplet. 16-unit grid.--><path fill="#FFF" d="M2.35 7h11.3c.33 0 .6.27.6.6v5.3a.6.6 0 0 1-.6.6H2.35a.6.6 0 0 1-.6-.6V7.6c0-.33.27-.6.6-.6"/><path fill="#D4A23A" d="M5.5 9.3h5v.6c0 1.08-1.12 1.95-2.5 1.95s-2.5-.87-2.5-1.95ZM8 .9c.21 2.12 1.15 2.81 1.15 3.85 0 .64-.51 1.15-1.15 1.15s-1.15-.51-1.15-1.15c0-1.04.94-1.73 1.15-3.85"/></svg></span><span>과학자의 서랍</span></footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+const $=(s,el=document)=>el.querySelector(s);
+const app=$('#app');
+const rand=(a,b)=>a+Math.random()*(b-a);
+const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fx=(n,d=1)=>Number(n).toFixed(d);
+const num=v=>parseFloat(String(v).replace(',','.').replace(/[^\d.eE-]/g,''));
+
+/* ---------- 준비물 ---------- */
+const TOOLS=[
+ {id:'onion',name:'뿌리 낸 양파',spec:'물에 3~4일 담가 뿌리 1~2 cm'},
+ {id:'blade',name:'안전 면도날',spec:'뿌리 끝 자르기'},
+ {id:'tweezers',name:'핀셋',spec:'뿌리 조각 옮기기'},
+ {id:'needle',name:'해부침',spec:'조각을 잘게 찢기'},
+ {id:'slide',name:'받침 유리·덮개 유리',spec:'표본 10세트'},
+ {id:'micro',name:'광학 현미경',spec:'최대 400배'},
+ {id:'stereo',name:'실체 현미경',spec:'최대 40배'},
+ {id:'dish',name:'시계 접시',spec:'조각 담그기'},
+ {id:'bath',name:'항온 수조',spec:'0 ~ 90 ℃ 설정'},
+ {id:'dropper',name:'스포이트',spec:'시약 옮기기'},
+ {id:'paper',name:'거름종이',spec:'누를 때 덮기'},
+ {id:'eraser',name:'연필 끝 지우개',spec:'덮개 유리 두드리기'},
+ {id:'ruler',name:'자',spec:'최소 눈금 1 mm'},
+ {id:'counter',name:'계수기',spec:'누를 때마다 1씩'},
+ {id:'goggles',name:'보안경·장갑',spec:'니트릴 장갑'},
+ {id:'lamp',name:'알코올램프',spec:'가열용'}
+];
+const REAGENTS=[
+ {id:'fix',name:'고정액',spec:'에탄올 : 아세트산 = 3 : 1'},
+ {id:'hcl',name:'묽은 염산',spec:'1 mol/L'},
+ {id:'carmine',name:'아세트산 카민 용액',spec:'핵 염색'},
+ {id:'orcein',name:'아세트올세인 용액',spec:'핵 염색'},
+ {id:'mblue',name:'메틸렌 블루 용액',spec:'세포 염색'},
+ {id:'iodine',name:'아이오딘 용액',spec:'녹말 검출'},
+ {id:'water',name:'증류수',spec:'세척 500 mL'},
+ {id:'eth70',name:'70 % 에탄올',spec:'고정한 뿌리 보관'},
+ {id:'sugar',name:'설탕 용액',spec:'15 %'},
+ {id:'benedict',name:'베네딕트 용액',spec:'환원당 검출'}
+];
+const DISTRACT=['stereo','lamp','iodine','sugar','benedict'];
+const STAINS=['carmine','orcein','mblue','iodine'];
+const shuffle=a=>{const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;};
+const TOOL_ORDER=shuffle(TOOLS),REAG_ORDER=shuffle(REAGENTS);
+const ALL={};[...TOOLS,...REAGENTS].forEach(t=>ALL[t.id]=t);
+
+const bottle=(t,c)=>`<path d="M19 3h10v6H19zM17 9h14l4 6v27a2 2 0 0 1-2 2H15a2 2 0 0 1-2-2V15z"/><rect class="lab" x="15.5" y="21" width="17" height="13"/>${c?`<rect x="15.5" y="21" width="17" height="3" fill="${c}" stroke="none"/>`:''}<text x="24" y="31.5" text-anchor="middle" class="lt">${t}</text>`;
+const ICONS={
+ onion:`<path class="f" d="M24 8c-8 6-14 12-14 20a14 14 0 0 0 28 0c0-8-6-14-14-20z"/><path d="M24 4v6M24 8c-8 6-14 12-14 20a14 14 0 0 0 28 0c0-8-6-14-14-20zM20 42l-2 5M24 42v5M28 42l2 5"/>`,
+ blade:`<rect x="8" y="16" width="32" height="14" rx="2"/><path d="M8 30h32" stroke-width="2.6"/><rect class="f" x="18" y="20" width="12" height="4" rx="2"/>`,
+ tweezers:`<path d="M10 6l14 32 14-32M18 22l6 12 6-12"/>`,
+ needle:`<path d="M8 40L34 14M34 14l6-6M30 18l4 4"/><circle cx="10" cy="38" r="3"/>`,
+ slide:`<rect x="5" y="18" width="38" height="12" rx="1"/><rect class="f" x="18" y="19.5" width="12" height="9"/>`,
+ micro:`<path d="M10 44h28M16 44v-6h18v6M30 38V22M22 8l8 14M18 14l6-4 4 6-6 4zM20 30h14"/>`,
+ stereo:`<path d="M10 44h28M14 44v-5h20v5M24 39V24M17 10l3 14M31 10l-3 14M15 10h6M27 10h6"/>`,
+ dish:`<ellipse cx="24" cy="26" rx="18" ry="6"/><path class="f" d="M10 26c4 3 24 3 28 0"/>`,
+ bath:`<rect class="f" x="7" y="22" width="34" height="16"/><path d="M5 14h38v26a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM14 8v18M24 8v18M34 8v18"/><rect x="30" y="34" width="9" height="5" rx="1"/>`,
+ dropper:`<path class="f" d="M21 22h6v14l-3 6-3-6z"/><path d="M24 4v8M20 12h8M21 12v24l3 6 3-6V12"/>`,
+ paper:`<circle cx="24" cy="24" r="18"/><path d="M24 6v36M6 24h36" opacity=".55"/>`,
+ eraser:`<path d="M10 34L32 12l6 6-22 22H10z"/><path class="f" d="M10 34l6 6 6-6-6-6z"/>`,
+ ruler:`<rect x="4" y="18" width="40" height="12" rx="1.5"/><path d="M9 18v5M14 18v3M19 18v5M24 18v3M29 18v5M34 18v3M39 18v5"/>`,
+ counter:`<rect x="12" y="14" width="24" height="26" rx="6"/><rect class="f" x="16" y="20" width="16" height="8" rx="1"/><path d="M24 14V8M20 8h8"/>`,
+ goggles:`<path d="M6 20h36v8a6 6 0 0 1-6 6h-6l-3-4h-6l-3 4h-6a6 6 0 0 1-6-6z"/><path class="f" d="M9 23h12v6H9zM27 23h12v6H27z"/>`,
+ lamp:`<path class="f" d="M14 32h20l1 10H13z"/><path d="M11 44h26l-2-18H13zM19 26v-5h10v5M24 21v-3"/><path class="red" d="M24 17c-3-3-2-7 0-11 2 4 3 8 0 11z"/>`,
+ fix:bottle('F','#7A5BC4'),hcl:bottle('HCl','#D2524A'),carmine:dropperIco('#9B1E46'),orcein:dropperIco('#6B2470'),
+ mblue:dropperIco('#2E62C9'),iodine:dropperIco('#8A5A1E'),water:bottle('H₂O'),eth70:bottle('EtOH'),sugar:bottle('설탕'),benedict:dropperIco('#2E8FC9')
+};
+function dropperIco(c){return `<path class="f" d="M17 27h14v15H17z"/><path d="M22 2h4v8h-4zM20 10h8v4h-8zM16 14h16v28a2 2 0 0 1-2 2H18a2 2 0 0 1-2-2z"/><rect x="16.8" y="18" width="14.4" height="5" fill="${c}" stroke="none"/>`;}
+const ico=id=>`<svg class="ico" viewBox="0 0 48 48" aria-hidden="true">${ICONS[id]||''}</svg>`;
+
+/* ---------- 모델 상수 (근거는 검수 요청문 참조) ---------- */
+// 구간별 실제 분열 지수(분열 세포 / 전체 세포). 자료 외 값, 확인 필요.
+const ZONES={
+ z01:{name:'0~1 mm',mi:0.085,w:40,h:36},
+ z12:{name:'1~2 mm',mi:0.11,w:40,h:34},
+ z23:{name:'2~3 mm',mi:0.035,w:58,h:32},
+ z35:{name:'3~5 mm',mi:0.006,w:86,h:30},
+ z02:{name:'0~2 mm',mi:0.10,w:40,h:35},
+ zest:{name:'끝에서 약 2 mm(눈대중)',mi:null,w:40,h:35}
+};
+// 분열기 세포 중 각 시기 비율. 자료 외 값(일반적 범위), 확인 필요.
+const SHARE={P:0.55,M:0.17,A:0.10,T:0.18};
+const PH={I:'간기',P:'전기',M:'중기',A:'후기',T:'말기',U:'판별 불가'};
+const PHS={P:'전',M:'중',A:'후',T:'말',U:'?'};
+const STAIN_COL={carmine:[150,28,64],orcein:[105,32,96],mblue:[46,84,170],iodine:[150,118,48],none:[120,120,120]};
+const STAIN_K={carmine:1,orcein:1,mblue:0.6,iodine:0.15,none:0.05};
+const MAC_BATH={0:0.35,3:0.7,5:0.92,10:0.95,15:0.82};
+const MAC_ROOM={0:0.35,3:0.45,5:0.55,10:0.7,15:0.8};
+
+/* ---------- 상태 ---------- */
+let S;
+function newSession(){S={step:0,picked:new Set(),checked:null,design:null,run:null,log:[],calc:null};}
+newSession();
+const P=id=>S.picked.has(id);
+
+function setSteps(){
+  [...$('#steps').children].forEach((li,i)=>{li.className=i===S.step?'on':(i<S.step?'done':'');});
+  const b=$('#navBack'); b.disabled=S.step===0;
+  b.textContent=['← 이전 단계','← 준비물로','← 설계로','← 관찰로'][S.step];
+}
+function go(step){S.step=step;setSteps();render();window.scrollTo({top:0,behavior:'smooth'});}
+function render(){[renderPrep,renderDesign,renderRun,renderAnalysis][S.step]();renderNotebook();}
+
+const armed={};
+function twoTap(btn,key,label,armedLabel,fn){
+  if(armed[key]){clearTimeout(armed[key]);armed[key]=null;btn.textContent=label;fn();return;}
+  btn.textContent=armedLabel;
+  armed[key]=setTimeout(()=>{armed[key]=null;btn.textContent=label;},3500);
+}
+$('#navBack').onclick=function(){
+  if(S.step===0) return;
+  if(S.step===2&&S.run&&S.run.slides.some(s=>s.total>0)){
+    twoTap(this,'back','← 설계로','한 번 더 누르면 지금까지 센 기록을 지우고 설계로 가요',()=>{log('관찰을 멈추고 설계로 돌아감');S.run=null;S.calc=null;go(1);});return;
+  }
+  if(S.step===2) S.run=null;
+  go(S.step-1);
+};
+$('#navReset').onclick=function(){twoTap(this,'reset','처음부터 다시','한 번 더 누르면 모든 기록이 지워져요',()=>{newSession();$('#memo').value='';go(0);});};
+
+function stamp(){const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
+function where(){return ['준비물','설계','관찰','분석'][S.step];}
+function log(text,kind='auto'){S.log.push({t:stamp(),text,kind,where:where()});}
+
+/* ---------- 1. 준비물 ---------- */
+function itemBtn(t){return `<button class="item" data-id="${t.id}" aria-pressed="${P(t.id)}">${ico(t.id)}<div><b>${esc(t.name)}</b><span>${esc(t.spec)}</span></div></button>`;}
+function stainsPicked(){return STAINS.filter(P);}
+function checkPrep(){
+  const blocks=[],notes=[];
+  if(!P('onion')) blocks.push('관찰할 뿌리가 없어요. 분열이 활발한 재료를 골라야 해요.');
+  if(!P('blade')) blocks.push('뿌리 끝을 정해진 길이로 잘라 낼 도구가 필요해요.');
+  if(!P('slide')) blocks.push('현미경으로 보려면 표본을 올릴 유리가 필요해요.');
+  if(!P('micro')) blocks.push(P('stereo')?'실체 현미경은 40배까지라 염색체를 구별할 수 없어요. 더 크게 볼 수 있는 현미경이 필요해요.':'세포 속 염색체를 볼 도구가 없어요.');
+  if(!stainsPicked().length) blocks.push('핵과 염색체는 거의 투명해요. 보이게 할 무언가가 필요해요.');
+  if(!P('goggles')&&(P('hcl')||P('fix')||P('carmine')||P('orcein'))) blocks.push('염산과 아세트산이 든 시약을 다뤄요. 눈과 손을 보호할 장비를 챙기세요.');
+  if(!P('ruler')&&!P('hcl')) blocks.push('지금 준비물로는 바꿔 볼 조건이 없어요. 뿌리 끝에서의 거리나 해리 시간을 바꾸려면 무엇이 필요할지 생각해 보세요.');
+  if(!P('fix')) notes.push('고정액 없이 바로 쓰면 세포와 염색체 모양이 덜 선명하게 남을 수 있어요.');
+  if(!P('hcl')) notes.push('세포끼리 붙어 있는 것을 떼어 내는 처리(해리) 없이 눌러 펴면 어떻게 보일까요?');
+  if(P('hcl')&&!P('bath')) notes.push('염산을 데울 장치가 없으면 상온에서 해리하게 돼요.');
+  if(!P('ruler')) notes.push('자 없이 자르면 뿌리 끝에서 몇 mm인지 눈대중으로 정하게 돼요.');
+  if(!P('needle')&&!P('eraser')) notes.push('뿌리 조각을 잘게 펴 줄 도구가 없어요. 세포가 겹쳐 보일 수 있어요.');
+  if(!P('paper')) notes.push('눌러 펼 때 남는 염색액을 흡수할 것이 없어요.');
+  if(!P('counter')) notes.push('계수기 없이도 셀 수는 있어요. 다만 수백 개를 셀 때 어디까지 셌는지 잃어버리지 않을 방법을 생각해 두세요.');
+  if(P('mblue')&&!P('carmine')&&!P('orcein')) notes.push('메틸렌 블루로 염색체가 얼마나 잘 보일지는 직접 확인해 보세요.');
+  const d=DISTRACT.filter(P).length;
+  if(d) notes.push(`고른 것 중 ${d}개는 이번 실험에서 쓰이지 않아요. 왜 골랐는지 노트에 적어 두면 좋은 기록이 돼요.`);
+  return {blocks,notes};
+}
+function renderPrep(){
+  const c=S.checked;
+  app.innerHTML=`
+  <section class="panel">
+    <div><span class="eyebrow">1단계</span><h2>실험대에 올릴 준비물 고르기</h2></div>
+    <p class="lede">세포가 나뉘는 모습을 보려면 무엇이 필요할까요? 뿌리를 자르고, 세포를 떼어 내고, 염색체를 보이게 하는 과정을 떠올리며 고르세요. 필요 없는 것도 섞여 있어요.</p>
+    <div class="shelf-title"><h3>기구 선반</h3><span class="fine mono">${TOOLS.length}종</span></div>
+    <div class="items">${TOOL_ORDER.map(itemBtn).join('')}</div>
+    <div class="shelf-title"><h3>시약장</h3><span class="fine mono">${REAGENTS.length}종</span></div>
+    <div class="items">${REAG_ORDER.map(itemBtn).join('')}</div>
+    ${c?`<ul class="notes">${c.blocks.map(b=>`<li class="block">${esc(b)}</li>`).join('')}${c.notes.map(n=>`<li class="note">${esc(n)}</li>`).join('')}${!c.blocks.length?'<li>실험을 시작할 수 있어요. 노트는 참고만 하세요.</li>':''}</ul>`:''}
+    <div class="row end">
+      <span class="fine">고른 준비물 <span class="mono">${S.picked.size}</span>개</span>
+      <button class="btn ghost" id="check">준비물 점검</button>
+      <button class="btn" id="next" ${c&&!c.blocks.length?'':'disabled'}>실험 설계로</button>
+    </div>
+  </section>`;
+  app.querySelectorAll('.item').forEach(b=>b.onclick=()=>{
+    const id=b.dataset.id; P(id)?S.picked.delete(id):S.picked.add(id); S.checked=null; renderPrep(); renderNotebook();
+    const nb=app.querySelector(`.item[data-id="${id}"]`); nb&&nb.focus();
+  });
+  $('#check').onclick=()=>{S.checked=checkPrep();renderPrep();$('#check').focus();};
+  $('#next').onclick=()=>{log(`준비물 확정 · ${S.picked.size}개`);S.design=S.design?fixDesign(S.design):newDesign();go(1);};
+}
+
+/* ---------- 2. 설계 ---------- */
+const IVS={dist:{name:'뿌리 끝에서의 거리'},macer:{name:'해리 시간'}};
+function ivAvail(){return {dist:P('ruler'),macer:P('hcl')};}
+function macOpts(){return P('hcl')?[0,3,5,10,15]:[0];}
+function zoneOpts(){return P('ruler')?['z01','z12','z23','z35','z02']:['zest'];}
+function newDesign(){
+  const a=ivAvail();
+  return fixDesign({iv:a.dist?'dist':'macer',levels:[],ctrlZone:P('ruler')?'z02':'zest',ctrlMac:P('hcl')?5:0,
+    stain:stainsPicked()[0],target:200,roots:2,hypo:'',why:''});
+}
+function fixDesign(d){
+  const a=ivAvail();
+  if(!a[d.iv]) d.iv=a.dist?'dist':'macer';
+  const lo=levelOpts(d.iv).map(String); d.levels=d.levels.filter(v=>lo.includes(String(v)));
+  if(!zoneOpts().includes(d.ctrlZone)) d.ctrlZone=zoneOpts().includes('z02')?'z02':zoneOpts()[0];
+  if(!macOpts().includes(d.ctrlMac)) d.ctrlMac=macOpts().includes(5)?5:0;
+  if(!stainsPicked().includes(d.stain)) d.stain=stainsPicked()[0];
+  return d;
+}
+function levelOpts(iv){return iv==='dist'?['z01','z12','z23','z35']:[0,3,5,10,15];}
+function macLabel(t){return t===0?'해리 안 함':`${t}분 (${P('bath')?'60 ℃':'상온'})`;}
+function lvLabel(iv,v){return iv==='dist'?ZONES[v].name:macLabel(Number(v));}
+function chips(f,opts,cur,fmt=v=>v,cls='',multi=false){
+  return `<div class="chips" role="group">${opts.map(v=>{const on=multi?cur.map(String).includes(String(v)):String(v)===String(cur);return `<button class="chip ${cls}" data-f="${f}" data-v="${v}" aria-pressed="${on}">${esc(fmt(v))}</button>`;}).join('')}</div>`;
+}
+function workload(d){const n=d.levels.length*d.roots;return {slides:n,cells:n*d.target};}
+function renderDesign(){
+  const d=S.design,a=ivAvail();
+  const ivList=Object.keys(IVS).filter(k=>a[k]);
+  const missing=Object.keys(IVS).filter(k=>!a[k]);
+  const ok=d.levels.length>=2;
+  const w=workload(d);
+  app.innerHTML=`
+  <section class="panel">
+    <div><span class="eyebrow">2단계</span><h2>실험 설계하기</h2></div>
+    <p class="lede">무엇을 바꾸고, 무엇을 같게 두고, 세포를 몇 개나 셀지 정하세요. 세포를 적게 세면 빨리 끝나지만 결과가 우연에 더 흔들려요.</p>
+
+    <div class="field"><h3>바꿀 조건 (조작 변인)</h3>
+      ${chips('iv',ivList,d.iv,v=>IVS[v].name,'txt')}
+      ${missing.length?`<p class="help">${missing.map(k=>IVS[k].name).join(', ')}은(는) 지금 준비물로는 바꿀 수 없어요. 준비물로 돌아가 추가할 수 있어요.</p>`:''}
+    </div>
+
+    <div class="field"><h3>${esc(IVS[d.iv].name)}을(를) 어떤 값들로 바꿀까요?</h3>
+      ${chips('levels',levelOpts(d.iv),d.levels,v=>lvLabel(d.iv,v),'txt',true)}
+      <p class="help">${d.iv==='dist'?'뿌리 맨 끝에서부터 잰 거리 구간이에요. 구간마다 따로 잘라 표본을 만들어요.':'해리는 묽은 염산으로 세포 사이를 떼어 내는 처리예요. 같은 뿌리 부위를 해리 시간만 바꿔 표본을 만들어요.'} 여러 개를 고를 수 있어요.</p>
+    </div>
+
+    <div class="field"><h3>같게 유지할 조건 (통제 변인)</h3>
+      ${d.iv!=='dist'?`<div><span class="fine">자를 부위</span> ${chips('ctrlZone',zoneOpts(),d.ctrlZone,v=>ZONES[v].name,'txt')}</div>`:''}
+      ${d.iv!=='macer'?`<div><span class="fine">해리</span> ${chips('ctrlMac',macOpts(),d.ctrlMac,v=>macLabel(Number(v)),'txt')}</div>`:''}
+      <div><span class="fine">염색액</span> ${chips('stain',stainsPicked(),d.stain,v=>ALL[v].name,'txt')}</div>
+      <div><span class="fine">고정</span> <span class="mono">${P('fix')?'고정액에 24시간':'고정 안 함'}</span></div>
+    </div>
+
+    <div class="field"><h3>얼마나 셀까요?</h3>
+      <div><span class="fine">표본 하나에서 셀 세포 수</span> ${chips('target',[100,200,300],d.target,v=>v+'개')}</div>
+      <div><span class="fine">조건마다 쓸 뿌리 수 (반복)</span> ${chips('roots',[1,2,3],d.roots,v=>v+'개')}</div>
+      <p class="help">지금 설계로는 표본 <span class="mono">${w.slides}</span>장, 세포 약 <span class="mono">${w.cells}</span>개를 세게 돼요. 분열 중인 세포만 눌러서 표시하고, 나머지는 간기로 셉니다.</p>
+    </div>
+
+    ${P('hcl')||P('fix')?`<ul class="notes"><li class="safe">실제 실험에서는 보안경과 장갑을 끼세요. 염산은 뚜껑 있는 용기에 담아 수조에서 데우고, 아세트산이 든 고정액과 염색액은 냄새가 강하니 창문을 연 곳에서 다뤄요. 염색액이 피부에 묻으면 며칠 동안 물이 들어요.</li></ul>`:''}
+
+    <div class="field"><h3>가설과 설계 이유</h3>
+      <label class="help" for="hypo">어떤 결과가 나올지 예상해 보세요.</label>
+      <textarea id="hypo" placeholder="예: 뿌리 맨 끝에 가까울수록 분열 중인 세포의 비율이 높을 것이다">${esc(d.hypo)}</textarea>
+      <label class="help" for="why">이 값들과 세포 수를 고른 이유</label>
+      <textarea id="why" placeholder="예: 생장점이 있는 끝부분과 자라는 부분을 비교하려고 1 mm 간격으로 나눴다">${esc(d.why)}</textarea>
+    </div>
+
+    <div class="row end">
+      <button class="btn" id="start" ${ok?'':'disabled'}>${ok?'관찰 시작':'바꿀 값을 2개 이상 골라 주세요'}</button>
+    </div>
+  </section>`;
+  app.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{
+    const f=b.dataset.f; let v=b.dataset.v; if(!isNaN(Number(v))&&v!=='') v=Number(v);
+    if(f==='levels'){const i=d.levels.map(String).indexOf(String(v)); i>=0?d.levels.splice(i,1):d.levels.push(v); const order=levelOpts(d.iv).map(String); d.levels.sort((x,y)=>order.indexOf(String(x))-order.indexOf(String(y)));}
+    else { d[f]=v; if(f==='iv') d.levels=[]; }
+    renderDesign(); renderNotebook(); const nb=app.querySelector(`.chip[data-f="${f}"][data-v="${b.dataset.v}"]`); nb&&nb.focus();
+  });
+  $('#hypo').oninput=e=>d.hypo=e.target.value; $('#why').oninput=e=>d.why=e.target.value;
+  $('#start').onclick=()=>{log(`설계 확정 · ${IVS[d.iv].name}: ${d.levels.map(v=>lvLabel(d.iv,v)).join(', ')} · 표본당 ${d.target}개 · 뿌리 ${d.roots}개씩`);startRun();go(2);};
+}
+
+/* ---------- 모델 ---------- */
+function slideCond(d,lv){
+  const zone=d.iv==='dist'?lv:d.ctrlZone;
+  const mac=d.iv==='macer'?Number(lv):d.ctrlMac;
+  return {zone,mac};
+}
+function quality(d,mac){
+  const m=(P('bath')?MAC_BATH:MAC_ROOM)[mac];
+  const f=P('fix')?1:0.82;
+  const s=STAIN_K[d.stain||'none'];
+  const spread=(P('needle')||P('eraser'))?1:0.85;
+  return Math.max(0.03,Math.min(1,m*f*s*spread));
+}
+function trueMI(zone){
+  if(zone==='zest'){ // 눈대중: 실제로 자른 부위가 표본마다 다름
+    const r=Math.random(); const z=r<0.3?'z01':r<0.75?'z12':'z23'; return {mi:ZONES[z].mi,real:z};
+  }
+  return {mi:ZONES[zone].mi,real:zone};
+}
+
+/* ---------- 3. 관찰 ---------- */
+function startRun(){
+  const d=S.design; const slides=[];
+  d.levels.forEach((lv,ci)=>{
+    for(let ri=0;ri<d.roots;ri++){
+      const c=slideCond(d,lv); const t=trueMI(c.zone);
+      slides.push({ci,ri,lv,zone:c.zone,real:t.real,mac:c.mac,mi:Math.min(0.3,t.mi*Math.exp(gauss()*0.18)),
+        q:quality(d,c.mac),target:d.target,total:0,fields:0,tally:{P:0,M:0,A:0,T:0,U:0},pairs:{},done:false});
+    }
+  });
+  S.run={design:JSON.parse(JSON.stringify(d)),slides,sel:0,field:null,pop:null};
+  S.calc=null;
+  newField();
+}
+const R=170; // 시야 반지름 (viewBox 340)
+function newField(){
+  const r=S.run,sl=r.slides[r.sel];
+  const g=ZONES[sl.real]; const w=g.w*rand(0.95,1.05),h=g.h*rand(0.95,1.05);
+  const cells=[]; const ox=rand(0,w),oy=rand(0,h); const rot=gauss()*6, ra=rot*Math.PI/180;
+  const rp=(a,b)=>{const dx=a-R,dy=b-R;return [R+dx*Math.cos(ra)-dy*Math.sin(ra),R+dx*Math.sin(ra)+dy*Math.cos(ra)];};
+  for(let row=-8;row<=Math.ceil(340/h)+8;row++){
+    const shift=(row%2)*w*rand(0.3,0.6);
+    for(let col=-4;col<=Math.ceil(340/w)+4;col++){
+      const x=col*w-ox+shift,y=row*h-oy;
+      const cx=x+w/2,cy=y+h/2;
+      const corners=[[x,y],[x+w,y],[x,y+h],[x+w,y+h]].map(([a,b])=>{const q=rp(a,b);return Math.hypot(q[0]-R,q[1]-R);});
+      const inside=Math.max(...corners)<R-2;
+      const touching=Math.min(...corners)<R;
+      if(!touching) continue;
+      cells.push(makeCell(x,y,w,h,inside,sl));
+    }
+  }
+  r.field={cells,rot,n:cells.filter(c=>c.inside).length};
+  r.pop=null;
+}
+function makeCell(x,y,w,h,inside,sl){
+  let truth='I',sub=0;
+  if(Math.random()<sl.mi){const u=Math.random();let acc=0;for(const k of ['P','M','A','T']){acc+=SHARE[k];if(u<acc){truth=k;break;}}if(truth==='I')truth='T';}
+  if(truth==='P') sub=Math.random()<0.4?0:1; // 0 초기, 1 후기 전기
+  if(truth==='T') sub=Math.random()<0.4?1:0; // 1 말기 후반
+  const readable=Math.random()<Math.min(0.98,0.12+sl.q);
+  return {x,y,w,h,inside,truth,sub,readable,rot:gauss()*1.5,seed:Math.random(),mark:null};
+}
+// 결정적 의사난수(세포별 모양 고정)
+function prng(seed){let s=Math.floor(seed*2147483646)+1;return ()=>{s=s*16807%2147483647;return (s-1)/2147483646;};}
+function stainRGBA(alpha){const d=S.run.design;const c=STAIN_COL[d.stain||'none'];return `rgba(${c[0]},${c[1]},${c[2]},${alpha.toFixed(3)})`;}
+function chromo(rnd,cx,cy,len,ang,sw,col){const a=ang*Math.PI/180,dx=Math.cos(a)*len/2,dy=Math.sin(a)*len/2,bx=(rnd()-.5)*len*.5,by=(rnd()-.5)*len*.5;return `<path d="M${fx(cx-dx)} ${fx(cy-dy)} Q${fx(cx+bx)} ${fx(cy+by)} ${fx(cx+dx)} ${fx(cy+dy)}" stroke="${col}" stroke-width="${sw}" fill="none" stroke-linecap="round"/>`;}
+function nucleusSVG(c,k){
+  const rnd=prng(c.seed); const cx=c.x+c.w/2,cy=c.y+c.h/2; const r=Math.min(c.w,c.h)*0.27;
+  const strong=stainRGBA(0.9*k),mid=stainRGBA(0.5*k),soft=stainRGBA(0.28*k);
+  let g='';
+  if(!c.readable){
+    g+=`<rect x="${fx(c.x+4)}" y="${fx(c.y+5)}" width="${fx(c.w-4)}" height="${fx(c.h-6)}" rx="3" fill="none" stroke="#7E8A82" stroke-width="1"/>`;
+    g+=`<ellipse cx="${fx(cx+rnd()*4)}" cy="${fx(cy+rnd()*3)}" rx="${fx(r*1.35)}" ry="${fx(r*1.05)}" fill="${stainRGBA(0.65*k+0.1)}"/>`;
+    g+=`<ellipse cx="${fx(cx-4)}" cy="${fx(cy-2)}" rx="${fx(r*1.0)}" ry="${fx(r*0.9)}" fill="${stainRGBA(0.45*k+0.08)}"/>`;
+    return g;
+  }
+  switch(c.truth){
+    case 'I':
+      g+=`<circle cx="${fx(cx)}" cy="${fx(cy)}" r="${fx(r)}" fill="${mid}" stroke="${soft}" stroke-width="1"/>`;
+      g+=`<circle cx="${fx(cx+r*.25)}" cy="${fx(cy-r*.2)}" r="${fx(r*.28)}" fill="${strong}"/>`;
+      for(let i=0;i<5;i++) g+=`<circle cx="${fx(cx+(rnd()-.5)*r*1.3)}" cy="${fx(cy+(rnd()-.5)*r*1.3)}" r="0.9" fill="${soft}"/>`;
+      break;
+    case 'P':
+      if(c.sub===0){ // 초기: 막 유지, 실 모양이 막 보이기 시작
+        g+=`<circle cx="${fx(cx)}" cy="${fx(cy)}" r="${fx(r*1.06)}" fill="${soft}" stroke="${mid}" stroke-width="1"/>`;
+        for(let i=0;i<9;i++) g+=chromo(rnd,cx+(rnd()-.5)*r*1.2,cy+(rnd()-.5)*r*1.2,r*0.9,rnd()*180,1,strong);
+      } else {
+        g+=`<circle cx="${fx(cx)}" cy="${fx(cy)}" r="${fx(r*1.12)}" fill="${stainRGBA(0.12*k)}"/>`;
+        for(let i=0;i<10;i++) g+=chromo(rnd,cx+(rnd()-.5)*r*1.4,cy+(rnd()-.5)*r*1.4,r*0.95,rnd()*180,1.8,strong);
+      }
+      break;
+    case 'M':
+      for(let i=0;i<9;i++){const yy=cy+(i-4)*r*0.27;g+=chromo(rnd,cx+(rnd()-.5)*2.2,yy,r*0.7,(rnd()-.5)*30,1.9,strong);}
+      break;
+    case 'A':{
+      const d=c.w*rand(0.12,0.22);
+      [-1,1].forEach(s=>{for(let i=0;i<7;i++){const yy=cy+(i-3)*r*0.3,xx=cx+s*d;g+=`<path d="M${fx(xx+s*4)} ${fx(yy-3)} L${fx(xx)} ${fx(yy)} L${fx(xx+s*4)} ${fx(yy+3)}" stroke="${strong}" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;}});
+      break;}
+    case 'T':{
+      const d=c.w*0.27;
+      [-1,1].forEach(s=>{
+        if(c.sub===1) g+=`<ellipse cx="${fx(cx+s*d)}" cy="${fx(cy)}" rx="${fx(r*.6)}" ry="${fx(r*.8)}" fill="${mid}" stroke="${strong}" stroke-width="1"/>`;
+        else g+=`<ellipse cx="${fx(cx+s*d)}" cy="${fx(cy)}" rx="${fx(r*.45)}" ry="${fx(r*1.0)}" fill="${strong}"/>`;
+      });
+      g+=`<line x1="${fx(cx)}" y1="${fx(c.y+4)}" x2="${fx(cx)}" y2="${fx(c.y+c.h-4)}" stroke="#8C9A90" stroke-width="${c.sub===1?1.3:0.8}" stroke-dasharray="${c.sub===1?'':'2 2'}"/>`;
+      break;}
+  }
+  return g;
+}
+function fieldSVG(){
+  const r=S.run,sl=r.slides[r.sel],f=r.field;
+  const k=STAIN_K[r.design.stain||'none'];
+  const blur=(1-sl.q)*1.3;
+  let cellsSvg='';
+  f.cells.forEach((c,i)=>{
+    const cx=c.x+c.w/2,cy=c.y+c.h/2;
+    const body=`<rect x="${fx(c.x+0.6)}" y="${fx(c.y+0.6)}" width="${fx(c.w-1.2)}" height="${fx(c.h-1.2)}" rx="2.5" fill="#F7F5EE" stroke="#9AA79E" stroke-width="1.1" class="hl"/>`+`<g filter="url(#bl)">${nucleusSVG(c,k)}</g>`;
+    const tag=c.mark?`<g><rect x="${fx(c.x+3)}" y="${fx(c.y+3)}" width="15" height="13" rx="3" fill="#0F1A2D"/><text x="${fx(c.x+10.5)}" y="${fx(c.y+13)}" font-size="9.5" text-anchor="middle" fill="#fff" font-family="IBM Plex Sans KR,sans-serif">${PHS[c.mark]}</text></g>`:'';
+    if(c.inside) cellsSvg+=`<g class="cellhit" tabindex="0" role="button" data-i="${i}" aria-label="세포 ${i+1}${c.mark?' · '+PH[c.mark]+'로 표시함':''}" transform="rotate(${fx(c.rot)} ${fx(cx)} ${fx(cy)})">${body}${tag}</g>`;
+    else cellsSvg+=`<g opacity=".38" transform="rotate(${fx(c.rot)} ${fx(cx)} ${fx(cy)})">${body}</g>`;
+  });
+  return `<svg viewBox="0 0 340 340" role="group" aria-label="현미경 시야 · 세포를 눌러 시기 표시">
+    <defs><clipPath id="fov"><circle cx="${R}" cy="${R}" r="${R}"/></clipPath>
+    <filter id="bl" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="${fx(blur,2)}"/></filter></defs>
+    <g clip-path="url(#fov)"><rect width="340" height="340" fill="#EEF0E8"/><g transform="rotate(${fx(f.rot)} ${R} ${R})">${cellsSvg}</g></g>
+    <circle cx="${R}" cy="${R}" r="${R-1}" fill="none" stroke="#0F1A2D" stroke-width="2"/>
+  </svg>`;
+}
+function fieldTally(){const t={P:0,M:0,A:0,T:0,U:0};S.run.field.cells.forEach(c=>{if(c.inside&&c.mark)t[c.mark]++;});return t;}
+function runGrid(){
+  const r=S.run,d=r.design;
+  return `<div class="grid-runs" style="grid-template-columns:minmax(80px,1.3fr) repeat(${d.roots},minmax(0,1fr))">
+    <span></span>${Array.from({length:d.roots},(_,i)=>`<span class="hd">뿌리 ${i+1}</span>`).join('')}
+    ${d.levels.map((lv,ci)=>`<span class="rl">${esc(lvLabel(d.iv,lv))}</span>${Array.from({length:d.roots},(_,ri)=>{const k=ci*d.roots+ri,s=r.slides[k];return `<button class="cell ${s.done?'done':''} ${k===r.sel?'sel':''}" data-k="${k}" aria-label="${esc(lvLabel(d.iv,lv))} 뿌리 ${ri+1}">${s.total}/${s.target}</button>`;}).join('')}`).join('')}
+  </div>`;
+}
+const LEG=[['I','간기'],['P','전기'],['M','중기'],['A','후기'],['T','말기']];
+function legendSVG(ph){
+  const c={x:2,y:2,w:40,h:34,truth:ph,sub:ph==='P'?1:0,readable:true,seed:0.37,rot:0};
+  return `<svg viewBox="0 0 44 38" aria-hidden="true"><rect x="3" y="3" width="38" height="32" rx="3" fill="#F7F5EE" stroke="#9AA79E"/>${nucleusSVG(c,1)}</svg>`;
+}
+function renderRun(){
+  const r=S.run,d=r.design,sl=r.slides[r.sel];
+  const t=fieldTally();
+  const allDone=r.slides.every(s=>s.done);
+  const pct=Math.min(100,sl.total/sl.target*100);
+  app.innerHTML=`
+  <section class="panel">
+    <div class="shelf-title"><div><span class="eyebrow">3단계 · 관찰과 계수</span><h2>${esc(lvLabel(d.iv,sl.lv))} · 뿌리 ${sl.ri+1}</h2></div>
+      <span class="fine">400배 · 시야 ${sl.fields+1}</span></div>
+    <ul class="notes">
+      <li>분열 중이라고 생각하는 세포를 눌러 시기를 표시하세요. 표시하지 않은 세포는 간기로 셉니다. 시야 테두리에 걸린 흐린 세포는 세지 않아요.</li>
+      ${sl.fields===0&&sl.total===0&&r.sel===0?'<li class="safe">실제 실험에서 덮개 유리를 누를 때는 거름종이를 덮고 엄지로 지그시 누르세요. 비틀면 유리가 깨지고 세포가 뭉개져요. 면도날은 몸 반대쪽으로 움직여 자르세요.</li>':''}
+    </ul>
+    <div class="scope">
+      <div style="display:flex;flex-direction:column;gap:8px;min-width:0">
+        <div class="eyepiece" id="eye">${fieldSVG()}<span class="ring" aria-hidden="true"></span></div>
+        <details><summary class="fine">시기별 모습 다시 보기</summary><div class="legend-phase" style="margin-top:6px">${LEG.map(([k,n])=>`<div>${legendSVG(k)}<span>${n}</span></div>`).join('')}</div><p class="fine" style="margin-top:4px">그림은 대표적인 모습이에요. 실제로는 시기 사이의 중간 모습도 있어요.</p></details>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;min-width:0">
+        <div class="tally">
+          <div class="tal"><span class="k">이 시야 세포</span><span class="v">${r.field.n}</span></div>
+          <div class="tal"><span class="k">전기</span><span class="v">${t.P}</span></div>
+          <div class="tal"><span class="k">중기</span><span class="v">${t.M}</span></div>
+          <div class="tal"><span class="k">후기</span><span class="v">${t.A}</span></div>
+          <div class="tal"><span class="k">말기</span><span class="v">${t.T}</span></div>
+          <div class="tal"><span class="k">판별 불가</span><span class="v">${t.U}</span></div>
+        </div>
+        <div><div class="row" style="justify-content:space-between"><span class="fine">이 표본에서 센 세포</span><span class="mono fine">${sl.total} / ${sl.target}</span></div><div class="bar"><i style="width:${pct}%"></i></div></div>
+        <div class="row">
+          <button class="btn" id="nextField" ${sl.done?'disabled':''}>이 시야 기록하고 다음 시야로</button>
+          <button class="btn ghost" id="clearMarks" ${sl.done?'disabled':''}>표시 지우기</button>
+        </div>
+        ${sl.done?'<p class="fine">이 표본은 다 셌어요. 아래 진행표에서 다른 표본을 고르세요.</p>':'<p class="fine">목표를 넘더라도 마지막 시야는 끝까지 세요.</p>'}
+        <div><span class="eyebrow">진행표</span></div>
+        ${runGrid()}
+        ${allDone?'<button class="btn accent" id="toAnalysis">결과 분석으로</button>':r.slides.some(s=>s.total>0)?'<button class="btn ghost" id="toAnalysis">여기까지 분석하기</button>':''}
+      </div>
+    </div>
+  </section>`;
+  bindRun();
+}
+function closePop(){const p=$('#pop');if(p)p.remove();S.run.pop=null;}
+function openPop(i,anchor){
+  closePop();
+  const eye=$('#eye'),c=S.run.field.cells[i];
+  const er=eye.getBoundingClientRect(),ar=anchor.getBoundingClientRect();
+  const pop=document.createElement('div'); pop.className='pop'; pop.id='pop'; pop.setAttribute('role','dialog'); pop.setAttribute('aria-label','시기 고르기');
+  pop.innerHTML=['P','M','A','T','U','I'].map(k=>`<button class="chip" data-m="${k}" aria-pressed="${(c.mark||'I')===k}">${k==='I'?'간기(표시 없음)':PH[k]}</button>`).join('');
+  eye.appendChild(pop);
+  let left=ar.left-er.left+ar.width/2-pop.offsetWidth/2, top=ar.bottom-er.top+4;
+  left=Math.max(0,Math.min(er.width-pop.offsetWidth,left)); if(top+pop.offsetHeight>er.height) top=Math.max(0,ar.top-er.top-pop.offsetHeight-4);
+  pop.style.left=left+'px'; pop.style.top=top+'px';
+  pop.querySelectorAll('[data-m]').forEach(b=>b.onclick=e=>{e.stopPropagation();const m=b.dataset.m;c.mark=m==='I'?null:m;closePop();renderRun();const el=app.querySelector(`.cellhit[data-i="${i}"]`);el&&el.focus();});
+  pop.querySelector('[aria-pressed="true"]').focus();
+  S.run.pop=i;
+}
+function bindRun(){
+  const r=S.run,sl=r.slides[r.sel];
+  app.querySelectorAll('.cellhit').forEach(g=>{
+    const open=e=>{e.stopPropagation(); if(sl.done) return; openPop(Number(g.dataset.i),g);};
+    g.addEventListener('click',open);
+    g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open(e);}});
+  });
+  $('#eye').addEventListener('click',e=>{if(!e.target.closest('.pop'))closePop();});
+  document.onkeydown=e=>{if(e.key==='Escape')closePop();};
+  const on=(id,fn)=>{const el=$('#'+id); if(el) el.onclick=fn;};
+  on('clearMarks',()=>{r.field.cells.forEach(c=>c.mark=null);renderRun();});
+  on('nextField',recordField);
+  app.querySelectorAll('.grid-runs .cell').forEach(b=>b.onclick=()=>{const k=Number(b.dataset.k);if(k===r.sel)return;r.sel=k;newField();renderRun();});
+  on('toAnalysis',()=>go(3));
+}
+function recordField(){
+  const r=S.run,sl=r.slides[r.sel],d=r.design;
+  const t=fieldTally();
+  r.field.cells.forEach(c=>{
+    if(!c.inside) return;
+    sl.total++;
+    const lab=c.mark||'I';
+    if(lab!=='I') sl.tally[lab]++;
+    const key=(c.readable?c.truth:'X')+'>'+lab;
+    sl.pairs[key]=(sl.pairs[key]||0)+1;
+  });
+  sl.fields++;
+  log(`${lvLabel(d.iv,sl.lv)} 뿌리 ${sl.ri+1} · 시야 ${sl.fields}: 세포 ${r.field.n}개, 전 ${t.P} 중 ${t.M} 후 ${t.A} 말 ${t.T}${t.U?' ?'+t.U:''}`);
+  if(sl.total>=sl.target){
+    sl.done=true; log(`${lvLabel(d.iv,sl.lv)} 뿌리 ${sl.ri+1} 계수 완료 · 총 ${sl.total}개`);
+    const next=r.slides.findIndex(s=>!s.done);
+    if(next>=0) r.sel=next;
+  }
+  newField(); renderRun(); renderNotebook();
+}
+
+/* ---------- 기록지 ---------- */
+function usedIds(){
+  const d=S.design; if(!d||S.step<1) return null;
+  const u=new Set(['onion','blade','slide','micro','goggles','dropper','water',d.stain]);
+  ['fix','eth70','tweezers','needle','eraser','paper','counter','ruler','dish'].forEach(x=>{if(P(x))u.add(x);});
+  if(P('hcl')&&(d.iv==='macer'||d.ctrlMac>0)){u.add('hcl');if(P('bath'))u.add('bath');}
+  return u;
+}
+function renderNotebook(){
+  const dt=new Date();
+  $('#nbdate').textContent=`${dt.getFullYear()}. ${dt.getMonth()+1}. ${dt.getDate()} · 체세포 분열`;
+  const used=usedIds();
+  const picked=[...S.picked].sort((a,b)=>used?(used.has(b)-used.has(a)):0);
+  let h=`<section><h3>준비물 <span class="fine mono">${picked.length}</span></h3>`;
+  h+=picked.length?`<ul class="kit">${picked.map(id=>`<li class="${used?(used.has(id)?'use':'off'):''}">${ico(id)}<span>${esc(ALL[id].name)}</span></li>`).join('')}</ul>`:`<p class="fine">고르는 대로 여기에 쌓여요.</p>`;
+  if(used) h+=`<p class="fine">테두리가 진한 것이 이번 설계에서 쓰는 준비물이에요.</p>`;
+  h+=`</section>`;
+  const d=S.run?S.run.design:(S.step>=1?S.design:null);
+  if(d){
+    h+=`<section><h3>설계 조건</h3><dl class="dl">
+      <dt>조작 변인</dt><dd>${esc(IVS[d.iv].name)}</dd>
+      <dt>값</dt><dd>${d.levels.length?esc(d.levels.map(v=>lvLabel(d.iv,v)).join(', ')):'고르는 중'}</dd>
+      ${d.iv!=='dist'?`<dt>부위</dt><dd>${esc(ZONES[d.ctrlZone].name)}</dd>`:''}
+      ${d.iv!=='macer'?`<dt>해리</dt><dd>${esc(macLabel(d.ctrlMac))}</dd>`:''}
+      <dt>염색</dt><dd>${esc(ALL[d.stain]?ALL[d.stain].name:'-')}</dd>
+      <dt>고정</dt><dd>${P('fix')?'함':'안 함'}</dd>
+      <dt>표본당</dt><dd>${d.target}개</dd>
+      <dt>반복</dt><dd>뿌리 ${d.roots}개</dd>
+    </dl></section>`;
+  }
+  if(S.run){
+    const r=S.run;
+    h+=`<section><h3>계수 결과</h3><table class="nbtable"><thead><tr><th>표본</th><th>전체</th><th>전</th><th>중</th><th>후</th><th>말</th></tr></thead><tbody>${r.slides.map(s=>`<tr><td>${esc(lvLabel(r.design.iv,s.lv))}·${s.ri+1}</td><td class="mono">${s.total}</td><td class="mono">${s.tally.P}</td><td class="mono">${s.tally.M}</td><td class="mono">${s.tally.A}</td><td class="mono">${s.tally.T}</td></tr>`).join('')}</tbody></table></section>`;
+  }
+  h+=`<section><h3>기록</h3>${S.log.length?`<ul class="entries">${S.log.map(e=>`<li class="${e.kind}"><time>${e.t}</time><div><span>${esc(e.text)}</span> <small>· ${esc(e.where)}</small></div></li>`).join('')}</ul>`:`<p class="fine">실험하면서 생긴 일과 메모가 시간순으로 남아요.</p>`}</section>`;
+  $('#nbdyn').innerHTML=h;
+  const memos=S.log.filter(e=>e.kind==='memo').length;
+  $('#nbtoggle').textContent=`기록지 열기${memos?` · 메모 ${memos}`:''}`;
+}
+$('#memoAdd').onclick=()=>{const v=$('#memo').value.trim(); if(!v){$('#memo').focus();return;} log(v,'memo'); $('#memo').value=''; renderNotebook(); const nb=$('#nb'); nb.scrollTop=nb.scrollHeight;};
+$('#nbtoggle').onclick=()=>$('#nb').classList.add('open');
+$('#nbclose').onclick=()=>$('#nb').classList.remove('open');
+
+/* ---------- 4. 분석 ---------- */
+function divOf(s){return s.tally.P+s.tally.M+s.tally.A+s.tally.T;}
+function niceStep(range){const raw=range/4;const p=Math.pow(10,Math.floor(Math.log10(raw)));const m=raw/p;return (m<1.5?1:m<3?2:m<7?5:10)*p;}
+function fmtTick(v){const a=Math.abs(v);if(a===0)return '0';if(a>=100)return v.toFixed(0);if(a>=1)return +v.toFixed(2)+'';return +v.toPrecision(2)+'';}
+function catPlot(cats,series,yLabel){
+  const W=360,H=230,pl=44,pr=12,pt=14,pb=46;
+  const all=series.flatMap(s=>s.pts.map(p=>p.y));
+  if(!all.length) return '<p class="fine">분열 지수를 계산해 넣으면 여기에 점이 찍혀요.</p>';
+  const y1=Math.max(...all,1)*1.2;
+  const X=i=>pl+(cats.length>1?(i+0.5)/cats.length:0.5)*(W-pl-pr),Y=y=>pt+(1-y/y1)*(H-pt-pb);
+  let g='';const sy=niceStep(y1);
+  for(let v=0;v<=y1+1e-9;v+=sy) g+=`<line x1="${pl}" x2="${W-pr}" y1="${fx(Y(v))}" y2="${fx(Y(v))}" stroke="var(--line)"/><text x="${pl-5}" y="${fx(Y(v)+3.5)}" font-size="10" text-anchor="end" fill="var(--muted)" font-family="IBM Plex Mono,monospace">${fmtTick(v)}</text>`;
+  cats.forEach((c,i)=>{g+=`<text x="${fx(X(i))}" y="${H-28}" font-size="10" text-anchor="middle" fill="var(--muted)">${esc(c)}</text>`;});
+  g+=`<text x="12" y="${(pt+H-pb)/2}" font-size="10.5" text-anchor="middle" fill="var(--muted)" transform="rotate(-90 12 ${(pt+H-pb)/2})">${esc(yLabel)}</text>`;
+  series.forEach(s=>{
+    s.pts.forEach(p=>{g+=`<circle cx="${fx(X(p.i)+(p.j||0)*7)}" cy="${fx(Y(p.y))}" r="${s.mean?5:3.4}" fill="${s.mean?'none':s.color}" stroke="${s.color}" stroke-width="${s.mean?2:0}" ${s.mean?'':'fill-opacity=".55"'}/>`;});
+    if(s.mean&&s.pts.length>1) g+=`<polyline points="${s.pts.map(p=>fx(X(p.i))+','+fx(Y(p.y))).join(' ')}" fill="none" stroke="${s.color}" stroke-width="1.6"/>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:480px;height:auto;display:block" role="img" aria-label="${esc(yLabel)} 그래프">${g}</svg>
+  <div class="row" style="gap:12px"><span class="fine"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--accent);opacity:.55"></span> 뿌리 하나</span><span class="fine"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;border:2px solid var(--accent)"></span> 평균</span></div>`;
+}
+function expectMI(s){const dv=divOf(s);return [s.total?dv/s.total*100:NaN,(s.total-s.tally.U)>0?dv/(s.total-s.tally.U)*100:NaN];}
+function pooled(r,ci){
+  const ss=r.slides.filter(s=>s.ci===ci&&s.total>0);
+  const t={total:0,P:0,M:0,A:0,T:0,U:0};
+  ss.forEach(s=>{t.total+=s.total;['P','M','A','T','U'].forEach(k=>t[k]+=s.tally[k]);});
+  return t;
+}
+function expectTimes(t,T){
+  const res=[];
+  [[t.total,0],[t.total-t.U,1]].forEach(([N])=>{
+    if(N<=0) return; const dv=t.P+t.M+t.A+t.T;
+    res.push({I:(N-dv)/N*T,P:t.P/N*T,M:t.M/N*T,A:t.A/N*T,T:t.T/N*T});
+  });
+  return res;
+}
+function questions(r){
+  const d=r.design,q=[];
+  const counted=r.slides.filter(s=>s.total>0);
+  const unk=counted.reduce((a,s)=>a+s.tally.U,0),tot=counted.reduce((a,s)=>a+s.total,0);
+  if(d.iv==='dist'){
+    q.push('분열 지수가 가장 높았던 구간은 어디였나요? 맨 끝(0~1 mm)이 가장 높지 않았다면, 뿌리 맨 끝을 덮고 있는 조직이 무엇인지 찾아보세요.');
+    if(d.levels.includes('z35')) q.push('3~5 mm 구간의 세포는 가로로 길쭉했어요. 이 구간 세포들은 지금 무엇을 하고 있는 걸까요? 이 구간의 계수로 시기별 시간을 계산하면 안 되는 이유도 생각해 보세요.');
+  }
+  if(d.iv==='macer'){
+    q.push('해리 시간에 따라 ‘판별 불가’로 둔 세포의 비율이 어떻게 달라졌나요?');
+    q.push('해리 시간에 따라 분열 지수도 달라졌다면, 세포가 실제로 덜 나뉘어서일까요, 덜 보여서일까요? 같은 뿌리 부위를 썼다는 점을 근거로 설명해 보세요.');
+  }
+  if(d.roots>1) q.push('같은 조건인데 뿌리마다 분열 지수가 달랐나요? 그 차이가 세는 과정 때문인지, 뿌리 자체가 달라서인지 구별하려면 어떻게 해야 할까요?');
+  else q.push('조건마다 뿌리를 하나씩만 썼어요. 조건 사이의 차이가 뿌리 하나하나의 차이보다 크다고 말할 수 있을까요?');
+  if(d.target<=100) q.push('표본당 100개만 셌어요. 분열 지수가 10 %라면 100개 중 분열 세포는 몇 개쯤일까요? 한두 개를 더 세거나 놓치면 분열 지수가 몇 %p나 바뀌나요?');
+  if(tot&&unk/tot>0.05) q.push(`센 세포의 ${fx(unk/tot*100,0)} %를 판별 불가로 두었어요. 이 세포들을 분모에 넣을 때와 뺄 때 분열 지수가 어떻게 달라지나요? 어느 쪽이 더 타당할까요?`);
+  if(r.design.stain==='mblue'||r.design.stain==='iodine') q.push(`${ALL[r.design.stain].name}으로 염색했을 때 염색체가 잘 보였나요? 핵을 진하게 물들이는 염색액이 따로 쓰이는 이유는 무엇일까요?`);
+  if(!P('fix')) q.push('고정하지 않은 뿌리를 썼어요. 고정은 세포에 어떤 일을 해 주는 과정일까요?');
+  if(P('ruler')===false) q.push('자 없이 눈대중으로 잘랐어요. 표본마다 실제로 자른 부위가 조금씩 달랐다면 결과에 어떻게 나타났을까요?');
+  q.push('시기별 시간을 구할 때 세포 주기 길이를 가정했어요. 이 값이 달라지면 결과의 어느 부분이 바뀌고, 어느 부분은 그대로인가요?');
+  return q;
+}
+function renderAnalysis(){
+  const r=S.run;
+  if(!r||!r.slides.some(s=>s.total>0)){app.innerHTML=`<section class="panel"><h2>아직 센 표본이 없어요</h2><div class="row"><button class="btn" id="b">관찰로 돌아가기</button></div></section>`;$('#b').onclick=()=>go(2);return;}
+  const d=r.design;
+  if(!S.calc) S.calc={mi:r.slides.map(()=>''),miOk:false,miTries:0,miFb:[],T:24,ci:null,times:{I:'',P:'',M:'',A:'',T:''},tOk:false,tFb:'',check:false,concl:''};
+  const k=S.calc;
+  const counted=r.slides.map((s,i)=>({s,i})).filter(x=>x.s.total>0);
+  if(k.ci===null){ // 기본: 분열 세포를 가장 많이 센 조건
+    let best=0,bv=-1; d.levels.forEach((_,ci)=>{const t=pooled(r,ci);const v=t.P+t.M+t.A+t.T;if(v>bv){bv=v;best=ci;}}); k.ci=best;
+  }
+  const cats=d.levels.map(v=>lvLabel(d.iv,v));
+  const pts=[],means=[];
+  d.levels.forEach((_,ci)=>{
+    const vals=[];
+    r.slides.forEach((s,i)=>{if(s.ci!==ci||!s.total) return; const v=num(k.mi[i]); if(isFinite(v)){vals.push(v);pts.push({i:ci,j:s.ri-(d.roots-1)/2,y:v});}});
+    if(vals.length) means.push({i:ci,y:vals.reduce((a,b)=>a+b,0)/vals.length});
+  });
+  const pc=pooled(r,k.ci);
+  app.innerHTML=`
+  <section class="panel">
+    <div><span class="eyebrow">4단계</span><h2>결과 분석</h2></div>
+    <p class="lede">분열 지수는 관찰한 세포 가운데 분열기(전기·중기·후기·말기)에 있는 세포의 비율이에요. 표본마다 직접 계산해 보세요.</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>표본</th><th>전체</th><th>판별 불가</th><th>전기</th><th>중기</th><th>후기</th><th>말기</th><th>분열 지수 (%)</th></tr></thead>
+      <tbody>${counted.map(({s,i})=>`<tr><td>${esc(lvLabel(d.iv,s.lv))} · 뿌리 ${s.ri+1}</td><td class="mono">${s.total}</td><td class="mono">${s.tally.U}</td><td class="mono">${s.tally.P}</td><td class="mono">${s.tally.M}</td><td class="mono">${s.tally.A}</td><td class="mono">${s.tally.T}</td>
+        <td><input type="text" class="cellin mi" data-i="${i}" value="${esc(k.mi[i])}" inputmode="decimal" aria-label="${esc(lvLabel(d.iv,s.lv))} 뿌리 ${s.ri+1} 분열 지수"></td></tr>`).join('')}</tbody>
+    </table></div>
+    <p class="fine">판별 불가 세포를 분모에 넣을지 뺄지는 직접 정하고, 그 이유를 결론에 적어 두세요. 소수 첫째 자리까지 쓰면 돼요.</p>
+    <div class="row"><button class="btn" id="miChk">분열 지수 확인</button></div>
+    ${k.miFb.length?`<ul class="notes">${k.miFb.map(f=>`<li class="${f.ok?'':'block'}">${esc(f.t)}</li>`).join('')}</ul>`:''}
+  </section>
+
+  <section class="panel">
+    <div><span class="eyebrow">그래프</span><h3>${esc(IVS[d.iv].name)}에 따른 분열 지수</h3></div>
+    ${catPlot(cats,[{color:'var(--accent)',pts},{color:'var(--accent)',mean:true,pts:means}],'분열 지수 (%)')}
+  </section>
+
+  <section class="panel">
+    <div><span class="eyebrow">시기별 시간 추정</span><h3>각 시기는 얼마나 걸릴까</h3></div>
+    <ul class="notes">
+      <li>세포들이 서로 다른 때에 분열을 시작하고, 관찰한 세포가 모두 분열 주기를 돌고 있다면, 어떤 시기에 있는 세포의 비율은 그 시기가 세포 주기에서 차지하는 시간 비율과 같다고 볼 수 있어요.</li>
+      <li>시기의 시간 = (그 시기 세포 수 ÷ 센 세포 수) × 세포 주기 길이</li>
+    </ul>
+    <div><span class="fine">계산에 쓸 조건 (뿌리를 모두 합쳐서)</span> ${chips('ci',d.levels.map((_,i)=>i),k.ci,i=>cats[i],'txt')}</div>
+    <div><span class="fine">세포 주기 길이 가정</span> ${chips('T',[18,20,24],k.T,v=>v+'시간')}</div>
+    <p class="fine">양파 뿌리 끝의 세포 주기는 온도에 따라 달라져요. 교수학습 자료에서는 24시간을 가정해 계산했어요. 어떤 값을 쓸지 정하고 이유를 기록하세요.</p>
+    <p class="fine mono">합친 계수: 전체 ${pc.total} · 판별 불가 ${pc.U} · 전 ${pc.P} · 중 ${pc.M} · 후 ${pc.A} · 말 ${pc.T}</p>
+    <div class="tablewrap"><table style="min-width:320px"><thead><tr><th>시기</th><th>시간 (h)</th></tr></thead><tbody>
+      ${['I','P','M','A','T'].map(p=>`<tr><td>${PH[p]}</td><td><input type="text" class="cellin tt" data-p="${p}" value="${esc(k.times[p])}" inputmode="decimal" aria-label="${PH[p]} 시간"></td></tr>`).join('')}
+    </tbody></table></div>
+    <div class="row"><button class="btn" id="tChk">시간 계산 확인</button></div>
+    ${k.tFb?`<ul class="notes"><li class="${k.tOk?'':'block'}">${esc(k.tFb)}</li></ul>`:''}
+  </section>
+
+  <section class="panel">
+    <div><span class="eyebrow">오차 살펴보기</span><h3>내 판독 점검</h3></div>
+    <p class="fine">계산을 마친 뒤에 눌러 보세요. 알아볼 수 있었던 세포에 대해, 실험실에서 정한 판독 기준과 내 표시를 비교해 줘요. 위의 계수 값은 바뀌지 않아요.</p>
+    <div class="row"><button class="btn ghost" id="chkMine" ${k.miOk?'':'disabled'}>${k.check?'점검 결과 숨기기':'판독 기준과 비교하기'}</button></div>
+    ${k.check?checkTable(r):''}
+  </section>
+
+  <section class="panel">
+    <h3>생각해 볼 질문</h3>
+    <ol class="qs">${questions(r).map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
+    <label class="fine" for="concl">나의 결론</label>
+    <textarea id="concl" placeholder="가설과 비교해 결과를 해석하고, 판별 불가 세포를 어떻게 처리했는지와 그 이유를 적어 보세요">${esc(k.concl)}</textarea>
+  </section>
+
+  <section class="panel">
+    <h3>탐구 보고서용 기록</h3>
+    <pre class="report" id="report"></pre>
+    <div class="row"><button class="btn" id="copy">기록 복사</button><button class="btn ghost" id="redesign">설계 바꿔 다시 하기</button></div>
+    <p class="fine" id="copied" role="status"></p>
+  </section>
+
+  <section class="panel">
+    <span class="eyebrow">다음 단계</span>
+    <h3>이제 키트로 직접 실험해 보세요</h3>
+    <ol class="qs">
+      <li>여기서 정한 자를 부위, 셀 세포 수, 뿌리 수를 키트 기록지에 그대로 옮겨 적으세요.</li>
+      <li>실제 표본에서는 이 화면보다 세포가 겹치거나 흐린 곳이 더 많아요. 세포가 한 층으로 잘 펴진 시야를 고르는 것부터가 실험이에요.</li>
+      <li>이 실험은 염산과 아세트산이 든 시약을 써요. 키트 구성은 원장 검토 후 확정됩니다. 실제 실험은 키트 안내서의 준비물과 안전 수칙을 따르세요.</li>
+    </ol>
+  </section>`;
+  bindAnalysis(r,k,pc);
+}
+function checkTable(r){
+  const sum={};let x=0;
+  r.slides.forEach(s=>Object.entries(s.pairs).forEach(([key,v])=>{sum[key]=(sum[key]||0)+v;}));
+  const rows=['I','P','M','A','T'],cols=['I','P','M','A','T','U'];
+  Object.entries(sum).forEach(([key,v])=>{if(key.startsWith('X>'))x+=v;});
+  let missed=0,extra=0,wrong=0;
+  rows.forEach(t=>cols.forEach(c=>{const v=sum[t+'>'+c]||0; if(t!=='I'&&c==='I')missed+=v; else if(t==='I'&&c!=='I'&&c!=='U')extra+=v; else if(t!=='I'&&c!=='I'&&c!=='U'&&t!==c)wrong+=v;}));
+  return `<div class="tablewrap"><table><thead><tr><th>기준 ＼ 내 표시</th>${cols.map(c=>`<th>${PH[c]}</th>`).join('')}</tr></thead><tbody>
+    ${rows.map(t=>`<tr><td>${PH[t]}</td>${cols.map(c=>`<td class="mono">${sum[t+'>'+c]||0}</td>`).join('')}</tr>`).join('')}
+  </tbody></table></div>
+  <ul class="notes"><li>분열 세포를 간기로 센 경우 <b class="mono">${missed}</b>개 · 간기 세포를 분열 세포로 센 경우 <b class="mono">${extra}</b>개 · 분열 시기를 다르게 본 경우 <b class="mono">${wrong}</b>개 · 너무 겹치거나 흐려 기준으로도 판독할 수 없던 세포 <b class="mono">${x}</b>개</li>
+  <li>어느 시기를 가장 많이 헷갈렸나요? 놓친 세포가 분열 지수를 높이는 쪽과 낮추는 쪽 중 어느 쪽으로 치우치게 했는지 생각해 보세요.</li></ul>`;
+}
+function bindAnalysis(r,k,pc){
+  const d=r.design;
+  app.querySelectorAll('.mi').forEach(e=>e.oninput=()=>{k.mi[+e.dataset.i]=e.value;fillReport(r,k);});
+  app.querySelectorAll('.tt').forEach(e=>e.oninput=()=>{k.times[e.dataset.p]=e.value;fillReport(r,k);});
+  $('#concl').oninput=e=>{k.concl=e.target.value;fillReport(r,k);};
+  app.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{const f=b.dataset.f,v=Number(b.dataset.v);if(f==='ci')k.ci=v;if(f==='T')k.T=v;k.tOk=false;k.tFb='';const y=window.scrollY;renderAnalysis();window.scrollTo(0,y);});
+  $('#miChk').onclick=()=>{
+    k.miTries++; const fb=[]; let ok=true;
+    r.slides.forEach((s,i)=>{ if(!s.total) return;
+      const v=num(k.mi[i]),name=`${lvLabel(d.iv,s.lv)} 뿌리 ${s.ri+1}`;
+      if(!isFinite(v)){ok=false;fb.push({t:`${name}: 분열 지수를 적어 주세요.`});return;}
+      const e=expectMI(s);
+      if(!e.some(x=>isFinite(x)&&Math.abs(v-x)<=0.15)){ok=false;
+        const ratio=e[0]?v/e[0]:0;
+        if(Math.abs(ratio*100-1)<0.05||Math.abs(ratio/100-1)<0.05) fb.push({t:`${name}: 비율과 백분율의 단위를 확인해 보세요.`});
+        else fb.push({t:`${name}: 분자에는 어떤 시기의 세포가, 분모에는 무엇이 들어가야 할까요?`});}
+    });
+    if(ok){fb.length=0;fb.push({ok:true,t:'분열 지수 계산이 맞아요. 그래프에서 조건 사이의 차이와 뿌리 사이의 차이를 비교해 보세요.'});k.miOk=true;log('분열 지수 계산 완료');}
+    else if(k.miTries>=3){fb.push({t:'세 번 확인했어요. 막혔다면 분열 세포 수를 먼저 더해 놓고 나눠 보세요.'});}
+    k.miFb=fb; const y=window.scrollY; renderAnalysis(); window.scrollTo(0,y);
+  };
+  $('#tChk').onclick=()=>{
+    const ex=expectTimes(pc,k.T); const vals={};let missing=false;
+    ['I','P','M','A','T'].forEach(p=>{vals[p]=num(k.times[p]);if(!isFinite(vals[p]))missing=true;});
+    if(missing){k.tOk=false;k.tFb='다섯 시기의 시간을 모두 적어 주세요.';}
+    else{
+      const good=ex.some(e=>['I','P','M','A','T'].every(p=>Math.abs(vals[p]-e[p])<=Math.max(0.03*e[p],0.02)));
+      const sum=Object.values(vals).reduce((a,b)=>a+b,0);
+      k.tOk=good;
+      k.tFb=good?`맞아요. 다섯 시기를 더하면 ${fx(sum,2)}시간으로, 가정한 세포 주기와 같아요. 분열기 중 가장 긴 시기와 가장 짧은 시기는 무엇인가요?`
+        :(Math.abs(sum-k.T)>0.1?`다섯 시기를 더하면 ${fx(sum,2)}시간이에요. 모두 더하면 가정한 세포 주기 ${k.T}시간이 되어야 해요.`:'각 시기 세포 수를 무엇으로 나눴는지 다시 확인해 보세요. 판별 불가 세포를 분열 지수 계산 때와 같은 방식으로 처리했나요?');
+      if(good) log(`시기별 시간 계산 완료 · 세포 주기 ${k.T}시간 가정`);
+    }
+    const y=window.scrollY; renderAnalysis(); window.scrollTo(0,y);
+  };
+  $('#chkMine').onclick=()=>{k.check=!k.check;if(k.check)log('판독 기준과 내 표시를 비교함');const y=window.scrollY;renderAnalysis();window.scrollTo(0,y);};
+  $('#copy').onclick=()=>{const txt=$('#report').textContent,done=m=>$('#copied').textContent=m;const sel=()=>{const rg=document.createRange();rg.selectNodeContents($('#report'));const sl=getSelection();sl.removeAllRanges();sl.addRange(rg);done('기록을 선택해 두었어요. 직접 복사해 주세요.');};try{navigator.clipboard.writeText(txt).then(()=>done('복사했어요. 탐구노트나 보고서에 붙여 넣으세요.'),sel);}catch(e){sel();}};
+  $('#redesign').onclick=()=>{S.design=JSON.parse(JSON.stringify(d));S.run=null;S.calc=null;log('설계를 바꿔 다시 하기로 함');go(1);};
+  fillReport(r,k);
+}
+function fillReport(r,k){
+  const d=r.design;
+  const lines=[
+    '[체세포 분열 관찰 탐구 기록 · 과학자의 서랍 온라인 실험실]',
+    `조작 변인: ${IVS[d.iv].name} (${d.levels.map(v=>lvLabel(d.iv,v)).join(', ')})`,
+    `통제 변인: ${[d.iv!=='dist'?'부위 '+ZONES[d.ctrlZone].name:'',d.iv!=='macer'?'해리 '+macLabel(d.ctrlMac):'','염색 '+(ALL[d.stain]?ALL[d.stain].name:'-'),'고정 '+(P('fix')?'함':'안 함')].filter(Boolean).join(', ')}`,
+    `계수: 표본당 ${d.target}개, 조건마다 뿌리 ${d.roots}개`,
+    `가설: ${d.hypo||'(기록 없음)'}`,
+    `설계 이유: ${d.why||'(기록 없음)'}`,
+    '계수 결과:',...r.slides.filter(s=>s.total).map((s,i)=>`  ${lvLabel(d.iv,s.lv)} 뿌리 ${s.ri+1}: 전체 ${s.total}, 판별 불가 ${s.tally.U}, 전 ${s.tally.P} 중 ${s.tally.M} 후 ${s.tally.A} 말 ${s.tally.T} → 분열 지수 ${k.mi[r.slides.indexOf(s)]||'-'} %`),
+    `시기별 시간 (${lvLabel(d.iv,d.levels[k.ci])}, 세포 주기 ${k.T}시간 가정): 간기 ${k.times.I||'-'}, 전기 ${k.times.P||'-'}, 중기 ${k.times.M||'-'}, 후기 ${k.times.A||'-'}, 말기 ${k.times.T||'-'} (h)`,
+    '생각해 볼 질문:',...questions(r).map((x,i)=>`  ${i+1}. ${x}`),
+    '실험 메모:',...S.log.filter(e=>e.kind==='memo').map(e=>`  [${e.t} ${e.where}] ${e.text}`),
+    `나의 결론: ${k.concl||''}`
+  ];
+  $('#report').textContent=lines.join('\n');
+}
+
+setSteps(); render();
+})();
+</script>
+</body>
+</html>

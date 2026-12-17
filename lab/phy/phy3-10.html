@@ -1,0 +1,646 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="sdlab-version" content="2026-11-12">
+<title>한쪽 슬릿을 가렸더니 밝아진 자리, 간섭무늬로 찾는 빛의 파동성 · PHY3-10</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@700;800&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<style>
+:root{
+ box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+ color-scheme:light;
+ --bg:#F7F4EE;--surface:#FFFFFF;--surface-2:#FBFAF7;--ink:#0F1A2D;--muted:#565D69;--line:#E4DED3;
+ --accent:#2F4AA0;--accent-soft:#E7EBF7;--ok:#1F7A55;--warn:#A55A00;--warn-soft:#FBEFDD;
+ --tint:#BCDCE7;--sheet:#FBFAF7;--rule:#A9AEB6;
+ --lcd:#1E2B22;--lcd-ink:#9BE7B5;--metal:#B9C0C4;--paper:#D9DAD5;
+ --pos:#B23A2A;--neg:#2F5FC0;--copper:#B8733A;
+ --beamR:#D8261C;--beamG:#1FA34A;--scr:#14191B;
+ --f-display:"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+ --f-body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+ --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+ :root:not([data-theme="light"]){
+ --bg:#0F1A2D;--surface:#17243B;--surface-2:#202C42;--ink:#F3F0EA;--muted:#A7B0BE;--line:#2B3A55;
+ --accent:#93A9F2;--accent-soft:#2D3C5C;--ok:#5CC897;--warn:#E8A24A;--warn-soft:#33270F;
+ --tint:#3A6270;--sheet:#17243B;--rule:#2B3A55;--lcd:#0C130F;--lcd-ink:#8BE0A8;--metal:#6E777C;
+ --pos:#F08A72;--neg:#82A8F2;--paper:#3A3F3D;--copper:#D8955A;--beamR:#FF4A3D;--beamG:#3EE06F;--scr:#0A0D0E;color-scheme:dark;
+ }
+}
+:root[data-theme="dark"]{
+ --bg:#0F1A2D;--surface:#17243B;--surface-2:#202C42;--ink:#F3F0EA;--muted:#A7B0BE;--line:#2B3A55;
+ --accent:#93A9F2;--accent-soft:#2D3C5C;--ok:#5CC897;--warn:#E8A24A;--warn-soft:#33270F;
+ --tint:#3A6270;--sheet:#17243B;--rule:#2B3A55;--lcd:#0C130F;--lcd-ink:#8BE0A8;--metal:#6E777C;
+ --pos:#F08A72;--neg:#82A8F2;--paper:#3A3F3D;--copper:#D8955A;--beamR:#FF4A3D;--beamG:#3EE06F;--scr:#0A0D0E;color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+html,body{background:var(--bg);color:var(--ink)}
+body{margin:0;font-family:var(--f-body);font-size:15px;line-height:1.6;padding-inline:16px;padding-block:20px 48px}
+[hidden]{display:none!important}
+.sdback{display:inline-flex;align-items:center;gap:6px;font-family:var(--f-mono);font-size:12px;letter-spacing:.06em;color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 12px;align-self:flex-start}
+.sdback:hover,.sdback:focus-visible{color:var(--ink);border-color:var(--ink)}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:20px;align-items:start}
+#app{display:flex;flex-direction:column;gap:20px;min-width:0}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.25}
+h1{font-size:clamp(24px,5vw,34px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:20px;font-weight:800}
+h3{font-size:15px;font-weight:700}
+p{margin:0}
+.eyebrow{font-family:var(--f-mono);font-size:11px;letter-spacing:.08em;color:var(--muted)}
+.lede{color:var(--muted);max-width:64ch}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.fine{font-size:12px;color:var(--muted)}
+header{display:flex;flex-direction:column;gap:8px}
+.brand{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{counter-increment:s;font-size:12px;color:var(--muted);border-top:3px solid var(--line);padding-top:6px;min-width:0}
+.steps li::before{content:counter(s) " ";font-family:var(--f-mono);font-weight:600}
+.steps li.on{color:var(--ink);border-color:var(--accent);font-weight:600}
+.steps li.done{color:var(--ink);border-color:var(--ink)}
+.topnav{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.shelf{display:flex;flex-direction:column;gap:8px}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:8px}
+.item{all:unset;box-sizing:border-box;cursor:pointer;background:var(--surface-2);border:1.5px solid var(--line);border-radius:8px;padding:8px 10px 8px 6px;display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-items:center;min-width:0}
+.item .ico{width:44px;height:44px}
+.item div{display:flex;flex-direction:column;gap:1px;min-width:0}
+.item b{font-weight:600;font-size:14px;line-height:1.35}
+.item span{font-size:12px;color:var(--muted);line-height:1.4}
+.item[aria-pressed="true"]{border-color:var(--ink);background:var(--surface);box-shadow:inset 0 0 0 1px var(--ink)}
+.item[aria-pressed="true"] b::before{content:"✓ ";color:var(--accent)}
+.item:focus-visible,.btn:focus-visible,.chip:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{all:unset;box-sizing:border-box;cursor:pointer;font-family:var(--f-body);font-weight:600;font-size:14px;padding:10px 16px;border-radius:8px;background:var(--ink);color:var(--bg);text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.accent{background:var(--accent);color:var(--surface)}
+.btn.sm{padding:6px 10px;font-size:13px}
+.btn[disabled]{opacity:.38;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row.end{justify-content:flex-end}
+.notes{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.notes li{font-size:13.5px;padding:8px 10px;border-radius:6px;background:var(--surface-2);border-left:3px solid var(--muted)}
+.notes li.block{border-color:var(--accent);background:var(--accent-soft)}
+.notes li.note{border-color:var(--warn);background:var(--warn-soft)}
+.field{display:flex;flex-direction:column;gap:8px;padding-block:12px;border-top:1px solid var(--line)}
+.field:first-of-type{border-top:0;padding-top:0}
+.help{font-size:12.5px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chips>.fine{min-width:96px}
+.chip{all:unset;box-sizing:border-box;cursor:pointer;padding:6px 12px;border-radius:999px;border:1.5px solid var(--line);font-size:13.5px;font-family:var(--f-body)}
+.chip.num{font-family:var(--f-mono)}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip[disabled]{opacity:.4;cursor:not-allowed}
+textarea{font:inherit;color:var(--ink);background:var(--surface-2);border:1.5px solid var(--line);border-radius:6px;padding:8px 10px;width:100%;min-height:72px;resize:vertical}
+.safety{font-size:13px;border:1.5px solid var(--warn);background:var(--warn-soft);border-radius:8px;padding:8px 12px}
+.safety b{color:var(--warn)}
+.status{font-size:13.5px;background:var(--surface-2);border-radius:8px;padding:10px 12px;border:1px solid var(--line)}
+.status.go{border-color:var(--accent);background:var(--accent-soft)}
+.lcd{background:var(--lcd);color:var(--lcd-ink);font-family:var(--f-mono);font-variant-numeric:tabular-nums;border-radius:8px;padding:12px 14px;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px;align-items:baseline}
+.lcd .h{font-size:11px;opacity:.75}
+.lcd .big{font-size:clamp(16px,3.6vw,20px);font-weight:600}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:480px}
+th,td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:12px}
+td:first-child,th:first-child{text-align:left}
+td.l,th.l{text-align:left}
+.plotwrap svg{width:100%;height:auto;display:block}
+.qs{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:10px}
+.qs li p{margin-bottom:6px}
+.verdict{font-size:13.5px;border-radius:8px;padding:10px 12px;border:1.5px solid var(--warn);background:var(--warn-soft);display:flex;flex-direction:column;gap:6px}
+.readout{font-size:14px;border:1.5px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--surface-2)}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.compare>div{border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;font-size:13.5px}
+.compare b{font-size:12px;color:var(--muted);font-weight:600}
+.screenwrap{background:var(--scr);border-radius:8px;padding:8px 8px 4px;border:1px solid var(--line)}
+.screenwrap svg{width:100%;height:auto;display:block}
+.nb{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);max-height:calc(100vh - 24px);overflow:auto;background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:14px;
+ background-image:linear-gradient(color-mix(in srgb,var(--rule) 35%,transparent) 1px,transparent 1px);background-size:100% 26px;background-position:0 12px}
+.nb-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.nb section{display:flex;flex-direction:column;gap:6px}
+.nb h3{font-size:13px}
+.kit{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.kit li{font-size:12px;line-height:1.3;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:3px 6px;min-width:0}
+.dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:12.5px;margin:0}
+.dl dt{color:var(--muted)}.dl dd{margin:0;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.entries{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:12.5px}
+.entries li{display:grid;grid-template-columns:38px 1fr;gap:6px;line-height:1.45}
+.entries time{font-family:var(--f-mono);color:var(--muted);font-size:11px;padding-top:1px}
+.entries li.memo span{color:var(--accent);font-weight:500}
+.entries small{color:var(--muted);font-size:11px}
+.memo-in{display:flex;flex-direction:column;gap:6px}
+.memo-in textarea{min-height:56px;background:var(--surface);font-size:13.5px}
+.nbtoggle{display:none}.nbclose{display:none}
+@media (max-width:900px){
+ .layout{grid-template-columns:1fr}
+ .nb{position:fixed;left:0;right:0;bottom:0;top:auto;max-height:78vh;z-index:30;border-radius:14px 14px 0 0;transform:translateY(105%);transition:transform .25s ease;box-shadow:0 -8px 30px rgba(0,0,0,.18);padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+ .nb.open{transform:none}
+ .nbtoggle{display:flex;position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:25;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+ .nbclose{display:inline-flex}
+}
+@media (max-width:520px){.compare{grid-template-columns:1fr}}
+svg.ico{fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+svg.ico .f{fill:var(--tint);stroke:none}
+svg.ico .m{fill:var(--metal);stroke:none}
+svg.ico .pa{fill:var(--paper);stroke:none}
+svg.ico text{font-family:var(--f-mono);font-size:8px;fill:var(--ink);stroke:none}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+.sdfoot{display:flex;align-items:center;gap:8px;margin-top:4px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.sdfoot .rev{display:none}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .sdfoot .std{display:none}:root:not([data-theme="light"]) .sdfoot .rev{display:block}}
+:root[data-theme="dark"] .sdfoot .std{display:none}:root[data-theme="dark"] .sdfoot .rev{display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <a class="sdback" href="index.html#PHY3">← SD-Lab · PHY3</a>
+ <header>
+ <div class="brand"><span class="eyebrow">PHY3-10 · 3F Research · 물리 · v2026-11-12</span></div>
+ <h1>한쪽 슬릿을 가렸더니 밝아진 자리, 간섭무늬로 찾는 빛의 파동성</h1>
+ <p class="lede">Researcher, 빛이 아주 작은 알갱이들의 흐름이라면 슬릿을 하나 더 열 때 스크린은 더 밝아지기만 해야 해요. 그런데 정말 그럴까요? 두 슬릿 뒤의 무늬에서 빛이 파동이라는 증거를 찾고, 무늬 간격을 바꾸는 변인을 하나 골라 그 관계를 알아내 보세요. 여기서 세운 설계를 들고 키트 실험으로 넘어가면 됩니다.</p>
+ </header>
+ <ol class="steps" id="steps"><li>준비물</li><li>실험 설계</li><li>실험</li><li>결과 분석</li></ol>
+ <div class="topnav">
+ <button class="btn ghost" id="navBack">← 이전 단계</button>
+ <button class="btn ghost" id="navReset">처음부터 다시</button>
+ </div>
+ <div class="layout">
+ <main id="app"></main>
+ <aside class="nb" id="nb" aria-label="실험 기록지">
+ <div class="nb-head"><div><span class="eyebrow">실험 기록지</span><h3 id="nbdate"></h3></div><button class="btn ghost sm nbclose" id="nbclose">닫기</button></div>
+ <div id="nbdyn" style="display:flex;flex-direction:column;gap:14px"></div>
+ <section class="memo-in">
+ <label class="fine" for="memo">메모 · 관찰한 것, 고민한 것, 바꾸고 싶은 것</label>
+ <textarea id="memo" placeholder="예: 왼쪽 슬릿을 가렸더니 무늬 간격이 사라지고 가운데 넓은 띠만 남았다."></textarea>
+ <button class="btn" id="memoAdd">메모 남기기</button>
+ </section>
+ </aside>
+ </div>
+ <button class="btn nbtoggle" id="nbtoggle">기록지 열기</button>
+ <footer class="sdfoot"><span class="std"><svg style="height:20px;width:auto;display:block" xmlns="http://www.w3.org/2000/svg" width="16" height="16" aria-label="과학자의 서랍 심볼" role="img" viewBox="0 0 16 16"><title>과학자의 서랍 심볼</title><!--! Science Drawer / 과학자의 서랍 symbol, final 2026-10-27: drawer front + brass cup pull + reagent droplet. 16-unit grid.--><rect width="16" height="16" fill="#0F1A2D" rx="3.5"/><path fill="#FFF" d="M2.35 7h11.3c.33 0 .6.27.6.6v5.3a.6.6 0 0 1-.6.6H2.35a.6.6 0 0 1-.6-.6V7.6c0-.33.27-.6.6-.6"/><path fill="#D4A23A" d="M5.5 9.3h5v.6c0 1.08-1.12 1.95-2.5 1.95s-2.5-.87-2.5-1.95ZM8 .9c.21 2.12 1.15 2.81 1.15 3.85 0 .64-.51 1.15-1.15 1.15s-1.15-.51-1.15-1.15c0-1.04.94-1.73 1.15-3.85"/></svg></span><span class="rev"><svg style="height:20px;width:auto;display:block" xmlns="http://www.w3.org/2000/svg" width="16" height="16" aria-label="과학자의 서랍 심볼 — 반전" role="img" viewBox="0 0 16 16"><title>과학자의 서랍 심볼 — 반전</title><!--! Science Drawer / 과학자의 서랍 symbol, final 2026-10-27: drawer front + brass cup pull + reagent droplet. 16-unit grid.--><path fill="#FFF" d="M2.35 7h11.3c.33 0 .6.27.6.6v5.3a.6.6 0 0 1-.6.6H2.35a.6.6 0 0 1-.6-.6V7.6c0-.33.27-.6.6-.6"/><path fill="#D4A23A" d="M5.5 9.3h5v.6c0 1.08-1.12 1.95-2.5 1.95s-2.5-.87-2.5-1.95ZM8 .9c.21 2.12 1.15 2.81 1.15 3.85 0 .64-.51 1.15-1.15 1.15s-1.15-.51-1.15-1.15c0-1.04.94-1.73 1.15-3.85"/></svg></span><span>과학자의 서랍</span></footer>
+</div>
+<script>
+(function(){
+"use strict";
+const $=(s,el=document)=>el.querySelector(s);
+const app=$('#app');
+const rnd=Math.random;
+const gauss=()=>{let u=0,v=0;while(!u)u=rnd();while(!v)v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
+const uni=(a,b)=>a+(b-a)*rnd();
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fx=(n,d=1)=>(n==null||!isFinite(n))?'—':Number(n).toFixed(d);
+const sig=(v,n=3)=>{if(!isFinite(v))return '—';if(v===0)return '0';const d=Math.max(0,n-1-Math.floor(Math.log10(Math.abs(v))));return v.toFixed(Math.min(d,6));};
+const shuffle=a=>{const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;};
+const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
+
+/* ---------- 모형 (근거는 검수 요청문. 자료 외 값 포함)
+ 이중 슬릿 세기: I(θ) = cos²(π d sinθ/λ) · [sin β/β]², β = π a sinθ/λ  (프라운호퍼, 폭 a인 슬릿 두 개, 중심 간격 d)
+ 슬릿 하나만 열림(한쪽 가림·단일 슬릿판): I(θ) = ¼ · [sin β/β]²  (이중 슬릿 중앙 밝기를 1로 둠)
+ 밝은 무늬 위치: d sinθ = mλ, 스크린 위치 y = L·tanθ. 작은 각에서 Δx ≈ λL/d
+ 어두운 자리 P: 이중 슬릿의 첫 어두운 무늬 d sinθ = λ/2
+ 슬릿판: A d 0.15 · B d 0.25 · C d 0.50 mm, 폭 a 0.04 mm 공통. 실제 d = 표기 ×(1 ± 1.2 %), a = 표기 ×(1 ± 3 %) (자료 외 값)
+ 빨강 레이저: 표기 650 nm, 실제 645–660 nm 사이 (자료 외 값). 초록: 532.0 ± 0.3 nm
+ 레이저 포인터 길이 11–14 cm: L을 레이저 뒤 끝에서 재면 실제 L보다 그만큼 길게 기록됨
+ 스크린을 수직으로 세우지 않으면 3–8° 기울어 무늬 간격이 1/cosφ 배
+ 자로 끝 무늬 중심 읽기 σ = 0.25 mm + 0.08Δx, 0.5 mm 단위. 사진 σ = 0.05 mm + 0.03Δx, 0.1 mm 단위, 축척 ±0.4 %
+ 밝은 방: 읽기 오차 ×1.6, 희미한 무늬(엔벨로프 15 % 미만)는 σ 최대 2.5배
+ 자로 4·8칸 묶어 셀 때 Δx < 1.5 mm면 25 % 확률로 한 칸 더 셈 */
+const PLATES={A:{d:0.15,a:0.04},B:{d:0.25,a:0.04},C:{d:0.50,a:0.04}};
+const PKEYS=['A','B','C'];
+const LAM_LABEL={R:650,G:532};
+const LS=[0.5,1.0,1.5,2.0,2.5];
+const SCR_HALF=150;
+function newHidden(){
+ const d={},a={};PKEYS.forEach(k=>{d[k]=PLATES[k].d*1e-3*(1+0.012*gauss());a[k]=PLATES[k].a*1e-3*(1+0.03*gauss());});
+ return {lam:{R:uni(645,660)*1e-9,G:(532+0.3*gauss())*1e-9},d,a,len:uni(0.11,0.14),tilt:uni(3,8),cam:1+0.004*gauss()};
+}
+
+const TOOLS=[
+ {id:'laserR',name:'빨강 레이저 포인터',spec:'표기 650 nm · 2등급(1 mW 미만)',g:'src'},
+ {id:'laserG',name:'초록 레이저 포인터',spec:'표기 532 nm · 2등급(1 mW 미만)',g:'src'},
+ {id:'torch',name:'LED 손전등',spec:'흰빛',g:'src'},
+ {id:'plateA',name:'이중 슬릿판 A',spec:'간격 0.15 mm · 폭 0.04 mm',g:'opt'},
+ {id:'plateB',name:'이중 슬릿판 B',spec:'간격 0.25 mm · 폭 0.04 mm',g:'opt'},
+ {id:'plateC',name:'이중 슬릿판 C',spec:'간격 0.50 mm · 폭 0.04 mm',g:'opt'},
+ {id:'single',name:'단일 슬릿판',spec:'폭 0.04 mm',g:'opt'},
+ {id:'cover',name:'가림 종이 조각',spec:'슬릿 하나를 막는 작은 종이',g:'opt'},
+ {id:'lens',name:'볼록 렌즈',spec:'초점 거리 100 mm',g:'opt'},
+ {id:'prism',name:'유리 프리즘',spec:'정삼각 기둥',g:'opt'},
+ {id:'stand',name:'고정대·고무찰흙',spec:'레이저와 슬릿판 세우기',g:'meas'},
+ {id:'screen',name:'흰 종이 스크린',spec:'A4 · 판에 붙여 세움',g:'meas'},
+ {id:'square',name:'직각자',spec:'스크린을 빛에 수직으로',g:'meas'},
+ {id:'tape',name:'줄자',spec:'3 m · 최소 눈금 1 mm',g:'meas'},
+ {id:'ruler',name:'30 cm 자',spec:'최소 눈금 1 mm',g:'meas'},
+ {id:'cam',name:'스마트폰 카메라',spec:'자를 대고 무늬 사진',g:'meas'},
+ {id:'protractor',name:'각도기',spec:'최소 눈금 1°',g:'meas'}
+];
+const ALL={};TOOLS.forEach(t=>ALL[t.id]=t);
+const ORDER=shuffle(TOOLS);
+const ICONS={
+ laserR:`<rect x="6" y="19" width="28" height="10" rx="3"/><path d="M34 24h10" stroke="var(--beamR)" stroke-width="2.4"/>`,
+ laserG:`<rect x="6" y="19" width="28" height="10" rx="3"/><path d="M34 24h10" stroke="var(--beamG)" stroke-width="2.4"/>`,
+ torch:`<path d="M8 20h18l8-6v20l-8-6H8z"/><path d="M38 18l5-3M38 24h6M38 30l5 3"/>`,
+ plateA:`<rect class="pa" x="12" y="8" width="24" height="32" rx="2"/><path d="M22.5 14v20M25.5 14v20" stroke-width="1.1"/><text x="38" y="44">A</text>`,
+ plateB:`<rect class="pa" x="12" y="8" width="24" height="32" rx="2"/><path d="M22 14v20M26 14v20" stroke-width="1.1"/><text x="38" y="44">B</text>`,
+ plateC:`<rect class="pa" x="12" y="8" width="24" height="32" rx="2"/><path d="M20 14v20M28 14v20" stroke-width="1.1"/><text x="38" y="44">C</text>`,
+ single:`<rect class="pa" x="12" y="8" width="24" height="32" rx="2"/><path d="M24 14v20" stroke-width="1.4"/>`,
+ cover:`<rect class="pa" x="10" y="12" width="22" height="26" rx="1" transform="rotate(-8 21 25)"/><path d="M30 10l8 8"/>`,
+ lens:`<path d="M24 6c8 8 8 28 0 36c-8-8-8-28 0-36z"/>`,
+ prism:`<path d="M24 8l16 30H8z"/><path d="M4 26l12-2M30 22l14 4"/>`,
+ stand:`<path d="M6 40h36"/><path d="M14 40V18"/><rect class="m" x="10" y="14" width="10" height="6"/><ellipse class="f" cx="32" cy="36" rx="8" ry="4"/>`,
+ screen:`<rect class="pa" x="10" y="6" width="28" height="34" rx="1"/><path d="M24 40v4"/>`,
+ square:`<path d="M10 8v30h30"/><path d="M16 8v24h24"/><path d="M10 14h4M10 20h4M10 26h4"/>`,
+ tape:`<circle cx="20" cy="24" r="13"/><circle cx="20" cy="24" r="4"/><path d="M33 30h11v4H30"/>`,
+ ruler:`<rect class="f" x="4" y="18" width="40" height="12" rx="1"/><path d="M10 18v5M16 18v3M22 18v5M28 18v3M34 18v5M40 18v3"/>`,
+ cam:`<rect x="14" y="5" width="20" height="38" rx="4"/><circle cx="24" cy="15" r="4"/>`,
+ protractor:`<path d="M6 34a18 18 0 0 1 36 0z"/><path d="M24 34l10-12"/>`
+};
+const ico=id=>`<svg class="ico" viewBox="0 0 48 48" aria-hidden="true">${ICONS[id]||''}</svg>`;
+
+/* ---------- 상태 ---------- */
+function newState(){return {step:0,picked:new Set(),design:null,run:null,ana:null,log:[],hid:newHidden()};}
+let S=newState();
+const P=id=>S.picked.has(id);
+function now(){const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
+const WHERE=['준비','설계','실험','분석'];
+function log(text,kind='ev'){S.log.push({t:now(),text,kind,where:WHERE[S.step]});}
+const COLNAME={R:'빨강',G:'초록'};
+const VARNAME={L:'슬릿–스크린 거리 L',d:'슬릿 간격 d',color:'빛의 색'};
+const CONF={both:'두 슬릿 모두 열기',left:'왼쪽 슬릿 가리기',right:'오른쪽 슬릿 가리기',single:'단일 슬릿판'};
+const PRED1={two:'슬릿 뒤에 밝은 줄 두 개',one:'밝은 점 하나(두 줄이 겹침)',stripes:'밝고 어두운 줄이 여러 개'};
+const PRED2={darker:'빛이 줄어 그대로이거나 더 어두워진다',brighter:'오히려 더 밝아진다'};
+const OBS={dark:'어둡다',dim:'희미하다',bright:'밝다'};
+const plates=()=>PKEYS.filter(k=>P('plate'+k));
+const plateName=k=>`${k} (d ${fx(PLATES[k].d,2)} mm)`;
+
+/* ---------- 물리 ---------- */
+function inten(conf,k,col,Lt,y){ // y, Lt in m (스크린 위 실제 위치)
+ const h=S.hid,lam=h.lam[col],a=conf==='single'?h.a.B:h.a[k],d=h.d[k];
+ const s=Math.sin(Math.atan(y/Lt));
+ const be=Math.PI*a*s/lam,env=Math.abs(be)<1e-9?1:(Math.sin(be)/be)**2;
+ if(conf==='both')return Math.cos(Math.PI*d*s/lam)**2*env;
+ return 0.25*env;
+}
+function envAt(k,col,m){const h=S.hid,be=Math.PI*h.a[k]*m/h.d[k];return m===0?1:(Math.sin(be)/be)**2;}
+function yOf(k,col,Lt,m){const h=S.hid,s=m*h.lam[col]/h.d[k];if(Math.abs(s)>=1)return Infinity;return Lt*Math.tan(Math.asin(s));}
+function Ltrue(Lset){const d=S.run.design;return Lset-(d.ref==='laser'?S.hid.len:0);}
+function tiltK(){return S.run.design.square?1:1/Math.cos(S.hid.tilt*Math.PI/180);}
+function measure(c){ // c={k,col,L}
+ const d=S.run.design,h=S.hid,Lt=Ltrue(c.L)+0.002*gauss(),tk=tiltK();
+ const N=d.span,half=N===1?1:N/2;
+ const dxNom=h.lam[c.col]*Lt/h.d[c.k]*1000*tk;
+ const notes=[];
+ const lastM=half;
+ const yEdge=yOf(c.k,c.col,Lt,lastM)*1000*tk;
+ if(!(yEdge<SCR_HALF)||envAt(c.k,c.col,lastM)<0.01){
+  notes.push(`가운데에서 ${lastM}번째 밝은 무늬가 거의 사라져 보이지 않아요. 슬릿 폭이 만드는 넓은 띠(회절 무늬)의 어두운 자리와 겹쳤기 때문이에요. 묶어 재는 칸 수를 줄여 보세요.`);
+  return {...c,N,fail:true,notes};
+ }
+ const cam=d.tool==='cam';
+ let mR=half,mL=N===1?0:half;
+ if(N>=4&&!cam&&dxNom<1.5&&rnd()<0.25&&envAt(c.k,c.col,half+1)>=0.01&&yOf(c.k,c.col,Lt,half+1)*1000*tk<SCR_HALF)mR=half+1;
+ const sE=I=>{const base=cam?0.05+0.03*dxNom:0.25+0.08*dxNom;const dim=1+1.5*Math.max(0,(0.15-I)/0.15);return base*dim*(d.dark?1:1.6);};
+ let span=(yOf(c.k,c.col,Lt,mR)+(mL?yOf(c.k,c.col,Lt,mL):0))*1000*tk+sE(envAt(c.k,c.col,mR))*gauss()+sE(mL?envAt(c.k,c.col,mL):1)*gauss();
+ if(cam)span*=h.cam;
+ const q=cam?0.1:0.5;span=Math.round(span/q)*q;
+ if(envAt(c.k,c.col,mR)<0.15)notes.push('끝 무늬가 희미해서 중심을 정하기 어려웠어요.');
+ if(!cam&&dxNom<1.5)notes.push('무늬 간격이 1–2 mm밖에 안 돼서 자 눈금으로 무늬를 하나하나 세기 힘들었어요.');
+ if(!d.dark)notes.push('방이 밝아 무늬 경계가 흐릿하게 보였어요.');
+ return {...c,N,span,dx:span/N,notes};
+}
+
+/* ---------- 공통 ---------- */
+let rendering=false;
+function render(){if(rendering)return;rendering=true;try{renderInner();}finally{rendering=false;}}
+function renderInner(){
+ document.querySelectorAll('#steps li').forEach((li,i)=>{li.className=i===S.step?'on':(i<S.step?'done':'');});
+ $('#navBack').disabled=S.step===0;
+ [renderPick,renderDesign,renderRun,renderAna][S.step]();
+ renderNotebook();
+}
+function go(n){S.step=n;render();window.scrollTo({top:0,behavior:'smooth'});}
+$('#navBack').onclick=()=>{if(S.step>0)go(S.step-1);};
+$('#navReset').onclick=()=>{if(confirm('처음부터 다시 할까요? 고른 준비물, 설계, 관찰과 측정값이 모두 지워지고 슬릿판과 레이저도 새것으로 바뀌어요.')){S=newState();go(0);}};
+const chip=(k,v,label,on,dis=false,num=false)=>`<button class="chip${num?' num':''}" data-k="${k}" data-v="${v}" aria-pressed="${on}" ${dis?'disabled':''}>${label}</button>`;
+
+/* ---------- 1. 준비물 ---------- */
+function renderPick(){
+ const notes=[];
+ const B=(ok,t)=>{if(!ok)notes.push(['block',t]);};
+ B(P('laserR')||P('laserG'),P('torch')?'손전등의 흰빛은 넓게 퍼지고 여러 색이 섞여 있어서, 이 거리에서는 두 슬릿 뒤의 줄무늬가 뭉개져 보이지 않아요. 한 가지 색으로 곧게 나가는 레이저가 필요해요.':'빛을 비출 레이저가 실험대에 없어요.');
+ B(plates().length>0,P('single')?'단일 슬릿판만으로는 두 빛이 만나는 무늬를 만들 수 없어요. 이중 슬릿판이 하나 이상 필요해요.':'빛을 두 갈래로 나눌 이중 슬릿판이 필요해요.');
+ B(P('stand'),'레이저와 슬릿판이 흔들리면 무늬도 흔들려요. 둘을 고정할 고정대나 고무찰흙이 필요해요.');
+ B(P('screen'),'무늬를 비출 스크린이 필요해요.');
+ B(P('tape'),'슬릿에서 스크린까지 거리 L을 잴 도구가 필요해요. 30 cm 자로는 1 m를 한 번에 못 재요.');
+ B(P('ruler')||P('cam'),'스크린 위 무늬 간격을 읽을 방법(자 또는 사진)이 필요해요.');
+ if(!P('cover'))notes.push(['note','가림 종이가 없으면 슬릿 하나를 막아 보는 비교를 할 수 없어요. 이 실험의 핵심 증거를 놓칠 수 있으니 다시 생각해 보세요.']);
+ if(P('laserG'))notes.push(['note','초록 레이저도 빨강과 같은 2등급이지만 눈에 더 밝게 느껴져요. 키트에는 2등급 레이저만 들어가요.']);
+ if(P('lens')||P('prism'))notes.push(['note','렌즈와 프리즘은 이번 실험에 쓰지 않아도 돼요. 빛을 꺾으면 무늬 크기와 L의 관계가 달라지니 넣을지 다시 생각해 보세요.']);
+ if(P('protractor'))notes.push(['note','무늬가 퍼지는 각도는 1°보다 훨씬 작아요. 각도기 대신 무엇으로 재야 할지 생각해 보세요.']);
+ if(!P('square')&&P('screen'))notes.push(['note','스크린을 빛에 얼마나 수직으로 세울지 생각해 보세요.']);
+ const ok=notes.every(n=>n[0]!=='block');
+ const groups=[['빛','src'],['슬릿과 광학 부품','opt'],['설치와 측정','meas']];
+ app.innerHTML=`<section class="panel">
+ <div class="row" style="justify-content:space-between"><h2>실험대에 올릴 것을 고르세요</h2><span class="fine mono">${S.picked.size}개 고름</span></div>
+ <p class="help">선반에는 이 실험에 필요 없는 물건도 섞여 있어요. 고른 물건에 따라 다음 단계에서 할 수 있는 비교가 달라져요.</p>
+ ${groups.map(([t,k])=>`<div class="shelf"><h3>${t}</h3><div class="items">${ORDER.filter(x=>x.g===k).map(x=>`<button class="item" aria-pressed="${P(x.id)}" data-id="${x.id}">${ico(x.id)}<div><b>${esc(x.name)}</b><span>${esc(x.spec)}</span></div></button>`).join('')}</div></div>`).join('')}
+ ${notes.length?`<ul class="notes">${notes.map(([k,t])=>`<li class="${k}">${t}</li>`).join('')}</ul>`:''}
+ <div class="row end"><button class="btn accent" id="toDesign" ${ok?'':'disabled'}>이 준비물로 설계하기</button></div>
+ </section>`;
+ app.querySelectorAll('.item').forEach(b=>b.onclick=()=>{const id=b.dataset.id;if(P(id)){S.picked.delete(id);log(ALL[id].name+' 내려놓음');}else{S.picked.add(id);log(ALL[id].name+' 올림');}render();});
+ $('#toDesign').onclick=()=>{
+  const ps=plates();
+  const d=S.design||{v:'L',Ls:[0.5,1.0,1.5,2.0],L0:1.0,k:ps.includes('B')?'B':ps[0],ks:ps.slice(),col:P('laserR')?'R':'G',ref:'slit',span:1,tool:P('ruler')?'ruler':'cam',reps:1,dark:true,square:P('square'),pred1:'',pred2:'',hyp:'',why:''};
+  if(!ps.includes(d.k))d.k=ps.includes('B')?'B':ps[0];
+  d.ks=d.ks.filter(k=>ps.includes(k));if(!d.ks.length)d.ks=ps.slice();
+  if(d.col==='R'&&!P('laserR'))d.col='G';if(d.col==='G'&&!P('laserG'))d.col='R';
+  if(d.v==='d'&&ps.length<2)d.v='L';if(d.v==='color'&&!(P('laserR')&&P('laserG')))d.v='L';
+  if(d.tool==='ruler'&&!P('ruler'))d.tool='cam';if(d.tool==='cam'&&!P('cam'))d.tool='ruler';
+  if(!P('square'))d.square=false;
+  S.design=d;log('준비물 확정: '+[...S.picked].map(id=>ALL[id].name).join(', '));go(1);
+ };
+}
+
+/* ---------- 2. 설계 ---------- */
+function levels(d){
+ if(d.v==='L')return d.Ls.map(L=>({k:d.k,col:d.col,L}));
+ if(d.v==='d')return d.ks.map(k=>({k,col:d.col,L:d.L0}));
+ return ['R','G'].map(col=>({k:d.k,col,L:d.L0}));
+}
+function renderDesign(){
+ const d=S.design,ps=plates(),pre=[];
+ const canD=ps.length>=2,canC=P('laserR')&&P('laserG');
+ if(d.v==='L'&&d.Ls.length<2)pre.push('L을 하나만 고르면 무늬 간격이 L에 따라 어떻게 바뀌는지 알 수 없어요.');
+ if(d.v==='L'&&d.Ls.length===2)pre.push('점이 두 개면 어떤 선이든 지나가요. 비례인지 확인하려면 L을 더 골라 보세요.');
+ if(d.v==='d'&&d.ks.length<2)pre.push('슬릿판을 하나만 고르면 d의 효과를 볼 수 없어요.');
+ if(d.span===1)pre.push('이웃한 무늬 한 칸만 재면, 끝 무늬 중심을 잘못 짚은 만큼의 오차가 Δx 전체의 오차가 돼요.');
+ const covered=P('cover');
+ app.innerHTML=`<section class="panel">
+ <h2>실험 설계</h2>
+ <p class="help">이 실험은 두 부분이에요. A에서는 빛의 정체를 가릴 증거를 찾고, B에서는 무늬 간격 Δx를 바꾸는 변인 하나를 골라 관계를 찾아요. 잘못된 설계도 막지 않아요. 결과에서 드러나요.</p>
+ <div class="field"><h3>A. 먼저 예측하기 · 빛이 작은 알갱이라면</h3>
+ <p class="fine">레이저 빛이 두 슬릿을 지나 1 m 떨어진 종이에 닿을 때, 빛이 알갱이의 흐름이라면 무엇이 보일까요?</p>
+ <div class="chips">${Object.keys(PRED1).map(k=>chip('pred1',k,PRED1[k],d.pred1===k)).join('')}</div>
+ <p class="fine">두 슬릿을 모두 열었을 때 어두웠던 자리 P가 있다고 해요. 슬릿 하나를 가리면, 알갱이 모형으로는 P가 어떻게 될까요?</p>
+ <div class="chips">${Object.keys(PRED2).map(k=>chip('pred2',k,PRED2[k],d.pred2===k)).join('')}</div>
+ <p class="fine">실험에서 비교할 모습: 두 슬릿 열기${covered?' · 한쪽 가리기':''}${P('single')?' · 단일 슬릿판':''}${covered?'':' (가림 종이가 없어 한쪽 가리기는 못 해요)'}</p></div>
+ <div class="field"><h3>B. 조작 변인 · 무늬 간격 Δx를 바꿀 것 하나</h3>
+ <div class="chips">${chip('v','L','슬릿–스크린 거리 L',d.v==='L')}${chip('v','d','슬릿 간격 d',d.v==='d',!canD)}${chip('v','color','빛의 색',d.v==='color',!canC)}</div>
+ ${!canD?'<p class="fine">이중 슬릿판을 두 개 이상 골라야 d를 바꿀 수 있어요.</p>':''}${!canC?'<p class="fine">빨강·초록 레이저를 모두 골라야 색을 바꿀 수 있어요.</p>':''}
+ ${d.v==='L'?`<div class="chips"><span class="fine">L (여러 개)</span>${LS.map(L=>chip('Ls',L,fx(L,1)+' m',d.Ls.includes(L),false,true)).join('')}</div>`:''}
+ ${d.v==='d'?`<div class="chips"><span class="fine">슬릿판 (여러 개)</span>${ps.map(k=>chip('ks',k,plateName(k),d.ks.includes(k))).join('')}</div>`:''}
+ ${d.v==='color'?'<p class="fine">빨강(표기 650 nm)과 초록(표기 532 nm) 두 레이저로 같은 조건에서 재요.</p>':''}</div>
+ <div class="field"><h3>통제 변인 · 그대로 둘 것</h3>
+ ${d.v!=='d'?`<div class="chips"><span class="fine">슬릿판</span>${ps.map(k=>chip('k',k,plateName(k),d.k===k)).join('')}</div>`:''}
+ ${d.v!=='color'?`<div class="chips"><span class="fine">레이저</span>${chip('col','R','빨강',d.col==='R',!P('laserR'))}${chip('col','G','초록',d.col==='G',!P('laserG'))}</div>`:''}
+ ${d.v!=='L'?`<div class="chips"><span class="fine">L</span>${LS.map(L=>chip('L0',L,fx(L,1)+' m',d.L0===L,false,true)).join('')}</div>`:''}
+ <div class="chips"><span class="fine">L을 재는 기준</span>${chip('ref','slit','슬릿판 면에서',d.ref==='slit')}${chip('ref','laser','레이저 뒤 끝에서',d.ref==='laser')}</div>
+ <div class="chips"><span class="fine">스크린</span>${chip('square',1,'직각자로 빛에 수직',d.square,!P('square'))}${chip('square',0,'눈대중으로 세움',!d.square)}</div>
+ <div class="chips"><span class="fine">방 조명</span>${chip('dark',1,'불 끄고 어둡게',d.dark)}${chip('dark',0,'켠 채로',!d.dark)}</div></div>
+ <div class="field"><h3>측정 방법</h3>
+ <div class="chips"><span class="fine">재는 구간</span>${[1,4,8].map(n=>chip('span',n,n===1?'가운데–첫 무늬 한 칸':n+'칸 묶어 재기',d.span===n)).join('')}</div>
+ <div class="chips"><span class="fine">위치 읽기</span>${chip('tool','ruler','30 cm 자로 읽기',d.tool==='ruler',!P('ruler'))}${chip('tool','cam','사진 찍어 분석',d.tool==='cam',!P('cam'))}</div>
+ <div class="chips"><span class="fine">조건마다 반복</span>${[1,3].map(n=>chip('reps',n,n+'번',d.reps===n,false,true)).join('')}</div>
+ <p class="fine">4칸 묶어 재기는 가운데 무늬 양쪽 두 번째 밝은 무늬 사이를 재서 4로 나눠요. 8칸은 네 번째 무늬끼리예요.</p></div>
+ ${pre.length?`<ul class="notes">${pre.map(t=>`<li class="note">${t}</li>`).join('')}</ul>`:''}
+ <div class="field"><label for="hyp"><h3>가설</h3></label>
+ <textarea id="hyp" placeholder="예: 빛이 파동이라면 두 슬릿에서 온 빛이 만나 줄무늬가 생기고, L이 두 배가 되면 무늬 간격도 두 배가 될 것이다">${esc(d.hyp)}</textarea></div>
+ <div class="field"><label for="why"><h3>설계 이유 · 이 조건을 고른 까닭</h3></label>
+ <textarea id="why" placeholder="예: 간격이 1–3 mm라 자로 한 칸만 재면 오차가 커서 4칸을 묶어 잰다">${esc(d.why)}</textarea></div>
+ <div class="row end"><button class="btn accent" id="toRun" ${levels(d).length?'':'disabled'}>이 설계로 실험하기</button></div>
+ </section>`;
+ app.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{
+  const k=b.dataset.k,raw=b.dataset.v,v=isNaN(+raw)?raw:+raw;
+  if(k==='Ls')d.Ls=d.Ls.includes(v)?d.Ls.filter(x=>x!==v):[...d.Ls,v].sort((a,c)=>a-c);
+  else if(k==='ks')d.ks=d.ks.includes(v)?d.ks.filter(x=>x!==v):[...d.ks,v].sort();
+  else if(k==='square'||k==='dark')d[k]=!!v;
+  else d[k]=v;
+  render();
+ });
+ $('#hyp').oninput=e=>d.hyp=e.target.value;
+ $('#why').oninput=e=>d.why=e.target.value;
+ $('#toRun').onclick=()=>{
+  if(!d.pred1||!d.pred2){alert('A의 두 가지 예측을 먼저 골라 주세요. 실험 뒤에는 예측을 바꿀 수 없어요.');return;}
+  if(!d.why.trim()&&!confirm('설계 이유를 비워 두었어요. 그대로 진행할까요?'))return;
+  const key=JSON.stringify([d.v,d.Ls,d.ks,d.k,d.col,d.L0,d.ref,d.square,d.dark,d.span,d.tool]);
+  if(!S.run||S.run.key!==key){
+   if(S.run&&S.run.sets.length&&!confirm('측정 조건이 바뀌었어요. 지금까지의 측정을 지우고 새로 시작할까요?'))return;
+   const lv=levels(d);
+   S.run={key,design:JSON.parse(JSON.stringify(d)),conf:'both',obs:{},ci:0,lv,sets:[],last:null,part:'A'};S.ana=null;
+  }else S.run.design=JSON.parse(JSON.stringify(d));
+  log(`예측(알갱이 모형): ${PRED1[d.pred1]} · 한쪽을 가리면 P는 ${PRED2[d.pred2]}`);
+  log(`설계: 조작 변인 ${VARNAME[d.v]} · ${d.v==='L'?'L '+d.Ls.map(x=>fx(x,1)).join('·')+' m':d.v==='d'?'슬릿판 '+d.ks.join('·'):'빨강·초록'} · ${d.span}칸 · ${d.tool==='cam'?'사진':'자'} · 반복 ${d.reps}번`);
+  go(2);
+ };
+}
+
+/* ---------- 3. 실험 ---------- */
+function screenSVG(conf,k,col,Lset,showP){
+ const h=S.hid,d=S.run.design,W=600,H=98,Lt=Ltrue(Lset),tk=tiltK();
+ const aUse=conf==='single'?h.a.B:h.a[k];
+ const half=Math.min(SCR_HALF,Math.max(8,1.6*Lt*h.lam[col]/aUse*1000*tk));
+ const colr=col==='R'?'var(--beamR)':'var(--beamG)';
+ let g='';const N=760;
+ if(!d.dark)g+=`<rect x="0" y="8" width="${W}" height="50" fill="#8A8F8C" opacity=".32"/>`;
+ for(let i=0;i<N;i++){const y=-half+(i+0.5)*(2*half/N);let I=inten(conf,k,col,Lt,y/1000/tk);if(!d.dark)I=I*0.75;const op=Math.min(1,Math.pow(I,0.45)*1.05);if(op<0.02)continue;g+=`<rect x="${(i*W/N).toFixed(2)}" y="8" width="${(W/N+0.4).toFixed(2)}" height="50" fill="${colr}" opacity="${op.toFixed(3)}"/>`;}
+ if(showP){const yP=yOf(k,col,Lt,0.5)*1000*tk;const xP=(yP+half)/(2*half)*W;g+=`<path d="M${(xP-6).toFixed(1)} 0h12l-6 7z" fill="#F2F2EE"/><text x="${(xP+9).toFixed(1)}" y="7" font-size="11" fill="#F2F2EE" font-family="IBM Plex Mono,monospace">P</text>`;}
+ const step=half>40?10:(half>15?5:1),lab=half>40?50:(half>15?10:5);
+ let t='';for(let mm=-Math.floor(half);mm<=half;mm+=1){if(mm%step)continue;const x=(mm+half)/(2*half)*W;const big=mm%lab===0;t+=`<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="62" y2="${big?76:69}" stroke="#9AA" stroke-width="${big?1.1:.6}"/>`;if(big)t+=`<text x="${x.toFixed(1)}" y="90" font-size="11" text-anchor="middle" fill="#9AA" font-family="IBM Plex Mono,monospace">${mm}</text>`;}
+ return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${CONF[conf]} 때 스크린의 무늬, 눈금 mm"><rect x="0" y="8" width="${W}" height="50" fill="#050707"/>${g}<line x1="0" x2="${W}" y1="62" y2="62" stroke="#9AA"/>${t}</svg>`;
+}
+function partAconf(){const d=S.run.design;return {k:d.v==='d'?(d.ks.includes('B')?'B':d.ks[0]):d.k,col:d.v==='color'?(P('laserR')?'R':'G'):d.col,L:d.v==='L'?(d.Ls.includes(1.0)?1.0:d.Ls[0]):d.L0};}
+const repsDone=c=>S.run.sets.filter(x=>x.k===c.k&&x.col===c.col&&x.L===c.L&&!x.fail).length;
+const condName=c=>{const v=S.run.design.v;return v==='L'?`L ${fx(c.L,1)} m`:v==='d'?`슬릿판 ${plateName(c.k)}`:`${COLNAME[c.col]} 레이저`;};
+function renderRun(){
+ const r=S.run,d=r.design;
+ const confs=['both',...(P('cover')?['left','right']:[]),...(P('single')?['single']:[])];
+ const pa=partAconf();
+ const tabs=`<div class="chips">${chip('part','A','A. 증거 찾기',r.part==='A')}${chip('part','B','B. 무늬 간격 재기',r.part==='B')}</div>`;
+ const safety=`<div class="safety"><b>안전</b> 레이저 빛이나 거울·유리·금속 면에서 반사된 빛을 눈으로 보지 마세요. 빔은 앉은 눈높이보다 낮게, 사람이 없는 벽 쪽으로 향하게 고정하고, 슬릿판을 바꿀 때는 레이저를 끄세요.</div>`;
+ const need=r.lv.length,done=r.lv.filter(c=>repsDone(c)>=d.reps).length;
+ const obsN=Object.keys(r.obs).length;
+ const ready=r.sets.some(x=>!x.fail);
+ let body='';
+ if(r.part==='A'){
+  body=`<p class="help">슬릿판 ${plateName(pa.k)} · ${COLNAME[pa.col]} 레이저 · L ${fx(pa.L,1)} m. 스크린 위 ▼ P는 두 슬릿을 모두 열었을 때 가운데에서 첫 번째로 어두운 자리예요.</p>
+  <div class="chips"><span class="fine">슬릿 상태</span>${confs.map(c=>chip('conf',c,CONF[c]+(r.obs[c]?' ✓':''),r.conf===c)).join('')}</div>
+  <div class="screenwrap">${screenSVG(r.conf,pa.k,pa.col,pa.L,true)}</div>
+  <p class="fine">스크린 가운데를 0으로 둔 눈금이에요(mm). 화면은 무늬가 잘 보이게 확대해 둔 모습이에요.</p>
+  <div class="chips"><span class="fine">P 자리의 밝기</span>${Object.keys(OBS).map(k=>chip('obs',k,OBS[k],r.obs[r.conf]&&r.obs[r.conf].p===k)).join('')}</div>
+  <label class="fine" for="shape">무늬 모양 · 줄 수, 간격, 가운데 띠의 너비</label>
+  <textarea id="shape" placeholder="예: 가운데 넓은 띠 안에 같은 간격의 가는 줄이 여러 개">${esc((r.obs[r.conf]&&r.obs[r.conf].shape)||'')}</textarea>
+  <div class="status ${obsN>=2?'go':''}">${obsN>=2?'두 가지 이상 비교했어요. B로 넘어가 무늬 간격을 재 보세요.':(confs.length<2?'비교할 다른 슬릿 상태가 없어요. 무늬 모양을 기록하고 B로 넘어가세요.':'슬릿 상태를 바꿔 가며 P 자리의 밝기와 무늬 모양을 기록하세요.')}</div>`;
+ }else{
+  const c=r.lv[r.ci],last=r.last,cur=r.sets.filter(x=>x.k===c.k&&x.col===c.col&&x.L===c.L);
+  body=`<div class="chips"><span class="fine">${VARNAME[d.v]}</span>${r.lv.map((x,i)=>chip('ci',i,condName(x)+(repsDone(x)>=d.reps?' ✓':''),r.ci===i,false,d.v==='L')).join('')}</div>
+  <div class="screenwrap">${screenSVG('both',c.k,c.col,c.L,false)}</div>
+  <p class="fine">L ${fx(c.L,1)} m (${d.ref==='slit'?'슬릿판 면에서':'레이저 뒤 끝에서'} 잼) · ${d.span===1?'가운데–첫 무늬 한 칸':d.span+'칸 묶어 재기'} · ${d.tool==='cam'?'사진 분석':'30 cm 자'}</p>
+  <div class="row"><button class="btn accent" id="read">이 조건에서 간격 재기 (${repsDone(c)}/${d.reps})</button></div>
+  ${last?`<div class="lcd"><span class="h">마지막 측정</span><span class="big">${condName(last)}</span>${last.fail?`<span class="h">결과</span><span class="big">측정 못 함</span>`:`<span class="h">${last.N===1?'가운데–첫 무늬':last.N+'칸 거리'}</span><span class="big">${fx(last.span,1)} mm</span><span class="h">Δx</span><span class="big">${fx(last.dx,3)} mm</span>`}</div>${last.notes.length?`<ul class="notes">${last.notes.map(t=>`<li class="note">${t}</li>`).join('')}</ul>`:''}`:'<div class="status">조건을 고르고 ‘간격 재기’를 누르세요.</div>'}
+  <h3>${condName(c)} 측정값</h3>
+  <div class="tablewrap"><table><thead><tr><th>#</th><th>L (m)</th><th>잰 거리 (mm)</th><th>칸 수</th><th>Δx (mm)</th></tr></thead><tbody>
+  ${cur.map((x,i)=>`<tr><td class="mono">${i+1}</td><td class="mono">${fx(x.L,1)}</td><td class="mono">${x.fail?'—':fx(x.span,1)}</td><td class="mono">${x.N}</td><td class="mono">${x.fail?'측정 못 함':fx(x.dx,3)}</td></tr>`).join('')||'<tr><td colspan="5">아직 없음</td></tr>'}
+  </tbody></table></div>
+  <div class="status ${done===need?'go':''}">${done===need?'설계한 조건을 모두 쟀어요.':'설계한 조건을 다 채우지 않아도 분석할 수 있어요. 다만 빈 조건만큼 그래프의 점이 줄어요.'}</div>
+  <div class="row end"><button class="btn ghost sm" id="undo" ${cur.length?'':'disabled'}>이 조건 마지막 측정 지우기</button></div>`;
+ }
+ app.innerHTML=`<section class="panel">
+ <div class="row" style="justify-content:space-between"><h2>실험</h2><span class="fine mono">관찰 ${obsN} · 측정 ${r.sets.length}회 · 조건 ${done}/${need}</span></div>
+ ${safety}${tabs}${body}
+ <div class="row end"><button class="btn accent" id="toAna" ${ready?'':'disabled'}>결과 분석으로</button></div>
+ </section>`;
+ app.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{
+  const k=b.dataset.k,v=b.dataset.v;
+  if(k==='part'){r.part=v;}
+  else if(k==='conf'){r.conf=v;}
+  else if(k==='obs'){r.obs[r.conf]={...(r.obs[r.conf]||{}),p:v};log(`${CONF[r.conf]}: P 자리 ${OBS[v]}`);}
+  else if(k==='ci'){r.ci=+v;r.last=null;}
+  render();
+ });
+ const sh=$('#shape');if(sh)sh.onchange=e=>{const t=e.target.value.trim();r.obs[r.conf]={...(r.obs[r.conf]||{}),shape:t};if(t)log(`${CONF[r.conf]} 무늬: ${t}`);renderNotebook();};
+ const rd=$('#read');if(rd)rd.onclick=()=>{const c=r.lv[r.ci];const m=measure(c);r.sets.push(m);r.last=m;log(`${condName(c)}: ${m.fail?'측정 못 함':`${m.N}칸 ${fx(m.span,1)} mm → Δx ${fx(m.dx,3)} mm`}`);render();};
+ const un=$('#undo');if(un)un.onclick=()=>{const c=r.lv[r.ci];let i=-1;r.sets.forEach((x,j)=>{if(x.k===c.k&&x.col===c.col&&x.L===c.L)i=j;});if(i<0)return;r.sets.splice(i,1);r.last=null;log(`${condName(c)} 마지막 측정 지움`);render();};
+ $('#toAna').onclick=()=>{if(!r.obs.both&&!confirm('A에서 두 슬릿을 모두 열었을 때의 관찰을 기록하지 않았어요. 그대로 분석할까요?'))return;log('측정 마침');go(3);};
+}
+
+/* ---------- 4. 분석 ---------- */
+function fitLine(xs,ys,origin){
+ const n=xs.length;if(!n)return null;
+ if(origin){const sxx=xs.reduce((s,x)=>s+x*x,0);if(!sxx)return null;const b=xs.reduce((s,x,i)=>s+x*ys[i],0)/sxx;const res=ys.map((y,i)=>y-b*xs[i]);const se=n>1?Math.sqrt(res.reduce((s,e)=>s+e*e,0)/(n-1)/sxx):NaN;return {a:0,b,se,sa:NaN,n};}
+ if(n<2||new Set(xs).size<2)return null;
+ const xm=mean(xs),ym=mean(ys),sxx=xs.reduce((s,x)=>s+(x-xm)**2,0);
+ const b=xs.reduce((s,x,i)=>s+(x-xm)*(ys[i]-ym),0)/sxx,a=ym-b*xm;
+ const res=ys.map((y,i)=>y-a-b*xs[i]);const s2=n>2?res.reduce((s,e)=>s+e*e,0)/(n-2):NaN;
+ return {a,b,se:Math.sqrt(s2/sxx),sa:Math.sqrt(s2*(1/n+xm*xm/sxx)),n};
+}
+const XAX={L:{lab:'L (m)',x:c=>c.L,u:'mm/m',name:'L'},d:{lab:'1/d (1/mm)',x:c=>1/PLATES[c.k].d,u:'mm²',name:'1/d'},color:{lab:'표기 파장 λ (nm)',x:c=>LAM_LABEL[c.col],u:'mm/nm',name:'λ'}};
+function analyse(){
+ const r=S.run,d=r.design,X=XAX[d.v],an=S.ana;
+ const pts=r.sets.filter(x=>!x.fail).map(x=>({x:X.x(x),y:x.dx}));
+ const groups=r.lv.map(c=>{const ys=r.sets.filter(x=>x.k===c.k&&x.col===c.col&&x.L===c.L&&!x.fail).map(x=>x.dx);return {c,n:ys.length,m:ys.length?mean(ys):NaN,sd:ys.length>1?Math.sqrt(ys.reduce((s,y)=>s+(y-mean(ys))**2,0)/(ys.length-1)):NaN,x:X.x(c)};});
+ const ft=pts.length?fitLine(pts.map(p=>p.x),pts.map(p=>p.y),an.fit==='origin'):null;
+ return {X,pts,groups,ft};
+}
+function plot(o){
+ const W=480,Hh=280,pl=56,pr=14,pt=16,pb=42;
+ const xs=o.pts.map(q=>q.x),ys=o.pts.map(q=>q.y);if(!xs.length){xs.push(0,1);ys.push(0,1);}
+ let x0=0,x1=Math.max(...xs)*1.1,y0=Math.min(0,...ys),y1=Math.max(...ys)*1.15;if(x1<=x0)x1=1;if(y1<=y0)y1=y0+1;
+ const X=v=>pl+(v-x0)/(x1-x0)*(W-pl-pr),Y=v=>pt+(1-(v-y0)/(y1-y0))*(Hh-pt-pb);
+ const tick=(a,b)=>{const span=b-a,m=Math.pow(10,Math.floor(Math.log10(span/4))),c=[1,2,5,10].map(k=>k*m).find(k=>span/k<=6);return c||m*10;};
+ const tf=(v,st)=>{const dd=Math.max(0,-Math.floor(Math.log10(st)+1e-9));return (Math.abs(v)<st*1e-6?0:v).toFixed(dd);};
+ let g='';const ty=tick(y0,y1),tx=tick(x0,x1);
+ for(let v=Math.ceil(y0/ty)*ty;v<=y1+1e-12;v+=ty)g+=`<line x1="${pl}" x2="${W-pr}" y1="${fx(Y(v),1)}" y2="${fx(Y(v),1)}" stroke="var(--rule)"/><text x="${pl-6}" y="${fx(Y(v)+4,1)}" font-size="12" text-anchor="end" fill="var(--muted)" font-family="IBM Plex Mono,monospace">${tf(v,ty)}</text>`;
+ for(let v=Math.ceil(x0/tx)*tx;v<=x1+1e-12;v+=tx)g+=`<text x="${fx(X(v),1)}" y="${Hh-pb+15}" font-size="12" text-anchor="middle" fill="var(--muted)" font-family="IBM Plex Mono,monospace">${tf(v,tx)}</text>`;
+ g+=`<line x1="${pl}" x2="${pl}" y1="${pt}" y2="${Hh-pb}" stroke="var(--muted)"/><line x1="${pl}" x2="${W-pr}" y1="${Hh-pb}" y2="${Hh-pb}" stroke="var(--muted)"/>`;
+ g+=`<text x="${W-pr}" y="${Hh-4}" font-size="12.5" text-anchor="end" fill="var(--muted)">${o.xl}</text><text x="${pl+6}" y="${pt+9}" font-size="12.5" fill="var(--muted)">${o.yl}</text>`;
+ if(o.line)g+=`<line x1="${fx(X(x0),1)}" y1="${fx(Y(o.line.a+o.line.b*x0),1)}" x2="${fx(X(x1),1)}" y2="${fx(Y(o.line.a+o.line.b*x1),1)}" stroke="var(--accent)" stroke-width="1.3" opacity=".85"/>`;
+ o.pts.forEach(q=>g+=`<circle cx="${fx(X(q.x),1)}" cy="${fx(Y(q.y),1)}" r="3.4" fill="var(--pos)" opacity=".85"/>`);
+ return `<div class="plotwrap"><svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="${esc(o.aria)}">${g}</svg></div>`;
+}
+function renderAna(){
+ const r=S.run,d=r.design;
+ if(!S.ana)S.ana={fit:'origin',revealed:false,answers:{}};
+ const an=S.ana,A=analyse();
+ const warns=[];
+ const nx=new Set(A.pts.map(p=>p.x)).size;
+ if(nx<2)warns.push('조작 변인의 값이 하나뿐이라 관계를 정할 수 없어요. 직선이 원점을 지나는지 확인할 방법이 없어요.');
+ if(an.fit==='free'&&A.ft&&isFinite(A.ft.sa)&&Math.abs(A.ft.a)>2*A.ft.sa)warns.push(`절편 ${fx(A.ft.a,3)} mm가 0에서 많이 벗어나요. 정말 비례라면 0이어야 해요. ${d.v==='L'?'L을 재는 기준이나 ':''}무늬를 센 칸 수를 다시 생각해 보세요.`);
+ if(r.sets.some(x=>x.fail))warns.push('측정하지 못한 조건이 있어요. 왜 그 무늬가 안 보였는지 질문 4에서 생각해 보세요.');
+ const ob=r.obs,pa=partAconf();
+ const pOpen=ob.both&&ob.both.p,pCov=(ob.left&&ob.left.p)||(ob.right&&ob.right.p);
+ app.innerHTML=`<section class="panel">
+ <h2>결과 분석</h2>
+ <div class="field"><h3>A. 예측과 관찰 비교</h3>
+ <div class="compare"><div><b>알갱이 모형으로 한 예측</b><span>두 슬릿 뒤: ${PRED1[d.pred1]}</span><span>한쪽을 가리면 P: ${PRED2[d.pred2]}</span></div>
+ <div><b>관찰 (${plateName(pa.k)}, ${COLNAME[pa.col]}, L ${fx(pa.L,1)} m)</b><span>두 슬릿 열기 P: ${pOpen?OBS[pOpen]:'기록 없음'}</span><span>한쪽 가리기 P: ${pCov?OBS[pCov]:(P('cover')?'기록 없음':'하지 않음')}</span>${ob.single&&ob.single.p?`<span>단일 슬릿판 P: ${OBS[ob.single.p]}</span>`:''}</div></div>
+ <p class="fine">빛을 더 많이 들여보냈는데 어떤 자리는 어두워졌다면, 두 슬릿에서 온 빛이 그 자리에서 서로를 지운 거예요. 알갱이를 더하면 수는 늘기만 하지만, 파동은 더해서 0이 될 수 있어요.</p></div>
+ <div class="field"><h3>B. 무늬 간격 Δx와 ${A.X.name}</h3>
+ <p class="fine">이웃한 밝은 무늬까지 두 빛이 지나온 길이의 차가 한 파장씩 늘어나요. 그래서 L, d, λ를 바꾸면 Δx가 달라져요. 아래 그래프가 직선이고 원점을 지나는지 확인하세요.</p>
+ <div class="chips"><span class="fine">맞춤 직선</span>${chip('fit','origin','원점을 지나는 직선',an.fit==='origin')}${chip('fit','free','절편 허용 직선',an.fit==='free')}</div>
+ <div style="max-width:560px">${plot({pts:A.pts,line:A.ft?{a:A.ft.a,b:A.ft.b}:null,xl:A.X.lab,yl:'Δx (mm)',aria:`무늬 간격 Δx와 ${A.X.name}의 그래프`})}</div>
+ <div class="tablewrap"><table><thead><tr><th class="l">조건</th><th>${A.X.lab}</th><th>측정 수</th><th>Δx 평균 (mm)</th><th>표준 편차 (mm)</th></tr></thead><tbody>
+ ${A.groups.map(g=>`<tr><td>${condName(g.c)}</td><td class="mono">${d.v==='d'?fx(g.x,2):d.v==='L'?fx(g.x,1):g.x}</td><td class="mono">${g.n}</td><td class="mono">${fx(g.m,3)}</td><td class="mono">${fx(g.sd,3)}</td></tr>`).join('')}
+ </tbody></table></div>
+ ${A.ft?`<div class="readout"><b>기울기 ${sig(A.ft.b,3)}${isFinite(A.ft.se)?' ± '+sig(A.ft.se,2):''} ${A.X.u}${an.fit==='free'?` · 절편 ${fx(A.ft.a,3)}${isFinite(A.ft.sa)?' ± '+fx(A.ft.sa,3):''} mm`:''}</b></div>`:'<div class="status">직선을 맞추려면 측정점이 더 필요해요.</div>'}
+ ${d.v==='color'&&A.groups.every(g=>isFinite(g.m))?`<p class="fine">빨강 Δx ÷ 초록 Δx = ${fx(A.groups[0].m/A.groups[1].m,3)} · 표기 파장 비 650 ÷ 532 = ${fx(650/532,3)}</p>`:''}
+ ${warns.length?`<ul class="notes">${warns.map(t=>`<li class="note">${t}</li>`).join('')}</ul>`:''}</div>
+ <div class="row"><button class="btn" id="reveal">이 실험대의 숨은 조건 확인하기</button></div>
+ ${an.revealed?revealHTML():''}
+ </section>
+ <section class="panel"><h2>생각해 볼 질문</h2>
+ <ol class="qs">${QS().map(([k,q])=>`<li><p>${q}</p><textarea data-q="${k}">${esc(an.answers[k]||'')}</textarea></li>`).join('')}</ol>
+ </section>
+ <section class="panel"><h2>키트 실험으로 넘어갈 때</h2>
+ <ul class="notes">
+ <li>여기서 정한 예측, 조작 변인, L 값, 재는 기준, 묶어 잴 칸 수를 그대로 가져가세요. 아래 ‘분석 내용 복사’로 기록지를 옮겨 두면 비교하기 쉬워요.</li>
+ <li>키트에는 2등급 레이저 포인터, 이중 슬릿판, 가림 종이가 들어가요. 슬릿판에 적힌 d는 제조 허용 오차가 있어요. 빨강 레이저 파장도 제품마다 조금씩 달라요.</li>
+ <li>레이저를 테이프나 고무찰흙으로 책상에 고정하고, 슬릿판은 레이저 바로 앞에 세우세요. 빔은 사람이 없는 벽 쪽으로 향하게 하고, 켜기 전에 반사될 만한 금속·유리 면이 없는지 먼저 확인하세요.</li>
+ <li>슬릿 하나를 가릴 때는 포스트잇 끝을 잘라 슬릿판 바로 뒤에 붙이세요. 두 슬릿 사이가 좁으니 한쪽만 정확히 덮였는지 무늬로 확인하세요.</li>
+ <li>불을 끄고, 스크린 종이에 자를 함께 붙인 채로 사진을 찍으면 무늬 위치를 확대해서 읽을 수 있어요.</li>
+ </ul>
+ <div class="row"><button class="btn ghost" id="copy">분석 내용 복사</button></div>
+ </section>`;
+ app.querySelectorAll('[data-k="fit"]').forEach(b=>b.onclick=()=>{an.fit=b.dataset.v;log('맞춤 직선: '+(an.fit==='origin'?'원점 지남':'절편 허용'));render();});
+ $('#reveal').onclick=()=>{an.revealed=true;log('숨은 조건 확인');render();};
+ app.querySelectorAll('[data-q]').forEach(t=>t.oninput=e=>an.answers[t.dataset.q]=e.target.value);
+ $('#copy').onclick=()=>{
+  const L=['PHY3-10 한쪽 슬릿을 가렸더니 밝아진 자리, 간섭무늬로 찾는 빛의 파동성',
+   `예측(알갱이 모형): ${PRED1[d.pred1]} / 한쪽을 가리면 P는 ${PRED2[d.pred2]}`,
+   ...Object.keys(r.obs).map(c=>`관찰 ${CONF[c]}: P ${r.obs[c].p?OBS[r.obs[c].p]:'-'}${r.obs[c].shape?' / '+r.obs[c].shape:''}`),
+   `설계: 조작 변인 ${VARNAME[d.v]} · L 기준 ${d.ref==='slit'?'슬릿판':'레이저 뒤 끝'} · ${d.span}칸 · ${d.tool==='cam'?'사진':'자'} · 반복 ${d.reps}번 · 스크린 ${d.square?'직각자':'눈대중'} · 방 ${d.dark?'어둡게':'밝게'}`,
+   `가설: ${d.hyp}`,`설계 이유: ${d.why}`,'','조건\tL(m)\t잰 거리(mm)\t칸 수\tΔx(mm)'];
+  r.sets.forEach(x=>L.push(`${condName(x)}\t${fx(x.L,2)}\t${x.fail?'-':fx(x.span,1)}\t${x.N}\t${x.fail?'측정 못 함':fx(x.dx,3)}`));
+  if(A.ft)L.push('',`Δx–${A.X.name} 직선(${an.fit==='origin'?'원점':'절편 허용'}): 기울기 ${sig(A.ft.b,3)} ${A.X.u}${an.fit==='free'?`, 절편 ${fx(A.ft.a,3)} mm`:''}`);
+  L.push('');QS().forEach(([k],i)=>L.push(`Q${i+1}. ${an.answers[k]||''}`));
+  const txt=L.join('\n');
+  (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>{$('#copy').textContent='복사했어요';},()=>{prompt('아래 내용을 복사하세요',txt);});
+ };
+}
+function revealHTML(){
+ const h=S.hid,d=S.run.design;
+ const used=[...new Set(S.run.lv.map(c=>c.k).concat([partAconf().k]))];
+ return `<div class="verdict">
+ <span><b>숨은 조건</b> · 빨강 레이저 실제 파장 ${fx(h.lam.R*1e9,1)} nm (표기 650)${P('laserG')?` · 초록 ${fx(h.lam.G*1e9,1)} nm`:''}</span>
+ <span>실제 슬릿 간격: ${used.map(k=>`${k} ${fx(h.d[k]*1e3,4)} mm (표기 대비 ${h.d[k]*1e3>=PLATES[k].d?'+':''}${fx((h.d[k]*1e3/PLATES[k].d-1)*100,1)} %)`).join(' · ')} · 슬릿 폭은 모두 약 0.04 mm</span>
+ <span>레이저 포인터 길이 ${fx(h.len*100,1)} cm${d.ref==='laser'?' → L을 레이저 뒤 끝에서 재서 실제 L보다 이만큼 길게 기록됐어요':''} · ${d.square?'스크린은 직각자로 수직':`스크린 기울기 ${fx(h.tilt,1)}° → 간격 ${fx((1/Math.cos(h.tilt*Math.PI/180)-1)*100,2)} % 늘어남`}</span>
+ <span class="fine">이 값들은 이 실험대 모형의 값이에요. 실제 레이저와 슬릿판은 키트 실험에서 확인해야 해요.</span>
+ </div>`;
+}
+function QS(){const v=S.run.design.v;return [
+ ['q1','두 슬릿을 모두 열었을 때 어두웠던 자리 P가, 슬릿 하나를 가리자 어떻게 되었나요? 빛이 알갱이라는 모형으로 이 결과를 설명할 수 있는지, 처음 예측과 비교해 써 보세요.'],
+ ['q2','P에서 두 슬릿까지의 거리 차가 반 파장이라는 것을 이용해, 두 빛이 P에서 서로를 지우는 까닭을 위상으로 설명해 보세요. 그림을 그려 기록지 메모에 붙여도 좋아요.'],
+ ['q3',`그래프에서 Δx와 ${XAX[v].name}의 관계는 무엇인가요? 원점을 지나는 직선인지, 그 판단의 근거(점의 배치, 절편과 그 불확도)를 함께 적어 보세요.`],
+ ['q4','“단일 슬릿과 이중 슬릿은 똑같은 무늬를 만든다”는 친구의 말에, 오늘 본 무늬(가운데 띠의 너비, 가는 줄의 유무, 사라진 무늬)를 근거로 답해 보세요.'],
+ ['q5','Δx 값을 가장 크게 흔든 오차 원인은 무엇이었나요? 묶어 잰 칸 수, L을 잰 기준, 방 밝기, 읽는 도구 가운데에서 골라 이유를 적어 보세요.'],
+ ['q6','키트 실험에서 쓸 설계(슬릿판, L 값, L 기준, 묶어 잴 칸 수, 읽는 방법)를 한 줄로 적어 보세요.']
+];}
+
+/* ---------- 기록지 ---------- */
+function renderNotebook(){
+ const dt=new Date();
+ $('#nbdate').textContent=`${dt.getFullYear()}. ${dt.getMonth()+1}. ${dt.getDate()} · 두 슬릿 간섭`;
+ const d=S.run?S.run.design:(S.step>=1?S.design:null);
+ let h=`<section><h3>준비물 <span class="fine mono">${S.picked.size}</span></h3><ul class="kit">${[...S.picked].map(id=>`<li>${esc(ALL[id].name)}</li>`).join('')||'<li>아직 없음</li>'}</ul></section>`;
+ if(d)h+=`<section><h3>설계 조건</h3><dl class="dl">
+ <dt>예측 1</dt><dd>${d.pred1?PRED1[d.pred1]:'-'}</dd><dt>예측 2</dt><dd>${d.pred2?PRED2[d.pred2]:'-'}</dd>
+ <dt>조작 변인</dt><dd>${VARNAME[d.v]}</dd><dt>값</dt><dd>${d.v==='L'?d.Ls.map(x=>fx(x,1)).join('·')+' m':d.v==='d'?d.ks.join('·'):'빨강·초록'}</dd>
+ <dt>L 기준</dt><dd>${d.ref==='slit'?'슬릿판':'레이저 끝'}</dd><dt>재는 구간</dt><dd>${d.span}칸</dd><dt>읽기</dt><dd>${d.tool==='cam'?'사진':'30 cm 자'}</dd><dt>반복</dt><dd>${d.reps}번</dd>
+ <dt>스크린</dt><dd>${d.square?'직각자':'눈대중'}</dd><dt>조명</dt><dd>${d.dark?'어둡게':'켠 채'}</dd></dl>${d.hyp?`<p class="fine">가설: ${esc(d.hyp)}</p>`:''}</section>`;
+ if(S.run&&Object.keys(S.run.obs).length)h+=`<section><h3>관찰</h3><dl class="dl">${Object.keys(S.run.obs).map(c=>`<dt>${CONF[c]}</dt><dd>P ${S.run.obs[c].p?OBS[S.run.obs[c].p]:'-'}</dd>`).join('')}</dl></section>`;
+ if(S.run&&S.run.sets.length){const r=S.run;h+=`<section><h3>측정값</h3><dl class="dl">${r.sets.slice(-8).map(x=>`<dt>${condName(x)}</dt><dd>${x.fail?'측정 못 함':'Δx '+fx(x.dx,3)+' mm'}</dd>`).join('')}</dl>${r.sets.length>8?`<p class="fine">최근 8개만 보여요. 전체 ${r.sets.length}개</p>`:''}</section>`;}
+ h+=`<section><h3>기록</h3>${S.log.length?`<ul class="entries">${S.log.slice(-40).map(e=>`<li class="${e.kind}"><time>${e.t}</time><div><span>${esc(e.text)}</span> <small>· ${esc(e.where)}</small></div></li>`).join('')}</ul>`:'<p class="fine">실험하면서 생긴 일과 메모가 시간순으로 남아요.</p>'}</section>`;
+ $('#nbdyn').innerHTML=h;
+ const memos=S.log.filter(e=>e.kind==='memo').length;$('#nbtoggle').textContent=`기록지 열기${memos?` · 메모 ${memos}`:''}`;
+}
+$('#memoAdd').onclick=()=>{const v=$('#memo').value.trim();if(!v){$('#memo').focus();return;}log(v,'memo');$('#memo').value='';renderNotebook();const nb=$('#nb');nb.scrollTop=nb.scrollHeight;};
+$('#nbtoggle').onclick=()=>$('#nb').classList.add('open');
+$('#nbclose').onclick=()=>$('#nb').classList.remove('open');
+render();
+})();
+</script>
+</body>
+</html>

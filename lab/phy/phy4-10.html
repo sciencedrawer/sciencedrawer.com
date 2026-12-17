@@ -1,0 +1,760 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="sdlab-version" content="2026-12-17">
+<title>PHY4-10 함수 발생기 다이얼, 오실로스코프로 검증하기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@700;800&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<style>
+:root{
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+  --bg:#F7F4EE;--surface:#FFFFFF;--surface-2:#FBFAF7;--ink:#0F1A2D;--muted:#565D69;--line:#E4DED3;
+  --accent:#2F4AA0;--accent-soft:#E7EBF7;--s2:#B8601A;--s3:#2F5FC0;--ok:#1F7A55;--warn:#A55A00;--warn-soft:#FBEFDD;
+  --tint:#BCDCE7;--sheet:#FFFFFF;--rule:#A9AEB6;--nbline:#EFE9DE;
+  --lcd:#1E2B22;--lcd-ink:#9BE7B5;
+  --ch1:#F2D25C;--ch2:#6FD3F0;
+  --f-display:"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --f-body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F1A2D;--surface:#17243B;--surface-2:#202C42;--ink:#F3F0EA;--muted:#A7B0BE;--line:#2B3A55;
+    --accent:#93A9F2;--accent-soft:#2D3C5C;--s2:#E8A24A;--s3:#82A8F2;--ok:#5CC897;--warn:#E8A24A;--warn-soft:#33270F;
+    --tint:#3A6270;--sheet:#17243B;--rule:#2B3A55;--nbline:#1E2B44;--lcd:#0C130F;--lcd-ink:#8BE0A8;color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F1A2D;--surface:#17243B;--surface-2:#202C42;--ink:#F3F0EA;--muted:#A7B0BE;--line:#2B3A55;
+  --accent:#93A9F2;--accent-soft:#2D3C5C;--s2:#E8A24A;--s3:#82A8F2;--ok:#5CC897;--warn:#E8A24A;--warn-soft:#33270F;
+  --tint:#3A6270;--sheet:#17243B;--rule:#2B3A55;--nbline:#1E2B44;--lcd:#0C130F;--lcd-ink:#8BE0A8;color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+html,body{background:var(--bg);color:var(--ink)}
+body{margin:0;font-family:var(--f-body);font-size:15px;line-height:1.6;padding-inline:16px;padding-block:20px 48px}
+[hidden]{display:none!important}
+.sdback{display:inline-flex;align-items:center;gap:6px;font-family:var(--f-mono);font-size:12px;letter-spacing:.06em;color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 12px;align-self:flex-start}
+.sdback:hover,.sdback:focus-visible{color:var(--ink);border-color:var(--ink)}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:20px;align-items:start}
+#app{display:flex;flex-direction:column;gap:20px;min-width:0}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.25}
+h1{font-size:clamp(24px,5vw,34px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:20px;font-weight:800}
+h3{font-size:15px;font-weight:700}
+p{margin:0}
+.eyebrow{font-family:var(--f-mono);font-size:11px;letter-spacing:.08em;color:var(--muted)}
+.lede{color:var(--muted);max-width:66ch}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.fine{font-size:12px;color:var(--muted)}
+header{display:flex;flex-direction:column;gap:8px}
+.brand{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.brand-mark{width:18px;height:14px;border:2px solid var(--ink);border-radius:2px;position:relative}
+.brand-mark::after{content:"";position:absolute;left:5px;right:5px;top:4px;height:2px;background:var(--accent)}
+.ver{font-family:var(--f-mono);font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 6px}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{counter-increment:s;font-size:12px;color:var(--muted);border-top:3px solid var(--line);padding-top:6px;min-width:0}
+.steps li::before{content:counter(s) " ";font-family:var(--f-mono);font-weight:600}
+.steps li.on{color:var(--ink);border-color:var(--accent);font-weight:600}
+.steps li.done{color:var(--ink);border-color:var(--ink)}
+.topnav{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.topnav .btn{padding:7px 12px;font-size:13px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.shelf-title{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.shelf{display:flex;flex-direction:column;gap:8px}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:8px}
+.item{all:unset;box-sizing:border-box;cursor:pointer;background:var(--surface-2);border:1.5px solid var(--line);border-radius:8px;padding:8px 10px 8px 6px;display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-items:center;min-width:0}
+.item .ico{width:44px;height:44px}
+.item div{display:flex;flex-direction:column;gap:1px;min-width:0}
+.item b{font-weight:600;font-size:14px;line-height:1.35}
+.item span{font-size:12px;color:var(--muted);line-height:1.4}
+.item[aria-pressed="true"]{border-color:var(--ink);background:var(--surface);box-shadow:inset 0 0 0 1px var(--ink)}
+.item[aria-pressed="true"] b::before{content:"✓ ";color:var(--accent)}
+.item:focus-visible,.btn:focus-visible,.chip:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{all:unset;box-sizing:border-box;cursor:pointer;font-family:var(--f-body);font-weight:600;font-size:14px;padding:10px 16px;border-radius:8px;background:var(--ink);color:var(--bg);text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.accent{background:var(--accent);color:#fff}
+.btn.sm{padding:6px 10px;font-size:13px}
+.btn[disabled]{opacity:.38;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row.end{justify-content:flex-end}
+.notes{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.notes li{font-size:13.5px;padding:8px 10px;border-radius:6px;background:var(--surface-2);border-left:3px solid var(--muted)}
+.notes li.block{border-color:var(--accent);background:var(--accent-soft)}
+.notes li.note{border-color:var(--warn);background:var(--warn-soft)}
+.notes li.good{border-color:var(--ok)}
+.field{display:flex;flex-direction:column;gap:8px;padding-block:12px;border-top:1px solid var(--line)}
+.field:first-of-type{border-top:0;padding-top:0}
+.help{font-size:12.5px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{all:unset;box-sizing:border-box;cursor:pointer;padding:6px 12px;border-radius:999px;border:1.5px solid var(--line);font-size:13.5px;font-family:var(--f-mono)}
+.chip.txt{font-family:var(--f-body)}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip[disabled]{opacity:.4;cursor:not-allowed}
+textarea,select{font:inherit;color:var(--ink);background:var(--surface-2);border:1.5px solid var(--line);border-radius:6px;padding:8px 10px;width:100%}
+select{width:auto;font-family:var(--f-mono);font-size:13.5px;padding:6px 8px}
+textarea{min-height:72px;resize:vertical}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.safety{font-size:13px;border:1.5px solid var(--warn);background:var(--warn-soft);border-radius:8px;padding:8px 12px}
+.safety b{color:var(--warn)}
+.segtabs{display:flex;flex-wrap:wrap;gap:6px}
+.bench{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:760px){.bench{grid-template-columns:1fr}}
+.scope{background:#2A3036;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.scope svg{width:100%;height:auto;display:block;border-radius:6px}
+.scope .ro{display:flex;flex-wrap:wrap;gap:4px 12px;font-family:var(--f-mono);font-size:11.5px;color:#D8E2DD;padding:0 4px}
+.scope .ro .c1{color:var(--ch1)}.scope .ro .c2{color:var(--ch2)}
+.controls{display:flex;flex-direction:column;gap:10px;min-width:0}
+.knob{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;font-size:13px}
+.status{font-size:13.5px;background:var(--surface-2);border-radius:8px;padding:10px 12px;border:1px solid var(--line)}
+.status.go{border-color:var(--accent);background:var(--accent-soft)}
+.status.bad{border-color:var(--warn);background:var(--warn-soft)}
+.reads{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px}
+.reads li{font-family:var(--f-mono);font-size:11.5px;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:2px 6px}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:480px}
+th,td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+th{font-weight:600;color:var(--muted);font-size:12px}
+td:first-child,th:first-child{text-align:left}
+td.mono{font-family:var(--f-mono)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.stat{background:var(--surface-2);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.stat .k{font-size:12px;color:var(--muted)}
+.stat .v{font-family:var(--f-mono);font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
+.plots{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.plotwrap svg{width:100%;height:auto;display:block}
+.qs{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:10px}
+.qs li p{margin-bottom:6px}
+.verdict{font-size:13.5px;border-radius:8px;padding:10px 12px;border:1.5px solid var(--line);background:var(--surface-2)}
+.verdict.good{border-color:var(--ok)}
+.verdict.off{border-color:var(--warn);background:var(--warn-soft)}
+.formula{font-family:var(--f-mono);font-size:13px;background:var(--surface-2);border-radius:6px;padding:8px 10px;overflow-x:auto;white-space:nowrap}
+/* notebook */
+.nb{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);max-height:calc(100vh - 24px);overflow:auto;background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:14px;
+  background-image:linear-gradient(var(--nbline) 1px,transparent 1px);background-size:100% 26px;background-position:0 12px}
+.nb-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.nb section{display:flex;flex-direction:column;gap:6px}
+.nb h3{font-size:13px}
+.kit{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.kit li{display:flex;align-items:center;gap:5px;font-size:12px;line-height:1.3;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:3px 6px 3px 3px;min-width:0}
+.kit li .ico{width:26px;height:26px;flex:none}
+.kit li.off{opacity:.45;text-decoration:line-through}
+.kit li.use{border-color:var(--ink)}
+.dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:12.5px;margin:0}
+.dl dt{color:var(--muted)}.dl dd{margin:0;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.nbtable{width:100%;min-width:0;font-size:11.5px;background:var(--surface);border-radius:6px}
+.nbtable th,.nbtable td{padding:3px 4px}
+.entries{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:12.5px}
+.entries li{display:grid;grid-template-columns:38px 1fr;gap:6px;line-height:1.45}
+.entries time{font-family:var(--f-mono);color:var(--muted);font-size:11px;padding-top:1px}
+.entries li.memo span{color:var(--accent);font-weight:500}
+.entries small{color:var(--muted);font-size:11px}
+.memo-in{display:flex;flex-direction:column;gap:6px}
+.memo-in textarea{min-height:56px;background:var(--surface);font-size:13.5px}
+.nbtoggle{display:none}.nbclose{display:none}
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr}
+  .nb{position:fixed;left:0;right:0;bottom:0;top:auto;max-height:78vh;z-index:30;border-radius:14px 14px 0 0;transform:translateY(105%);transition:transform .25s ease;box-shadow:0 -8px 30px rgba(0,0,0,.18);padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+  .nb.open{transform:none}
+  .nbtoggle{display:flex;position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:25;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+  .nbclose{display:inline-flex}
+}
+svg.ico{fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+svg.ico .f{fill:var(--tint);stroke:none}
+svg.ico .dk{fill:var(--ink);stroke:none}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+.sdfoot{display:flex;align-items:center;gap:8px;margin-top:4px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.sdfoot .rev{display:none}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .sdfoot .std{display:none}:root:not([data-theme="light"]) .sdfoot .rev{display:block}}
+:root[data-theme="dark"] .sdfoot .std{display:none}:root[data-theme="dark"] .sdfoot .rev{display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="sdback" href="index.html#PHY4">← SD-Lab · PHY4</a>
+  <header>
+    <div class="brand"><span class="eyebrow">PHY4-10 · 4F Advanced Research · 물리</span><span class="ver">v2026-12-17</span></div>
+    <h1>함수 발생기 다이얼, 오실로스코프로 검증하기</h1>
+    <p class="lede">Fellow, 함수 발생기 다이얼에 적힌 1 kHz는 정말 1 kHz일까요? 오실로스코프부터 믿을 만한 기준인지 확인한 뒤, 화면 눈금으로 다이얼을 검증하고 위상 상자 속 숨은 축전기까지 찾아내 보세요. 여기서 세운 설계를 들고 키트 실험으로 넘어가면 됩니다.</p>
+  </header>
+  <ol class="steps" id="steps"><li>준비물</li><li>실험 설계</li><li>실험</li><li>결과 분석</li></ol>
+  <div class="topnav">
+    <button class="btn ghost" id="navBack">← 이전 단계</button>
+    <button class="btn ghost" id="navReset">처음부터 다시</button>
+  </div>
+  <div class="layout">
+    <main id="app"></main>
+    <aside class="nb" id="nb" aria-label="실험 기록지">
+      <div class="nb-head"><div><span class="eyebrow">실험 기록지</span><h3 id="nbdate"></h3></div><button class="btn ghost sm nbclose" id="nbclose">닫기</button></div>
+      <div id="nbdyn" style="display:flex;flex-direction:column;gap:14px"></div>
+      <section class="memo-in">
+        <label class="fine" for="memo">메모 · 관찰한 것, 고민한 것, 바꾸고 싶은 것</label>
+        <textarea id="memo" placeholder="예: 1 ms/div에서는 사인파가 한 주기도 안 들어왔다"></textarea>
+        <button class="btn" id="memoAdd">메모 남기기</button>
+      </section>
+    </aside>
+  </div>
+  <button class="btn nbtoggle" id="nbtoggle">기록지 열기</button>
+  <footer class="sdfoot"><span class="std"><svg style="height:20px;width:auto;display:block" xmlns="http://www.w3.org/2000/svg" width="16" height="16" aria-label="과학자의 서랍 심볼" role="img" viewBox="0 0 16 16"><title>과학자의 서랍 심볼</title><!--! Science Drawer / 과학자의 서랍 symbol, final 2026-10-27: drawer front + brass cup pull + reagent droplet. 16-unit grid.--><rect width="16" height="16" fill="#0F1A2D" rx="3.5"/><path fill="#FFF" d="M2.35 7h11.3c.33 0 .6.27.6.6v5.3a.6.6 0 0 1-.6.6H2.35a.6.6 0 0 1-.6-.6V7.6c0-.33.27-.6.6-.6"/><path fill="#D4A23A" d="M5.5 9.3h5v.6c0 1.08-1.12 1.95-2.5 1.95s-2.5-.87-2.5-1.95ZM8 .9c.21 2.12 1.15 2.81 1.15 3.85 0 .64-.51 1.15-1.15 1.15s-1.15-.51-1.15-1.15c0-1.04.94-1.73 1.15-3.85"/></svg></span><span class="rev"><!--SYMBOL-REV--></span><span>과학자의 서랍</span></footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+/* ---------- 모형 (식·상수는 검수 요청문 참고) ----------
+   함수 발생기 실제 진동수   f = k_f · f_dial · (1 + 0.001·N(0,1))     k_f: 세션마다 숨김 (0.94–1.06, |k_f−1| ≥ 0.015)
+   진폭                     Vpp = k_a · Vpp_dial · (탐침 ×10이면 0.1)   k_a: 0.95–1.05
+   시간축 미세 조절           VARIABLE이 CAL에서 벗어나 있으면 실제 시간/눈금 = TIME/DIV · h (h: 1.06–1.10)
+   AC 결합                  1차 고역 필터, τ = 47 ms (하한 약 3.4 Hz)
+   위상 상자                 C–R 직렬, R 양단 출력: φ = arctan(1/(2πfRC)), |V2/V1| = cos φ, R = 1.00 kΩ, C 숨김 0.10–0.30 µF
+   눈금 읽기                 한 번 읽을 때 오차 N(0, 0.05 div), 0.02 div 단위로 읽음. 학생 불확도는 ±0.1 div로 계산 */
+const TAU=0.047;
+const TDIVS=[1e-5,2e-5,5e-5,1e-4,2e-4,5e-4,1e-3,2e-3,5e-3,1e-2,2e-2];
+const VDIVS=[0.01,0.02,0.05,0.1,0.2,0.5,1,2,5];
+const FDIALS=[50,100,200,500,1000,2000,5000];
+const PFREQS=[200,500,1000,2000,5000];
+
+const $=(s,el=document)=>el.querySelector(s);
+const app=$('#app');
+const rnd=Math.random;
+const gauss=()=>{let u=0,v=0;while(!u)u=rnd();while(!v)v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fx=(n,d=1)=>Number(n).toFixed(d);
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
+const shuffle=a=>{const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;};
+const DEG=180/Math.PI;
+const q02=v=>Math.round(v/0.02)*0.02;
+const fmtTd=s=>s<1e-3?fx(s*1e6,0)+' µs':(s<1?(+(s*1e3).toPrecision(3))+' ms':fx(s,2)+' s');
+const fmtVd=v=>v<1?fx(v*1000,0)+' mV':v+' V';
+const fmtF=f=>f>=1000?(+(f/1000).toPrecision(4))+' kHz':(+f.toPrecision(4))+' Hz';
+const sig=(v,d)=>{if(!isFinite(v))return '—';return Number(v).toPrecision(d);};
+
+/* ---------- 준비물 ---------- */
+const TOOLS=[
+  {id:'scope',name:'디지털 오실로스코프',spec:'2채널 · 10 × 8 눈금',kind:'meas'},
+  {id:'dmm',name:'디지털 멀티미터',spec:'교류 전압(rms)·저항',kind:'meas'},
+  {id:'watch',name:'초시계',spec:'0.01 s 단위',kind:'meas'},
+  {id:'fg',name:'함수 발생기',spec:'다이얼 10 Hz–100 kHz · 사인/사각/삼각',kind:'src'},
+  {id:'fg2',name:'함수 발생기 한 대 더',spec:'다이얼 진동수 표시',kind:'src'},
+  {id:'dc',name:'직류 전원 장치',spec:'0–30 V',kind:'src'},
+  {id:'bnc',name:'BNC 케이블',spec:'함수 발생기 → CH1 직결',kind:'con'},
+  {id:'probe',name:'탐침 2개',spec:'×1 / ×10 스위치 · 접지 집게',kind:'con'},
+  {id:'clip',name:'집게 전선 세트',spec:'빨강·검정',kind:'con'},
+  {id:'box',name:'위상 상자',spec:'R = 1.00 kΩ + 숨은 축전기',kind:'circ'},
+  {id:'ruler',name:'30 cm 자',spec:'1 mm 눈금',kind:'circ'}
+];
+const ALL={};TOOLS.forEach(t=>ALL[t.id]=t);
+const ORDER=shuffle(TOOLS);
+const ICONS={
+  scope:`<rect x="5" y="10" width="38" height="28" rx="3"/><rect class="f" x="9" y="14" width="20" height="16"/><path d="M10 22c2-6 4-6 6 0s4 6 6 0"/><circle cx="36" cy="18" r="2.5"/><circle cx="36" cy="27" r="2.5"/>`,
+  dmm:`<rect x="12" y="5" width="24" height="38" rx="3"/><rect class="f" x="16" y="9" width="16" height="9"/><circle cx="24" cy="29" r="6"/><path d="M24 29l3-3"/>`,
+  watch:`<circle cx="24" cy="27" r="14"/><path d="M24 27v-7M20 8h8M24 8v5"/>`,
+  fg:`<rect x="5" y="12" width="38" height="24" rx="3"/><circle cx="16" cy="24" r="6"/><path d="M16 24l3-3"/><path d="M27 24c2-5 3-5 5 0s3 5 5 0"/>`,
+  fg2:`<rect x="5" y="12" width="38" height="24" rx="3"/><circle cx="16" cy="24" r="6"/><path d="M27 20h4v8h4v-8h3"/>`,
+  dc:`<rect x="6" y="12" width="36" height="24" rx="3"/><rect class="f" x="10" y="16" width="14" height="8"/><circle cx="31" cy="30" r="2"/><circle cx="38" cy="30" r="2"/>`,
+  bnc:`<path d="M6 30c10 0 10-12 20-12h8"/><rect x="34" y="14" width="8" height="8" rx="1.5"/><path d="M6 26v8"/>`,
+  probe:`<path d="M8 40l14-14"/><rect x="20" y="14" width="10" height="16" rx="3" transform="rotate(45 25 22)"/><path d="M32 14l8-8"/><path d="M14 30c-4 2-6 6-4 9"/>`,
+  clip:`<path d="M8 34c8 0 10-20 20-20h12"/><path class="dk" d="M36 10h6v8h-6z"/>`,
+  box:`<rect class="f" x="8" y="12" width="32" height="24" rx="2"/><rect x="8" y="12" width="32" height="24" rx="2"/><path d="M14 24h6M20 20v8M23 20v8M23 24h4l2-3 2 6 2-6 2 3"/>`,
+  ruler:`<path d="M4 18h40v12H4z"/><path d="M9 18v5M14 18v3M19 18v5M24 18v3M29 18v5M34 18v3M39 18v5"/>`
+};
+const ico=(id,cls='ico')=>`<svg class="${cls}" viewBox="0 0 48 48" aria-hidden="true">${ICONS[id]||''}</svg>`;
+
+/* ---------- 상태 ---------- */
+function newSes(){let kf;do{kf=0.94+rnd()*0.12;}while(Math.abs(kf-1)<0.015);
+  return {kf:Math.round(kf*1000)/1000,ka:Math.round((0.95+rnd()*0.10)*1000)/1000,h:Math.round((1.06+rnd()*0.04)*1000)/1000,C:Math.round((0.10+rnd()*0.20)*100)/100*1e-6,R:1000};}
+function newState(){return {step:0,picked:new Set(),design:null,run:null,ana:{claim:null,revealA:false,xaxis:'dial',pmeth:null,revealB:false,answers:{}},log:[],ses:newSes()};}
+let S=newState();
+const P=id=>S.picked.has(id);
+function now(){const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
+const WHERE=['준비물','설계','실험','분석'];
+function log(text,kind='ev'){S.log.push({t:now(),text,kind,where:WHERE[S.step]});}
+const canPhase=()=>P('box')&&P('probe')&&P('scope')&&P('fg');
+
+/* ---------- 공통 ---------- */
+function render(){
+  document.querySelectorAll('#steps li').forEach((li,i)=>{li.className=i===S.step?'on':(i<S.step?'done':'');});
+  $('#navBack').disabled=S.step===0;
+  [renderPick,renderDesign,renderRun,renderAna][S.step]();
+  renderNotebook();
+}
+function go(n){S.step=n;render();window.scrollTo({top:0,behavior:'smooth'});}
+$('#navBack').onclick=()=>{if(S.step>0)go(S.step-1);};
+$('#navReset').onclick=()=>{if(confirm('처음부터 다시 할까요? 고른 준비물, 설계, 측정값이 모두 지워져요.')){S=newState();go(0);}};
+
+/* ---------- 1. 준비물 ---------- */
+function renderPick(){
+  const notes=[];
+  if(!P('scope'))notes.push(['block','시간에 따라 빠르게 변하는 전압을 눈으로 볼 기기가 필요해요.']);
+  if(!P('fg'))notes.push(['block','검증할 대상, 곧 다이얼이 달린 신호원이 있어야 해요.']);
+  if(P('scope')&&P('fg')&&!P('bnc')&&!P('probe'))notes.push(['block','신호원과 측정 기기를 이어 줄 연결 도구가 없어요.']);
+  if(P('box')&&!P('probe'))notes.push(['note','위상 상자의 입력과 출력을 동시에 보려면 두 채널을 회로에 대야 해요. 지금 연결 도구로는 위상 측정을 할 수 없어요.']);
+  if(P('dmm'))notes.push(['note','멀티미터는 교류 전압의 rms만 보여 줘요. 진동수 검증에 쓸 수 있을지 설계 단계에서 다시 생각해 보세요.']);
+  const ok=P('scope')&&P('fg')&&(P('bnc')||P('probe'));
+  const groups=[['측정 기기','meas'],['신호원','src'],['연결','con'],['회로 · 기타','circ']];
+  app.innerHTML=`<section class="panel">
+    <div class="shelf-title"><h2>실험대에 올릴 것을 고르세요</h2><span class="fine mono">${S.picked.size}개 고름</span></div>
+    <p class="help">필요 없는 물건도 섞여 있어요. 다이얼을 검증하려면 무엇을 기준으로 삼아야 할지, 그 기준은 또 어떻게 믿을지 생각하며 골라 보세요.</p>
+    ${groups.map(([title,kind])=>`<div class="shelf"><h3>${title}</h3><div class="items">${ORDER.filter(t=>t.kind===kind).map(t=>`<button class="item" aria-pressed="${P(t.id)}" data-id="${t.id}">${ico(t.id)}<div><b>${esc(t.name)}</b><span>${esc(t.spec)}</span></div></button>`).join('')}</div></div>`).join('')}
+    ${notes.length?`<ul class="notes">${notes.map(([k,t])=>`<li class="${k}">${t}</li>`).join('')}</ul>`:''}
+    <div class="row end"><button class="btn accent" id="toDesign" ${ok?'':'disabled'}>이 준비물로 설계하기</button></div>
+  </section>`;
+  app.querySelectorAll('.item').forEach(b=>b.onclick=()=>{const id=b.dataset.id;if(P(id)){S.picked.delete(id);log(ALL[id].name+' 내려놓음');}else{S.picked.add(id);log(ALL[id].name+' 올림');}render();});
+  $('#toDesign').onclick=()=>{
+    const d=S.design||{fdials:[100,200,500,1000,2000],wave:'sine',vpp:2,n:1,reps:1,ac:false,ch1:P('bnc')?'bnc':'probe',atten:1,cal:false,doPhase:canPhase(),pfreqs:[500,1000,2000],pmeth:'both',gnd:'common',hyp:'',why:''};
+    if(d.ch1==='bnc'&&!P('bnc'))d.ch1='probe';if(d.ch1==='probe'&&!P('probe'))d.ch1='bnc';
+    if(!canPhase())d.doPhase=false;
+    S.design=d;log('준비물 확정: '+[...S.picked].map(id=>ALL[id].name).join(', '));go(1);
+  };
+}
+
+/* ---------- 2. 설계 ---------- */
+function renderDesign(){
+  const d=S.design;
+  const chip=(attr,val,label,on,dis=false,txt=false)=>`<button class="chip${txt?' txt':''}" data-${attr}="${val}" aria-pressed="${on}" ${dis?'disabled':''}>${label}</button>`;
+  const tg=(id,on,label)=>`<button class="chip txt" id="${id}" aria-pressed="${on}">${label}</button>`;
+  const nA=d.fdials.length*d.reps, nB=d.doPhase?d.pfreqs.length*d.reps:0;
+  app.innerHTML=`<section class="panel">
+    <h2>실험 설계</h2>
+    <p class="help">다이얼을 여러 진동수에 맞추고, 오실로스코프 화면에서 주기를 읽어 실제 진동수를 구해요. 측정 결과가 다이얼을 판정하려면 오실로스코프 쪽은 믿을 수 있어야 하겠죠. 고르지 않은 것은 고르지 않은 채로 실험돼요.</p>
+    <div class="field"><h3>오실로스코프 점검</h3>
+      <div class="chips">${tg('cCal',d.cal,'측정 전에 CAL 단자 신호(0.5 Vp-p, 1 kHz 사각파)로 눈금 확인하기')}</div>
+      <p class="fine">이 오실로스코프는 다른 모둠이 쓰고 그대로 둔 상태예요.</p></div>
+    <div class="field"><h3>A. 다이얼 검증 · 조작 변인: 다이얼 진동수</h3>
+      <div class="chips">${FDIALS.map(v=>chip('fd',v,fmtF(v),d.fdials.includes(v))).join('')}</div>
+      <h3>파형 · 다이얼 진폭</h3>
+      <div class="chips">${[['sine','사인파'],['square','사각파'],['tri','삼각파']].map(([k,l])=>chip('wave',k,l,d.wave===k,false,true)).join('')}</div>
+      <div class="chips">${[1,2,4].map(v=>chip('vpp',v,v+' Vp-p',d.vpp===v)).join('')}</div>
+      <h3>화면에서 몇 주기를 한꺼번에 읽을까요?</h3>
+      <div class="chips">${[1,2,3,5].map(v=>chip('n',v,v+'주기',d.n===v)).join('')}${chip('n','max','화면에 들어오는 만큼',d.n==='max',false,true)}</div>
+      <h3>같은 다이얼 값 반복 측정</h3>
+      <div class="chips">${[1,2,3].map(v=>chip('reps',v,v+'번',d.reps===v)).join('')}</div>
+      <p class="fine">A 측정 ${nA}번${nB?` · B 측정 ${nB}번`:''}</p></div>
+    <div class="field"><h3>연결과 입력 설정</h3>
+      <div class="chips">${P('bnc')?chip('ch1','bnc','CH1 ← BNC 케이블 직결',d.ch1==='bnc',false,true):''}${P('probe')?chip('ch1','probe','CH1 ← 탐침',d.ch1==='probe',false,true):''}</div>
+      ${P('probe')?`<div class="chips">${chip('att',1,'탐침 스위치 ×1',d.atten===1,false,true)}${chip('att',10,'탐침 스위치 ×10',d.atten===10,false,true)}</div><p class="fine">오실로스코프 채널 설정은 ×1로 되어 있어요.</p>`:''}
+      <div class="chips">${chip('ac',0,'입력 결합 DC',!d.ac,false,true)}${chip('ac',1,'입력 결합 AC',d.ac,false,true)}</div></div>
+    ${canPhase()?`<div class="field"><h3>B. 위상 상자 · 숨은 축전기 찾기</h3>
+      <div class="chips">${tg('cPh',d.doPhase,'위상 측정도 하기')}</div>
+      ${d.doPhase?`<p class="help">CH1에 상자 입력, CH2에 상자 출력(저항 양단)을 대요. 사인파로 측정해요.</p>
+      <div class="chips">${PFREQS.map(v=>chip('pf',v,fmtF(v),d.pfreqs.includes(v))).join('')}</div>
+      <div class="chips">${[['xy','X-Y 모드(리사주 타원)'],['dt','시간차(Y-T 모드)'],['both','두 방법 모두']].map(([k,l])=>chip('pm',k,l,d.pmeth===k,false,true)).join('')}</div>
+      <h3>CH2 탐침의 접지 집게</h3>
+      <div class="chips">${chip('gnd','common','상자의 공통 접지 단자',d.gnd==='common',false,true)}${chip('gnd','mid','축전기와 저항 사이',d.gnd==='mid',false,true)}</div>`:''}</div>`:''}
+    <div class="field"><label for="hyp"><h3>가설</h3></label>
+      <textarea id="hyp" placeholder="예: 다이얼은 1 % 안쪽으로 맞을 것이다. 여러 주기를 한꺼번에 읽으면 주기의 상대 불확도가 줄어들 것이다">${esc(d.hyp)}</textarea></div>
+    <div class="field"><label for="why"><h3>설계 이유 · 왜 이 진동수와 읽기 방법을 골랐나요?</h3></label>
+      <textarea id="why" placeholder="예: 50 Hz–5 kHz를 고루 골라야 다이얼 오차가 진동수에 따라 같은지 알 수 있다">${esc(d.why)}</textarea></div>
+    <div class="row end"><button class="btn accent" id="toRun" ${d.fdials.length?'':'disabled'}>이 설계로 실험하기</button></div>
+  </section>`;
+  const set=(k,v)=>{d[k]=v;render();};
+  const tog=(arr,v)=>{const i=arr.indexOf(v);if(i>=0)arr.splice(i,1);else arr.push(v);arr.sort((a,b)=>a-b);render();};
+  app.querySelectorAll('[data-fd]').forEach(b=>b.onclick=()=>tog(d.fdials,+b.dataset.fd));
+  app.querySelectorAll('[data-pf]').forEach(b=>b.onclick=()=>tog(d.pfreqs,+b.dataset.pf));
+  app.querySelectorAll('[data-wave]').forEach(b=>b.onclick=()=>set('wave',b.dataset.wave));
+  app.querySelectorAll('[data-vpp]').forEach(b=>b.onclick=()=>set('vpp',+b.dataset.vpp));
+  app.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>set('n',b.dataset.n==='max'?'max':+b.dataset.n));
+  app.querySelectorAll('[data-reps]').forEach(b=>b.onclick=()=>set('reps',+b.dataset.reps));
+  app.querySelectorAll('[data-ch1]').forEach(b=>b.onclick=()=>set('ch1',b.dataset.ch1));
+  app.querySelectorAll('[data-att]').forEach(b=>b.onclick=()=>set('atten',+b.dataset.att));
+  app.querySelectorAll('[data-ac]').forEach(b=>b.onclick=()=>set('ac',b.dataset.ac==='1'));
+  app.querySelectorAll('[data-pm]').forEach(b=>b.onclick=()=>set('pmeth',b.dataset.pm));
+  app.querySelectorAll('[data-gnd]').forEach(b=>b.onclick=()=>set('gnd',b.dataset.gnd));
+  if($('#cCal'))$('#cCal').onclick=()=>set('cal',!d.cal);
+  if($('#cPh'))$('#cPh').onclick=()=>set('doPhase',!d.doPhase);
+  $('#hyp').oninput=e=>d.hyp=e.target.value;
+  $('#why').oninput=e=>d.why=e.target.value;
+  $('#toRun').onclick=()=>{
+    if(!d.why.trim()&&!confirm('설계 이유를 비워 두었어요. 그대로 진행할까요?'))return;
+    if(d.doPhase&&!d.pfreqs.length){alert('B에서 측정할 진동수를 하나 이상 골라 주세요.');return;}
+    const key=JSON.stringify([d.fdials,d.wave,d.vpp,d.n,d.reps,d.ac,d.ch1,d.atten,d.cal,d.doPhase,d.pfreqs,d.pmeth,d.gnd]);
+    if(!S.run||S.run.key!==key){
+      const qA=[];for(let r=0;r<d.reps;r++)d.fdials.forEach(f=>qA.push({f,rep:r}));
+      const qB=[];if(d.doPhase)for(let r=0;r<d.reps;r++)d.pfreqs.forEach(f=>qB.push({f,rep:r}));
+      S.run={key,design:JSON.parse(JSON.stringify(d)),qA,iA:0,recA:[],qB,iB:0,recB:[],seg:d.cal?'cal':'A',tdiv:1e-3,vdiv:0.5,mode:'yt',calFixed:false,calRead:null,calDone:!d.cal,gndFixed:d.gnd==='common',cur:null,curB:{}};
+      S.ana={claim:null,revealA:false,xaxis:'dial',pmeth:null,revealB:false,answers:{}};
+    }
+    log(`설계: ${d.fdials.map(fmtF).join('·')} · ${{sine:'사인파',square:'사각파',tri:'삼각파'}[d.wave]} ${d.vpp} Vp-p · ${d.n==='max'?'화면 가득':d.n+'주기'} 읽기 · ${d.reps}번`+(d.ch1==='probe'?` · 탐침 ×${d.atten}`:' · BNC')+(d.ac?' · AC':' · DC')+(d.cal?' · CAL 점검':'')+(d.doPhase?` · 위상 ${d.pfreqs.map(fmtF).join('·')}`:''));
+    go(2);
+  };
+}
+
+/* ---------- 신호 모형 ---------- */
+const hEff=()=>S.run.calFixed?1:S.ses.h;
+const attF=d=>(d.ch1==='probe'&&d.atten===10)?0.1:1;
+const att2=d=>d.atten===10?0.1:1;
+function waveV(type,A,f,t,ac){
+  const T=1/f;let ph=((t%T)+T)%T/T;
+  if(type==='sine')return A*Math.sin(2*Math.PI*ph);
+  if(type==='tri')return ph<0.25?A*4*ph:ph<0.75?A*(2-4*ph):A*(4*ph-4);
+  if(!ac)return ph<0.5?A:-A;
+  const h=T/2,V0=2*A/(1+Math.exp(-h/TAU));const tt=ph<0.5?ph*T:(ph-0.5)*T;const v=V0*Math.exp(-tt/TAU);return ph<0.5?v:-v;
+}
+function ppOf(type,A,f,ac){if(type==='square'&&ac){return 4*A/(1+Math.exp(-1/(2*f)/TAU));}return 2*A;}
+function fTrueOf(f){return f*S.ses.kf*(1+gauss()*0.001);}
+
+/* ---------- 오실로스코프 화면 ---------- */
+const DIV=40,X0=10,Y0=10,CY=Y0+4*DIV;
+function screenSVG({traces=[],xy=null,markers=[],labels=[]}){
+  let g=`<rect x="0" y="0" width="420" height="340" fill="var(--lcd)"/>`;
+  for(let i=0;i<=10;i++)g+=`<line x1="${X0+i*DIV}" y1="${Y0}" x2="${X0+i*DIV}" y2="${Y0+8*DIV}" stroke="var(--lcd-ink)" stroke-opacity="${i===5?.45:.18}"/>`;
+  for(let j=0;j<=8;j++)g+=`<line x1="${X0}" y1="${Y0+j*DIV}" x2="${X0+10*DIV}" y2="${Y0+j*DIV}" stroke="var(--lcd-ink)" stroke-opacity="${j===4?.45:.18}"/>`;
+  for(let i=0;i<50;i++){const x=X0+i*DIV/5;g+=`<line x1="${x}" y1="${CY-3}" x2="${x}" y2="${CY+3}" stroke="var(--lcd-ink)" stroke-opacity=".4"/>`;}
+  for(let j=0;j<40;j++){const y=Y0+j*DIV/5;g+=`<line x1="${X0+5*DIV-3}" y1="${y}" x2="${X0+5*DIV+3}" y2="${y}" stroke="var(--lcd-ink)" stroke-opacity=".4"/>`;}
+  traces.forEach(tr=>{let dd='';for(let i=0;i<=600;i++){const xd=i/60;const yd=clamp(tr.fn(xd),-4.4,4.4);dd+=(i?'L':'M')+fx(X0+xd*DIV,1)+' '+fx(CY-yd*DIV,1);}g+=`<path d="${dd}" fill="none" stroke="${tr.color}" stroke-width="1.8" stroke-linejoin="round"/>`;});
+  if(xy){let dd='';for(let i=0;i<=360;i++){const s=i/360*2*Math.PI;const [x,y]=xy(s);dd+=(i?'L':'M')+fx(X0+5*DIV+clamp(x,-5.4,5.4)*DIV,1)+' '+fx(CY-clamp(y,-4.4,4.4)*DIV,1);}g+=`<path d="${dd}" fill="none" stroke="var(--ch2)" stroke-width="1.8"/>`;}
+  markers.forEach(m=>{if(m.x!==undefined)g+=`<line x1="${X0+m.x*DIV}" y1="${Y0}" x2="${X0+m.x*DIV}" y2="${Y0+8*DIV}" stroke="#FFFFFF" stroke-dasharray="4 3" stroke-width="1.2"/>`;if(m.y!==undefined)g+=`<line x1="${X0}" y1="${CY-m.y*DIV}" x2="${X0+10*DIV}" y2="${CY-m.y*DIV}" stroke="#FFFFFF" stroke-dasharray="4 3" stroke-width="1.2"/>`;});
+  labels.forEach(l=>g+=`<text x="${l.x}" y="${l.y}" font-size="11" fill="#FFFFFF" font-family="IBM Plex Mono,monospace">${esc(l.t)}</text>`);
+  return `<svg viewBox="0 0 420 340" role="img" aria-label="오실로스코프 화면, 가로 10눈금 세로 8눈금">${g}</svg>`;
+}
+const tdSel=(id,v)=>`<select id="${id}" aria-label="TIME/DIV">${TDIVS.map(t=>`<option value="${t}" ${t===v?'selected':''}>${fmtTd(t)}/div</option>`).join('')}</select>`;
+const vdSel=(id,v)=>`<select id="${id}" aria-label="VOLT/DIV">${VDIVS.map(t=>`<option value="${t}" ${t===v?'selected':''}>${fmtVd(t)}/div</option>`).join('')}</select>`;
+
+/* ---------- 3. 실험 ---------- */
+function stateA(item){
+  const r=S.run,d=r.design;
+  const tdE=r.tdiv*hEff(),perDiv=item.fT*tdE,perScreen=perDiv*10;
+  const nUse=d.n==='max'?Math.floor(perScreen*0.99+1e-9):d.n;
+  const span=nUse/perDiv;
+  const A=d.vpp*S.ses.ka*attF(d)/2;
+  const pp=ppOf(d.wave,A,item.fT,d.ac),spanV=pp/r.vdiv;
+  let issue=null;
+  if(perScreen>25)issue='파형이 너무 빽빽해서 주기를 셀 수 없어요. TIME/DIV를 줄여 보세요.';
+  else if(nUse<1||span>10+1e-9)issue=`화면 10눈금 안에 ${d.n==='max'?'한':nUse} 주기가 다 들어오지 않아요. TIME/DIV를 키워 보세요.`;
+  else if(spanV>8)issue='파형 위아래가 화면 밖으로 잘렸어요. VOLT/DIV를 키워 보세요.';
+  else if(spanV<0.3)issue='파형이 너무 납작해서 경계를 찾을 수 없어요. VOLT/DIV를 줄여 보세요.';
+  return {tdE,perDiv,perScreen,nUse,span,A,pp,spanV,issue};
+}
+function stateB(item){
+  const r=S.run,d=r.design;
+  const tdE=r.tdiv*hEff(),perDiv=item.fT*tdE,perScreen=perDiv*10,nUse=Math.floor(perScreen*0.99+1e-9);
+  const w=2*Math.PI*item.fT,phi=Math.atan(1/(w*S.ses.R*S.ses.C));
+  const A1=d.vpp*S.ses.ka*attF(d)/2,A2=d.vpp*S.ses.ka*att2(d)/2*Math.cos(phi);
+  const dtDiv=(phi/(2*Math.PI))/perDiv;
+  return {tdE,perDiv,perScreen,nUse,phi,A1,A2,dtDiv,ok:r.gndFixed};
+}
+function renderRun(){
+  const r=S.run,d=r.design;
+  const segs=[];if(d.cal)segs.push(['cal','CAL 점검']);segs.push(['A','A. 다이얼 검증']);if(d.doPhase)segs.push(['B','B. 위상 상자']);
+  if(!r.calDone&&r.seg!=='cal')r.seg='cal';
+  const doneA=r.iA>=r.qA.length,doneB=r.iB>=r.qB.length;
+  const distinctA=new Set(r.recA.map(x=>x.f)).size;
+  let body='';
+  if(r.seg==='cal')body=runCal();else if(r.seg==='A')body=runA();else body=runB();
+  app.innerHTML=`<section class="panel">
+    <div class="shelf-title"><h2>실험 · 화면 눈금 읽기</h2><span class="fine mono">A ${r.iA}/${r.qA.length}${d.doPhase?` · B ${r.iB}/${r.qB.length}`:''}</span></div>
+    <div class="segtabs">${segs.map(([k,l])=>`<button class="chip txt" data-seg="${k}" aria-pressed="${r.seg===k}" ${k!=='cal'&&!r.calDone?'disabled':''}>${l}</button>`).join('')}</div>
+    <div class="safety"><b>안전</b> 오실로스코프와 함수 발생기는 접지가 있는 같은 멀티탭에 꽂아요. 탐침 접지 집게는 회로의 접지에만 물리고, 함수 발생기 출력 단자에 직접 물리지 않아요.</div>
+    ${body}
+    <div class="row end"><button class="btn accent" id="toAna" ${distinctA>=3?'':'disabled'}>결과 분석으로</button></div>
+    ${distinctA<3?'<p class="fine" style="text-align:right">서로 다른 다이얼 값 3개 이상을 측정하면 분석으로 넘어갈 수 있어요.</p>':''}
+  </section>`;
+  app.querySelectorAll('[data-seg]').forEach(b=>b.onclick=()=>{r.seg=b.dataset.seg;render();});
+  $('#toAna').onclick=()=>{log('측정 마침');go(3);};
+  if(r.seg==='cal')bindCal();else if(r.seg==='A')bindA();else bindB();
+}
+/* CAL */
+function calState(){const r=S.run;const tdE=r.tdiv*hEff();const perDiv=1000*tdE;const perScreen=perDiv*10;const nUse=Math.floor(perScreen*0.99+1e-9);return {tdE,perDiv,perScreen,nUse,span:nUse/perDiv,spanV:0.5/r.vdiv};}
+function runCal(){
+  const r=S.run,st=calState();
+  const fn=xd=>waveV('square',0.25,1000,xd*st.tdE,false)/r.vdiv;
+  let issue=null;if(st.perScreen>25)issue='파형이 너무 빽빽해요. TIME/DIV를 줄여 보세요.';else if(st.nUse<1)issue='한 주기도 다 들어오지 않아요. TIME/DIV를 키워 보세요.';else if(st.spanV>8||st.spanV<0.3)issue='VOLT/DIV를 바꿔 파형 높이를 맞춰 보세요.';
+  const cr=r.calRead;
+  return `<div class="bench"><div class="scope">${screenSVG({traces:[{fn,color:'var(--ch1)'}],markers:cr&&!issue?[{x:0},{x:cr.span}]:[]})}
+    <div class="ro"><span class="c1">CH1 ${fmtVd(r.vdiv)}/div DC ×1</span><span>${fmtTd(r.tdiv)}/div</span><span>입력: CAL 단자</span></div></div>
+    <div class="controls">
+      <p class="help">CAL 단자에서는 피크–피크 0.5 V, 1 kHz 사각파가 나와요. 화면에서 읽은 값이 이와 맞는지 확인하세요.</p>
+      <div class="knob"><label for="td">TIME/DIV</label>${tdSel('td',r.tdiv)}<label for="vd">VOLT/DIV</label>${vdSel('vd',r.vdiv)}</div>
+      ${issue?`<div class="status bad">${issue}</div>`:`<div class="status">화면에 ${st.nUse}주기가 들어와요.</div>`}
+      <div class="row"><button class="btn" id="calRead" ${issue?'disabled':''}>주기와 높이 읽기</button></div>
+      ${cr?`<div class="status go">읽은 값: ${cr.n}주기 = <b class="mono">${fx(cr.span,2)} div</b> → 주기 <b class="mono">${sig(cr.T*1e3,3)} ms</b> · 높이 <b class="mono">${fx(cr.spanV,2)} div</b> → <b class="mono">${sig(cr.V,3)} V</b>p-p</div>
+        <div class="row"><button class="btn ghost" id="calFix" ${r.calFixed?'disabled':''}>시간축 VARIABLE 손잡이를 CAL 위치로 돌리기</button><button class="btn accent" id="calOk">점검 마치고 A로</button></div>`:''}
+    </div></div>`;
+}
+function bindCal(){
+  const r=S.run;
+  $('#td').onchange=e=>{r.tdiv=+e.target.value;r.calRead=null;render();};
+  $('#vd').onchange=e=>{r.vdiv=+e.target.value;r.calRead=null;render();};
+  $('#calRead').onclick=()=>{const st=calState();const sp=q02(st.span+gauss()*0.05),sv=q02(st.spanV+gauss()*0.05);r.calRead={n:st.nUse,span:sp,spanV:sv,T:sp*r.tdiv/st.nUse,V:sv*r.vdiv};log(`CAL 점검(${r.calFixed?'VARIABLE 맞춘 뒤':'처음 상태'}): 주기 ${sig(r.calRead.T*1e3,3)} ms, ${sig(r.calRead.V,3)} Vp-p`);render();};
+  if($('#calFix'))$('#calFix').onclick=()=>{r.calFixed=true;r.calRead=null;log('시간축 VARIABLE 손잡이를 CAL 위치로 돌림');render();};
+  if($('#calOk'))$('#calOk').onclick=()=>{r.calDone=true;r.seg='A';log('CAL 점검 마침'+(r.calFixed?'':' (VARIABLE 그대로)'));render();};
+}
+/* A */
+function runA(){
+  const r=S.run,d=r.design;
+  if(r.iA>=r.qA.length)return `<div class="status go">A 측정을 모두 마쳤어요.${d.doPhase&&r.iB<r.qB.length?' 위의 B 탭으로 넘어가세요.':''}</div>${listA()}`;
+  const item=r.qA[r.iA];if(!item.fT)item.fT=fTrueOf(item.f);
+  const st=stateA(item);
+  const fn=xd=>waveV(d.wave,st.A,item.fT,xd*st.tdE,d.ac)/r.vdiv;
+  const last=r.cur&&r.cur.idx===r.iA?r.cur:null;
+  return `<div class="bench"><div class="scope">${screenSVG({traces:[{fn,color:'var(--ch1)'}],markers:last?[{x:0},{x:last.span}]:[]})}
+    <div class="ro"><span class="c1">CH1 ${fmtVd(r.vdiv)}/div ${d.ac?'AC':'DC'} ×1</span><span>${fmtTd(r.tdiv)}/div</span><span>${d.ch1==='probe'?'탐침 ×'+d.atten:'BNC 직결'}</span></div></div>
+    <div class="controls">
+      <div class="status">${item.rep+1}번째 · 함수 발생기 다이얼 <b class="mono">${fmtF(item.f)}</b> · ${d.vpp} Vp-p</div>
+      <div class="knob"><label for="td">TIME/DIV</label>${tdSel('td',r.tdiv)}<label for="vd">VOLT/DIV</label>${vdSel('vd',r.vdiv)}</div>
+      ${st.issue?`<div class="status bad">${st.issue}</div>`:`<div class="status">${d.n==='max'?`화면에 ${st.nUse}주기가 들어와요. 모두 읽어요.`:`${st.nUse}주기의 가로 길이를 읽어요.`}</div>`}
+      <div class="row"><button class="btn accent" id="readA" ${st.issue?'disabled':''}>눈금 읽고 기록</button></div>
+      <p class="fine">주기 경계는 파형이 가운데 가로선을 위로 지나는 점으로 잡아요. 한 번 읽을 때마다 조금씩 다르게 읽혀요.</p>
+    </div></div>${listA()}`;
+}
+function listA(){const r=S.run;return `<div><h3>A 기록</h3><ul class="reads">${r.recA.length?r.recA.map(x=>`<li>${fmtF(x.f)} · ${x.n}주기 ${fx(x.span,2)} div × ${fmtTd(x.tdiv)} → T ${sig(x.T*1e3,3)} ms · ${sig(x.Vpp,3)} Vp-p</li>`).join(''):'<li>아직 없음</li>'}</ul></div>`;}
+function bindA(){
+  const r=S.run,d=r.design;
+  if($('#td'))$('#td').onchange=e=>{r.tdiv=+e.target.value;r.cur=null;render();};
+  if($('#vd'))$('#vd').onchange=e=>{r.vdiv=+e.target.value;r.cur=null;render();};
+  if($('#readA'))$('#readA').onclick=()=>{
+    const item=r.qA[r.iA],st=stateA(item);
+    const sp=q02(st.span+gauss()*0.05),sv=q02(st.spanV+gauss()*0.05);
+    const rec={f:item.f,rep:item.rep,n:st.nUse,span:sp,tdiv:r.tdiv,vdiv:r.vdiv,T:sp*r.tdiv/st.nUse,dT:0.1*r.tdiv/st.nUse,Vpp:sv*r.vdiv,dV:0.1*r.vdiv,spanV:sv};
+    r.recA.push(rec);r.cur={idx:r.iA+1,span:sp};r.iA++;
+    log(`A ${fmtF(item.f)}: ${st.nUse}주기 ${fx(sp,2)} div × ${fmtTd(r.tdiv)} → T = ${sig(rec.T*1e3,3)} ms`);render();
+  };
+}
+/* B */
+function runB(){
+  const r=S.run,d=r.design;
+  if(r.iB>=r.qB.length)return `<div class="status go">B 측정을 모두 마쳤어요.</div>${listB()}`;
+  const item=r.qB[r.iB];if(!item.fT)item.fT=fTrueOf(item.f);
+  const st=stateB(item),w=2*Math.PI*item.fT;
+  const cb=r.curB[r.iB]||{};
+  const needDt=d.pmeth!=='xy',needXy=d.pmeth!=='dt';
+  const ch2=t=>st.ok?st.A2*Math.sin(w*t+st.phi):0.004*Math.sin(w*t*7.3)+0.003*gauss();
+  let scr,issue=null,markers=[];
+  if(r.mode==='yt'){
+    if(st.perScreen>25)issue='파형이 너무 빽빽해요. TIME/DIV를 줄여 보세요.';else if(st.nUse<1)issue='한 주기도 다 들어오지 않아요. TIME/DIV를 키워 보세요.';
+    else if(2*st.A1/r.vdiv>8)issue='CH1 파형이 위아래로 잘렸어요. VOLT/DIV를 키워 보세요.';
+    else if(st.ok&&2*st.A2/r.vdiv<0.5)issue='CH2 파형이 너무 납작해요. VOLT/DIV를 줄여 보세요.';
+    else if(st.ok&&st.dtDiv<0.3)issue='두 파형의 시간차가 0.3 div도 안 돼요. TIME/DIV를 줄여 시간차를 크게 보세요.';
+    if(cb.dt)markers=[{x:cb.dt.zero},{x:cb.dt.zero-cb.dt.D}];
+    scr=screenSVG({traces:[{fn:xd=>st.A1*Math.sin(w*xd*st.tdE)/r.vdiv,color:'var(--ch1)'},{fn:xd=>ch2(xd*st.tdE)/r.vdiv,color:'var(--ch2)'}],markers});
+  }else{
+    if(st.A1/r.vdiv>5)issue='타원이 좌우로 화면 밖에 나가요. VOLT/DIV를 키워 보세요.';
+    else if(st.ok&&st.A2/r.vdiv>4)issue='타원이 위아래로 잘렸어요. VOLT/DIV를 키워 보세요.';
+    else if(st.ok&&2*st.A2/r.vdiv<1)issue='타원이 너무 작아요. VOLT/DIV를 줄여 보세요.';
+    if(cb.xy)markers=[{y:cb.xy.sA/2},{y:-cb.xy.sA/2},{y:cb.xy.sB/2},{y:-cb.xy.sB/2}];
+    scr=screenSVG({xy:s=>[st.A1*Math.sin(s)/r.vdiv,(st.ok?st.A2*Math.sin(s+st.phi):0.004*Math.sin(7*s))/r.vdiv],markers});
+  }
+  if(!st.ok)issue=null;
+  const gndBad=!st.ok;
+  return `<div class="bench"><div class="scope">${scr}
+    <div class="ro"><span class="c1">CH1 ${fmtVd(r.vdiv)}/div</span><span class="c2">CH2 ${fmtVd(r.vdiv)}/div</span><span>${r.mode==='yt'?fmtTd(r.tdiv)+'/div':'X-Y 모드 (X=CH1, Y=CH2)'}</span></div></div>
+    <div class="controls">
+      <div class="status">${item.rep+1}번째 · 다이얼 <b class="mono">${fmtF(item.f)}</b> · 사인파 ${d.vpp} Vp-p</div>
+      <div class="chips"><button class="chip txt" data-mode="yt" aria-pressed="${r.mode==='yt'}">Y-T 모드</button><button class="chip txt" data-mode="xy" aria-pressed="${r.mode==='xy'}">X-Y 모드</button></div>
+      <div class="knob">${r.mode==='yt'?`<label for="td">TIME/DIV</label>${tdSel('td',r.tdiv)}`:''}<label for="vd">VOLT/DIV (두 채널 같게)</label>${vdSel('vd',r.vdiv)}</div>
+      ${gndBad?`<div class="status bad">CH2 신호가 거의 0 V예요. 접지 집게가 축전기와 저항 사이에 물려 있어서, 저항 양단이 접지로 묶여 버렸어요. 함수 발생기 출력에도 무리가 갈 수 있어요.</div><div class="row"><button class="btn" id="gndFix">접지 집게를 공통 접지 단자로 옮기기</button></div>`:
+        (issue?`<div class="status bad">${issue}</div>`:'')}
+      <div class="row">${needDt?`<button class="btn" id="readDt" ${r.mode!=='yt'||issue||gndBad||cb.dt?'disabled':''}>시간차와 주기 읽기${cb.dt?' ✓':''}</button>`:''}${needXy?`<button class="btn" id="readXy" ${r.mode!=='xy'||issue||gndBad||cb.xy?'disabled':''}>타원의 2a·2b 읽기${cb.xy?' ✓':''}</button>`:''}</div>
+      ${cb.dt?`<p class="fine mono">시간차 ${fx(cb.dt.D,2)} div · ${cb.dt.n}주기 ${fx(cb.dt.span,2)} div → φ = ${fx(cb.dt.phi,1)}°</p>`:''}
+      ${cb.xy?`<p class="fine mono">2a = ${fx(cb.xy.sA,2)} div · 2b = ${fx(cb.xy.sB,2)} div → φ = ${fx(cb.xy.phi,1)}°</p>`:''}
+      <p class="fine">${r.mode==='yt'?'CH2가 CH1보다 앞서요. 두 파형이 가운데 선을 위로 지나는 점 사이의 가로 거리를 읽어요.':'2a는 타원의 세로 전체 높이, 2b는 타원이 세로 중심선(x = 0)과 만나는 두 점 사이 거리예요.'}</p>
+    </div></div>${listB()}`;
+}
+function listB(){const r=S.run;return `<div><h3>B 기록</h3><ul class="reads">${r.recB.length?r.recB.map(x=>`<li>${fmtF(x.f)}${x.dt?` · 시간차 φ ${fx(x.dt.phi,1)}°`:''}${x.xy?` · 타원 φ ${fx(x.xy.phi,1)}°`:''}</li>`).join(''):'<li>아직 없음</li>'}</ul></div>`;}
+function bindB(){
+  const r=S.run,d=r.design;
+  app.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{r.mode=b.dataset.mode;render();});
+  if($('#td'))$('#td').onchange=e=>{r.tdiv=+e.target.value;render();};
+  if($('#vd'))$('#vd').onchange=e=>{r.vdiv=+e.target.value;render();};
+  if($('#gndFix'))$('#gndFix').onclick=()=>{r.gndFixed=true;log('CH2 접지 집게를 공통 접지로 옮김');render();};
+  const finish=()=>{const cb=r.curB[r.iB];const need=(d.pmeth!=='xy'?['dt']:[]).concat(d.pmeth!=='dt'?['xy']:[]);if(need.every(k=>cb[k])){const item=r.qB[r.iB];r.recB.push({f:item.f,rep:item.rep,dt:cb.dt||null,xy:cb.xy||null});r.iB++;}render();};
+  if($('#readDt'))$('#readDt').onclick=()=>{
+    const item=r.qB[r.iB],st=stateB(item);const cb=r.curB[r.iB]=r.curB[r.iB]||{};
+    const sp=q02(st.nUse/st.perDiv+gauss()*0.05),D=q02(st.dtDiv+gauss()*0.05);
+    const Pd=sp/st.nUse,dP=0.1/st.nUse;const phi=360*D/Pd;const dphi=360*Math.sqrt((0.1/Pd)**2+(D*dP/Pd**2)**2);
+    const zero=Math.min(10,1/st.perDiv);
+    cb.dt={n:st.nUse,span:sp,D,phi,dphi,tdiv:r.tdiv,fM:st.nUse/(sp*r.tdiv),zero};
+    log(`B ${fmtF(item.f)} 시간차: ${fx(D,2)} div, ${st.nUse}주기 ${fx(sp,2)} div → φ = ${fx(phi,1)}°`);finish();
+  };
+  if($('#readXy'))$('#readXy').onclick=()=>{
+    const item=r.qB[r.iB],st=stateB(item);const cb=r.curB[r.iB]=r.curB[r.iB]||{};
+    const sA=q02(2*st.A2/r.vdiv+gauss()*0.05),sB=q02(2*st.A2*Math.sin(st.phi)/r.vdiv+gauss()*0.05);
+    const ratio=clamp(sB/sA,0,1);const phi=Math.asin(ratio)*DEG;
+    const dphi=DEG*Math.sqrt((0.1/sA)**2+(sB*0.1/sA**2)**2)/Math.sqrt(Math.max(1e-4,1-ratio*ratio));
+    cb.xy={sA,sB,phi,dphi};
+    log(`B ${fmtF(item.f)} 타원: 2a ${fx(sA,2)} div, 2b ${fx(sB,2)} div → φ = ${fx(phi,1)}°`);finish();
+  };
+}
+
+/* ---------- 4. 분석 ---------- */
+function fitLine(pts){
+  const n=pts.length;if(n<2)return null;
+  const mx=mean(pts.map(p=>p.x)),my=mean(pts.map(p=>p.y));
+  let sxx=0,sxy=0,syy=0;pts.forEach(p=>{sxx+=(p.x-mx)**2;sxy+=(p.x-mx)*(p.y-my);syy+=(p.y-my)**2;});
+  if(sxx===0)return null;
+  const m=sxy/sxx,b=my-m*mx;let ss=0;pts.forEach(p=>ss+=(p.y-m*p.x-b)**2);
+  const s2=n>2?ss/(n-2):NaN;
+  return {m,b,r2:syy?sxy*sxy/(sxx*syy):1,sm:Math.sqrt(s2/sxx),sb:Math.sqrt(s2*(1/n+mx*mx/sxx)),n};
+}
+function niceStep(range){const raw=range/4;const p=Math.pow(10,Math.floor(Math.log10(raw||1)));const m=raw/p;return (m<1.5?1:m<3?2:m<7?5:10)*p;}
+function fmtTick(v){const a=Math.abs(v);if(a<1e-12)return '0';if(a>=100)return v.toFixed(0);if(a>=1)return +v.toFixed(2)+'';return +v.toPrecision(2)+'';}
+function plot({pts,xLabel,yLabel,line,curve,x0=0,y0=0,W=380,H=250}){
+  if(!pts.length)return `<p class="fine">그릴 점이 없어요.</p>`;
+  const pl=52,pr=12,pt=12,pb=38;
+  const xa=Math.min(x0,...pts.map(p=>p.x)),xb=Math.max(...pts.map(p=>p.x))*1.08||1;
+  let ya=Math.min(y0,...pts.map(p=>p.y-(p.e||0))),yb=Math.max(...pts.map(p=>p.y+(p.e||0)));yb+=(yb-ya)*0.12||1;
+  const X=x=>pl+(x-xa)/(xb-xa)*(W-pl-pr),Y=y=>H-pb-(y-ya)/(yb-ya)*(H-pt-pb);
+  let g='';const sx=niceStep(xb-xa),sy=niceStep(yb-ya);
+  for(let v=Math.ceil(xa/sx)*sx;v<=xb+1e-12;v+=sx)g+=`<line x1="${X(v)}" x2="${X(v)}" y1="${pt}" y2="${H-pb}" stroke="var(--line)"/><text x="${X(v)}" y="${H-pb+14}" font-size="10" text-anchor="middle" fill="var(--muted)" font-family="IBM Plex Mono,monospace">${fmtTick(v)}</text>`;
+  for(let v=Math.ceil(ya/sy)*sy;v<=yb+1e-12;v+=sy)g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${Y(v)+3}" font-size="10" text-anchor="end" fill="var(--muted)" font-family="IBM Plex Mono,monospace">${fmtTick(v)}</text>`;
+  if(curve){let dd='';for(let i=0;i<=120;i++){const x=xa+(xb-xa)*i/120;const y=curve(x);if(!isFinite(y))continue;dd+=(dd?'L':'M')+fx(X(x),1)+' '+fx(Y(clamp(y,ya,yb)),1);}g+=`<path d="${dd}" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="5 3"/>`;}
+  if(line)g+=`<line x1="${X(xa)}" y1="${Y(line.m*xa+line.b)}" x2="${X(xb)}" y2="${Y(line.m*xb+line.b)}" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="5 3"/>`;
+  pts.forEach(p=>{if(p.e)g+=`<line x1="${fx(X(p.x),1)}" x2="${fx(X(p.x),1)}" y1="${fx(Y(p.y-p.e),1)}" y2="${fx(Y(p.y+p.e),1)}" stroke="var(--s2)" stroke-width="1.2"/>`;g+=`<circle cx="${fx(X(p.x),1)}" cy="${fx(Y(p.y),1)}" r="3.6" fill="var(--s2)"/>`;});
+  g+=`<text x="${(pl+W-pr)/2}" y="${H-6}" font-size="11" text-anchor="middle" fill="var(--ink)">${xLabel}</text><text x="12" y="${(pt+H-pb)/2}" font-size="11" text-anchor="middle" fill="var(--ink)" transform="rotate(-90 12 ${(pt+H-pb)/2})">${yLabel}</text>`;
+  return `<div class="plotwrap"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${xLabel}에 따른 ${yLabel} 그래프"><rect x="${pl}" y="${pt}" width="${W-pl-pr}" height="${H-pt-pb}" fill="none" stroke="var(--line)"/>${g}</svg></div>`;
+}
+function aggA(){
+  const by={};S.run.recA.forEach(x=>(by[x.f]=by[x.f]||[]).push(x));
+  return Object.keys(by).map(Number).sort((a,b)=>a-b).map(f=>{const a=by[f];const Ts=a.map(x=>x.T);const T=mean(Ts);
+    const half=a.length>1?(Math.max(...Ts)-Math.min(...Ts))/2:0;const dT=Math.max(half,mean(a.map(x=>x.dT))/Math.sqrt(a.length));
+    return {f,T,dT,n:a.length,Vpp:mean(a.map(x=>x.Vpp)),recs:a};});
+}
+function fitA(){const ag=aggA();return {ag,F:fitLine(ag.map(p=>({x:1e3/p.f,y:p.T*1e3})))};}
+function renderAna(){
+  const r=S.run,d=r.design,an=S.ana,ses=S.ses;
+  const {ag,F}=fitA();
+  const k=F?1/F.m:NaN,dk=F?F.sm/(F.m*F.m):NaN;
+  const relPts=r.recA.map(x=>({x:x.span,y:100*0.1/x.span}));
+  const ampMean=mean(r.recA.map(x=>x.Vpp));
+  const notes=[];
+  if(d.ch1==='probe'&&d.atten===10)notes.push('읽은 진폭이 다이얼 진폭의 약 1/10이에요. 탐침 스위치와 오실로스코프 채널 설정을 함께 확인해 보세요.');
+  if(d.ac&&d.wave==='square'&&d.fdials.some(f=>f<=200))notes.push('저주파 사각파의 윗면이 비스듬히 처져 보였을 거예요. AC 결합이 파형을 바꾼 것인지 생각해 보세요.');
+  if(!d.cal)notes.push('이번에는 오실로스코프 눈금을 점검하지 않고 측정했어요. 그래도 기울기를 다이얼 탓으로만 볼 수 있을지 따져 보세요.');
+  else if(!r.calFixed)notes.push('CAL 점검에서 주기가 1 ms와 다르게 읽혔는데 VARIABLE 손잡이를 그대로 두었어요.');
+  const claimOpts=[['ok','다이얼은 불확도 안에서 정확하다'],['off','다이얼이 실제 진동수와 어긋나 있다'],['unk','이 측정만으로는 판단할 수 없다']];
+  const trueK=ses.kf*hEff();
+  let html=`<section class="panel">
+    <h2>A. 다이얼 검증</h2>
+    <div class="tablewrap"><table><thead><tr><th>다이얼 (Hz)</th><th>측정 수</th><th>T 평균 (ms)</th><th>± (ms)</th><th>1/f<sub>다이얼</sub> (ms)</th><th>f<sub>측정</sub> = 1/T (Hz)</th><th>Vp-p (V)</th></tr></thead><tbody>
+      ${ag.map(p=>`<tr><td class="mono">${p.f}</td><td class="mono">${p.n}</td><td class="mono">${sig(p.T*1e3,4)}</td><td class="mono">${sig(p.dT*1e3,2)}</td><td class="mono">${sig(1e3/p.f,4)}</td><td class="mono">${sig(1/p.T,4)}</td><td class="mono">${sig(p.Vpp,3)}</td></tr>`).join('')}
+    </tbody></table></div>
+    <p class="help">주기 T는 1/f에 비례하니까, T를 다이얼의 1/f에 대해 그리면 직선이 돼요. 다이얼이 정확하면 기울기는 1, 절편은 0이에요. 실제 진동수가 다이얼의 k배라면 기울기는 1/k예요.</p>
+    <div class="formula">T = (1/k) · (1/f<sub>다이얼</sub>) + b &nbsp;&nbsp;→&nbsp;&nbsp; k = 1/기울기</div>
+    <div class="plots">${plot({pts:ag.map(p=>({x:1e3/p.f,y:p.T*1e3,e:p.dT*1e3})),xLabel:'1/f 다이얼 (ms)',yLabel:'측정 주기 T (ms)',line:F})}
+      ${plot({pts:relPts,xLabel:'읽은 가로 길이 (div)',yLabel:'주기의 상대 불확도 (%)',curve:x=>10/x})}</div>
+    <div class="stats">
+      <div class="stat"><span class="k">기울기 (1/k)</span><span class="v">${F?sig(F.m,4):'—'}</span></div>
+      <div class="stat"><span class="k">± 기울기</span><span class="v">${F&&isFinite(F.sm)?sig(F.sm,2):'—'}</span></div>
+      <div class="stat"><span class="k">절편 b (ms)</span><span class="v">${F?sig(F.b,2):'—'}</span></div>
+      <div class="stat"><span class="k">다이얼 보정 k</span><span class="v">${isFinite(k)?sig(k,4):'—'}${isFinite(dk)?` ± ${sig(dk,1)}`:''}</span></div>
+      <div class="stat"><span class="k">R²</span><span class="v">${F?fx(F.r2,4):'—'}</span></div>
+      <div class="stat"><span class="k">진폭 평균 / 다이얼</span><span class="v">${sig(ampMean/d.vpp,3)}</span></div>
+    </div>
+    <p class="fine">오른쪽 그래프의 점선은 눈금을 ±0.1 div로 읽을 때의 상대 불확도 0.1/(읽은 길이)예요. 기울기의 ±는 점 3개 이상일 때 잔차로 구한 표준 오차예요.</p>
+    ${notes.length?`<ul class="notes">${notes.map(t=>`<li class="note">${t}</li>`).join('')}</ul>`:''}
+    <div class="field"><h3>내 판정</h3>
+      <div class="chips">${claimOpts.map(([kk,l])=>`<button class="chip txt" data-claim="${kk}" aria-pressed="${an.claim===kk}">${l}</button>`).join('')}</div>
+      <div class="row"><button class="btn" id="revA" ${an.claim?'':'disabled'}>숨은 값과 비교하기</button></div>
+      ${an.revealA?`<div class="verdict ${Math.abs(k-ses.kf)<=Math.max(2*(dk||0),0.01)?'good':'off'}">
+        실제 함수 발생기의 진동수는 다이얼 값의 <b class="mono">${fx(ses.kf,3)}</b>배였어요.
+        ${!r.calFixed?`그런데 오실로스코프 시간축 VARIABLE이 CAL에서 벗어나 있어서, 실제 시간/눈금이 표시값의 ${fx(ses.h,3)}배였어요. 그래서 이 측정이 가리키는 k는 ${fx(ses.kf,3)} × ${fx(ses.h,3)} ≈ <b class="mono">${fx(trueK,3)}</b>에 가까워져요. 다이얼 오차와 오실로스코프 오차가 한데 섞인 셈이에요.`:'오실로스코프 시간축은 CAL 위치에 맞춰져 있었어요.'}
+        내가 구한 k = ${isFinite(k)?sig(k,4):'—'}.
+      </div>`:''}</div>
+  </section>`;
+  if(d.doPhase&&r.recB.length){
+    const meths=[];if(r.recB.some(x=>x.xy))meths.push('xy');if(r.recB.some(x=>x.dt))meths.push('dt');
+    if(!an.pmeth||!meths.includes(an.pmeth))an.pmeth=meths[0];
+    const xopts=[['dial','다이얼 f'],['cal','A의 보정식 k·f'],['meas','B 화면에서 잰 f']].filter(([kk])=>kk!=='cal'||isFinite(k)).filter(([kk])=>kk!=='meas'||r.recB.some(x=>x.dt));
+    if(!xopts.some(([kk])=>kk===an.xaxis))an.xaxis='dial';
+    const fOf=x=>an.xaxis==='cal'?k*x.f:an.xaxis==='meas'&&x.dt?x.dt.fM:x.f;
+    const pb=r.recB.filter(x=>x[an.pmeth]).map(x=>{const ph=x[an.pmeth].phi,dph=x[an.pmeth].dphi;const t=Math.tan(ph/DEG);const dt=dph/DEG/Math.cos(ph/DEG)**2;return {x:1e3/fOf(x),y:t,e:dt,f:x.f,ph,dph};});
+    const FB=fitLine(pb.map(p=>({x:p.x*1e-3,y:p.y})));
+    const RC=FB&&FB.m>0?1/(2*Math.PI*FB.m):NaN,Cest=RC/ses.R,dC=FB?Cest*FB.sm/FB.m:NaN;
+    html+=`<section class="panel">
+      <h2>B. 위상 상자 속 축전기</h2>
+      <div class="tablewrap"><table><thead><tr><th>다이얼 (Hz)</th><th>φ 시간차 (°)</th><th>φ 타원 (°)</th><th>B에서 잰 f (Hz)</th></tr></thead><tbody>
+        ${r.recB.map(x=>`<tr><td class="mono">${x.f}</td><td class="mono">${x.dt?fx(x.dt.phi,1)+' ± '+fx(x.dt.dphi,1):'—'}</td><td class="mono">${x.xy?fx(x.xy.phi,1)+' ± '+fx(x.xy.dphi,1):'—'}</td><td class="mono">${x.dt?sig(x.dt.fM,4):'—'}</td></tr>`).join('')}
+      </tbody></table></div>
+      <p class="help">출력을 저항 양단에서 꺼내는 C–R 회로에서는 tan φ = 1/(2πfRC)예요. tan φ를 1/f에 대해 그리면 원점을 지나는 직선이 되고, 기울기 s로부터 RC = 1/(2πs)를 구할 수 있어요. R = 1.00 kΩ이에요.</p>
+      <div class="formula">tan φ = (1/2πRC) · (1/f) &nbsp;&nbsp;→&nbsp;&nbsp; C = 1 / (2π · R · s)</div>
+      <div class="field"><h3>어느 φ와 어느 f를 쓸까요?</h3>
+        <div class="chips">${meths.map(mm=>`<button class="chip txt" data-pmeth="${mm}" aria-pressed="${an.pmeth===mm}">${mm==='xy'?'타원으로 잰 φ':'시간차로 잰 φ'}</button>`).join('')}</div>
+        <div class="chips">${xopts.map(([kk,l])=>`<button class="chip txt" data-xaxis="${kk}" aria-pressed="${an.xaxis===kk}">${l}</button>`).join('')}</div></div>
+      <div class="plots">${plot({pts:pb.map(p=>({x:p.x,y:p.y,e:p.e})),xLabel:'1/f (ms)',yLabel:'tan φ',line:FB?{m:FB.m*1e-3,b:FB.b}:null})}</div>
+      <div class="stats">
+        <div class="stat"><span class="k">기울기 s (1/s)</span><span class="v">${FB?sig(FB.m,4):'—'}</span></div>
+        <div class="stat"><span class="k">절편</span><span class="v">${FB?sig(FB.b,2):'—'}</span></div>
+        <div class="stat"><span class="k">RC (ms)</span><span class="v">${isFinite(RC)?sig(RC*1e3,3):'—'}</span></div>
+        <div class="stat"><span class="k">C (µF)</span><span class="v">${isFinite(Cest)?sig(Cest*1e6,3):'—'}${isFinite(dC)?` ± ${sig(dC*1e6,1)}`:''}</span></div>
+      </div>
+      ${pb.length<2?'<p class="fine">진동수 두 개 이상을 측정해야 직선을 그을 수 있어요.</p>':''}
+      <div class="row"><button class="btn" id="revB" ${isFinite(Cest)?'':'disabled'}>숨은 축전기와 비교하기</button></div>
+      ${an.revealB?`<div class="verdict ${Math.abs(Cest-ses.C)/ses.C<0.08?'good':'off'}">상자 속 축전기는 <b class="mono">${fx(ses.C*1e6,2)} µF</b>였어요. 내가 구한 값은 ${sig(Cest*1e6,3)} µF로 ${fx(100*(Cest-ses.C)/ses.C,1)} % 차이가 나요.
+        ${an.xaxis==='dial'?' 가로축에 다이얼 값을 그대로 썼다면, 다이얼 오차가 C에 그대로 옮겨졌을 수 있어요.':''}${an.xaxis==='meas'&&!r.calFixed?' B 화면에서 잰 f는 VARIABLE이 맞지 않은 시간축으로 잰 값이에요.':''}</div>`:''}
+    </section>`;
+  }
+  const Q=[
+    ['q1',`CAL 점검을 ${d.cal?(r.calFixed?'하고 VARIABLE을 맞췄어요':'했지만 VARIABLE은 그대로 두었어요'):'하지 않았어요'}. 오실로스코프가 틀려 있었다면 A의 기울기는 어느 쪽으로 바뀌었을까요? 다이얼을 검증할 때 '기준 기기'를 먼저 검증해야 하는 이유를 설명해 보세요.`],
+    ['q2','오른쪽 그래프에서 읽은 가로 길이가 길수록 상대 불확도가 어떻게 변했나요? 같은 다이얼 값에서 1주기만 읽을 때와 화면 가득 읽을 때를 비교해 TIME/DIV를 고르는 규칙을 세워 보세요.'],
+    ['q3',d.ch1==='probe'&&d.atten===10?'읽은 진폭이 다이얼의 약 1/10이었어요. 진동수 측정은 왜 영향을 받지 않았나요? 이런 실수가 실제 회로 실험에서 어떤 결론을 망칠 수 있을까요?':'탐침 스위치를 ×10에 둔 채 오실로스코프 채널을 ×1로 두면 무엇이 달라질지 예측해 보세요. 주기와 진폭 중 어느 쪽이 틀어지나요?'],
+    ['q4',d.doPhase?'φ가 90°에 가까울 때 타원 방법(sin⁻¹(2b/2a))과 시간차 방법 중 어느 쪽 불확도가 더 커지나요? 표의 ± 값과 sin 함수의 기울기로 설명해 보세요.':'위상 상자를 썼다면 두 신호의 위상차를 어떤 두 가지 방법으로 잴 수 있었을지 설계해 보세요.'],
+    ['q5','키트에서 실제 오실로스코프 대신 다른 기기로 진동수를 재야 한다면, 무엇을 믿을 기준 신호로 삼고 어떻게 점검할지 계획해 보세요.']
+  ];
+  html+=`<section class="panel"><h2>생각해 볼 질문</h2><ol class="qs">${Q.map(([kk,q])=>`<li><p>${q}</p><textarea data-q="${kk}">${esc(an.answers[kk]||'')}</textarea></li>`).join('')}</ol></section>
+  <section class="panel"><h2>키트 실험으로 넘어갈 때</h2>
+    <ul class="notes">
+      <li>실제 오실로스코프와 함수 발생기는 키트에 넣기 어려운 장비예요. 스마트폰 오실로스코프·소리 발생 앱 같은 대체 방법을 포함한 키트 구성은 원장 검토 후 확정해요.</li>
+      <li>어떤 기기를 쓰든 이번 실험의 순서는 그대로예요. 먼저 믿을 기준(CAL 신호처럼 값을 아는 신호)으로 측정 기기를 점검하고, 그다음 검증할 대상을 재요.</li>
+      <li>여기서 정한 진동수 범위, 읽을 주기 수, 반복 횟수를 기록지에 남겨 두고 키트 실험의 설계로 가져가세요. 실제 측정에서 기울기와 R²가 이 화면보다 나빠진다면, 그 이유를 찾는 것이 좋은 탐구 질문이 돼요.</li>
+    </ul>
+    <div class="row"><button class="btn ghost" id="copy">분석 내용 복사</button></div>
+  </section>`;
+  app.innerHTML=html;
+  app.querySelectorAll('[data-claim]').forEach(b=>b.onclick=()=>{an.claim=b.dataset.claim;log('A 판정: '+claimOpts.find(c=>c[0]===an.claim)[1]);render();});
+  $('#revA').onclick=()=>{an.revealA=true;log('A 숨은 값과 비교');render();};
+  app.querySelectorAll('[data-pmeth]').forEach(b=>b.onclick=()=>{an.pmeth=b.dataset.pmeth;render();});
+  app.querySelectorAll('[data-xaxis]').forEach(b=>b.onclick=()=>{an.xaxis=b.dataset.xaxis;log('B 가로축: '+b.textContent);render();});
+  if($('#revB'))$('#revB').onclick=()=>{an.revealB=true;log('B 숨은 축전기와 비교');render();};
+  app.querySelectorAll('[data-q]').forEach(t=>t.oninput=e=>an.answers[t.dataset.q]=e.target.value);
+  $('#copy').onclick=()=>{
+    const L=['PHY4-10 함수 발생기 다이얼, 오실로스코프로 검증하기',`CAL 점검: ${d.cal?(r.calFixed?'함(VARIABLE 맞춤)':'함(VARIABLE 그대로)'):'안 함'} · ${d.ch1==='probe'?'탐침 ×'+d.atten:'BNC'} · ${d.ac?'AC':'DC'} · ${d.n==='max'?'화면 가득':d.n+'주기'} 읽기`,'','[A] f다이얼(Hz)\tT(ms)\t±(ms)\tVpp(V)'];
+    ag.forEach(p=>L.push(`${p.f}\t${sig(p.T*1e3,4)}\t${sig(p.dT*1e3,2)}\t${sig(p.Vpp,3)}`));
+    if(F)L.push(`T–1/f 기울기 ${sig(F.m,4)} ± ${sig(F.sm,2)}, 절편 ${sig(F.b,2)} ms, k = ${sig(k,4)}, R² = ${fx(F.r2,4)}`);
+    if(an.claim)L.push('판정: '+claimOpts.find(c=>c[0]===an.claim)[1]);
+    if(d.doPhase&&r.recB.length){L.push('','[B] f다이얼(Hz)\tφ시간차(°)\tφ타원(°)');r.recB.forEach(x=>L.push(`${x.f}\t${x.dt?fx(x.dt.phi,1):'-'}\t${x.xy?fx(x.xy.phi,1):'-'}`));}
+    L.push('');Q.forEach(([kk],i)=>L.push(`Q${i+1}. ${an.answers[kk]||''}`));
+    const txt=L.join('\n');
+    (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>{$('#copy').textContent='복사했어요';},()=>{prompt('아래 내용을 복사하세요',txt);});
+  };
+}
+
+/* ---------- 기록지 ---------- */
+function renderNotebook(){
+  const dt=new Date();
+  $('#nbdate').textContent=`${dt.getFullYear()}. ${dt.getMonth()+1}. ${dt.getDate()} · 다이얼 검증`;
+  const d=S.step>=1?S.design:null;
+  let used=null;
+  if(d){used=new Set(['scope','fg']);used.add(d.ch1);if(d.doPhase){used.add('box');used.add('probe');}}
+  const picked=[...S.picked].sort((a,b)=>used?(used.has(b)-used.has(a)):0);
+  let h=`<section><h3>준비물 <span class="fine mono">${picked.length}</span></h3>`;
+  h+=picked.length?`<ul class="kit">${picked.map(id=>`<li class="${used?(used.has(id)?'use':'off'):''}">${ico(id)}<span>${esc(ALL[id].name)}</span></li>`).join('')}</ul>`:`<p class="fine">고르는 대로 여기에 쌓여요.</p>`;
+  if(used)h+=`<p class="fine">테두리가 진한 것이 이번 설계에서 쓰는 준비물이에요.</p>`;
+  h+=`</section>`;
+  if(d){h+=`<section><h3>설계 조건</h3><dl class="dl">
+    <dt>다이얼</dt><dd>${d.fdials.map(fmtF).join(', ')||'—'}</dd>
+    <dt>파형</dt><dd>${{sine:'사인파',square:'사각파',tri:'삼각파'}[d.wave]} ${d.vpp} Vp-p</dd>
+    <dt>읽기</dt><dd>${d.n==='max'?'화면 가득':d.n+'주기'} · ${d.reps}번</dd>
+    <dt>입력</dt><dd>${d.ch1==='probe'?'탐침 ×'+d.atten:'BNC'} · ${d.ac?'AC':'DC'}</dd>
+    <dt>점검</dt><dd>${d.cal?'CAL 점검':'안 함'}${S.run&&S.run.calFixed?' · VARIABLE 맞춤':''}</dd>
+    ${d.doPhase?`<dt>위상</dt><dd>${d.pfreqs.map(fmtF).join(', ')} · ${{xy:'타원',dt:'시간차',both:'두 방법'}[d.pmeth]}</dd>`:''}</dl>
+    ${d.hyp?`<p class="fine">가설: ${esc(d.hyp)}</p>`:''}</section>`;}
+  if(S.run&&S.run.recA.length){const ag=aggA();h+=`<section><h3>측정값</h3><table class="nbtable"><thead><tr><th>다이얼</th><th>T (ms)</th><th>n</th></tr></thead><tbody>${ag.map(p=>`<tr><td>${fmtF(p.f)}</td><td class="mono">${sig(p.T*1e3,4)}</td><td class="mono">${p.n}</td></tr>`).join('')}</tbody></table>${S.run.recB.length?`<p class="fine">위상 측정 ${S.run.recB.length}건</p>`:''}</section>`;}
+  h+=`<section><h3>기록</h3>${S.log.length?`<ul class="entries">${S.log.slice(-40).map(e=>`<li class="${e.kind}"><time>${e.t}</time><div><span>${esc(e.text)}</span> <small>· ${esc(e.where)}</small></div></li>`).join('')}</ul>`:`<p class="fine">실험하면서 생긴 일과 메모가 시간순으로 남아요.</p>`}</section>`;
+  $('#nbdyn').innerHTML=h;
+  const memos=S.log.filter(e=>e.kind==='memo').length;$('#nbtoggle').textContent=`기록지 열기${memos?` · 메모 ${memos}`:''}`;
+}
+$('#memoAdd').onclick=()=>{const v=$('#memo').value.trim();if(!v){$('#memo').focus();return;}log(v,'memo');$('#memo').value='';renderNotebook();const nb=$('#nb');nb.scrollTop=nb.scrollHeight;};
+$('#nbtoggle').onclick=()=>$('#nb').classList.add('open');
+$('#nbclose').onclick=()=>$('#nb').classList.remove('open');
+
+render();
+})();
+</script>
+</body>
+</html>

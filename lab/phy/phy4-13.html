@@ -1,0 +1,858 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="sdlab-version" content="2026-12-17">
+<title>PHY4-13 수레의 숨은 질량, 힘–가속도 그래프로 찾기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@700;800&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<style>
+/* 레이아웃: 실험대 + 고정 기록지, 4단계. 기억에 남을 요소는 수레·도르래·추가 움직이는 옆모습 실험대 하나 */
+:root{
+  --bg:#F7F4EE;--surface:#FFFFFF;--surface-2:#FBFAF7;--ink:#0F1A2D;--muted:#565D69;--line:#E4DED3;
+  --accent:#2F4AA0;--accent-soft:#E7EBF7;--s2:#B8601A;--s3:#2F5FC0;--ok:#1F7A55;--warn:#A55A00;--warn-soft:#FBEFDD;
+  --tint:#BCDCE7;--sheet:#FFFFFF;--rule:#A9AEB6;--nbline:#EFE9DE;--film:#1B2329;--film-ink:#E8EEF0;
+  --f-display:"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --f-body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F1A2D;--surface:#17243B;--surface-2:#202C42;--ink:#F3F0EA;--muted:#A7B0BE;--line:#2B3A55;
+    --accent:#93A9F2;--accent-soft:#2D3C5C;--s2:#E8A24A;--s3:#82A8F2;--ok:#5CC897;--warn:#E8A24A;--warn-soft:#33270F;
+    --tint:#3A6270;--sheet:#17243B;--rule:#2B3A55;--nbline:#1E2B44;--film:#0C1114;--film-ink:#DCE6E9;color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F1A2D;--surface:#17243B;--surface-2:#202C42;--ink:#F3F0EA;--muted:#A7B0BE;--line:#2B3A55;
+  --accent:#93A9F2;--accent-soft:#2D3C5C;--s2:#E8A24A;--s3:#82A8F2;--ok:#5CC897;--warn:#E8A24A;--warn-soft:#33270F;
+  --tint:#3A6270;--sheet:#17243B;--rule:#2B3A55;--nbline:#1E2B44;--film:#0C1114;--film-ink:#DCE6E9;color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+html,body{background:var(--bg);color:var(--ink)}
+body{margin:0;font-family:var(--f-body);font-size:15px;line-height:1.6;padding:20px 16px 48px}
+[hidden]{display:none!important}
+.sdback{display:inline-flex;align-items:center;gap:6px;font-family:var(--f-mono);font-size:12px;letter-spacing:.06em;color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 12px;align-self:flex-start}
+.sdback:hover,.sdback:focus-visible{color:var(--ink);border-color:var(--ink)}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:20px;align-items:start}
+#app{display:flex;flex-direction:column;gap:20px;min-width:0}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.25}
+h1{font-size:clamp(24px,5vw,34px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:20px;font-weight:800}
+h3{font-size:15px;font-weight:700}
+p{margin:0}
+.lede{color:var(--muted);max-width:62ch}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.fine{font-size:12.5px;color:var(--muted)}
+header{display:flex;flex-direction:column;gap:8px}
+.codeline{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.codeline b{color:var(--ink);font-weight:600;font-size:13px}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{counter-increment:s;font-size:12px;color:var(--muted);border-top:3px solid var(--line);padding-top:6px;min-width:0}
+.steps li::before{content:counter(s) " ";font-family:var(--f-mono);font-weight:600}
+.steps li.on{color:var(--ink);border-color:var(--accent);font-weight:600}
+.steps li.done{color:var(--ink);border-color:var(--ink)}
+.topnav{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.step-tag{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.shelf-title{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.item{all:unset;box-sizing:border-box;cursor:pointer;background:var(--surface-2);border:1.5px solid var(--line);border-radius:8px;padding:8px 10px 8px 6px;display:grid;grid-template-columns:40px minmax(0,1fr);gap:8px;align-items:center;min-width:0}
+.item svg{width:40px;height:40px}
+.item div{display:flex;flex-direction:column;min-width:0}
+.item b{font-weight:600;font-size:14px;line-height:1.35}
+.item span{font-size:12px;color:var(--muted);line-height:1.4}
+.item[aria-pressed="true"]{border-color:var(--ink);background:var(--surface);box-shadow:inset 0 0 0 1px var(--ink)}
+.item[aria-pressed="true"] b::before{content:"✓ ";color:var(--accent)}
+.item:focus-visible,.btn:focus-visible,.chip:focus-visible,input:focus-visible,textarea:focus-visible,.cell:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+svg.ico{fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+svg.ico .f{fill:var(--tint);stroke:none}
+.btn{all:unset;box-sizing:border-box;cursor:pointer;font-family:var(--f-body);font-weight:600;font-size:14px;padding:10px 16px;border-radius:8px;background:var(--ink);color:var(--bg);text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.accent{background:var(--accent);color:#fff}
+.btn.big{padding:14px 22px;font-size:16px}
+.btn[disabled]{opacity:.38;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row.end{justify-content:flex-end}
+.notes{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.notes li{font-size:13.5px;padding:8px 10px;border-radius:6px;background:var(--surface-2);border-left:3px solid var(--muted)}
+.notes li.block{border-color:var(--accent);background:var(--accent-soft)}
+.notes li.note{border-color:var(--warn);background:var(--warn-soft)}
+.notes li.okay{border-color:var(--ok)}
+.safety{font-size:13.5px;padding:10px 12px;border-radius:8px;background:var(--warn-soft);border:1px solid var(--warn)}
+.safety b{color:var(--warn)}
+.field{display:flex;flex-direction:column;gap:8px;padding-block:12px;border-top:1px solid var(--line)}
+.field:first-of-type{border-top:0;padding-top:0}
+.help{font-size:12.5px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{all:unset;box-sizing:border-box;cursor:pointer;padding:6px 12px;border-radius:999px;border:1.5px solid var(--line);font-size:13.5px}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip[disabled]{opacity:.35;cursor:not-allowed}
+.sub{display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px 10px;align-items:center}
+.sub>span{font-size:13px;color:var(--muted)}
+@media (max-width:520px){.sub{grid-template-columns:1fr}}
+input[type=text],textarea{font:inherit;color:var(--ink);background:var(--surface-2);border:1.5px solid var(--line);border-radius:6px;padding:8px 10px;width:100%}
+textarea{min-height:68px;resize:vertical}
+/* 실험대 */
+.film{background:var(--film);border-radius:10px;padding:10px;color:var(--film-ink)}
+.film svg{width:100%;height:auto;display:block}
+.film .cap{font-family:var(--f-mono);font-size:11px;opacity:.75;display:flex;justify-content:space-between;gap:8px;padding:2px 4px 0}
+.status{font-size:13.5px;background:var(--surface-2);border-radius:8px;padding:10px 12px;border:1px solid var(--line)}
+.readout{font-family:var(--f-mono);font-size:22px;font-weight:600;background:var(--ink);color:var(--bg);border-radius:8px;padding:8px 14px;display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-variant-numeric:tabular-nums;flex-wrap:wrap}
+.readout small{font-size:11px;opacity:.7;font-weight:400}
+.grid-runs{display:grid;gap:4px;font-size:12.5px}
+.grid-runs .cell{all:unset;box-sizing:border-box;cursor:pointer;border:1.5px solid var(--line);border-radius:6px;padding:5px 4px;text-align:center;font-family:var(--f-mono);background:var(--surface-2);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grid-runs .cell.done{background:var(--accent-soft);border-color:var(--accent)}
+.grid-runs .cell.sel{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.grid-runs .hd{font-size:11px;color:var(--muted);text-align:center;align-self:end}
+.grid-runs .rl{font-size:12px;font-weight:600;align-self:center;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+th{font-weight:600;color:var(--muted);font-size:12px}
+td:first-child,th:first-child{text-align:left}
+td.mono{font-family:var(--f-mono)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.stat{background:var(--surface-2);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.stat .k{font-size:12px;color:var(--muted)}
+.stat .v{font-family:var(--f-mono);font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
+.plots{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.plots svg{width:100%;height:auto;display:block}
+.qs{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px}
+pre.report{white-space:pre-wrap;font-family:var(--f-mono);font-size:12.5px;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:12px;margin:0;max-height:300px;overflow:auto}
+.reveal{border:1.5px dashed var(--ok);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:6px;font-size:13.5px}
+/* 기록지 */
+.nb{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);max-height:calc(100vh - 24px);overflow:auto;background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:14px;background-image:linear-gradient(var(--nbline) 1px,transparent 1px);background-size:100% 26px;background-position:0 12px}
+.nb-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.nb section{display:flex;flex-direction:column;gap:6px}
+.nb h3{font-size:13px}
+.kit{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px}
+.kit li{font-size:12px;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:2px 7px}
+.kit li.off{opacity:.45;text-decoration:line-through}
+.kit li.use{border-color:var(--ink)}
+.dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:12.5px;margin:0}
+.dl dt{color:var(--muted)}.dl dd{margin:0}
+.nbtable{width:100%;font-size:12px;background:var(--surface);border-radius:6px}
+.nbtable th,.nbtable td{padding:4px 5px}
+.entries{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:12.5px}
+.entries li{display:grid;grid-template-columns:38px 1fr;gap:6px;line-height:1.45}
+.entries time{font-family:var(--f-mono);color:var(--muted);font-size:11px;padding-top:1px}
+.entries li.memo span{color:var(--accent);font-weight:500}
+.entries small{color:var(--muted);font-size:11px}
+.memo-in{display:flex;flex-direction:column;gap:6px}
+.memo-in textarea{min-height:56px;background:var(--surface);font-size:13.5px}
+.nbtoggle,.nbclose{display:none}
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr}
+  .nb{position:fixed;left:0;right:0;bottom:0;top:auto;max-height:78vh;z-index:30;border-radius:14px 14px 0 0;transform:translateY(105%);transition:transform .25s ease;box-shadow:0 -8px 30px rgba(0,0,0,.18);padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+  .nb.open{transform:none}
+  .nbtoggle{display:flex;position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:25;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+  .nbclose{display:inline-flex}
+}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+.sdfoot{display:flex;align-items:center;gap:8px;margin-top:4px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.sdfoot .rev{display:none}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .sdfoot .std{display:none}:root:not([data-theme="light"]) .sdfoot .rev{display:block}}
+:root[data-theme="dark"] .sdfoot .std{display:none}:root[data-theme="dark"] .sdfoot .rev{display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="sdback" href="index.html#PHY4">← SD-Lab · PHY4</a>
+  <header>
+    <div class="codeline"><b>PHY4-13</b><span>v2026-12-17</span><span>4F Advanced Research · 물리학</span></div>
+    <h1>수레의 숨은 질량, 힘–가속도 그래프로 찾기</h1>
+    <p class="lede">Fellow, 이 수레는 질량이 적혀 있지 않아요. 저울에 올리지 않고, 추로 당겨서 생긴 가속도만으로 수레의 질량과 바퀴에 숨은 마찰까지 알아내 보세요. 어떤 추를 어떻게 매달고 무엇으로 잴지는 직접 정해요. 여기서 가장 곧은 그래프를 준 설계를 들고 키트 실험으로 넘어가면 됩니다.</p>
+  </header>
+  <ol class="steps" id="steps"><li>준비물</li><li>실험 설계</li><li>실험</li><li>결과 분석</li></ol>
+  <div class="topnav">
+    <button class="btn ghost" id="navBack">이전 단계</button>
+    <button class="btn ghost" id="navReset">처음부터 다시</button>
+  </div>
+  <div class="layout">
+    <main id="app"></main>
+    <aside class="nb" id="nb" aria-label="실험 기록지">
+      <div class="nb-head"><div><span class="fine">실험 기록지</span><h3 id="nbdate"></h3></div><button class="btn ghost nbclose" id="nbclose">닫기</button></div>
+      <div id="nbdyn" style="display:flex;flex-direction:column;gap:14px"></div>
+      <section class="memo-in">
+        <label class="fine" for="memo">메모 · 관찰한 것, 고민한 것, 바꾸고 싶은 것</label>
+        <textarea id="memo" placeholder="예: 추를 새로 더했더니 무거운 쪽에서 가속도가 덜 늘어난다"></textarea>
+        <button class="btn" id="memoAdd">메모 남기기</button>
+      </section>
+    </aside>
+  </div>
+  <button class="btn nbtoggle" id="nbtoggle">기록지 열기</button>
+  <footer class="sdfoot"><span class="std"><svg style="height:20px;width:auto;display:block" xmlns="http://www.w3.org/2000/svg" width="16" height="16" aria-label="과학자의 서랍 심볼" role="img" viewBox="0 0 16 16"><title>과학자의 서랍 심볼</title><!--! Science Drawer / 과학자의 서랍 symbol, final 2026-10-27: drawer front + brass cup pull + reagent droplet. 16-unit grid.--><rect width="16" height="16" fill="#0F1A2D" rx="3.5"/><path fill="#FFF" d="M2.35 7h11.3c.33 0 .6.27.6.6v5.3a.6.6 0 0 1-.6.6H2.35a.6.6 0 0 1-.6-.6V7.6c0-.33.27-.6.6-.6"/><path fill="#D4A23A" d="M5.5 9.3h5v.6c0 1.08-1.12 1.95-2.5 1.95s-2.5-.87-2.5-1.95ZM8 .9c.21 2.12 1.15 2.81 1.15 3.85 0 .64-.51 1.15-1.15 1.15s-1.15-.51-1.15-1.15c0-1.04.94-1.73 1.15-3.85"/></svg></span><span class="rev"><svg style="height:20px;width:auto;display:block" xmlns="http://www.w3.org/2000/svg" width="16" height="16" aria-label="과학자의 서랍 심볼 — 반전" role="img" viewBox="0 0 16 16"><title>과학자의 서랍 심볼 — 반전</title><!--! Science Drawer / 과학자의 서랍 symbol, final 2026-10-27: drawer front + brass cup pull + reagent droplet. 16-unit grid.--><path fill="#FFF" d="M2.35 7h11.3c.33 0 .6.27.6.6v5.3a.6.6 0 0 1-.6.6H2.35a.6.6 0 0 1-.6-.6V7.6c0-.33.27-.6.6-.6"/><path fill="#D4A23A" d="M5.5 9.3h5v.6c0 1.08-1.12 1.95-2.5 1.95s-2.5-.87-2.5-1.95ZM8 .9c.21 2.12 1.15 2.81 1.15 3.85 0 .64-.51 1.15-1.15 1.15s-1.15-.51-1.15-1.15c0-1.04.94-1.73 1.15-3.85"/></svg></span><span>과학자의 서랍</span></footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+const $=(s,el=document)=>el.querySelector(s);
+const app=$('#app');
+const rand=(a,b)=>a+Math.random()*(b-a);
+const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fx=(n,d=2)=>Number(n).toFixed(d);
+const num=v=>parseFloat(String(v).replace(',','.').replace(/[^\d.eE-]/g,''));
+const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
+const sd=a=>a.length<2?NaN:Math.sqrt(a.reduce((s,x)=>s+(x-mean(a))**2,0)/(a.length-1));
+const G=9.80;                 // 시뮬레이션의 g (m/s²)
+const HANGER=0.010, SLOT=0.010, NSLOT=10, SET_TOTAL=HANGER+SLOT*NSLOT; // 추걸이 10 g + 홈 추 10 g × 10 = 110 g
+const BAR=0.125;              // 수레에 얹는 추 125 g × 4
+const X0=0.25;                // 수레 출발 위치(트랙 왼쪽 끝에서 수레 앞면까지, m)
+const BUMP=1.10, TRACK=1.20, CART_L=0.17, GATE1=0.10, FLAG_NOM=0.0100;
+
+/* ---------- 숨은 값: 시작할 때마다 새로 정함 ---------- */
+let LAB;
+function newLab(){LAB={M:Math.round(rand(470,560))/1000,mu:rand(0.004,0.008),mp:rand(0.003,0.005),th0:rand(-0.30,0.30)*Math.PI/180,flagW:rand(0.0098,0.0102)};}
+
+/* ---------- 준비물 ---------- */
+const ITEMS=[
+  {id:'cart',name:'역학 수레',spec:'질량 표시 없음 · 폭 1.00 cm 차단판',shelf:'rig'},
+  {id:'track',name:'트랙',spec:'1.2 m · mm 눈금',shelf:'rig'},
+  {id:'pulley',name:'도르래 클램프',spec:'트랙 끝에 고정',shelf:'rig'},
+  {id:'string',name:'실',spec:'1.5 m · 가벼운 낚싯줄',shelf:'rig'},
+  {id:'set',name:'추걸이·홈 추 세트',spec:'추걸이 10 g + 10 g × 10',shelf:'rig'},
+  {id:'load',name:'수레에 얹는 추',spec:'125 g × 4',shelf:'rig'},
+  {id:'bumper',name:'멈추개',spec:'도르래 앞 충돌 방지',shelf:'rig'},
+  {id:'level',name:'수평계',spec:'기포식',shelf:'rig'},
+  {id:'clay',name:'고무찰흙',spec:'한 덩이',shelf:'rig'},
+  {id:'stopwatch',name:'초시계',spec:'0.01 s 단위',shelf:'tool'},
+  {id:'tape',name:'줄자',spec:'2 m · 최소 눈금 1 mm',shelf:'tool'},
+  {id:'gate',name:'포토게이트 2개',spec:'시간 분해능 0.1 ms',shelf:'tool'},
+  {id:'sensor',name:'초음파 거리 센서',spec:'0.15~2 m · 20/50 Hz',shelf:'tool'},
+  {id:'laptop',name:'노트북(데이터 수집)',spec:'포토게이트·센서 연결',shelf:'tool'},
+  {id:'thermo',name:'온도계',spec:'−10 ~ 110 ℃',shelf:'tool'},
+  {id:'magnet',name:'막대자석',spec:'N·S 극 표시',shelf:'tool'},
+  {id:'springs',name:'용수철 세트',spec:'탄성 계수 3종',shelf:'tool'}
+];
+const DISTRACT=['clay','thermo','magnet','springs'];
+const ESSENTIAL=['cart','track','pulley','string','set'];
+const ALL={};ITEMS.forEach(t=>ALL[t.id]=t);
+const shuffle=a=>{const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;};
+const ORDER_RIG=shuffle(ITEMS.filter(t=>t.shelf==='rig')),ORDER_TOOL=shuffle(ITEMS.filter(t=>t.shelf==='tool'));
+const ICON={
+  cart:'<rect class="f" x="6" y="16" width="36" height="14" rx="2"/><rect x="6" y="16" width="36" height="14" rx="2"/><circle cx="14" cy="34" r="4"/><circle cx="34" cy="34" r="4"/><path d="M30 16V8h4v8"/>',
+  track:'<path d="M3 30h42M3 34h42"/><path d="M8 30v4M16 30v4M24 30v4M32 30v4M40 30v4"/>',
+  pulley:'<circle class="f" cx="28" cy="18" r="10"/><circle cx="28" cy="18" r="10"/><circle cx="28" cy="18" r="2"/><path d="M6 30h18v6H6zM24 30l4-12"/>',
+  string:'<path d="M8 40c6-10 10-26 18-26s10 16 16 10"/>',
+  set:'<path d="M24 4v10"/><rect class="f" x="14" y="14" width="20" height="6" rx="1"/><rect x="14" y="14" width="20" height="6" rx="1"/><rect x="14" y="21" width="20" height="6" rx="1"/><rect x="14" y="28" width="20" height="6" rx="1"/><path d="M24 34v6M18 40h12"/>',
+  load:'<rect class="f" x="8" y="18" width="32" height="12" rx="3"/><rect x="8" y="18" width="32" height="12" rx="3"/><path d="M14 18v12M34 18v12"/>',
+  bumper:'<path d="M8 38h32M30 38V14"/><rect class="f" x="24" y="14" width="6" height="18" rx="2"/><rect x="24" y="14" width="6" height="18" rx="2"/>',
+  level:'<rect x="4" y="18" width="40" height="12" rx="3"/><rect class="f" x="18" y="21" width="12" height="6" rx="3"/><path d="M18 21v6M30 21v6"/>',
+  clay:'<path class="f" d="M10 34c-4-8 4-16 12-14 4-6 16-4 16 4 6 2 6 12-2 14z"/><path d="M10 34c-4-8 4-16 12-14 4-6 16-4 16 4 6 2 6 12-2 14z"/>',
+  stopwatch:'<circle cx="24" cy="27" r="15"/><path d="M21 6h6M24 6v6M36 13l3-3M24 27l6-6"/>',
+  tape:'<circle cx="20" cy="26" r="13"/><circle cx="20" cy="26" r="4"/><path d="M33 26h11v6H33"/>',
+  gate:'<path d="M8 40V10h10v30M30 40V10h10v30"/><path class="f" d="M8 10h10v6H8zM30 10h10v6H30z"/>',
+  sensor:'<rect x="6" y="14" width="16" height="20" rx="2"/><circle cx="14" cy="24" r="5"/><path d="M28 18c4 4 4 8 0 12M34 14c7 7 7 13 0 20"/>',
+  laptop:'<rect x="10" y="10" width="28" height="20" rx="2"/><path d="M4 36h40l-4-6H8z"/><path d="M14 24l6-6 5 4 8-8"/>',
+  thermo:'<path d="M21 6a3 3 0 0 1 6 0v26a7 7 0 1 1-6 0z"/><circle cx="24" cy="38" r="4" style="fill:#D2524A;stroke:none"/>',
+  magnet:'<rect x="6" y="18" width="36" height="12"/><path d="M6.8 18.8h17v10.4h-17z" style="fill:#D2524A;stroke:none"/>',
+  springs:'<path d="M14 4v4l-6 3 12 4-12 4 12 4-12 4 12 4-6 3v8M34 10v4l-4 2 8 3-8 3 8 3-8 3 4 2v8"/>'
+};
+const ico=id=>`<svg class="ico" viewBox="0 0 48 48" aria-hidden="true">${ICON[id]||''}</svg>`;
+
+/* ---------- 상태 ---------- */
+let S;
+function newSession(){newLab();S={step:0,picked:new Set(),checked:null,design:null,run:null,ana:null,log:[]};}
+newSession();
+const P=id=>S.picked.has(id);
+function stamp(){const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
+function log(text,kind='auto'){S.log.push({t:stamp(),text,kind,where:['준비물','설계','실험','분석'][S.step]});}
+function setSteps(){[...$('#steps').children].forEach((li,i)=>{li.className=i===S.step?'on':(i<S.step?'done':'');});$('#navBack').disabled=S.step===0;}
+function go(step){stopAnim();S.step=step;setSteps();render();window.scrollTo({top:0,behavior:'smooth'});}
+function render(){[renderPrep,renderDesign,renderRun,renderAnalysis][S.step]();renderNotebook();}
+const armed={};
+function twoTap(btn,key,label,armedLabel,fn){
+  if(armed[key]){clearTimeout(armed[key]);armed[key]=null;btn.textContent=label;fn();return;}
+  btn.textContent=armedLabel;armed[key]=setTimeout(()=>{armed[key]=null;btn.textContent=label;},3500);
+}
+$('#navBack').onclick=function(){
+  if(S.step===0)return;
+  if(S.step===2&&S.run&&S.run.records.some(Boolean)){twoTap(this,'back','이전 단계','한 번 더 누르면 이번 기록을 지우고 설계로 가요',()=>{log('실험을 멈추고 설계로 돌아감');S.run=null;S.ana=null;go(1);});return;}
+  if(S.step===2){S.run=null;S.ana=null;}
+  go(S.step-1);
+};
+$('#navReset').onclick=function(){twoTap(this,'reset','처음부터 다시','한 번 더 누르면 모든 기록이 지워져요',()=>{newSession();$('#memo').value='';go(0);});};
+
+/* ---------- 측정 방법·변인 ---------- */
+const METHOD={sw:'초시계로 추의 낙하 시간',gate:'포토게이트 두 개',sensor:'초음파 거리 센서'};
+const IVS={hang:{name:'매단 추의 질량'},load:{name:'수레에 얹은 추의 질량'}};
+const SOURCE={move:'수레 위 추를 옮겨 매달기',add:'새 추를 더해 매달기'};
+const TILT={level:'수평계로 수평 맞추기',comp:'살짝 기울여 마찰 상쇄',none:'그대로 두기'};
+function availMethods(){const m=[];if(P('stopwatch')&&P('tape'))m.push('sw');if(P('gate')&&P('laptop'))m.push('gate');if(P('sensor')&&P('laptop'))m.push('sensor');return m;}
+function levelOpts(iv){return iv==='hang'?[0.02,0.03,0.04,0.05,0.06,0.07,0.08,0.09,0.10,0.11]:[0,0.125,0.25,0.375,0.5];}
+const g=v=>Math.round(v*1000)+' g';
+function lvLabel(iv,v){return iv==='hang'?'매단 '+g(v):'얹은 '+g(v);}
+
+/* ---------- 1. 준비물 ---------- */
+function itemBtn(t){return `<button class="item" data-id="${t.id}" aria-pressed="${P(t.id)}">${ico(t.id)}<div><b>${esc(t.name)}</b><span>${esc(t.spec)}</span></div></button>`;}
+function checkPrep(){
+  const blocks=[],notes=[];
+  const miss=ESSENTIAL.filter(x=>!P(x)).map(x=>ALL[x].name);
+  if(miss.length)blocks.push(`수레를 추로 당기는 장치가 아직 다 모이지 않았어요. 빠진 것: ${miss.join(', ')}.`);
+  if(!availMethods().length)blocks.push('가속도를 잴 도구 조합이 없어요. 초시계와 줄자, 포토게이트와 노트북, 초음파 센서와 노트북 중 하나는 있어야 해요.');
+  if(P('gate')&&!P('laptop'))notes.push('포토게이트는 노트북에 연결해야 시간이 기록돼요.');
+  if(P('sensor')&&!P('laptop'))notes.push('초음파 센서도 노트북이 있어야 위치 자료를 받을 수 있어요.');
+  if(P('stopwatch')&&!P('tape'))notes.push('초시계만으로는 가속도를 못 구해요. 추가 떨어진 높이를 잴 줄자도 필요해요.');
+  if(!P('bumper'))notes.push('멈추개가 없으면 수레가 도르래에 그대로 부딪혀요. 그래도 진행할 수는 있지만, 기구가 상할 수 있어요.');
+  if(!P('level'))notes.push('수평계가 없으면 트랙이 조금 기울어 있어도 확인할 방법이 없어요.');
+  if(!P('load'))notes.push('수레에 얹는 추가 없으면 매단 추만 바꾸는 실험만 할 수 있어요.');
+  const d=DISTRACT.filter(P).length;
+  if(d)notes.push(`고른 것 중 ${d}개는 이번 실험에서 쓰이지 않아요. 왜 골랐는지 기록지에 적어 두면 좋은 기록이 돼요.`);
+  return{blocks,notes};
+}
+function renderPrep(){
+  const c=S.checked;
+  app.innerHTML=`
+  <section class="panel">
+    <div><span class="step-tag">1단계</span><h2>실험대에 올릴 준비물 고르기</h2></div>
+    <p class="lede">추가 떨어지며 실로 수레를 끌어당기는 장치를 꾸미고, 그 가속도를 잴 도구를 고르세요. 필요 없는 것도 섞여 있어요.</p>
+    <div class="shelf-title"><h3>실험대 장치</h3><span class="fine mono">${ORDER_RIG.length}종</span></div>
+    <div class="items">${ORDER_RIG.map(itemBtn).join('')}</div>
+    <div class="shelf-title"><h3>측정 도구 선반</h3><span class="fine mono">${ORDER_TOOL.length}종</span></div>
+    <div class="items">${ORDER_TOOL.map(itemBtn).join('')}</div>
+    ${c?`<ul class="notes">${c.blocks.map(b=>`<li class="block">${esc(b)}</li>`).join('')}${c.notes.map(n=>`<li class="note">${esc(n)}</li>`).join('')}${!c.blocks.length?'<li>실험을 시작할 수 있어요. 노트는 참고만 하세요.</li>':''}</ul>`:''}
+    <div class="row end">
+      <span class="fine">고른 준비물 <span class="mono">${S.picked.size}</span>개</span>
+      <button class="btn ghost" id="check">준비물 점검</button>
+      <button class="btn" id="next" ${c&&!c.blocks.length?'':'disabled'}>실험 설계로</button>
+    </div>
+  </section>`;
+  app.querySelectorAll('.item').forEach(b=>b.onclick=()=>{const id=b.dataset.id;P(id)?S.picked.delete(id):S.picked.add(id);S.checked=null;renderPrep();renderNotebook();const nb=app.querySelector(`.item[data-id="${id}"]`);nb&&nb.focus();});
+  $('#check').onclick=()=>{S.checked=checkPrep();renderPrep();$('#check').focus();};
+  $('#next').onclick=()=>{log(`준비물 확정 · ${S.picked.size}개`);S.design=S.design?fixDesign(S.design):newDesign();go(1);};
+}
+
+/* ---------- 2. 설계 ---------- */
+function newDesign(){
+  return fixDesign({iv:'hang',levels:[],source:'move',hangFix:0.05,method:availMethods()[0],h:0.60,d:0.50,rate:20,tilt:P('level')?'level':'none',trials:3,hypo:'',why:''});
+}
+function fixDesign(d){
+  if(d.iv==='load'&&!P('load'))d.iv='hang';
+  const lo=levelOpts(d.iv).map(String);d.levels=d.levels.filter(v=>lo.includes(String(v)));
+  if(!availMethods().includes(d.method))d.method=availMethods()[0];
+  if(d.tilt==='level'&&!P('level'))d.tilt='none';
+  return d;
+}
+function chips(f,opts,cur,fmt=v=>v,multi=false,disabledFn=()=>false){
+  return `<div class="chips" role="group">${opts.map(v=>{const on=multi?cur.map(String).includes(String(v)):String(v)===String(cur);return `<button class="chip" data-f="${f}" data-v="${v}" aria-pressed="${on}" ${disabledFn(v)?'disabled':''}>${esc(fmt(v))}</button>`;}).join('')}</div>`;
+}
+function designProblems(d){
+  const p=[];
+  if(d.levels.length<3)p.push('바꿀 값을 3개 이상 골라 주세요. 점이 둘이면 직선인지 곡선인지 알 수 없어요.');
+  if(!d.method)p.push('가속도를 잴 방법이 없어요. 준비물을 다시 확인해 보세요.');
+  return p;
+}
+function renderDesign(){
+  const d=S.design;const probs=designProblems(d);
+  const ivHelp=d.iv==='hang'?'매단 추가 무거울수록 수레를 당기는 힘 F = (매단 질량) × g가 커져요.':'매단 추는 그대로 두고, 수레를 무겁게 만들어요. 당기는 힘은 일정해요.';
+  app.innerHTML=`
+  <section class="panel">
+    <div><span class="step-tag">2단계</span><h2>실험 설계하기</h2></div>
+    <p class="lede">이번 실험의 목표는 수레의 질량과 숨은 마찰을 그래프 하나로 읽어 내는 거예요. 무엇을 바꾸고, 바꿀 때 무엇을 그대로 둘지가 그래프의 모양을 정해요. 잘못된 설계도 막지 않아요. 결과가 대신 알려 줄 거예요.</p>
+    <div class="field"><h3>바꿀 조건 (조작 변인)</h3>
+      ${chips('iv',['hang','load'],d.iv,v=>IVS[v].name,false,v=>v==='load'&&!P('load'))}
+      <p class="help">${ivHelp}</p>
+    </div>
+    <div class="field"><h3>${IVS[d.iv].name}을 어떤 값들로 바꿀까요?</h3>
+      ${chips('levels',levelOpts(d.iv),d.levels,v=>g(v),true)}
+      <p class="help">${d.iv==='hang'?'추걸이 10 g이 포함된 값이에요. 홈 추 세트 전체는 110 g이에요.':'125 g짜리 추를 0~4개 얹어요.'}</p>
+    </div>
+    ${d.iv==='hang'?`<div class="field"><h3>매단 추를 늘릴 때, 그 추는 어디서 가져올까요?</h3>
+      ${chips('source',['move','add'],d.source,v=>SOURCE[v])}
+      <p class="help">${d.source==='move'?'처음에 홈 추를 모두 수레 위에 올려 두고, 하나씩 추걸이로 옮겨요. 매달지 않은 추는 수레 위에 있어요.':'수레에는 아무것도 얹지 않고, 추걸이에 새 추를 더해요. 쓰지 않는 추는 책상 위에 있어요.'}</p></div>`:
+    `<div class="field"><h3>매달아 둘 추 (고정)</h3>${chips('hangFix',[0.03,0.05,0.08],d.hangFix,v=>g(v))}<p class="help">쓰지 않는 홈 추는 책상 위에 둬요.</p></div>`}
+    <div class="field"><h3>가속도 측정 방법</h3>
+      ${chips('method',['sw','gate','sensor'],d.method,v=>METHOD[v],false,v=>!availMethods().includes(v))}
+      <p class="help">${{sw:'놓는 순간 초시계를 누르고, 추가 바닥에 닿는 소리에 멈춰요. a = 2h ÷ t².',gate:'차단판이 두 게이트를 지나는 시간으로 두 곳의 속력을 구해요. a = (v₂² − v₁²) ÷ 2d.',sensor:'수레의 위치를 1초에 여러 번 찍어 속도–시간 그래프의 기울기로 가속도를 구해요.'}[d.method]||''}</p>
+    </div>
+    <div class="field"><h3>같게 유지할 조건 (통제 변인)</h3>
+      <div class="sub">
+        <span>추가 떨어지는 높이</span>${chips('h',[0.40,0.60,0.80],d.h,v=>fx(v,2)+' m')}
+        ${d.method==='gate'?`<span>게이트 사이 거리</span>${chips('d',[0.30,0.50,0.70],d.d,v=>fx(v,2)+' m')}`:''}
+        ${d.method==='sensor'?`<span>센서 기록 빈도</span>${chips('rate',[20,50],d.rate,v=>v+' Hz')}`:''}
+        <span>트랙 기울기</span>${chips('tilt',['level','comp','none'],d.tilt,v=>TILT[v],false,v=>v==='level'&&!P('level'))}
+      </div>
+      <p class="help">${d.method==='gate'?`첫 게이트는 출발점에서 ${fx(GATE1,2)} m 앞에 있어요. 추가 바닥에 닿으면 수레는 더 이상 끌려가지 않아요.`:'추가 떨어지는 높이만큼 수레도 끌려가요. 그 뒤로는 실이 느슨해져요.'} ${d.tilt==='comp'?'수레를 살짝 밀었을 때 같은 속력으로 굴러갈 때까지 도르래 반대쪽을 높여요.':''}</p>
+    </div>
+    <div class="field"><h3>반복 횟수</h3>${chips('trials',[1,3,5],d.trials,v=>v+'회')}</div>
+    <div class="field"><h3>가설과 설계 이유</h3>
+      <label class="help" for="hypo">그래프가 어떤 모양이 될지, 수레 질량을 어떻게 구할지 예상해 보세요.</label>
+      <textarea id="hypo" placeholder="예: 수레 위 추를 옮기면 전체 질량이 같으니 a–F 그래프가 직선이 되고, 기울기의 역수가 전체 질량이다">${esc(d.hypo)}</textarea>
+      <label class="help" for="why">이 조건들을 고른 이유</label>
+      <textarea id="why" placeholder="예: 초시계는 반응 시간 오차가 커서 포토게이트를 골랐다">${esc(d.why)}</textarea>
+    </div>
+    ${probs.length?`<ul class="notes">${probs.map(x=>`<li class="block">${esc(x)}</li>`).join('')}</ul>`:''}
+    <div class="row end"><button class="btn" id="start" ${probs.length?'disabled':''}>실험 시작</button></div>
+  </section>`;
+  app.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{
+    const f=b.dataset.f;let v=b.dataset.v;if(v!==''&&!isNaN(Number(v)))v=Number(v);
+    if(f==='levels'){const i=d.levels.map(String).indexOf(String(v));i>=0?d.levels.splice(i,1):d.levels.push(v);d.levels.sort((x,y)=>x-y);}
+    else{d[f]=v;if(f==='iv')d.levels=[];}
+    renderDesign();renderNotebook();const nb=app.querySelector(`.chip[data-f="${f}"][data-v="${b.dataset.v}"]`);nb&&nb.focus();
+  });
+  $('#hypo').oninput=e=>d.hypo=e.target.value;$('#why').oninput=e=>d.why=e.target.value;
+  $('#start').onclick=()=>{log(`설계 확정 · ${IVS[d.iv].name}: ${d.levels.map(v=>g(v)).join(', ')}${d.iv==='hang'?' · '+SOURCE[d.source]:''} · ${METHOD[d.method]} · ${d.trials}회`);startRun();go(2);};
+}
+
+/* ---------- 모델 ---------- */
+// 매단 질량 mh, 수레에 얹은 질량 mload, 수레 위에 올려 둔 홈 추 onCart
+function condMasses(d,lv){
+  if(d.iv==='hang')return{mh:lv,mload:0,onCart:d.source==='move'?SET_TOTAL-lv:0};
+  return{mh:d.hangFix,mload:lv,onCart:0};
+}
+function tiltFor(d){
+  if(d.tilt==='level')return gauss()*0.02*Math.PI/180;
+  if(d.tilt==='comp')return Math.asin(LAB.mu*(1+0.2*gauss()));
+  return LAB.th0;
+}
+function simulate(d,lv,theta){
+  const{mh,mload,onCart}=condMasses(d,lv);
+  const Ms=LAB.M+mload+onCart,Mt=Ms+mh+LAB.mp;
+  const mu=LAB.mu*(1+0.08*gauss());
+  const fr=Ms*G*(mu*Math.cos(theta)-Math.sin(theta));     // 수레 쪽 저항(마찰 − 기울기 성분)
+  const a=(mh*G-fr)/Mt;
+  const ad=-fr/(Ms+LAB.mp);                                // 추가 닿은 뒤 감속(도르래 회전 포함)
+  const h=d.h;
+  const smax=P('bumper')?BUMP-X0:TRACK-0.03-X0;
+  if(!(a>0))return{stuck:true};
+  const T=Math.sqrt(2*h/a),vL=a*T;
+  const stopT=ad<0?T+vL/(-ad):Infinity;
+  const sAt=t=>{if(t<=T)return .5*a*t*t;const tt=Math.min(t,stopT)-T;return h+vL*tt+.5*ad*tt*tt;};
+  const tAt=s=>{if(s<=h)return Math.sqrt(2*s/a);if(Math.abs(ad)<1e-9)return T+(s-h)/vL;const disc=vL*vL+2*ad*(s-h);if(disc<0)return Infinity;return T+(-vL+Math.sqrt(disc))/ad;};
+  const tEnd=tAt(smax);
+  return{a,ad,T,vL,h,sAt,tAt,smax,tEnd,crash:!P('bumper'),mh,mload,onCart};
+}
+function measure(d,sim){
+  if(d.method==='sw'){
+    const t=Math.round((sim.T+0.02+0.05*gauss())*100)/100;      // 사람 반응: 평균 +0.02 s, σ 0.05 s
+    const hr=Math.round((sim.h+0.002*gauss())*1000)/1000;       // 높이 읽기 σ 2 mm
+    return{kind:'sw',t,hr,a:2*hr/(t*t)};
+  }
+  if(d.method==='gate'){
+    const s1=GATE1,s2=GATE1+d.d,w=LAB.flagW;
+    const dt=s=>Math.round((sim.tAt(s+w)-sim.tAt(s))*1e4)/1e4;
+    const dt1=dt(s1),dt2=dt(s2);
+    const dr=d.d+0.0007*gauss();
+    const v1=FLAG_NOM/dt1,v2=FLAG_NOM/dt2;
+    return{kind:'gate',dt1,dt2,dr,v1,v2,a:(v2*v2-v1*v1)/(2*dr),late:s2>sim.h};
+  }
+  const dtS=1/d.rate,ph=Math.random()*dtS,T=[],X=[];
+  const tStop=Math.min(sim.T+0.45,sim.tEnd);
+  for(let t=ph;t<=tStop;t+=dtS){T.push(t);X.push(X0+sim.sAt(t)+0.0015*gauss());}
+  return{kind:'sensor',T,X,rate:d.rate};
+}
+
+/* ---------- 3. 실험 ---------- */
+function startRun(){
+  const d=S.design;
+  S.run={design:JSON.parse(JSON.stringify(d)),conds:d.levels.slice(),records:Array(d.levels.length*d.trials).fill(null),sel:0,theta:tiltFor(d),busy:false};
+  S.ana=null;
+  if(d.tilt==='level')log('수평계로 트랙 수평 맞춤');
+  if(d.tilt==='comp')log('트랙을 살짝 기울여 마찰 상쇄');
+}
+const cellIdx=(ci,ti)=>ci*S.run.design.trials+ti;
+let raf=null,timer=null;
+function stopAnim(){if(raf)cancelAnimationFrame(raf);raf=null;if(timer)clearTimeout(timer);timer=null;if(S&&S.run)S.run.busy=false;}
+
+// 옆모습 실험대 SVG
+const BW=560,BH=250,TX0=36,TX1=500,TY=112,FLOOR=236,PXM=(TX1-TX0)/TRACK,VS=120;
+function benchSVG(st){
+  const d=S.run.design,lv=S.run.conds[Math.floor(S.run.sel/d.trials)];
+  const{mh,mload,onCart}=condMasses(d,lv);
+  const s=st.s||0,landed=st.landed;
+  const cx=TX0+(X0-CART_L+s)*PXM,cw=CART_L*PXM;
+  const px=TX1+8,py=TY-8,pr=9;
+  const hy=FLOOR-6-Math.max(0,d.h-Math.min(s,d.h))*VS;
+  const tiltDeg=S.run.theta*180/Math.PI;
+  let gfx=`<rect x="0" y="0" width="${BW}" height="${BH}" fill="var(--film)"/>`;
+  gfx+=`<rect x="20" y="${TY+6}" width="${BW-40}" height="10" fill="#2A3236"/><rect x="40" y="${TY+16}" width="8" height="${FLOOR-TY-16}" fill="#2A3236"/><rect x="${BW-60}" y="${TY+16}" width="8" height="${FLOOR-TY-16}" fill="#2A3236"/>`;
+  gfx+=`<line x1="0" y1="${FLOOR}" x2="${BW}" y2="${FLOOR}" stroke="#56636A" stroke-width="2"/>`;
+  gfx+=`<rect x="${TX0}" y="${TY}" width="${TX1-TX0}" height="6" fill="#8E9AA0"/>`;
+  for(let i=0;i<=12;i++){const x=TX0+i*0.1*PXM;gfx+=`<line x1="${x}" x2="${x}" y1="${TY}" y2="${TY+(i%5?3:6)}" stroke="#3B4549" stroke-width="1"/>`;}
+  if(d.method==='sensor')gfx+=`<rect x="${TX0-22}" y="${TY-26}" width="18" height="24" rx="3" fill="#B7C3C8"/><path d="M${TX0-2} ${TY-20}q6 6 0 12" stroke="#B7C3C8" fill="none"/>`;
+  if(d.method==='gate'){[GATE1,GATE1+d.d].forEach((g0,i)=>{const gx=TX0+(X0+g0)*PXM;gfx+=`<rect x="${gx-3}" y="${TY-44}" width="6" height="44" fill="${g0>d.h?'#E8A24A':'#7FA8D8'}" opacity=".85"/><text x="${gx}" y="${TY-48}" font-size="10" text-anchor="middle" fill="#A9B8BD" font-family="IBM Plex Mono,monospace">G${i+1}</text>`;});}
+  if(P('bumper'))gfx+=`<rect x="${TX0+BUMP*PXM}" y="${TY-18}" width="6" height="18" rx="2" fill="#D9A441"/>`;
+  // 실
+  const sx=cx+cw,syy=TY-12;
+  if(!landed||s<=d.h+1e-6)gfx+=`<path d="M${sx} ${syy}L${px} ${py-pr}A${pr} ${pr} 0 0 1 ${px+pr} ${py}L${px+pr} ${hy}" stroke="#E8EEF0" stroke-width="1" fill="none"/>`;
+  else gfx+=`<path d="M${sx} ${syy}Q${(sx+px)/2} ${syy+18} ${px} ${py-pr}A${pr} ${pr} 0 0 1 ${px+pr} ${py}Q${px+pr+8} ${(py+hy)/2} ${px+pr} ${hy}" stroke="#E8EEF0" stroke-width="1" fill="none"/>`;
+  // 도르래
+  gfx+=`<path d="M${TX1} ${TY}l12 -8" stroke="#8E9AA0" stroke-width="3"/><circle cx="${px}" cy="${py}" r="${pr}" fill="#3A4A52" stroke="#C8D2D6" stroke-width="1.5"/><circle cx="${px}" cy="${py}" r="1.6" fill="#C8D2D6"/>`;
+  // 수레
+  gfx+=`<rect x="${cx}" y="${TY-22}" width="${cw}" height="18" rx="3" fill="#5C6FD6"/><circle cx="${cx+12}" cy="${TY-3}" r="4" fill="#20282C" stroke="#C8D2D6"/><circle cx="${cx+cw-12}" cy="${TY-3}" r="4" fill="#20282C" stroke="#C8D2D6"/>`;
+  gfx+=`<rect x="${cx+cw*0.45}" y="${TY-34}" width="3" height="12" fill="#E8EEF0"/>`;
+  const stackN=Math.round(onCart/SLOT),bars=Math.round(mload/BAR);
+  for(let i=0;i<bars;i++)gfx+=`<rect x="${cx+6+i*14}" y="${TY-30}" width="12" height="8" rx="2" fill="#B9A06A"/>`;
+  for(let i=0;i<stackN;i++)gfx+=`<rect x="${cx+cw-30}" y="${TY-24-i*2.6-2.4}" width="22" height="2.2" fill="#C9CED2"/>`;
+  gfx+=`<text x="${cx+cw/2}" y="${TY-9}" font-size="10" text-anchor="middle" fill="#fff" font-family="IBM Plex Mono,monospace">? kg</text>`;
+  // 매단 추
+  const n=Math.round((mh-HANGER)/SLOT);
+  gfx+=`<line x1="${px+pr}" y1="${hy}" x2="${px+pr}" y2="${hy+4}" stroke="#E8EEF0"/>`;
+  for(let i=0;i<n;i++)gfx+=`<rect x="${px+pr-9}" y="${hy+4+i*3}" width="18" height="2.6" fill="#C9CED2"/>`;
+  gfx+=`<rect x="${px+pr-10}" y="${hy+4+n*3}" width="20" height="3" fill="#E8EEF0"/>`;
+  // 높이 표시
+  gfx+=`<line x1="${BW-14}" x2="${BW-14}" y1="${FLOOR-6-d.h*VS}" y2="${FLOOR-6}" stroke="#6A7A80" stroke-dasharray="3 3"/><text x="${BW-18}" y="${FLOOR-10-d.h*VS}" font-size="10" text-anchor="end" fill="#A9B8BD" font-family="IBM Plex Mono,monospace">h ${fx(d.h,2)} m</text>`;
+  if(Math.abs(tiltDeg)>0.05&&d.tilt!=='level')gfx+=`<text x="${TX0}" y="20" font-size="10" fill="#A9B8BD" font-family="IBM Plex Mono,monospace">${d.tilt==='comp'?'마찰 상쇄용으로 기울임':'트랙 수평 미확인'}</text>`;
+  if(st.crash)gfx+=`<text x="${TX1-10}" y="${TY-60}" font-size="11" text-anchor="end" fill="#E8A24A">쾅! 도르래에 부딪힘</text>`;
+  return `<svg viewBox="0 0 ${BW} ${BH}" role="img" aria-label="수레와 도르래, 매단 추가 있는 실험대 옆모습">${gfx}</svg>`;
+}
+function recSummary(rec){
+  if(rec.stuck)return'움직이지 않았어요';
+  if(rec.kind==='sw')return`낙하 시간 ${fx(rec.t,2)} s · 높이 ${fx(rec.hr,3)} m`;
+  if(rec.kind==='gate')return`Δt₁ ${fx(rec.dt1*1000,1)} ms · Δt₂ ${fx(rec.dt2*1000,1)} ms · d ${fx(rec.dr,3)} m`;
+  return`위치 자료 ${rec.T.length}개 (${rec.rate} Hz)`;
+}
+function cellText(rec){if(!rec)return'·';if(rec.stuck)return'정지';if(rec.kind==='sensor')return rec.T.length+'점';return fx(rec.a,3);}
+function renderRun(){
+  const r=S.run,d=r.design;
+  const ci=Math.floor(r.sel/d.trials),ti=r.sel%d.trials,rec=r.records[r.sel];
+  const lv=r.conds[ci];const{mh,mload}=condMasses(d,lv);
+  const cols=d.trials;
+  const grid=`<div class="grid-runs" style="grid-template-columns:minmax(84px,1.4fr) repeat(${cols},minmax(0,1fr))">
+    <span></span>${Array.from({length:cols},(_,i)=>`<span class="hd">${i+1}회</span>`).join('')}
+    ${r.conds.map((v,k)=>`<span class="rl" title="${esc(lvLabel(d.iv,v))}">${esc(lvLabel(d.iv,v))}</span>${Array.from({length:cols},(_,t)=>{const i=cellIdx(k,t),x=r.records[i];return `<button class="cell ${x?'done':''} ${i===r.sel?'sel':''}" data-k="${i}">${cellText(x)}</button>`;}).join('')}`).join('')}
+  </div>`;
+  const allDone=r.records.every(Boolean),some=r.records.some(Boolean);
+  const safety=`<p class="safety"><b>안전</b> 추가 떨어지는 자리에 발이나 손을 두지 마세요. 바닥에 닿기 직전 추는 꽤 빨라요. ${P('bumper')?'수레가 멈추개에 닿기 전에 손으로 받아 주면 더 안전해요.':'멈추개가 없어 수레가 도르래에 부딪혀요. 실제 실험에서는 반드시 멈추개를 설치하세요.'}${mload>=0.375?' 수레가 무거우니 놓을 때 손가락이 끼이지 않게 조심하세요.':''}</p>`;
+  const unit=d.method==='sensor'?'자료 수':'가속도 (m/s²)';
+  app.innerHTML=`
+  <section class="panel">
+    <div class="shelf-title"><div><span class="step-tag">3단계 · 실험</span><h2>${esc(lvLabel(d.iv,lv))} · ${ti+1}회째</h2></div>
+      <span class="fine">${esc(METHOD[d.method])} · h ${fx(d.h,2)} m${d.method==='gate'?' · d '+fx(d.d,2)+' m':''}${d.method==='sensor'?' · '+d.rate+' Hz':''}</span></div>
+    ${safety}
+    <div class="film"><div id="bench">${benchSVG({s:rec&&!rec.stuck?Math.min(rec.sEnd||0,9):0,landed:!!rec,crash:rec&&rec.crashShown})}</div>
+      <div class="cap"><span>매단 추 ${g(mh)}${d.iv==='load'?' · 얹은 추 '+g(mload):''}${d.iv==='hang'&&d.source==='move'?' · 수레 위 홈 추 '+g(SET_TOTAL-mh):''}</span><span>옆에서 본 실험대</span></div></div>
+    <div class="status" id="status">${rec?esc(recSummary(rec))+(rec.kind!=='sensor'&&!rec.stuck?` → a = ${fx(rec.a,3)} m/s²`:''):'“수레 놓기”를 누르면 추가 수레를 끌기 시작해요.'}</div>
+    ${rec&&rec.kind==='gate'&&rec.late?'<ul class="notes"><li class="note">두 번째 게이트를 지날 때는 추가 이미 바닥에 닿은 뒤였어요.</li></ul>':''}
+    <div class="row">
+      <button class="btn accent big" id="go" ${rec?'disabled':''}>수레 놓기</button>
+      ${rec?'<button class="btn ghost" id="redo">이 시행 지우고 다시</button>':''}
+      ${some&&!allDone?'<button class="btn ghost" id="rest">남은 시행 이어서 하기</button>':''}
+    </div>
+    <div><span class="fine">실험 진행표 (${unit})</span></div>
+    ${grid}
+    ${allDone?'<button class="btn accent" id="toAna">결과 분석으로</button>':some?'<button class="btn ghost" id="toAna">여기까지 분석하기</button>':''}
+  </section>`;
+  bindRun();
+}
+function animate(sim,rec,done){
+  const tEnd=Math.min(sim.tEnd,sim.T+0.9);
+  const slow=Math.max(1,0.9/sim.T);
+  const t0=performance.now();
+  const step=ts=>{
+    const t=Math.min(tEnd,(ts-t0)/1000/slow);
+    const s=Math.min(sim.sAt(t),sim.smax);
+    const el=$('#bench');if(el)el.innerHTML=benchSVG({s,landed:t>=sim.T,crash:sim.crash&&t>=sim.tEnd});
+    if(t<tEnd){raf=requestAnimationFrame(step);}else{raf=null;rec.sEnd=s;rec.crashShown=sim.crash&&tEnd>=sim.tEnd;done();}
+  };
+  raf=requestAnimationFrame(step);
+}
+function doTrial(idx){
+  const r=S.run,d=r.design,lv=r.conds[Math.floor(idx/d.trials)];
+  const sim=simulate(d,lv,r.theta);
+  if(sim.stuck)return{rec:{stuck:true,lv,kind:d.method},sim};
+  const rec=measure(d,sim);rec.lv=lv;rec.sEnd=Math.min(sim.sAt(Math.min(sim.tEnd,sim.T+0.9)),sim.smax);rec.crashShown=sim.crash&&sim.T+0.9>=sim.tEnd;
+  return{rec,sim};
+}
+function bindRun(){
+  const r=S.run;const on=(id,fn)=>{const el=$('#'+id);if(el)el.onclick=fn;};
+  document.querySelectorAll('.cell').forEach(b=>b.onclick=()=>{if(r.busy)return;const k=Number(b.dataset.k);if(k===r.sel)return;stopAnim();r.sel=k;renderRun();});
+  on('go',()=>{
+    if(r.busy)return;r.busy=true;$('#go').disabled=true;
+    const{rec,sim}=doTrial(r.sel);
+    if(rec.stuck){r.busy=false;finish(rec);return;}
+    $('#status').textContent='수레가 끌려가고 있어요…';
+    animate(sim,rec,()=>{r.busy=false;finish(rec);});
+  });
+  on('rest',()=>{
+    if(r.busy)return;stopAnim();let n=0;
+    r.records.forEach((x,i)=>{if(!x){const{rec}=doTrial(i);r.records[i]=rec;n++;}});
+    S.ana=null;log(`남은 시행 ${n}개를 같은 방법으로 이어서 측정`);
+    r.sel=r.records.length-1;renderRun();renderNotebook();
+  });
+  on('redo',function(){twoTap(this,'redo','이 시행 지우고 다시','한 번 더 누르면 이 기록을 지워요',()=>{r.records[r.sel]=null;S.ana=null;log('기록 하나를 지우고 다시 하기로 함');renderRun();});});
+  on('toAna',()=>go(3));
+}
+function finish(rec){
+  const r=S.run,d=r.design;
+  r.records[r.sel]=rec;S.ana=null;
+  let msg=`${lvLabel(d.iv,rec.lv)} ${r.sel%d.trials+1}회 · `;
+  if(rec.stuck)msg+='수레가 움직이지 않음';
+  else if(rec.kind==='sensor')msg+=`위치 자료 ${rec.T.length}개`;
+  else msg+=`a = ${fx(rec.a,3)} m/s²`;
+  if(rec.crashShown)msg+=' (도르래 충돌)';
+  if(rec.kind==='gate'&&rec.late)msg+=' (G2는 추 착지 뒤)';
+  log(msg);
+  const next=r.records.findIndex(x=>!x),was=r.sel;
+  renderRun();
+  if(next>=0){timer=setTimeout(()=>{timer=null;if(S.step===2&&S.run===r&&r.sel===was&&r.records[was]&&!r.busy){r.sel=next;renderRun();}},1400);}
+  renderNotebook();
+}
+
+/* ---------- 분석 계산 ---------- */
+function lsq(p){const n=p.length;if(n<2)return null;const mx=mean(p.map(q=>q.x)),my=mean(p.map(q=>q.y));let sxx=0,sxy=0,syy=0;p.forEach(q=>{sxx+=(q.x-mx)**2;sxy+=(q.x-mx)*(q.y-my);syy+=(q.y-my)**2;});if(!sxx)return null;const m=sxy/sxx;return{m,b:my-m*mx,r:syy?sxy/Math.sqrt(sxx*syy):1};}
+function sensorVel(rec){const out=[];for(let i=1;i<rec.T.length-1;i++)out.push({x:rec.T[i],y:(rec.X[i+1]-rec.X[i-1])/(rec.T[i+1]-rec.T[i-1])});return out;}
+function sensorFitPts(rec,frac){const v=sensorVel(rec);return v.slice(0,Math.max(2,Math.round(v.length*frac)));}
+function aOf(rec,A){
+  if(!rec||rec.stuck)return NaN;
+  if(rec.kind!=='sensor')return rec.a;
+  const f=lsq(sensorFitPts(rec,A.frac));return f?f.m:NaN;
+}
+const GRAPHS={hang:{aF:'a–F 그래프',lin:'m(g−a)–a 그래프'},load:{am:'a–m 그래프',inv:'1/a–m 그래프'}};
+function graphPts(rows,A){
+  const d=S.run.design,pts=[];
+  rows.forEach(rw=>rw.as.forEach(a=>{
+    if(!isFinite(a))return;
+    if(d.iv==='hang'){const F=rw.lv*G;if(A.graph==='aF')pts.push({x:F,y:a});else pts.push({x:a,y:rw.lv*(G-a)});}
+    else{if(A.graph==='am')pts.push({x:rw.lv,y:a});else if(a>0)pts.push({x:rw.lv,y:1/a});}
+  }));
+  return pts;
+}
+const AX={aF:['F = m매단·g (N)','a (m/s²)'],lin:['a (m/s²)','m매단(g − a) (N)'],am:['m얹은 (kg)','a (m/s²)'],inv:['m얹은 (kg)','1/a (s²/m)']};
+
+/* ---------- 그래프 ---------- */
+function niceStep(range){const raw=range/4;const p=Math.pow(10,Math.floor(Math.log10(raw)));const m=raw/p;return(m<1.5?1:m<3?2:m<7?5:10)*p;}
+function tick(v){const a=Math.abs(v);if(a<1e-12)return'0';if(a>=100)return v.toFixed(0);if(a>=1)return+v.toFixed(2)+'';return+v.toPrecision(2)+'';}
+function plot({pts,xLabel,yLabel,line=null,W=360,H=240,fromZero=true}){
+  if(!pts.length)return `<p class="fine">점이 없어요.</p>`;
+  const pl=48,pr=12,pt=12,pb=38;
+  let x0=fromZero?Math.min(0,...pts.map(p=>p.x)):Math.min(...pts.map(p=>p.x)),x1=Math.max(...pts.map(p=>p.x));
+  if(x1===x0)x1=x0+1;x1+= (x1-x0)*0.06;
+  const ys=pts.map(p=>p.y);if(line){ys.push(line.m*x0+line.b,line.m*x1+line.b);}
+  let ya=Math.min(0,...ys),yb=Math.max(...ys);if(yb===ya)yb=ya+1;const padY=(yb-ya)*0.08;yb+=padY;if(ya<0)ya-=padY;
+  const X=x=>pl+(x-x0)/(x1-x0)*(W-pl-pr),Y=y=>pt+(1-(y-ya)/(yb-ya))*(H-pt-pb);
+  let gx='';
+  const sy=niceStep(yb-ya);for(let v=Math.ceil(ya/sy)*sy;v<=yb+1e-12;v+=sy)gx+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="var(--line)"/><text x="${pl-5}" y="${(Y(v)+3.5).toFixed(1)}" font-size="10" text-anchor="end" fill="var(--muted)" font-family="IBM Plex Mono,monospace">${tick(v)}</text>`;
+  const sx=niceStep(x1-x0);for(let v=Math.ceil(x0/sx)*sx;v<=x1+1e-12;v+=sx)gx+=`<text x="${X(v).toFixed(1)}" y="${H-22}" font-size="10" text-anchor="middle" fill="var(--muted)" font-family="IBM Plex Mono,monospace">${tick(v)}</text>`;
+  if(ya<0)gx+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--muted)" stroke-width="1"/>`;
+  gx+=`<text x="${(pl+W-pr)/2}" y="${H-5}" font-size="10.5" text-anchor="middle" fill="var(--muted)">${esc(xLabel)}</text><text x="12" y="${(pt+H-pb)/2}" font-size="10.5" text-anchor="middle" fill="var(--muted)" transform="rotate(-90 12 ${(pt+H-pb)/2})">${esc(yLabel)}</text>`;
+  if(line)gx+=`<line x1="${X(line.xa)}" y1="${Y(line.m*line.xa+line.b)}" x2="${X(line.xb)}" y2="${Y(line.m*line.xb+line.b)}" stroke="var(--s2)" stroke-width="1.8"/>`;
+  gx+=pts.map(p=>`<circle cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="${p.dim?2.2:3}" fill="${p.dim?'var(--muted)':'var(--accent)'}" ${p.dim?'opacity=".45"':''}/>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(yLabel)} 대 ${esc(xLabel)} 그래프">${gx}</svg>`;
+}
+function residPlot(pts,f){
+  if(!f||pts.length<3)return'';
+  const rs=pts.map(p=>({x:p.x,y:p.y-(f.m*p.x+f.b)}));
+  const W=360,H=140,pl=48,pr=12,pt=10,pb=26;
+  const x0=Math.min(...rs.map(p=>p.x)),x1=Math.max(...rs.map(p=>p.x))||1;
+  const m=Math.max(...rs.map(p=>Math.abs(p.y)))*1.2||1;
+  const X=x=>pl+(x-x0)/((x1-x0)||1)*(W-pl-pr),Y=y=>pt+(1-(y+m)/(2*m))*(H-pt-pb);
+  let gx=`<line x1="${pl}" x2="${W-pr}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--muted)"/><text x="${pl-5}" y="${Y(m*0.8)+3}" font-size="10" text-anchor="end" fill="var(--muted)" font-family="IBM Plex Mono,monospace">+${tick(m*0.8)}</text><text x="${pl-5}" y="${Y(-m*0.8)+3}" font-size="10" text-anchor="end" fill="var(--muted)" font-family="IBM Plex Mono,monospace">−${tick(m*0.8)}</text>`;
+  gx+=rs.map(p=>`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="2.6" fill="var(--s3)"/>`).join('');
+  gx+=`<text x="${(pl+W-pr)/2}" y="${H-6}" font-size="10.5" text-anchor="middle" fill="var(--muted)">잔차 = 측정값 − 직선이 예상한 값</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="잔차 그래프">${gx}</svg>`;
+}
+
+/* ---------- 4. 분석 ---------- */
+function anaRows(){
+  const r=S.run,d=r.design,A=S.ana;
+  return r.conds.map((lv,c)=>{const recs=Array.from({length:d.trials},(_,t)=>r.records[cellIdx(c,t)]).filter(Boolean);return{lv,label:lvLabel(d.iv,lv),recs,as:recs.map(x=>aOf(x,A)).filter(isFinite)};});
+}
+function derived(A,f){
+  const d=S.run.design;if(!f)return null;
+  if(d.iv==='hang'&&A.graph==='aF')return{what:'전체 질량 = 1 ÷ 기울기',val:1/f.m,unit:'kg',fric:-f.b/f.m,fricHow:'가로축(F) 절편'};
+  if(d.iv==='hang'&&A.graph==='lin')return{what:'기울기 = 추를 뺀 움직이는 질량',val:f.m,unit:'kg',fric:f.b,fricHow:'세로축 절편'};
+  if(d.iv==='load'&&A.graph==='inv')return{what:'절편 ÷ 기울기 = 얹은 추를 뺀 전체 질량',val:f.b/f.m,unit:'kg',fric:d.hangFix*G-1/f.m,fricHow:'F − 1/기울기'};
+  return{what:null,val:NaN,unit:'',fric:NaN,fricHow:''};
+}
+function questions(rows,fit){
+  const r=S.run,d=r.design,q=[],A=S.ana;
+  if(d.iv==='hang'&&d.source==='add')q.push('새 추를 더해 가며 그린 a–F 그래프는 곧은가요, 휘었나요? 추를 더할 때마다 함께 가속되는 전체 질량이 어떻게 변했는지 생각해 보고, m(g−a)–a 그래프로 바꾸면 왜 곧게 펴지는지 식으로 보여 주세요.');
+  if(d.iv==='hang'&&d.source==='move')q.push('수레 위 추를 옮겨 매달면 무엇이 그대로이고 무엇이 바뀌나요? 새 추를 더하는 방식과 비교해, 이 설계가 a–F 그래프를 직선으로 만드는 이유를 설명해 보세요. m(g−a)–a 그래프로 바꿔 보면 이번에는 어떻게 되나요?');
+  if(d.iv==='load')q.push('a–m 그래프는 곧지 않은데 1/a–m 그래프는 거의 곧아요. a = (F − f) ÷ (전체 질량) 식에서 이유를 찾고, 1/a–m 그래프의 절편과 기울기가 각각 무엇을 뜻하는지 적어 보세요.');
+  if(d.tilt==='none')q.push('트랙 수평을 확인하지 않았어요. 그래프에서 구한 ‘숨은 마찰’에는 마찰 말고 무엇이 섞여 있을 수 있나요? 마찰이 음수로 나왔다면 무슨 뜻일까요?');
+  if(d.tilt==='comp')q.push('트랙을 기울여 마찰을 상쇄했다면 숨은 마찰은 0에 가까워야 해요. 실제로는 어떤가요? 수레에 추를 얹어 무거워져도 상쇄가 그대로 유지될까요?');
+  if(d.tilt==='level')q.push('수평을 맞췄는데도 직선이 원점을 지나지 않아요. 이 어긋남이 뜻하는 힘은 무엇이고, 수레 질량을 구할 때 왜 이 값이 방해가 되지 않을까요?');
+  if(d.method==='sw')q.push('초시계를 누르고 멈출 때의 반응이 0.05 s쯤 흔들린다면, 낙하 시간이 1 s일 때와 2 s일 때 가속도는 각각 몇 % 흔들릴까요? 낙하 높이를 키우면 왜 유리한지 설명해 보세요.');
+  if(d.method==='gate')q.push('차단판 폭을 1.00 cm로 놓고 계산했지만 실제 폭이 1 % 다르다면 가속도와 수레 질량은 각각 몇 % 어긋날까요? 이 오차는 여러 번 반복하면 줄어들까요?');
+  if(d.method==='gate'&&r.records.some(x=>x&&x.late))q.push('두 번째 게이트를 추가 바닥에 닿은 뒤에 지난 시행이 있었어요. 그 시행의 가속도는 왜 작게 나왔나요? 게이트 거리나 낙하 높이를 어떻게 바꾸면 될까요?');
+  if(d.method==='sensor')q.push('속도–시간 그래프에서 기울기를 맞춘 구간에 추가 바닥에 닿은 뒤의 점이 섞이면 가속도는 어떻게 될까요? 맞출 구간을 바꿔 가며 확인해 보세요.');
+  q.push('구한 수레 질량이 실제보다 조금 크게 나오는 경향이 있어요. 도르래가 함께 돌아가는 것이 왜 질량이 늘어난 것처럼 작용할까요?');
+  if(d.trials===1)q.push('조건마다 한 번씩만 쟀어요. 그래프에서 벗어난 점이 우연인지 실제 경향인지 어떻게 판단할 수 있을까요?');
+  if(r.conds.length<5)q.push(`점이 ${r.conds.length}개 조건뿐이에요. 직선인지 곡선인지 판단하기에 충분했나요?`);
+  return q;
+}
+function renderAnalysis(){
+  const r=S.run;
+  if(!r||!r.records.some(x=>x&&!x.stuck)){app.innerHTML=`<section class="panel"><h2>아직 분석할 기록이 없어요</h2><div class="row"><button class="btn" id="b">실험으로 돌아가기</button></div></section>`;$('#b').onclick=()=>go(2);return;}
+  const d=r.design;
+  if(!S.ana)S.ana={graph:d.iv==='hang'?'aF':'am',frac:0.5,selC:0,selT:0,chk:'',chkOk:null,est:'',revealed:false,concl:''};
+  const A=S.ana,rows=anaRows();
+  const cur=rows[A.selC]||rows[0],rec=cur.recs[Math.min(A.selT,Math.max(0,cur.recs.length-1))];
+  // 시행 하나 자세히
+  let detail='';
+  if(rec&&rec.stuck)detail='<p class="fine">이 시행에서는 수레가 움직이지 않았어요.</p>';
+  else if(rec&&rec.kind==='sensor'){
+    const v=sensorVel(rec),used=sensorFitPts(rec,A.frac),f=lsq(used),uset=new Set(used.map(p=>p.x));
+    detail=`<div class="plots"><div>${plot({pts:rec.T.map((t,i)=>({x:t,y:rec.X[i]})),xLabel:'t (s)',yLabel:'x (m)',fromZero:true})}</div><div>${plot({pts:v.map(p=>({...p,dim:!uset.has(p.x)})),xLabel:'t (s)',yLabel:'v (m/s)',line:f?{m:f.m,b:f.b,xa:used[0].x,xb:used[used.length-1].x}:null})}</div></div>
+    <p class="fine">속도는 이웃한 두 위치의 차이를 시간 간격으로 나눠 구했어요. 진한 점만 직선 맞춤에 썼어요.</p>
+    <div class="sub"><span>맞출 구간</span>${chipRow('frac',[1,0.75,0.5],A.frac,v=>({1:'전체',0.75:'앞 3/4',0.5:'앞 1/2'})[v])}</div>
+    <div class="stats"><div class="stat"><span class="k">이 시행의 a</span><span class="v">${f?fx(f.m,3):'–'} m/s²</span></div><div class="stat"><span class="k">상관 계수 r</span><span class="v">${f?fx(f.r,4):'–'}</span></div></div>`;
+  } else if(rec&&rec.kind==='gate'){
+    detail=`<div class="tablewrap"><table><thead><tr><th></th><th>가림 시간</th><th>속력 = 1.00 cm ÷ Δt</th></tr></thead><tbody>
+      <tr><td>G1</td><td class="mono">${fx(rec.dt1*1000,1)} ms</td><td class="mono">${fx(rec.v1,3)} m/s</td></tr>
+      <tr><td>G2</td><td class="mono">${fx(rec.dt2*1000,1)} ms</td><td class="mono">${fx(rec.v2,3)} m/s</td></tr></tbody></table></div>
+      <p class="fine">게이트 사이 거리 ${fx(rec.dr,3)} m · a = (v₂² − v₁²) ÷ 2d = <span class="mono">${fx(rec.a,3)}</span> m/s²${rec.late?' · G2는 추가 닿은 뒤에 지났어요':''}</p>`;
+  } else if(rec){
+    detail=`<p class="fine">낙하 높이 ${fx(rec.hr,3)} m, 낙하 시간 ${fx(rec.t,2)} s · a = 2h ÷ t² = <span class="mono">${fx(rec.a,3)}</span> m/s²</p>`;
+  }
+  // 조건별 표
+  const tbl=rows.map(x=>{const m=x.as.length?mean(x.as):NaN,s=sd(x.as);return `<tr><td>${esc(x.label)}</td><td class="mono">${x.as.map(v=>fx(v,3)).join(', ')||'–'}</td><td class="mono">${isFinite(m)?fx(m,3):'–'}</td><td class="mono">${isFinite(s)?fx(s,3):'–'}</td></tr>`;}).join('');
+  // 주 그래프
+  const pts=graphPts(rows,A),fit=lsq(pts),der=derived(A,fit);
+  const xs=pts.map(p=>p.x);
+  const line=fit?{m:fit.m,b:fit.b,xa:A.graph==='aF'||A.graph==='inv'||A.graph==='am'?0:Math.min(...xs),xb:Math.max(...xs)}:null;
+  const ax=AX[A.graph];
+  const checkable=der&&der.what;
+  const qs=questions(rows,fit);
+  app.innerHTML=`
+  <section class="panel">
+    <div><span class="step-tag">4단계</span><h2>결과 분석</h2></div>
+    <div class="sub"><span>볼 조건</span>${chipRow('selC',rows.map((_,i)=>i),A.selC,i=>rows[i].label)}
+      <span>시행</span>${chipRow('selT',cur.recs.map((_,i)=>i),Math.min(A.selT,cur.recs.length-1),i=>`${i+1}회`)}</div>
+    ${detail}
+    <div class="tablewrap"><table><thead><tr><th>${esc(IVS[d.iv].name)}</th><th>시행별 a (m/s²)</th><th>평균</th><th>표준편차</th></tr></thead><tbody>${tbl}</tbody></table></div>
+  </section>
+  <section class="panel">
+    <h3>그래프로 숨은 값 읽기</h3>
+    <div class="sub"><span>그래프</span>${chipRow('graph',Object.keys(GRAPHS[d.iv]),A.graph,k=>GRAPHS[d.iv][k])}</div>
+    <div class="plots"><div>${plot({pts,xLabel:ax[0],yLabel:ax[1],line,fromZero:A.graph!=='lin'})}</div><div>${residPlot(pts,fit)}</div></div>
+    <p class="fine">주황 선은 모든 시행의 점에 맞춘 직선이에요. 오른쪽 잔차가 한쪽으로 휘어 있으면 점들은 직선이 아니라 곡선을 따르고 있다는 뜻이에요.</p>
+    <div class="stats">
+      <div class="stat"><span class="k">기울기</span><span class="v">${fit?tick(+fit.m.toPrecision(4)):'–'}</span></div>
+      <div class="stat"><span class="k">세로축 절편</span><span class="v">${fit?tick(+fit.b.toPrecision(3)):'–'}</span></div>
+      <div class="stat"><span class="k">상관 계수 r</span><span class="v">${fit?fx(fit.r,4):'–'}</span></div>
+    </div>
+    ${checkable?`<div class="field"><h3>직접 계산해 보기</h3>
+      <p class="help">${esc(der.what)}. 위 기울기와 절편으로 계산해 kg 단위로 적어 보세요.</p>
+      <div class="row"><input type="text" id="chk" inputmode="decimal" value="${esc(A.chk)}" style="max-width:140px;font-family:var(--f-mono)"><span class="fine">kg</span><button class="btn" id="chkBtn">확인</button></div>
+      ${A.chkOk===true?`<ul class="notes"><li class="okay">맞아요. ${fx(der.val,3)} kg이에요. 이 그래프로 읽은 숨은 마찰(${esc(der.fricHow)})은 약 ${fx(der.fric,3)} N이에요.</li></ul>`:A.chkOk===false?'<ul class="notes"><li class="block">다시 계산해 보세요. 기울기와 절편의 단위를 확인하고, 어느 값을 어느 값으로 나누는지 그래프의 식에서 따져 보세요.</li></ul>':''}
+    </div>`:`<ul class="notes"><li class="note">이 그래프는 직선이 아니라서 기울기 하나로 질량을 읽을 수 없어요. 다른 그래프로 바꿔 보세요.</li></ul>`}
+    <div class="field"><h3>그래서 수레 질량은?</h3>
+      <p class="help">위에서 구한 값에서 수레가 아닌 것을 빼야 해요. 무엇이 함께 가속되고 있었는지 떠올려 보세요.</p>
+      <div class="row"><input type="text" id="est" inputmode="decimal" value="${esc(A.est)}" style="max-width:140px;font-family:var(--f-mono)"><span class="fine">g</span><button class="btn ghost" id="estBtn" ${A.revealed?'disabled':''}>실험실 기록과 비교</button></div>
+      ${A.revealed?revealHTML():''}
+    </div>
+  </section>
+  <section class="panel">
+    <h3>생각해 볼 질문</h3>
+    <ol class="qs">${qs.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
+    <label class="fine" for="concl">나의 결론 · 가설과 비교하고, 오차의 원인과 다음 설계에서 바꿀 점을 적어 보세요</label>
+    <textarea id="concl">${esc(A.concl)}</textarea>
+  </section>
+  <section class="panel">
+    <h3>탐구 보고서용 기록</h3>
+    <pre class="report" id="report"></pre>
+    <div class="row"><button class="btn" id="copy">기록 복사</button><button class="btn ghost" id="redesign">설계 바꿔 다시 하기</button></div>
+    <p class="fine" id="copied" role="status"></p>
+  </section>
+  <section class="panel">
+    <span class="step-tag">다음 단계</span>
+    <h3>이제 키트로 직접 해 보세요</h3>
+    <ol class="qs">
+      <li>여기서 가장 곧은 그래프를 준 설계(바꿀 조건, 추를 가져오는 방식, 측정 방법)를 그대로 따라 해 보세요.</li>
+      <li>먼저 트랙부터 확인해요. 수레를 살짝 밀었을 때 한쪽으로 빨라지거나 느려지지 않는지 보고, 필요하면 수평을 다시 맞추세요.</li>
+      <li>도르래 앞에 멈추개를 두고, 추가 떨어지는 바닥에 발을 두지 마세요.</li>
+      <li>그래프로 구한 키트 수레의 질량을 마지막에 저울로 재어 비교하면, 그 차이와 이유가 탐구 보고서의 핵심이 돼요.</li>
+    </ol>
+  </section>`;
+  app.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{
+    const f=b.dataset.f;let v=b.dataset.v;v=isNaN(Number(v))?v:Number(v);
+    A[f]=v;if(f==='selC')A.selT=0;if(f==='graph'||f==='frac'){A.chk='';A.chkOk=null;}
+    if(f==='graph')log(`${GRAPHS[d.iv][v]}로 보기`);
+    const y=window.scrollY;renderAnalysis();renderNotebook();window.scrollTo(0,y);
+  });
+  const cb=$('#chkBtn');if(cb)cb.onclick=()=>{A.chk=$('#chk').value;const u=num(A.chk);A.chkOk=isFinite(u)&&Math.abs(u/der.val-1)<0.02;if(A.chkOk)log(`${GRAPHS[d.iv][A.graph]} · ${der.what.split(' =')[0]} ${fx(u,3)} kg`);const y=window.scrollY;renderAnalysis();renderNotebook();window.scrollTo(0,y);};
+  $('#est').oninput=e=>A.est=e.target.value;
+  $('#estBtn').onclick=()=>{const u=num($('#est').value);if(!isFinite(u)){$('#est').focus();return;}A.est=$('#est').value;A.revealed=true;log(`수레 질량 추정 ${fx(u,0)} g`);const y=window.scrollY;renderAnalysis();renderNotebook();window.scrollTo(0,y);};
+  $('#concl').oninput=e=>{A.concl=e.target.value;fillReport(rows,qs,fit,der);};
+  fillReport(rows,qs,fit,der);
+  $('#copy').onclick=()=>{const txt=$('#report').textContent,done=m=>$('#copied').textContent=m;const sel=()=>{const rg=document.createRange();rg.selectNodeContents($('#report'));const sl=getSelection();sl.removeAllRanges();sl.addRange(rg);done('기록을 선택해 두었어요. 직접 복사해 주세요.');};try{navigator.clipboard.writeText(txt).then(()=>done('복사했어요. 탐구노트나 보고서에 붙여 넣으세요.'),sel);}catch(e){sel();}};
+  $('#redesign').onclick=()=>{S.design=JSON.parse(JSON.stringify(d));S.run=null;S.ana=null;log('설계를 바꿔 다시 하기로 함');go(1);};
+}
+function revealHTML(){
+  const A=S.ana,d=S.run.design,u=num(A.est),M=LAB.M*1000,e=(u/M-1)*100;
+  const th=S.run.theta*180/Math.PI;
+  const fr=LAB.M*G*(LAB.mu-Math.sin(S.run.theta));
+  return `<div class="reveal">
+    <b>실험실 기록 카드</b>
+    <span>수레 질량 <span class="mono">${fx(M,0)} g</span> · 내 추정 <span class="mono">${fx(u,0)} g</span> · 차이 <span class="mono">${e>=0?'+':''}${fx(e,1)} %</span></span>
+    <span>함께 가속된 것: 수레${d.iv==='hang'&&d.source==='move'?', 추 세트 전체 110 g':d.iv==='hang'?', 그때그때 매단 추':', 얹은 추와 매단 추 '+g(d.hangFix)}, 그리고 도르래 회전 몫 약 <span class="mono">${fx(LAB.mp*1000,1)} g</span></span>
+    <span>바퀴 굴림 마찰 계수 약 <span class="mono">${fx(LAB.mu,4)}</span> · 트랙 기울기 약 <span class="mono">${fx(th,2)}°</span>(+는 도르래 쪽으로 내려감) · 빈 수레의 유효 저항 약 <span class="mono">${fx(fr,3)} N</span></span>
+    <span class="fine">차이가 몇 % 안이라면 설계가 잘 작동한 거예요. 차이가 크다면 그래프가 곧았는지, 빼야 할 질량을 제대로 뺐는지부터 확인해 보세요.</span>
+  </div>`;
+}
+function chipRow(f,opts,cur,fmt){return `<div class="chips" role="group">${opts.map(v=>`<button class="chip" data-f="${f}" data-v="${v}" aria-pressed="${String(v)===String(cur)}">${esc(fmt(v))}</button>`).join('')}</div>`;}
+function fillReport(rows,qs,fit,der){
+  const el=$('#report');if(!el)return;const d=S.run.design,A=S.ana;
+  const lines=[
+    '[PHY4-13 수레의 숨은 질량, 힘–가속도 그래프로 찾기 · 과학자의 서랍 온라인 실험실]',
+    `조작 변인: ${IVS[d.iv].name} (${d.levels.map(v=>g(v)).join(', ')})${d.iv==='hang'?' · '+SOURCE[d.source]:' · 매단 추 '+g(d.hangFix)}`,
+    `통제 변인: 낙하 높이 ${fx(d.h,2)} m, 측정 ${METHOD[d.method]}${d.method==='gate'?' (게이트 거리 '+fx(d.d,2)+' m)':''}${d.method==='sensor'?' ('+d.rate+' Hz, 맞춘 구간 '+({1:'전체',0.75:'앞 3/4',0.5:'앞 1/2'})[A.frac]+')':''}, 트랙 ${TILT[d.tilt]}`,
+    `반복: ${d.trials}회`,
+    `가설: ${d.hypo||'(기록 없음)'}`,`설계 이유: ${d.why||'(기록 없음)'}`,
+    '결과(조건별 가속도, m/s²):',...rows.map(x=>`  ${x.label}: ${x.as.map(v=>fx(v,3)).join(', ')||'-'} → 평균 ${x.as.length?fx(mean(x.as),3):'-'}`),
+    `분석: ${GRAPHS[d.iv][A.graph]}${fit?` · 기울기 ${(+fit.m.toPrecision(4))} · 절편 ${(+fit.b.toPrecision(3))} · r = ${fx(fit.r,4)}`:''}`,
+    der&&der.what?`  ${der.what}: ${fx(der.val,3)} kg · 숨은 마찰 약 ${fx(der.fric,3)} N`:'  (이 그래프는 곧지 않아 기울기로 질량을 읽지 않음)',
+    `수레 질량 추정: ${A.est||'-'} g${A.revealed?` (실험실 기록 ${fx(LAB.M*1000,0)} g)`:''}`,
+    '생각해 볼 질문:',...qs.map((x,i)=>`  ${i+1}. ${x}`),
+    '실험 메모:',...S.log.filter(e=>e.kind==='memo').map(e=>`  [${e.t} ${e.where}] ${e.text}`),
+    `나의 결론: ${A.concl||''}`
+  ];
+  el.textContent=lines.join('\n');
+}
+
+/* ---------- 기록지 ---------- */
+function usedIds(){
+  const d=S.design;if(!d||S.step<1)return null;
+  const u=new Set(ESSENTIAL);
+  if(d.iv==='load')u.add('load');
+  if(d.method==='sw'){u.add('stopwatch');u.add('tape');}
+  if(d.method==='gate'){u.add('gate');u.add('laptop');}
+  if(d.method==='sensor'){u.add('sensor');u.add('laptop');}
+  if(d.tilt==='level')u.add('level');
+  if(P('bumper'))u.add('bumper');
+  return u;
+}
+function renderNotebook(){
+  const dt=new Date();$('#nbdate').textContent=`${dt.getFullYear()}. ${dt.getMonth()+1}. ${dt.getDate()} · 숨은 질량`;
+  const used=usedIds(),picked=[...S.picked];
+  let h=`<section><h3>준비물 <span class="fine mono">${picked.length}</span></h3>`;
+  h+=picked.length?`<ul class="kit">${picked.map(id=>`<li class="${used?(used.has(id)?'use':'off'):''}">${esc(ALL[id].name)}</li>`).join('')}</ul>`:`<p class="fine">고르는 대로 여기에 쌓여요.</p>`;
+  if(used)h+=`<p class="fine">줄이 그어진 것은 이번 설계에서 쓰지 않는 준비물이에요.</p>`;
+  h+=`</section>`;
+  const d=S.run?S.run.design:(S.step>=1?S.design:null);
+  if(d){h+=`<section><h3>설계 조건</h3><dl class="dl">
+    <dt>조작 변인</dt><dd>${esc(IVS[d.iv].name)}</dd>
+    <dt>값</dt><dd>${d.levels.length?esc(d.levels.map(v=>g(v)).join(', ')):'고르는 중'}</dd>
+    ${d.iv==='hang'?`<dt>추 가져오기</dt><dd>${esc(SOURCE[d.source])}</dd>`:`<dt>매단 추</dt><dd>${g(d.hangFix)}</dd>`}
+    <dt>측정</dt><dd>${esc(METHOD[d.method]||'-')}</dd>
+    <dt>낙하 높이</dt><dd>${fx(d.h,2)} m</dd>
+    ${d.method==='gate'?`<dt>게이트 거리</dt><dd>${fx(d.d,2)} m</dd>`:''}
+    ${d.method==='sensor'?`<dt>기록 빈도</dt><dd>${d.rate} Hz</dd>`:''}
+    <dt>트랙</dt><dd>${esc(TILT[d.tilt])}</dd>
+    <dt>반복</dt><dd>${d.trials}회</dd></dl></section>`;}
+  if(S.run){const r=S.run;
+    h+=`<section><h3>측정값 ${S.step===3?'(a, m/s²)':''}</h3><table class="nbtable"><thead><tr><th>조건</th>${Array.from({length:d.trials},(_,i)=>`<th>${i+1}</th>`).join('')}</tr></thead><tbody>${r.conds.map((lv,c)=>`<tr><td>${g(lv)}</td>${Array.from({length:d.trials},(_,t)=>{const v=r.records[cellIdx(c,t)];let s='·';if(v){if(v.stuck)s='정지';else if(S.ana&&S.step===3)s=fx(aOf(v,S.ana),2);else s=cellText(v);}return `<td class="mono">${s}</td>`;}).join('')}</tr>`).join('')}</tbody></table></section>`;}
+  h+=`<section><h3>기록</h3>${S.log.length?`<ul class="entries">${S.log.map(e=>`<li class="${e.kind}"><time>${e.t}</time><div><span>${esc(e.text)}</span> <small>· ${esc(e.where)}</small></div></li>`).join('')}</ul>`:`<p class="fine">실험하면서 생긴 일과 메모가 시간순으로 남아요.</p>`}</section>`;
+  $('#nbdyn').innerHTML=h;
+  const memos=S.log.filter(e=>e.kind==='memo').length;$('#nbtoggle').textContent=`기록지 열기${memos?` · 메모 ${memos}`:''}`;
+}
+$('#memoAdd').onclick=()=>{const v=$('#memo').value.trim();if(!v){$('#memo').focus();return;}log(v,'memo');$('#memo').value='';renderNotebook();const nb=$('#nb');nb.scrollTop=nb.scrollHeight;};
+$('#nbtoggle').onclick=()=>$('#nb').classList.add('open');
+$('#nbclose').onclick=()=>$('#nb').classList.remove('open');
+
+setSteps();render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,787 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="sdlab-version" content="2026-12-17">
+<title>PHY4-32 라벨 없는 필름 세 장, 편광판 사이에 끼워 정체 가려내기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@700;800&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<style>
+:root{
+ box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+ color-scheme:light;
+ --bg:#F7F4EE;--surface:#FFFFFF;--surface-2:#FBFAF7;--ink:#0F1A2D;--muted:#565D69;--line:#E4DED3;
+ --accent:#2F4AA0;--accent-soft:#E7EBF7;--s2:#B8601A;--ok:#1F7A55;--warn:#A55A00;--warn-soft:#FBEFDD;
+ --tint:#BCDCE7;--sheet:#FFFFFF;--rule:#A9AEB6;--nbline:#EFE9DE;
+ --lcd:#1E2B22;--lcd-ink:#9BE7B5;--beam:#E2463C;--film:#8A9097;
+ --f-display:"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+ --f-body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+ --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+ :root:not([data-theme="light"]){
+ --bg:#0F1A2D;--surface:#17243B;--surface-2:#202C42;--ink:#F3F0EA;--muted:#A7B0BE;--line:#2B3A55;
+ --accent:#93A9F2;--accent-soft:#2D3C5C;--s2:#E8A24A;--ok:#5CC897;--warn:#E8A24A;--warn-soft:#33270F;
+ --tint:#3A6270;--sheet:#17243B;--rule:#2B3A55;--nbline:#1E2B44;--lcd:#0C130F;--lcd-ink:#8BE0A8;--beam:#F06A5E;--film:#7C838A;color-scheme:dark;
+ }
+}
+:root[data-theme="dark"]{
+ --bg:#0F1A2D;--surface:#17243B;--surface-2:#202C42;--ink:#F3F0EA;--muted:#A7B0BE;--line:#2B3A55;
+ --accent:#93A9F2;--accent-soft:#2D3C5C;--s2:#E8A24A;--ok:#5CC897;--warn:#E8A24A;--warn-soft:#33270F;
+ --tint:#3A6270;--sheet:#17243B;--rule:#2B3A55;--nbline:#1E2B44;--lcd:#0C130F;--lcd-ink:#8BE0A8;--beam:#F06A5E;--film:#7C838A;color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+html,body{background:var(--bg);color:var(--ink)}
+body{margin:0;font-family:var(--f-body);font-size:15px;line-height:1.6;padding-inline:16px;padding-block:20px 48px}
+[hidden]{display:none!important}
+.sdback{display:inline-flex;align-items:center;gap:6px;font-family:var(--f-mono);font-size:12px;letter-spacing:.06em;color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 12px;align-self:flex-start}
+.sdback:hover,.sdback:focus-visible{color:var(--ink);border-color:var(--ink)}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:20px;align-items:start}
+#app{display:flex;flex-direction:column;gap:20px;min-width:0}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.25}
+h1{font-size:clamp(24px,5vw,34px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:20px;font-weight:800}
+h3{font-size:15px;font-weight:700}
+p{margin:0}
+.eyebrow{font-family:var(--f-mono);font-size:11px;letter-spacing:.08em;color:var(--muted)}
+.lede{color:var(--muted);max-width:66ch}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.fine{font-size:12px;color:var(--muted)}
+header{display:flex;flex-direction:column;gap:8px}
+.brand{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ver{font-family:var(--f-mono);font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 6px}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{counter-increment:s;font-size:12px;color:var(--muted);border-top:3px solid var(--line);padding-top:6px;min-width:0}
+.steps li::before{content:counter(s) " ";font-family:var(--f-mono);font-weight:600}
+.steps li.on{color:var(--ink);border-color:var(--accent);font-weight:600}
+.steps li.done{color:var(--ink);border-color:var(--ink)}
+.topnav{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.topnav .btn{padding:7px 12px;font-size:13px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.shelf-title{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.shelf{display:flex;flex-direction:column;gap:8px}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:8px}
+.item{all:unset;box-sizing:border-box;cursor:pointer;background:var(--surface-2);border:1.5px solid var(--line);border-radius:8px;padding:8px 10px 8px 6px;display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-items:center;min-width:0}
+.item .ico{width:44px;height:44px}
+.item div{display:flex;flex-direction:column;gap:1px;min-width:0}
+.item b{font-weight:600;font-size:14px;line-height:1.35}
+.item span{font-size:12px;color:var(--muted);line-height:1.4}
+.item[aria-pressed="true"]{border-color:var(--ink);background:var(--surface);box-shadow:inset 0 0 0 1px var(--ink)}
+.item[aria-pressed="true"] b::before{content:"✓ ";color:var(--accent)}
+.item:focus-visible,.btn:focus-visible,.chip:focus-visible,input:focus-visible,textarea:focus-visible,.tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{all:unset;box-sizing:border-box;cursor:pointer;font-family:var(--f-body);font-weight:600;font-size:14px;padding:10px 16px;border-radius:8px;background:var(--ink);color:var(--bg);text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.accent{background:var(--accent);color:#fff}
+.btn.sm{padding:6px 10px;font-size:13px}
+.btn[disabled]{opacity:.38;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row.end{justify-content:flex-end}
+.notes{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.notes li{font-size:13.5px;padding:8px 10px;border-radius:6px;background:var(--surface-2);border-left:3px solid var(--muted)}
+.notes li.block{border-color:var(--accent);background:var(--accent-soft)}
+.notes li.note{border-color:var(--warn);background:var(--warn-soft)}
+.field{display:flex;flex-direction:column;gap:8px;padding-block:12px;border-top:1px solid var(--line)}
+.field:first-of-type{border-top:0;padding-top:0}
+.help{font-size:12.5px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{all:unset;box-sizing:border-box;cursor:pointer;padding:6px 12px;border-radius:999px;border:1.5px solid var(--line);font-size:13.5px;font-family:var(--f-mono)}
+.chip.txt{font-family:var(--f-body)}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip[disabled]{opacity:.4;cursor:not-allowed}
+.plan{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.plan .chip{border-radius:8px;padding:8px 10px;text-align:left;line-height:1.4}
+textarea{font:inherit;color:var(--ink);background:var(--surface-2);border:1.5px solid var(--line);border-radius:6px;padding:8px 10px;width:100%;min-height:72px;resize:vertical}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.safety{font-size:13px;border:1.5px solid var(--warn);background:var(--warn-soft);border-radius:8px;padding:8px 12px}
+.safety b{color:var(--warn)}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid var(--line);padding-bottom:8px}
+.tab{all:unset;box-sizing:border-box;cursor:pointer;padding:6px 10px;border-radius:6px 6px 0 0;font-size:13px;font-weight:600;color:var(--muted);border-bottom:3px solid transparent}
+.tab[aria-selected="true"]{color:var(--ink);border-color:var(--accent)}
+.bench{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:760px){.bench{grid-template-columns:1fr}}
+.rig{border:1px solid var(--line);border-radius:8px;background:var(--surface-2);overflow:hidden}
+.rig svg{width:100%;height:auto;display:block}
+.controls{display:flex;flex-direction:column;gap:10px;min-width:0}
+.status{font-size:13.5px;background:var(--surface-2);border-radius:8px;padding:10px 12px;border:1px solid var(--line)}
+.status.go{border-color:var(--accent);background:var(--accent-soft)}
+.lcd{background:var(--lcd);color:var(--lcd-ink);font-family:var(--f-mono);font-variant-numeric:tabular-nums;border-radius:8px;padding:12px 14px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.lcd .big{font-size:clamp(24px,6vw,32px);font-weight:600;letter-spacing:.02em}
+.lcd .small{font-size:11px;opacity:.8}
+.reads{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px}
+.reads li{font-family:var(--f-mono);font-size:11.5px;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:2px 6px}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:420px}
+th,td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+th{font-weight:600;color:var(--muted);font-size:12px}
+td:first-child,th:first-child{text-align:left}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.stat{background:var(--surface-2);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.stat .k{font-size:12px;color:var(--muted)}
+.stat .v{font-family:var(--f-mono);font-size:19px;font-weight:600;font-variant-numeric:tabular-nums}
+.plots{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.plotwrap svg{width:100%;height:auto;display:block}
+.qs{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:10px}
+.qs li p{margin-bottom:6px}
+.verdict{font-size:13.5px;border-radius:8px;padding:10px 12px;border:1.5px solid var(--line);background:var(--surface-2);display:flex;flex-direction:column;gap:4px}
+.verdict.good{border-color:var(--ok)}
+.verdict.off{border-color:var(--warn);background:var(--warn-soft)}
+.calc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;font-size:13.5px}
+.nb{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);max-height:calc(100vh - 24px);overflow:auto;background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:14px;
+ background-image:linear-gradient(var(--nbline) 1px,transparent 1px);background-size:100% 26px;background-position:0 12px}
+.nb-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.nb section{display:flex;flex-direction:column;gap:6px}
+.nb h3{font-size:13px}
+.kit{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.kit li{display:flex;align-items:center;gap:5px;font-size:12px;line-height:1.3;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:3px 6px 3px 3px;min-width:0}
+.kit li .ico{width:26px;height:26px;flex:none}
+.kit li.off{opacity:.45;text-decoration:line-through}
+.kit li.use{border-color:var(--ink)}
+.dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:12.5px;margin:0}
+.dl dt{color:var(--muted)}.dl dd{margin:0;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.nbtable{width:100%;min-width:0;font-size:11.5px;background:var(--surface);border-radius:6px}
+.nbtable th,.nbtable td{padding:3px 4px}
+.entries{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:12.5px}
+.entries li{display:grid;grid-template-columns:38px 1fr;gap:6px;line-height:1.45}
+.entries time{font-family:var(--f-mono);color:var(--muted);font-size:11px;padding-top:1px}
+.entries li.memo span{color:var(--accent);font-weight:500}
+.entries small{color:var(--muted);font-size:11px}
+.memo-in{display:flex;flex-direction:column;gap:6px}
+.memo-in textarea{min-height:56px;background:var(--surface);font-size:13.5px}
+.nbtoggle{display:none}.nbclose{display:none}
+@media (max-width:900px){
+ .layout{grid-template-columns:1fr}
+ .nb{position:fixed;left:0;right:0;bottom:0;top:auto;max-height:78vh;z-index:30;border-radius:14px 14px 0 0;transform:translateY(105%);transition:transform .25s ease;box-shadow:0 -8px 30px rgba(0,0,0,.18);padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+ .nb.open{transform:none}
+ .nbtoggle{display:flex;position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:25;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+ .nbclose{display:inline-flex}
+}
+svg.ico{fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+svg.ico .f{fill:var(--tint);stroke:none}
+svg.ico .g{fill:var(--film);stroke:none;opacity:.55}
+svg.ico .dk{fill:var(--ink);stroke:none}
+svg.ico .red{fill:#D2524A;stroke:none}
+svg.ico .grn{fill:#3DA45C;stroke:none}
+svg.ico .yel{fill:#F2C14E;stroke:none}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+
+.sdfoot{display:flex;align-items:center;gap:8px;margin-top:4px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.sdfoot .rev{display:none}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .sdfoot .std{display:none}:root:not([data-theme="light"]) .sdfoot .rev{display:block}}
+:root[data-theme="dark"] .sdfoot .std{display:none}:root[data-theme="dark"] .sdfoot .rev{display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <a class="sdback" href="index.html#PHY4">← SD-Lab · PHY4</a>
+ <header>
+  <div class="brand"><span class="eyebrow">PHY4-32 · 4F Advanced Research · 물리</span><span class="ver">v2026-12-17</span></div>
+  <h1>라벨 없는 필름 세 장, 편광판 사이에 끼워 정체 가려내기</h1>
+  <p class="lede">Fellow, 라벨이 지워진 엷은 회색 필름 X·Y·Z가 있어요. 하나는 편광판, 하나는 반파장판, 하나는 빛을 고르게 줄이는 ND 필름인데 겉보기로는 구별이 안 돼요. 기준 편광판 A와 검광판 B 사이 어디에 끼우고 무엇을 돌릴지 정해서, 세기가 각도에 따라 바뀌는 모양으로 정체와 축 방향을 밝혀 보세요. 여기서 세운 설계를 들고 키트 실험으로 넘어가면 됩니다.</p>
+ </header>
+ <ol class="steps" id="steps"><li>준비물</li><li>실험 설계</li><li>실험</li><li>결과 분석</li></ol>
+ <div class="topnav">
+  <button class="btn ghost" id="navBack">← 이전 단계</button>
+  <button class="btn ghost" id="navReset">처음부터 다시</button>
+ </div>
+ <div class="layout">
+  <main id="app"></main>
+  <aside class="nb" id="nb" aria-label="실험 기록지">
+   <div class="nb-head"><div><span class="eyebrow">실험 기록지</span><h3 id="nbdate"></h3></div><button class="btn ghost sm nbclose" id="nbclose">닫기</button></div>
+   <div id="nbdyn" style="display:flex;flex-direction:column;gap:14px"></div>
+   <section class="memo-in">
+    <label class="fine" for="memo">메모 · 관찰한 것, 고민한 것, 바꾸고 싶은 것</label>
+    <textarea id="memo" placeholder="예: 교차한 A·B 사이에 Y를 넣으니 어두웠던 화면이 다시 밝아졌다"></textarea>
+    <button class="btn" id="memoAdd">메모 남기기</button>
+   </section>
+  </aside>
+ </div>
+ <button class="btn nbtoggle" id="nbtoggle">기록지 열기</button>
+ <footer class="sdfoot"><span class="std"><svg style="height:20px;width:auto;display:block" xmlns="http://www.w3.org/2000/svg" width="16" height="16" aria-label="과학자의 서랍 심볼" role="img" viewBox="0 0 16 16"><title>과학자의 서랍 심볼</title><!--! Science Drawer / 과학자의 서랍 symbol, final 2026-10-27: drawer front + brass cup pull + reagent droplet. 16-unit grid.--><rect width="16" height="16" fill="#0F1A2D" rx="3.5"/><path fill="#FFF" d="M2.35 7h11.3c.33 0 .6.27.6.6v5.3a.6.6 0 0 1-.6.6H2.35a.6.6 0 0 1-.6-.6V7.6c0-.33.27-.6.6-.6"/><path fill="#D4A23A" d="M5.5 9.3h5v.6c0 1.08-1.12 1.95-2.5 1.95s-2.5-.87-2.5-1.95ZM8 .9c.21 2.12 1.15 2.81 1.15 3.85 0 .64-.51 1.15-1.15 1.15s-1.15-.51-1.15-1.15c0-1.04.94-1.73 1.15-3.85"/></svg></span><span class="rev"><!--SYMBOL-REV--></span><span>과학자의 서랍</span></footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+/* ---------- 광학 모형 (식·상수 근거는 검수 요청문. 교재 외 값은 '자료 외 값') ----------
+ 스토크스 벡터 S=[S0,S1,S2,S3], 소자는 뮬러 행렬. 축이 θ인 소자: M(θ)=R(−θ)·M0·R(θ).
+ 부분 편광판(투과축 k1, 수직 k2): M0=[[A,B,0,0],[B,A,0,0],[0,0,C,0],[0,0,0,C]], A=(k1+k2)/2, B=(k1−k2)/2, C=√(k1k2).
+ 위상차판(위상차 δ, 투과 T): M0=T·[[1,0,0,0],[0,1,0,0],[0,0,cosδ,sinδ],[0,0,−sinδ,cosδ]]. 반파장판 δ = π·λ0/λ (λ0=640 nm, 분산 무시).
+ ND 필름: T·I.  검출기는 S0만 읽음(편광 무관).  광원 스펙트럼 각 파장마다 계산해 검출기 감도로 가중합.
+ 이상적 극한: A–B 말뤼스 I=I0cos²θ, 교차 A·B 사이 편광판 I=(I0/4)sin²2θ, 교차 A·B 사이 반파장판 I=I0 sin²2θ. */
+const $=(s,el=document)=>el.querySelector(s);
+const app=$('#app');
+const rnd=Math.random;
+const gauss=()=>{let u=0,v=0;while(!u)u=rnd();while(!v)v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
+const uni=(a,b)=>a+(b-a)*rnd();
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fx=(n,d=1)=>Number(n).toFixed(d);
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
+const shuffle=a=>{const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;};
+const rad=d=>d*Math.PI/180;
+const mod=(x,m)=>((x%m)+m)%m;
+const sig=(v,n=3)=>{if(!isFinite(v))return '—';if(v===0)return '0';const d=Math.max(0,n-1-Math.floor(Math.log10(Math.abs(v))));return v.toFixed(Math.min(d,5));};
+
+/* 광원·소자·검출기 (모두 자료 외 값) */
+const SRC={
+ red:{name:'빨강 레이저',spec:'650 nm · Class 2',P:1.00,laser:true,lines:[[650,1]],p:0.97},
+ green:{name:'초록 레이저',spec:'532 nm · Class 2',P:0.85,laser:true,lines:[[532,1]],p:0.97},
+ led:{name:'백색 LED 손전등',spec:'편광 없음 · 넓게 퍼짐',P:0.08,laser:false,lines:[[450,.30],[550,.45],[620,.25]],p:0}
+};
+const DET={
+ pd:{name:'포토다이오드 + 멀티미터',spec:'광전류 μA로 표시',unit:'μA'},
+ lux:{name:'디지털 조도계',spec:'0.1 lx 단위',unit:'lx'},
+ app:{name:'스마트폰 조도 앱',spec:'1 lx 단위 · 반응 느림',unit:'lx'}
+};
+const V_PHOT={450:.038,532:.885,550:.995,620:.381,650:.107};
+const pdResp=l=>0.22+0.20*(l-450)/200;
+const kRef=l=>({k1:clamp(0.70+0.12*(l-450)/200,0.70,0.82),k2:0.0012+0.005*Math.exp(-(l-450)/30)});
+const kFilm=l=>({k1:clamp(0.65+0.11*(l-450)/200,0.65,0.76),k2:0.0035+0.015*Math.exp(-(l-450)/30)});
+const HWP_L0=640,HWP_T=0.90,ND_T=0.45;
+const FILMS=['X','Y','Z'];
+const KIND={pol:'편광판',hwp:'반파장판',nd:'ND 필름'};
+
+const TOOLS=[
+ ...Object.entries(SRC).map(([id,v])=>({id,name:v.name,spec:v.spec,kind:'src'})),
+ {id:'polA',name:'기준 편광판 A',spec:'투과축 표시선 있음',kind:'opt'},
+ {id:'polB',name:'검광판 B',spec:'투과축 표시 · 돌려 쓰는 편광판',kind:'opt'},
+ {id:'fX',name:'필름 X',spec:'라벨 지워짐 · 엷은 회색',kind:'opt'},
+ {id:'fY',name:'필름 Y',spec:'라벨 지워짐 · 엷은 회색',kind:'opt'},
+ {id:'fZ',name:'필름 Z',spec:'라벨 지워짐 · 엷은 회색',kind:'opt'},
+ {id:'cello',name:'투명 셀로판테이프',spec:'포장용',kind:'opt'},
+ ...Object.entries(DET).map(([id,v])=>({id,name:v.name,spec:v.spec,kind:'det'})),
+ {id:'holder',name:'회전 홀더 2개',spec:'1° 눈금 · 소자를 끼워 돌림',kind:'aid'},
+ {id:'prot',name:'각도기',spec:'손으로 돌린 각을 읽음',kind:'aid'},
+ {id:'rail',name:'광학 레일',spec:'소자를 한 줄로 고정',kind:'aid'},
+ {id:'tube',name:'검은 종이 차광 통',spec:'검출기 앞에 씌움',kind:'aid'},
+ {id:'lens',name:'볼록 렌즈',spec:'f = 10 cm',kind:'aid'},
+ {id:'goggle',name:'레이저 보안경',spec:'빨강·초록 파장용',kind:'aid'},
+ {id:'mirror',name:'평면거울',spec:'10 × 10 cm',kind:'aid'},
+ {id:'prism',name:'삼각 프리즘',spec:'유리',kind:'aid'}
+];
+const ALL={};TOOLS.forEach(t=>ALL[t.id]=t);
+const TOOL_ORDER=shuffle(TOOLS);
+const ICONS={
+ red:`<rect x="6" y="18" width="26" height="12" rx="2"/><path d="M32 22h4v4h-4"/><path class="red" d="M37 23h9v2h-9z"/>`,
+ green:`<rect x="6" y="18" width="26" height="12" rx="2"/><path d="M32 22h4v4h-4"/><path class="grn" d="M37 23h9v2h-9z"/>`,
+ led:`<path d="M8 19h20l6-5v20l-6-5H8z"/><path class="yel" d="M36 16l8-4v24l-8-4z" opacity=".7"/>`,
+ polA:`<circle class="f" cx="24" cy="24" r="16"/><circle cx="24" cy="24" r="16"/><path d="M14 24h20M12 20l4 4-4 4" /><text x="24" y="44" font-size="8" text-anchor="middle" stroke="none" fill="currentColor">A</text>`,
+ polB:`<circle class="f" cx="24" cy="24" r="16"/><circle cx="24" cy="24" r="16"/><path d="M24 12v24"/><path d="M8 24h4M36 24h4"/>`,
+ fX:`<rect class="g" x="10" y="8" width="28" height="32" rx="2"/><rect x="10" y="8" width="28" height="32" rx="2"/><text x="24" y="29" font-size="12" text-anchor="middle" stroke="none" class="dk">?</text>`,
+ fY:`<rect class="g" x="10" y="8" width="28" height="32" rx="2"/><rect x="10" y="8" width="28" height="32" rx="2"/><text x="24" y="29" font-size="12" text-anchor="middle" stroke="none" class="dk">?</text>`,
+ fZ:`<rect class="g" x="10" y="8" width="28" height="32" rx="2"/><rect x="10" y="8" width="28" height="32" rx="2"/><text x="24" y="29" font-size="12" text-anchor="middle" stroke="none" class="dk">?</text>`,
+ cello:`<circle cx="24" cy="24" r="14"/><circle cx="24" cy="24" r="7"/><path class="f" d="M30 36l12 4-2-6z"/>`,
+ pd:`<rect x="12" y="6" width="24" height="36" rx="3"/><rect class="f" x="15" y="9" width="18" height="9"/><circle cx="24" cy="29" r="6"/><path d="M24 29l3-3"/>`,
+ lux:`<rect x="12" y="14" width="24" height="28" rx="3"/><rect class="f" x="16" y="18" width="16" height="9"/><circle cx="24" cy="8" r="5"/><path d="M24 13v1"/>`,
+ app:`<rect x="15" y="5" width="18" height="38" rx="3"/><circle class="dk" cx="24" cy="9" r="1.4"/><path d="M19 22h10M19 27h6"/>`,
+ holder:`<circle cx="24" cy="24" r="17"/><circle class="f" cx="24" cy="24" r="10"/><path d="M24 7v4M24 37v4M7 24h4M37 24h4"/><path d="M17 31l14-14"/>`,
+ prot:`<path d="M6 34a18 18 0 0 1 36 0z"/><path d="M24 34l10-12M12 34v-3M24 16v3M36 34v-3"/>`,
+ rail:`<path d="M4 30h40M4 34h40"/><path d="M12 30V16M24 30V14M36 30V18"/>`,
+ tube:`<ellipse cx="24" cy="11" rx="11" ry="4"/><path class="dk" d="M13 11v26c0 2.2 4.9 4 11 4s11-1.8 11-4V11c0 2.2-4.9 4-11 4s-11-1.8-11-4z"/>`,
+ lens:`<path class="f" d="M24 6c7 6 7 30 0 36c-7-6-7-30 0-36z"/><path d="M24 6c7 6 7 30 0 36c-7-6-7-30 0-36z"/>`,
+ goggle:`<circle class="grn" cx="15" cy="25" r="8" opacity=".5"/><circle class="grn" cx="33" cy="25" r="8" opacity=".5"/><circle cx="15" cy="25" r="8"/><circle cx="33" cy="25" r="8"/><path d="M23 24c1-1 1-1 2 0M7 23l-3-4M41 23l3-4"/>`,
+ mirror:`<rect class="f" x="12" y="8" width="24" height="32"/><rect x="12" y="8" width="24" height="32"/><path d="M16 14l8-4M16 20l14-8"/>`,
+ prism:`<path class="f" d="M24 8l16 30H8z"/><path d="M24 8l16 30H8z"/>`
+};
+const ico=(id,cls='ico')=>`<svg class="${cls}" viewBox="0 0 48 48" aria-hidden="true">${ICONS[id]||''}</svg>`;
+
+/* ---------- 상태 ---------- */
+function newSession(){
+ const kinds=shuffle(['pol','hwp','nd']);
+ const s={kind:{},off:{},epsA:clamp(gauss()*1.5,-3,3),psi:{red:uni(15,75),green:uni(15,75)}};
+ FILMS.forEach((f,i)=>{s.kind[f]=kinds[i];s.off[f]=uni(0,180);});
+ return s;
+}
+function newState(){return {step:0,picked:new Set(),design:null,run:null,ana:null,log:[],ses:newSession()};}
+let S=newState();
+const P=id=>S.picked.has(id);
+const pickedOf=k=>TOOLS.filter(t=>t.kind===k&&P(t.id)).map(t=>t.id);
+const filmsPicked=()=>FILMS.filter(f=>P('f'+f));
+function now(){const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
+const WHERE=['준비물','설계','실험','분석'];
+function log(text,kind='ev'){S.log.push({t:now(),text,kind,where:WHERE[S.step]});}
+
+/* 측정 계열 */
+const SER_TYPES={
+ R:{short:'A·B 기준',desc:'A와 B만 두고 B를 돌려요',needB:true,film:false},
+ S0:{short:'필름만',desc:'A 없이 필름만 빛 앞에 두고 돌려요',needB:false,film:true},
+ S1:{short:'A 뒤',desc:'A 뒤에 필름을 두고 필름을 돌려요',needB:false,film:true},
+ S2:{short:'교차 A·B 사이',desc:'A와 B를 수직으로 두고 그 사이에서 필름을 돌려요',needB:true,film:true},
+ S3:{short:'평행 A·B 사이',desc:'A와 B를 나란히 두고 그 사이에서 필름을 돌려요',needB:true,film:true}
+};
+const serId=(t,f)=>f?t+f:t;
+const serType=id=>id.length===3?id.slice(0,2):id;
+const serFilm=id=>id.length===3?id[2]:null;
+const serName=id=>{const t=serType(id),f=serFilm(id);return f?`${f} · ${SER_TYPES[t].short}`:SER_TYPES[t].short;};
+
+/* ---------- 공통 ---------- */
+let liveTimer=null;
+function render(){
+ if(liveTimer){clearInterval(liveTimer);liveTimer=null;}
+ document.querySelectorAll('#steps li').forEach((li,i)=>{li.className=i===S.step?'on':(i<S.step?'done':'');});
+ $('#navBack').disabled=S.step===0;
+ [renderPick,renderDesign,renderRun,renderAna][S.step]();
+ renderNotebook();
+}
+function go(n){S.step=n;render();window.scrollTo({top:0,behavior:'smooth'});}
+$('#navBack').onclick=()=>{if(S.step>0)go(S.step-1);};
+$('#navReset').onclick=()=>{if(confirm('처음부터 다시 할까요? 고른 준비물, 설계, 측정값이 모두 지워지고 필름 X·Y·Z의 정체도 새로 정해져요.')){S=newState();go(0);}};
+const chip=(attr,val,label,on,dis=false,txt=true)=>`<button class="chip${txt?' txt':''}" data-${attr}="${val}" aria-pressed="${on}" ${dis?'disabled':''}>${label}</button>`;
+
+/* ---------- 1. 준비물 ---------- */
+function renderPick(){
+ const srcs=pickedOf('src'),dets=pickedOf('det'),films=filmsPicked();
+ const notes=[];
+ if(!srcs.length)notes.push(['block','빛을 내는 광원이 없어요.']);
+ if(!P('polA'))notes.push(['block','필름에 들어가는 빛의 편광 방향을 정해 줄 기준 편광판 A가 있어야 해요.']);
+ if(!films.length)notes.push(['block','정체를 밝힐 필름을 하나 이상 골라 주세요.']);
+ if(!dets.length)notes.push(['block','빛의 세기를 숫자로 재려면 검출기가 필요해요.']);
+ if(!P('holder')&&!P('prot'))notes.push(['block','돌린 각을 읽을 도구(회전 홀더나 각도기)가 필요해요.']);
+ if(!P('polB')&&P('polA'))notes.push(['note','검광판 B가 없으면 A·B 사이에 끼우는 측정은 할 수 없어요. 편광판이 아닌 필름이 빛을 어떻게 바꾸는지 B 없이 알아볼 수 있을지 생각해 보세요.']);
+ if((P('red')||P('green'))&&!P('goggle'))notes.push(['note','레이저를 골랐다면 보안경도 챙기는 게 좋아요.']);
+ if(P('led')&&!P('lens'))notes.push(['note','LED 빛은 넓게 퍼져요. 렌즈 없이 쓰면 검출기에 닿는 빛이 줄어요.']);
+ if(P('cello'))notes.push(['note','셀로판테이프는 이 실험의 측정 계열에서는 쓰지 않아요. 키트 실험에서 따로 시험해 볼 수 있어요.']);
+ const ok=srcs.length&&P('polA')&&films.length&&dets.length&&(P('holder')||P('prot'));
+ const groups=[['광원','src'],['편광 소자와 필름','opt'],['검출기','det'],['고정·보조 도구','aid']];
+ app.innerHTML=`<section class="panel">
+  <div class="shelf-title"><h2>실험대에 올릴 것을 고르세요</h2><span class="fine mono">${S.picked.size}개 고름</span></div>
+  <p class="help">필요 없는 물건도 섞여 있어요. 무엇으로 빛을 내고, 무엇으로 편광을 만들고, 무엇으로 세기를 재고, 각을 어떻게 읽을지 생각하며 고르세요.</p>
+  ${groups.map(([title,kind])=>`<div class="shelf"><h3>${title}</h3><div class="items">${TOOL_ORDER.filter(t=>t.kind===kind).map(t=>`<button class="item" aria-pressed="${P(t.id)}" data-id="${t.id}">${ico(t.id)}<div><b>${esc(t.name)}</b><span>${esc(t.spec)}</span></div></button>`).join('')}</div></div>`).join('')}
+  ${notes.length?`<ul class="notes">${notes.map(([k,t])=>`<li class="${k}">${t}</li>`).join('')}</ul>`:''}
+  <div class="row end"><button class="btn accent" id="toDesign" ${ok?'':'disabled'}>이 준비물로 설계하기</button></div>
+ </section>`;
+ app.querySelectorAll('.item').forEach(b=>b.onclick=()=>{const id=b.dataset.id;if(P(id)){S.picked.delete(id);log(ALL[id].name+' 내려놓음');}else{S.picked.add(id);log(ALL[id].name+' 올림');}render();});
+ $('#toDesign').onclick=()=>{
+  const srcs=pickedOf('src'),dets=pickedOf('det');
+  const d=S.design||{src:null,det:null,step:15,range:180,reps:1,plan:[],warm:false,lights:'on',tube:false,bg:false,wait:false,hyp:'',why:''};
+  if(!srcs.includes(d.src))d.src=srcs.includes('red')?'red':srcs[0];
+  if(!dets.includes(d.det))d.det=dets.includes('pd')?'pd':dets[0];
+  d.plan=d.plan.filter(id=>planAllowed(id));
+  if(!P('tube'))d.tube=false;
+  S.design=d;
+  log('준비물 확정: '+[...S.picked].map(id=>ALL[id].name).join(', '));go(1);
+ };
+}
+function planAllowed(id){const t=serType(id),f=serFilm(id);if(SER_TYPES[t].needB&&!P('polB'))return false;if(f&&!P('f'+f))return false;return true;}
+
+/* ---------- 2. 설계 ---------- */
+function anglesOf(d){const a=[];const end=d.range===360?360-d.step:180;for(let x=0;x<=end+1e-9;x+=d.step)a.push(x);return a;}
+function renderDesign(){
+ const d=S.design,srcs=pickedOf('src'),dets=pickedOf('det'),films=filmsPicked();
+ const isLaser=SRC[d.src].laser;
+ const n=anglesOf(d).length;
+ const planIds=['R',...films.flatMap(f=>['S0','S1','S2','S3'].map(t=>t+f))];
+ const nSer=d.plan.length,total=nSer*n*d.reps;
+ const minutes=Math.round((nSer*30+total*(d.wait?15:10)+(d.bg?nSer*15:0))/60);
+ app.innerHTML=`<section class="panel">
+  <h2>실험 설계</h2>
+  <p class="help">빛은 광원 → (A) → (필름) → (B) → 검출기 순서로 지나가요. 어느 소자를 놓고 무엇을 돌릴지가 이 실험의 조작 변인이에요. 측정 계열마다 한 소자만 돌리고 나머지는 고정해요.</p>
+  ${srcs.length>1?`<div class="field"><h3>광원</h3><div class="chips">${srcs.map(id=>chip('src',id,SRC[id].name,d.src===id)).join('')}</div></div>`:''}
+  ${dets.length>1?`<div class="field"><h3>검출기</h3><div class="chips">${dets.map(id=>chip('det',id,DET[id].name,d.det===id)).join('')}</div></div>`:''}
+  <div class="field"><h3>측정 계열 · 무엇을 어디에 두고 돌릴까요?</h3>
+   <p class="help">여러 개를 고를 수 있어요. 계열이 많을수록 증거는 늘지만 시간도 늘어요.</p>
+   <div class="plan">${planIds.map(id=>{const t=serType(id),f=serFilm(id),dis=!planAllowed(id);return `<button class="chip txt" data-plan="${id}" aria-pressed="${d.plan.includes(id)}" ${dis?'disabled':''}><b>${f?'필름 '+f+' · ':''}${SER_TYPES[t].short}</b><br><span class="fine">${SER_TYPES[t].desc}${dis?' (검광판 B 없음)':''}</span></button>`;}).join('')}</div></div>
+  <div class="field"><h3>돌리는 각 · 간격과 범위</h3>
+   <div class="chips">${[5,10,15,30].map(v=>chip('step',v,v+'°',d.step===v,false,false)).join('')}</div>
+   <div class="chips">${[180,360].map(v=>chip('range',v,'0–'+v+'°',d.range===v,false,false)).join('')}</div>
+   <div class="chips"><span class="fine">같은 각에서</span>${[1,2,3].map(v=>chip('reps',v,v+'번 읽기',d.reps===v)).join('')}</div>
+   <p class="fine">계열 하나에 각도 ${n}개 × ${d.reps}번 · 전체 ${total}번 측정 · 약 ${minutes}분</p></div>
+  <div class="field"><h3>통제 변인 · 실험 전에 맞출 것</h3>
+   <div class="chips">
+    ${chip('lights','on','실험실 불 켠 채로',d.lights==='on')}${chip('lights','off','실험실 불 끄고',d.lights==='off')}
+    ${P('tube')?chip('tube','1','검출기에 차광 통 씌우기',d.tube):''}
+    ${isLaser?chip('warm','1','레이저를 10분 켜 둔 뒤 시작',d.warm):''}
+   </div>
+   <p class="fine">고르지 않은 것은 맞추지 않은 채로 실험해요. 결과에서 차이가 드러날 수 있어요.</p></div>
+  <div class="field"><h3>측정 방법</h3>
+   <div class="chips">${chip('bg','1','계열마다 빛을 가리고 배경 세기도 재기',d.bg)}${chip('wait','1','각을 맞춘 뒤 숫자가 멈출 때까지 기다렸다 읽기',d.wait)}</div></div>
+  <div class="field"><label for="hyp"><h3>가설</h3></label>
+   <textarea id="hyp" placeholder="예: 교차한 A·B 사이에서 돌렸을 때 빛이 다시 나오는 필름은 편광판이거나 반파장판이고, 둘은 밝아지는 정도로 구별될 것이다">${esc(d.hyp)}</textarea></div>
+  <div class="field"><label for="why"><h3>설계 이유 · 왜 이 계열과 조건을 골랐나요?</h3></label>
+   <textarea id="why" placeholder="예: 검출기는 편광을 구별하지 못하니 필름 뒤에 B를 두어야 편광 상태의 변화를 볼 수 있다">${esc(d.why)}</textarea></div>
+  <div class="row end"><button class="btn accent" id="toRun" ${d.plan.length?'':'disabled'}>이 설계로 실험하기</button></div>
+ </section>`;
+ const set=(k,v)=>{d[k]=v;render();};
+ app.querySelectorAll('[data-src]').forEach(b=>b.onclick=()=>set('src',b.dataset.src));
+ app.querySelectorAll('[data-det]').forEach(b=>b.onclick=()=>set('det',b.dataset.det));
+ app.querySelectorAll('[data-plan]').forEach(b=>b.onclick=()=>{const id=b.dataset.plan;const i=d.plan.indexOf(id);if(i>=0)d.plan.splice(i,1);else d.plan.push(id);d.plan.sort((a,b)=>planIds.indexOf(a)-planIds.indexOf(b));render();});
+ app.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>set('step',+b.dataset.step));
+ app.querySelectorAll('[data-range]').forEach(b=>b.onclick=()=>set('range',+b.dataset.range));
+ app.querySelectorAll('[data-reps]').forEach(b=>b.onclick=()=>set('reps',+b.dataset.reps));
+ app.querySelectorAll('[data-lights]').forEach(b=>b.onclick=()=>set('lights',b.dataset.lights));
+ const tg=k=>app.querySelectorAll(`[data-${k}]`).forEach(b=>b.onclick=()=>set(k,!d[k]));
+ tg('tube');tg('warm');tg('bg');tg('wait');
+ $('#hyp').oninput=e=>d.hyp=e.target.value;
+ $('#why').oninput=e=>d.why=e.target.value;
+ $('#toRun').onclick=()=>{
+  if(!d.why.trim()&&!confirm('설계 이유를 비워 두었어요. 그대로 진행할까요?'))return;
+  const key=JSON.stringify([d.src,d.det,d.step,d.range,d.reps,d.plan,d.warm,d.lights,d.tube,d.bg,d.wait]);
+  if(!S.run||S.run.key!==key){
+   if(S.run&&Object.values(S.run.per).some(p=>p.recs.length)&&!confirm('설계를 바꾸었어요. 지금까지 잰 값은 지우고 새로 시작해요. 계속할까요?'))return;
+   const per={};
+   d.plan.forEach(id=>{const q=[];for(let r=0;r<d.reps;r++)anglesOf(d).forEach(a=>q.push({set:a,rep:r}));per[id]={queue:q,idx:0,recs:[],bg:[],prev:null,setErr:null};});
+   S.run={key,design:JSON.parse(JSON.stringify(d)),per,cur:d.plan[0],t:d.warm?600:0,rw:0,free:0};
+   S.ana={ser:d.plan[0],model:{},phi:{},bgsub:true,cls:{},revealed:{},answers:{}};
+  }
+  log(`설계: ${SRC[d.src].name}, ${DET[d.det].name}, ${d.plan.map(serName).join(' / ')}, ${d.step}°씩 0–${d.range}°, ${d.reps}번`+(d.lights==='off'?', 불 끔':'')+(d.tube?', 차광 통':'')+(d.warm?', 예열':''));
+  go(2);
+ };
+}
+
+/* ---------- 측정 모형 ---------- */
+function mmul(A,B){const C=[[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]];for(let i=0;i<4;i++)for(let j=0;j<4;j++){let s=0;for(let k=0;k<4;k++)s+=A[i][k]*B[k][j];C[i][j]=s;}return C;}
+function mv(M,v){return M.map(r=>r[0]*v[0]+r[1]*v[1]+r[2]*v[2]+r[3]*v[3]);}
+function rotM(M0,th){const c=Math.cos(2*rad(th)),s=Math.sin(2*rad(th));const R=[[1,0,0,0],[0,c,s,0],[0,-s,c,0],[0,0,0,1]],Rm=[[1,0,0,0],[0,c,-s,0],[0,s,c,0],[0,0,0,1]];return mmul(mmul(Rm,M0),R);}
+function polM(k,th){const A=(k.k1+k.k2)/2,B=(k.k1-k.k2)/2,C=Math.sqrt(k.k1*k.k2);return rotM([[A,B,0,0],[B,A,0,0],[0,0,C,0],[0,0,0,C]],th);}
+function retM(T,dl,th){const c=Math.cos(dl),s=Math.sin(dl);return rotM([[T,0,0,0],[0,T,0,0],[0,0,T*c,T*s],[0,0,-T*s,T*c]],th);}
+function filmM(f,l,th){const k=S.ses.kind[f];if(k==='pol')return polM(kFilm(l),th);if(k==='hwp')return retM(HWP_T,Math.PI*HWP_L0/l,th);return [[ND_T,0,0,0],[0,ND_T,0,0],[0,0,ND_T,0],[0,0,0,ND_T]];}
+function srcStokes(src){const s=SRC[src];if(!s.laser)return [1,0,0,0];const ps=S.ses.psi[src];return [1,s.p*Math.cos(2*rad(ps)),s.p*Math.sin(2*rad(ps)),0];}
+/* 계열 id, 돌린 소자의 실제 각(눈금 + 오차), 고정 소자 오차 → 검출기에 닿는 '광원 단위' 세기 */
+function chain(id,thPhys,fixErr,l){
+ const t=serType(id),f=serFilm(id),s=S.ses,els=[];
+ const aAx=s.epsA;
+ if(t==='R'){els.push(polM(kRef(l),aAx),polM(kRef(l),thPhys));}
+ else if(t==='S0'){els.push(filmM(f,l,thPhys+s.off[f]));}
+ else if(t==='S1'){els.push(polM(kRef(l),aAx),filmM(f,l,thPhys+s.off[f]));}
+ else {els.push(polM(kRef(l),aAx),filmM(f,l,thPhys+s.off[f]),polM(kRef(l),(t==='S2'?90:0)+fixErr));}
+ return els;
+}
+function detWeight(det,l){return det==='pd'?1000*pdResp(l):8000*V_PHOT[l]*(det==='app'?0.85:1);}
+function idealSignal(id,thPhys,fixErr,d){
+ const src=d.src,Peff=SRC[src].P*(src==='led'&&!P('lens')?0.3:1);let sum=0;
+ SRC[src].lines.forEach(([l,w])=>{let v=srcStokes(src);chain(id,thPhys,fixErr,l).forEach(M=>v=mv(M,v));sum+=w*v[0]*detWeight(d.det,l);});
+ return sum*Peff;
+}
+function ambient(d){
+ const lx=300*(d.lights==='on'?1:0.03)*(d.tube?0.01:0.25)*(1+0.05*gauss());
+ if(d.det==='pd')return lx*0.01+0.03;
+ return lx*(d.det==='app'?0.85:1);
+}
+function angSig(){return (P('holder')?0.4:2.5)+(P('rail')?0:0.8);}
+function powerFactor(r,d){
+ const laser=SRC[d.src].laser;
+ r.rw=clamp(r.rw+(laser?0.004:0.001)*gauss(),-0.06,0.06);
+ const warm=laser?1-0.08*Math.exp(-r.t/300):1;
+ const point=1+(P('rail')?0.003:0.02)*gauss();
+ return warm*(1+r.rw)*point;
+}
+function detRead(v,d,prev){
+ let rel,abs,res;
+ if(d.det==='pd'){rel=.004;abs=.02;}else if(d.det==='lux'){rel=.01;abs=.3;}else{rel=.04;abs=2;}
+ let x=v*(1+rel*gauss())+abs*gauss();
+ if(d.det==='app'&&!d.wait&&prev!==null)x=0.55*x+0.45*prev;
+ x=Math.max(0,x);
+ if(d.det==='pd')res=x<100?0.01:0.1;else if(d.det==='lux')res=x<200?0.1:1;else res=1;
+ return Math.round(x/res)*res;
+}
+function measure(id,setAngle){
+ const r=S.run,d=r.design,pr=r.per[id];
+ if(pr.setErr===null)pr.setErr=gauss()*angSig();
+ const th=setAngle+gauss()*angSig();
+ const v=idealSignal(id,th,pr.setErr,d)*powerFactor(r,d)+ambient(d);
+ const E=detRead(v,d,pr.prev);pr.prev=E;r.t+=d.wait?15:10;return E;
+}
+function measureBg(id){const r=S.run,d=r.design;const E=detRead(ambient(d),d,null);r.per[id].bg.push(E);r.t+=15;return E;}
+const unit=()=>DET[S.run.design.det].unit;
+function fmtE(v){const u=S.run.design.det;if(u==='pd')return v<100?fx(v,2):fx(v,1);if(u==='lux')return v<200?fx(v,1):fx(v,0);return fx(v,0);}
+
+/* ---------- 3. 실험 ---------- */
+function sceneSVG(id,theta,E,maxE){
+ const d=S.run.design,t=serType(id),f=serFilm(id);
+ const W=480,H=200,cy=96;
+ const laser=SRC[d.src].laser;
+ const beamCol=d.src==='green'?'#3DA45C':(d.src==='red'?'var(--beam)':'#F2C14E');
+ const xs={src:40,A:130,F:220,B:310,det:420};
+ const parts=[];
+ const inten=clamp(E/Math.max(maxE,1e-9),0.05,1);
+ parts.push(`<path d="M4 ${cy+52}h${W-8}" stroke="var(--line)" stroke-width="5"/>`);
+ if(d.src==='led')parts.push(`<path d="M${xs.src-26} ${cy-12}h20l8-8v40l-8-8h-20z" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.4"/>`);
+ else parts.push(`<rect x="${xs.src-30}" y="${cy-10}" width="34" height="20" rx="3" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.4"/>`);
+ const stops=[xs.src+6];
+ const draw=(x,label,ang,kind,rot)=>{
+  const fill=kind==='film'?'var(--film)':'var(--tint)';
+  parts.push(`<rect x="${x-5}" y="${cy-44}" width="10" height="88" rx="2" fill="${fill}" opacity="${kind==='film'?.55:.95}" stroke="var(--ink)" stroke-width="1.2"/>`);
+  const L=26;
+  if(kind!=='film')parts.push(`<g transform="translate(${x} ${cy-72})"><circle r="16" fill="var(--surface)" stroke="var(--ink)" stroke-width="1"/><line x1="${fx(-L/2*Math.cos(rad(-ang)),2)}" y1="${fx(-L/2*Math.sin(rad(-ang)),2)}" x2="${fx(L/2*Math.cos(rad(-ang)),2)}" y2="${fx(L/2*Math.sin(rad(-ang)),2)}" stroke="${rot?'var(--accent)':'var(--ink)'}" stroke-width="2.4" stroke-linecap="round"/></g>`);
+  else parts.push(`<g transform="translate(${x} ${cy-72})"><circle r="16" fill="var(--surface)" stroke="var(--ink)" stroke-width="1"/><text y="5" font-size="13" text-anchor="middle" fill="var(--ink)" font-family="IBM Plex Mono,monospace">${rot?fx(ang,0)+'°':'?'}</text></g>`);
+  parts.push(`<text x="${x}" y="${cy+68}" font-size="11" text-anchor="middle" fill="var(--muted)">${label}</text>`);
+  stops.push(x);
+ };
+ if(t!=='S0')draw(xs.A,'A',0,'pol',false);
+ if(t==='R')draw(xs.B,'B',theta,'pol',true);
+ if(f)draw(xs.F,'필름 '+f,theta,'film',true);
+ if(t==='S2')draw(xs.B,'B (90°)',90,'pol',false);
+ if(t==='S3')draw(xs.B,'B (0°)',0,'pol',false);
+ stops.push(xs.det-26);
+ for(let i=0;i<stops.length-1;i++){const last=i===stops.length-2;parts.push(`<rect x="${stops[i]+5}" y="${cy-(laser?2.5:10)}" width="${stops[i+1]-stops[i]-10}" height="${laser?5:20}" fill="${beamCol}" opacity="${last?fx(0.12+0.8*inten,2):(laser?.85:.35)}"/>`);}
+ if(d.tube)parts.push(`<rect x="${xs.det-40}" y="${cy-30}" width="22" height="60" fill="var(--ink)" opacity=".85"/>`);
+ parts.push(`<rect x="${xs.det-20}" y="${cy-34}" width="44" height="68" rx="5" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.4"/><circle cx="${xs.det-20}" cy="${cy}" r="5" fill="var(--surface-2)" stroke="var(--ink)"/>`);
+ parts.push(`<text x="${xs.det+2}" y="${cy+4}" font-size="12" text-anchor="middle" fill="var(--ink)" font-family="IBM Plex Mono,monospace">${E===null?'—':fmtE(E)}</text><text x="${xs.det+2}" y="${cy+18}" font-size="9" text-anchor="middle" fill="var(--muted)">${unit()}</text>`);
+ if(d.lights==='on')parts.push(`<text x="${W-8}" y="16" font-size="10.5" text-anchor="end" fill="var(--muted)">실험실 불 켜짐</text>`);
+ return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(serName(id))} 배치: 광원, 편광 소자, 검출기">${parts.join('')}</svg>`;
+}
+function renderRun(){
+ const r=S.run,d=r.design,id=r.cur,pr=r.per[id];
+ const done=pr.idx>=pr.queue.length,target=done?null:pr.queue[pr.idx];
+ const allE=Object.values(r.per).flatMap(p=>p.recs.map(x=>x.E));
+ const maxE=Math.max(1e-6,...allE);
+ const lastE=pr.recs.length?pr.recs[pr.recs.length-1].E:null;
+ const totalDone=d.plan.reduce((s,k)=>s+r.per[k].idx,0),total=d.plan.reduce((s,k)=>s+r.per[k].queue.length,0);
+ const rotWhat=serType(id)==='R'?'검광판 B':'필름 '+serFilm(id);
+ const safety=SRC[d.src].laser?`<div class="safety"><b>안전</b> 레이저 빛을 눈으로 직접 보거나 거울·유리에 비춰 보지 마세요. 빛이 지나가는 높이에 눈을 두지 말고${P('goggle')?' 보안경을 쓰고':''} 소자를 끼울 때는 빛을 먼저 가리세요.</div>`:'';
+ const ready=d.plan.some(k=>r.per[k].recs.length>=4);
+ app.innerHTML=`<section class="panel">
+  <div class="shelf-title"><h2>실험 · ${esc(rotWhat)}를 돌리며 세기 읽기</h2><span class="fine mono">${totalDone}/${total} · ${Math.floor(r.t/60)}분</span></div>
+  <div class="tabs" role="tablist">${d.plan.map(k=>`<button class="tab" role="tab" data-tab="${k}" aria-selected="${k===id}">${esc(serName(k))} <span class="mono fine">${r.per[k].idx}/${r.per[k].queue.length}</span></button>`).join('')}</div>
+  ${safety}
+  <div class="bench">
+   <div class="rig" id="rig">${sceneSVG(id,target?target.set:r.free,lastE,maxE)}</div>
+   <div class="controls">
+    <div class="lcd"><div><div class="small">${DET[d.det].name}</div><div class="big" id="live">— ${unit()}</div></div><div style="text-align:right"><div class="small">${esc(rotWhat)} 눈금</div><div class="mono">${target?fx(target.set,0)+'°':'—'}</div></div></div>
+    ${done?`<div class="status go">이 계열은 다 쟀어요.${d.plan.length>1?' 다른 탭을 눌러 이어서 재요.':''}</div>`:
+    `<div class="status">${target.rep+1}바퀴째 · ${esc(rotWhat)}를 <b class="mono">${fx(target.set,0)}°</b>에 맞추고 ${d.wait?'숫자가 멈추면':'바로'} 읽어 기록하세요.</div>
+    <div class="row"><button class="btn accent" id="rec">이 값 기록하고 다음 각으로</button><button class="btn ghost" id="auto">남은 각도 모두 측정</button></div>`}
+    ${d.bg?`<div class="row"><button class="btn ghost sm" id="bg">빛을 가리고 배경 세기 재기</button><span class="fine mono">${pr.bg.length?'배경 '+pr.bg.map(fmtE).join(', ')+' '+unit():'아직 안 잼'}</span></div>`:''}
+    <details><summary class="fine">기록하지 않고 손으로 돌려 보기</summary>
+     <input type="range" id="free" min="0" max="360" step="1" value="${r.free}" aria-label="돌리는 각">
+     <p class="fine mono" id="freeOut">${r.free}° 근처</p></details>
+   </div>
+  </div>
+  <div><h3>${esc(serName(id))} 기록</h3><ul class="reads">${pr.recs.length?pr.recs.map(x=>`<li>${x.rep+1}·${fx(x.set,0)}° ${fmtE(x.E)}</li>`).join(''):'<li>아직 없음</li>'}</ul></div>
+  <p class="fine">같은 각에서 다시 읽어도 숫자가 조금씩 달라요. 그 흔들림도 결과의 일부예요.</p>
+  <div class="row end"><button class="btn accent" id="toAna" ${ready?'':'disabled'}>결과 분석으로</button></div>
+ </section>`;
+ let liveFree=false;
+ const tick=()=>{const el=$('#live');if(!el)return;const ang=liveFree?r.free:(target?target.set:r.free);
+  if(pr.setErr===null)pr.setErr=gauss()*angSig();
+  const v=idealSignal(id,ang+gauss()*0.5,pr.setErr,d)*(1+0.004*gauss())+ambient(d);
+  el.textContent=fmtE(detRead(v,d,null))+' '+unit();};
+ tick();liveTimer=setInterval(tick,800);
+ app.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{r.cur=b.dataset.tab;render();});
+ const rec=()=>{const tq=pr.queue[pr.idx];if(pr.idx===0&&pr.recs.length===0)r.t+=30;const E=measure(id,tq.set);pr.recs.push({set:tq.set,rep:tq.rep,E});pr.idx++;return {tq,E};};
+ if($('#rec'))$('#rec').onclick=()=>{const {tq,E}=rec();log(`${serName(id)} ${fx(tq.set,0)}°: ${fmtE(E)} ${unit()}`);render();};
+ if($('#auto'))$('#auto').onclick=()=>{const n0=pr.idx;while(pr.idx<pr.queue.length)rec();log(`${serName(id)} 남은 ${pr.idx-n0}개 각도 연속 측정`);render();};
+ if($('#bg'))$('#bg').onclick=()=>{const E=measureBg(id);log(`${serName(id)} 배경 세기 ${fmtE(E)} ${unit()}`);render();};
+ const fr=$('#free');fr.oninput=e=>{r.free=+e.target.value;liveFree=true;$('#freeOut').textContent=r.free+'° 근처';$('#rig').innerHTML=sceneSVG(id,r.free,lastE,maxE);tick();};
+ $('#toAna').onclick=()=>{log('측정 마침');go(3);};
+}
+
+/* ---------- 4. 분석 ---------- */
+const MODELS={
+ c2:{label:'cos²(θ − φ)',f:(t,p)=>Math.cos(rad(t-p))**2,per:180},
+ c4:{label:'cos⁴(θ − φ)',f:(t,p)=>Math.cos(rad(t-p))**4,per:180},
+ s22:{label:'sin²2(θ − φ)',f:(t,p)=>Math.sin(2*rad(t-p))**2,per:90},
+ c22:{label:'cos²2(θ − φ)',f:(t,p)=>Math.cos(2*rad(t-p))**2,per:90}
+};
+function pointsOf(id){
+ const pr=S.run.per[id],by={};
+ pr.recs.forEach(x=>{(by[x.set]=by[x.set]||[]).push(x.E);});
+ const bg=pr.bg.length?mean(pr.bg):null;
+ const sub=S.ana.bgsub&&bg!==null?bg:0;
+ return {pts:Object.keys(by).map(Number).sort((a,b)=>a-b).map(a=>({th:a,E:mean(by[a])-sub,n:by[a].length,spread:by[a].length>1?Math.max(...by[a])-Math.min(...by[a]):null})),bg};
+}
+function fit(pts){
+ const n=pts.length;if(n<2)return null;
+ const mx=mean(pts.map(p=>p.x)),my=mean(pts.map(p=>p.y));
+ let sxx=0,sxy=0,syy=0;pts.forEach(p=>{sxx+=(p.x-mx)**2;sxy+=(p.x-mx)*(p.y-my);syy+=(p.y-my)**2;});
+ if(sxx===0)return null;const k=sxy/sxx,q=my-k*mx;return {k,q,r2:syy?sxy*sxy/(sxx*syy):1};
+}
+function linCalc(id){
+ const an=S.ana,{pts}=pointsOf(id);
+ const m=an.model[id]||(serType(id)==='R'?'c2':'c2');const phi=an.phi[id]??0;
+ const lin=pts.map(p=>({x:MODELS[m].f(p.th,phi),y:p.E}));
+ return {pts,lin,F:fit(lin),m,phi};
+}
+function Ipar(){
+ const r=S.run;if(!r.per.R||r.per.R.recs.length<4)return null;
+ const id='R';const m='c2',phi=S.ana.phi.R??0;
+ const {pts}=pointsOf(id);const F=fit(pts.map(p=>({x:MODELS[m].f(p.th,phi),y:p.E})));
+ return F?F.q+F.k:null;
+}
+function niceStep(range){const raw=range/4;const p=Math.pow(10,Math.floor(Math.log10(raw||1)));const m=raw/p;return (m<1.5?1:m<3?2:m<7?5:10)*p;}
+function fmtTick(v){const a=Math.abs(v);if(a<1e-12)return '0';if(a>=100)return v.toFixed(0);if(a>=1)return +v.toFixed(2)+'';return +v.toPrecision(2)+'';}
+function plot({pts,xLabel,yLabel,line,curve,xMax,xStep,W=380,H=250}){
+ if(!pts.length)return `<p class="fine">그릴 점이 없어요.</p>`;
+ const pl=50,pr=12,pt=12,pb=38;
+ const xa=0,xb=xMax??Math.max(...pts.map(p=>p.x))*1.08;
+ let ya=Math.min(0,...pts.map(p=>p.y)),yb=Math.max(...pts.map(p=>p.y));yb+=(yb-ya)*0.12||1;
+ const X=x=>pl+(x-xa)/(xb-xa)*(W-pl-pr),Y=y=>H-pb-(y-ya)/(yb-ya)*(H-pt-pb);
+ let g='';const sx=xStep||niceStep(xb-xa),sy=niceStep(yb-ya);
+ for(let v=Math.ceil(xa/sx)*sx;v<=xb+1e-9;v+=sx)g+=`<line x1="${X(v)}" x2="${X(v)}" y1="${pt}" y2="${H-pb}" stroke="var(--line)"/><text x="${X(v)}" y="${H-pb+14}" font-size="10" text-anchor="middle" fill="var(--muted)" font-family="IBM Plex Mono,monospace">${fmtTick(v)}</text>`;
+ for(let v=Math.ceil(ya/sy)*sy;v<=yb+1e-9;v+=sy)g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${Y(v)+3}" font-size="10" text-anchor="end" fill="var(--muted)" font-family="IBM Plex Mono,monospace">${fmtTick(v)}</text>`;
+ g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--muted)"/><line x1="${X(0)}" x2="${X(0)}" y1="${pt}" y2="${H-pb}" stroke="var(--muted)"/>`;
+ if(curve){let dd='';for(let i=0;i<=180;i++){const x=xa+(xb-xa)*i/180;dd+=(i?'L':'M')+fx(X(x),1)+' '+fx(Y(curve(x)),1);}g+=`<path d="${dd}" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="5 3"/>`;}
+ if(line)g+=`<line x1="${X(xa)}" y1="${Y(line.k*xa+line.q)}" x2="${X(xb)}" y2="${Y(line.k*xb+line.q)}" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="5 3"/>`;
+ pts.forEach(p=>g+=`<circle cx="${fx(X(p.x),1)}" cy="${fx(Y(p.y),1)}" r="3.4" fill="var(--s2)"/>`);
+ g+=`<text x="${(pl+W-pr)/2}" y="${H-6}" font-size="11" text-anchor="middle" fill="var(--ink)">${xLabel}</text><text x="12" y="${(pt+H-pb)/2}" font-size="11" text-anchor="middle" fill="var(--ink)" transform="rotate(-90 12 ${(pt+H-pb)/2})">${yLabel}</text>`;
+ return `<div class="plotwrap"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${xLabel}에 따른 ${yLabel} 그래프"><rect x="${pl}" y="${pt}" width="${W-pl-pr}" height="${H-pt-pb}" fill="none" stroke="var(--line)"/>${g}</svg></div>`;
+}
+function linBlock(id){
+ const d=S.run.design,{pts,lin,F,m,phi}=linCalc(id),Ip=Ipar();
+ const thetaPlot=plot({pts:pts.map(p=>({x:p.th,y:p.E})),xLabel:'돌린 각 θ (°)',yLabel:`세기 (${unit()})`,xMax:d.range,xStep:d.range===360?90:30,curve:F?(x=>F.q+F.k*MODELS[m].f(x,phi)):null});
+ const linPlot=plot({pts:lin,xLabel:MODELS[m].label,yLabel:`세기 (${unit()})`,line:F,xMax:1,xStep:0.25});
+ const ratio=(F&&Ip&&serType(id)!=='R')?F.k/Ip:null;
+ const sp=pts.length?Math.max(...pts.map(p=>p.E))-Math.min(...pts.map(p=>p.E)):0,mE=pts.length?mean(pts.map(p=>p.E)):0;
+ return `<div class="plots">${thetaPlot}${linPlot}</div>
+  <div class="stats">
+   <div class="stat"><span class="k">직선 결정 계수 R²</span><span class="v">${F?fx(F.r2,3):'—'}</span></div>
+   <div class="stat"><span class="k">기울기 (진폭)</span><span class="v">${F?sig(F.k,3):'—'}</span></div>
+   <div class="stat"><span class="k">절편 (바닥)</span><span class="v">${F?sig(F.q,3):'—'}</span></div>
+   <div class="stat"><span class="k">${serType(id)==='R'?'소광비 I최소/I최대':'진폭 ÷ 평행 A·B 세기'}</span><span class="v">${serType(id)==='R'?(F&&F.k>0?sig(F.q/(F.q+F.k),2):'—'):(ratio!==null?fx(ratio,2):'—')}</span></div>
+  </div>
+  <p class="fine">세기 전체 변화폭 ${sig(sp,3)} ${unit()} · 평균의 ${mE?fx(100*sp/Math.abs(mE),0):'—'} %. 변화폭이 측정 흔들림 정도뿐이라면 이 배치에서는 세기가 각도에 따라 바뀌지 않는 거예요.</p>
+  ${serType(id)!=='R'&&Ip===null?`<p class="fine">A·B 기준 계열을 재지 않았거나 4점보다 적어서 진폭을 평행 A·B 세기와 견줄 수 없어요.</p>`:''}
+  ${F&&F.k<0&&F.r2>=0.5?`<ul class="notes"><li class="note">기울기가 음수예요. 지금 φ는 가장 밝은 방향이 아니라 가장 어두운 방향을 가리키고 있어요. φ를 옮겨 보세요.</li></ul>`:''}`;
+}
+function renderAna(){
+ const r=S.run,d=r.design,an=S.ana;
+ const measured=d.plan.filter(k=>r.per[k].recs.length>=4);
+ if(!measured.includes(an.ser))an.ser=measured[0];
+ const id=an.ser,{bg}=pointsOf(id);
+ if(!an.model[id])an.model[id]='c2';if(an.phi[id]===undefined)an.phi[id]=0;
+ const phi=an.phi[id],m=an.model[id];
+ const films=filmsPicked().filter(f=>measured.some(k=>serFilm(k)===f));
+ const warns=[];
+ if(d.lights==='on'&&!d.tube)warns.push('불을 켠 채 차광 통 없이 쟀어요. 가장 어두운 각에서도 실험실 불빛이 검출기에 들어와 바닥값을 올려요.');
+ if(SRC[d.src].laser&&!d.warm)warns.push('레이저를 켜자마자 쟀어요. 처음 몇 분은 출력이 조금씩 올라가니 먼저 잰 각과 나중에 잰 각의 세기를 그대로 비교하기 어려워요.');
+ if(!P('holder'))warns.push('회전 홀더 없이 손으로 돌리고 각도기로 읽었어요. 각 하나하나에 몇 도의 오차가 섞여요.');
+ if(d.det==='app'&&!d.wait)warns.push('조도 앱 숫자가 멈추기 전에 읽었어요. 앞 각의 값이 섞여 곡선이 돌린 방향으로 밀려 보일 수 있어요.');
+ if(d.src==='led'&&measured.some(k=>serType(k)!=='R'&&serType(k)!=='S0'))warns.push('백색 LED는 여러 파장이 섞여 있어요. 파장마다 다르게 반응하는 소자가 있다면 그 효과가 흐려질 수 있어요.');
+ const QS=questions();
+ app.innerHTML=`<section class="panel">
+  <h2>결과 분석</h2>
+  ${measured.length>1?`<div class="tabs" role="tablist">${measured.map(k=>`<button class="tab" role="tab" data-aser="${k}" aria-selected="${k===id}">${esc(serName(k))}</button>`).join('')}</div>`:''}
+  <div class="tablewrap"><table><thead><tr><th>θ (°)</th><th>세기 평균 (${unit()})</th><th>측정 수</th><th>흩어짐 (${unit()})</th></tr></thead><tbody>
+   ${pointsOf(id).pts.map(p=>`<tr><td class="mono">${fx(p.th,0)}</td><td class="mono">${fmtE(p.E)}</td><td class="mono">${p.n}</td><td class="mono">${p.spread!==null?fmtE(p.spread):'—'}</td></tr>`).join('')}
+  </tbody></table></div>
+  ${bg!==null?`<div class="row"><button class="chip txt" id="bgsub" aria-pressed="${an.bgsub}">배경 세기 ${fmtE(bg)} ${unit()} 빼고 보기</button><span class="fine">모든 계열에 함께 적용돼요.</span></div>`:`<p class="fine">이 계열은 배경 세기를 재지 않아서 표의 값에 주변광과 검출기 영점이 섞여 있어요.</p>`}
+  ${warns.length?`<ul class="notes">${warns.map(t=>`<li class="note">${t}</li>`).join('')}</ul>`:''}
+ </section>
+ <section class="panel">
+  <h2>모형을 골라 직선으로 펴기</h2>
+  <p class="help">세기가 I = a + b·f(θ − φ) 꼴이라면 가로축을 f(θ − φ)로 바꿨을 때 점들이 직선에 놓여요. 어떤 f와 어떤 φ에서 점이 가장 곧게 서는지 찾으세요. 기울기 b가 진폭, 절편 a가 바닥 세기예요.</p>
+  <div class="chips"><span class="fine">모형</span>${Object.entries(MODELS).map(([k,v])=>chip('model',k,v.label,m===k,false,false)).join('')}</div>
+  <div class="calc"><label for="phi">φ (축 방향 추정)</label><span class="mono"><b id="phiOut">${fx(phi,0)}°</b></span></div>
+  <input type="range" id="phi" min="0" max="179" step="1" value="${phi}" aria-label="φ">
+  <div id="linDyn">${linBlock(id)}</div>
+ </section>
+ <section class="panel">
+  <h2>필름의 정체 판정</h2>
+  ${films.length?films.map(f=>{const c=an.cls[f],rev=an.revealed[f];return `<div class="field"><h3>필름 ${f}</h3>
+   <div class="chips">${Object.entries(KIND).map(([k,l])=>`<button class="chip txt" data-cls="${f}:${k}" aria-pressed="${c===k}">${l}</button>`).join('')}<button class="btn sm" data-rev="${f}" ${c?'':'disabled'}>숨은 값과 비교하기</button></div>
+   ${rev?revealHTML(f):''}</div>`;}).join(''):'<p class="fine">필름을 넣은 계열을 4점 이상 잰 것이 없어요.</p>'}
+ </section>
+ <section class="panel">
+  <h2>생각해 볼 질문</h2>
+  <ol class="qs">${QS.map(([k,q])=>`<li><p>${q}</p><textarea data-q="${k}">${esc(an.answers[k]||'')}</textarea></li>`).join('')}</ol>
+ </section>
+ <section class="panel">
+  <h2>키트 실험으로 넘어갈 때</h2>
+  <ul class="notes">
+   <li>키트에는 축이 표시된 편광판 두 장, 1° 눈금 회전 홀더, 라벨 없는 필름이 들어 있어요. 검출기는 스마트폰 조도 앱으로 재요. 앱 센서 위치를 먼저 찾아 그 위에 빛이 떨어지게 하세요.</li>
+   <li>여기서 고른 측정 계열과 각 간격, 반복 횟수, 배경 측정 여부를 그대로 들고 가세요. 아래 ‘분석 내용 복사’로 기록지를 옮겨 두면 집에서 비교하기 쉬워요.</li>
+   <li>방을 어둡게 하고 검출기 둘레를 종이로 가리면 바닥 세기가 크게 줄어요. 불을 켠 채 한 번, 끈 채 한 번 재서 차이를 비교해 보세요.</li>
+   <li>집에 있는 다른 물건도 교차한 두 편광판 사이에 넣고 돌려 보세요. 투명 셀로판테이프를 여러 겹 붙인 판이나 플라스틱 자, 투명 케이스가 어떤 모양을 내는지 이 실험의 세 필름과 견주어 보면 좋은 탐구 질문이 돼요.</li>
+  </ul>
+  <div class="row"><button class="btn ghost" id="copy">분석 내용 복사</button></div>
+ </section>`;
+ app.querySelectorAll('[data-aser]').forEach(b=>b.onclick=()=>{an.ser=b.dataset.aser;render();});
+ if($('#bgsub'))$('#bgsub').onclick=()=>{an.bgsub=!an.bgsub;render();};
+ app.querySelectorAll('[data-model]').forEach(b=>b.onclick=()=>{an.model[id]=b.dataset.model;log(`${serName(id)} 모형 ${MODELS[b.dataset.model].label}`);render();});
+ $('#phi').oninput=e=>{an.phi[id]=+e.target.value;$('#phiOut').textContent=an.phi[id]+'°';$('#linDyn').innerHTML=linBlock(id);};
+ $('#phi').onchange=()=>{const L=linCalc(id);log(`${serName(id)} ${MODELS[L.m].label}, φ = ${L.phi}° (R² ${L.F?fx(L.F.r2,3):'—'})`);renderNotebook();};
+ app.querySelectorAll('[data-cls]').forEach(b=>b.onclick=()=>{const [f,k]=b.dataset.cls.split(':');an.cls[f]=k;log(`필름 ${f} 판정: ${KIND[k]}`);render();});
+ app.querySelectorAll('[data-rev]').forEach(b=>b.onclick=()=>{an.revealed[b.dataset.rev]=true;log(`필름 ${b.dataset.rev} 숨은 값과 비교`);render();});
+ app.querySelectorAll('[data-q]').forEach(t=>t.oninput=e=>an.answers[t.dataset.q]=e.target.value);
+ $('#copy').onclick=copyAll;
+}
+function idealPeakRatio(id){
+ /* 잡음 없는 모형으로 진폭(최대−최소)과 평행 A·B 최대 세기의 비 */
+ const d=S.run.design;let mx=-1,mn=1e9;
+ for(let a=0;a<180;a+=0.5){const v=idealSignal(id,a,0,d);mx=Math.max(mx,v);mn=Math.min(mn,v);}
+ let ip=-1;for(let a=-10;a<=10;a+=0.25)ip=Math.max(ip,idealSignal('R',S.ses.epsA+a,0,d));
+ return {amp:(mx-mn)/ip,floor:mn/ip};
+}
+function revealHTML(f){
+ const s=S.ses,an=S.ana,kind=s.kind[f],ok=an.cls[f]===kind;
+ const phi180=mod(s.epsA-s.off[f],180);
+ const lines=[`<span>필름 ${f}의 정체는 <b>${KIND[kind]}</b>이에요. 판정은 ${ok?'맞았어요.':'틀렸어요.'}</span>`];
+ if(kind==='pol')lines.push(`<span>투과축이 A의 축과 나란해지는 눈금은 θ ≈ ${fx(phi180,0)}° (또는 ${fx(mod(phi180+180,360),0)}°)예요. A 뒤에서 돌리면 cos²(θ − φ), 평행 A·B 사이에서는 cos⁴(θ − φ), 교차 A·B 사이에서는 sin²2(θ − φ) 모양이에요. 교차 배치의 진폭은 이상적으로 평행 A·B 세기의 1/4 × (필름의 투과율) 정도예요.</span>`);
+ else if(kind==='hwp')lines.push(`<span>빠른축이 A의 축과 나란해지는 눈금은 θ ≈ ${fx(mod(phi180,90),0)}° (90°마다 반복)예요. 반파장판은 편광 방향을 축에 대해 거울처럼 뒤집어 2(θ − φ)만큼 돌려요. 그래서 교차 A·B 사이에서는 sin²2(θ − φ), 평행 A·B 사이에서는 cos²2(θ − φ) 모양이고, 진폭이 편광판보다 약 4배 커요. 이 필름은 ${HWP_L0} nm 근처 빛에서 정확히 반파장이 되도록 만들어져 있어요.</span>`);
+ else lines.push(`<span>ND 필름은 편광과 관계없이 빛을 약 ${fx(ND_T*100,0)} % 통과시켜요. 어느 배치에서 돌려도 세기가 거의 일정하고, 교차 A·B 사이에서는 계속 어두워요.</span>`);
+ const rows=S.run.design.plan.filter(k=>serFilm(k)===f&&S.run.per[k].recs.length>=4).map(k=>{const t=idealPeakRatio(k),L=linCalc(k);
+  let dphi=null;
+  const tp=serType(k);
+  if((kind==='pol'&&tp!=='S0')||(kind==='hwp'&&(tp==='S2'||tp==='S3'))){const two=(L.m==='s22'||L.m==='c22'||kind==='hwp');const pp=two?90:180;const tgt=mod(phi180,pp);dphi=Math.abs(mod(L.phi-tgt+pp/2,pp)-pp/2);}
+  const ratio=P('polB')?`모형으로 본 진폭 ÷ 평행 A·B = ${fx(t.amp,2)}, 바닥 ÷ 평행 A·B = ${fx(t.floor,3)}`:'';
+  const dp=dphi!==null?`내 φ와 숨은 축의 차 ${fx(dphi,0)}°`:'';
+  return (ratio||dp)?`<span class="mono fine">${serName(k)}: ${[ratio,dp].filter(Boolean).join(' · ')}</span>`:'';}).filter(Boolean);
+ lines.push(...rows);
+ if(S.run.design.src==='led'&&kind==='hwp')lines.push('<span class="fine">백색 LED에서는 파장마다 위상차가 달라서(파랑에서는 반파장에서 많이 벗어남) 진폭이 레이저보다 작게 나와요.</span>');
+ if(SRC[S.run.design.src].laser&&S.run.design.plan.some(k=>serType(k)==='S0'&&serFilm(k)===f))lines.push(`<span class="fine">레이저 빛은 처음부터 약 ${fx(SRC[S.run.design.src].p*100,0)} % 편광되어 있어요(이번 레이저의 편광 방향 ${fx(S.ses.psi[S.run.design.src],0)}°). A 없이 편광판을 돌려도 세기가 바뀐 까닭이에요.</span>`);
+ lines.push(`<span class="fine">기준 편광판 A의 표시선은 실제 투과축과 ${fx(s.epsA,1)}° 어긋나 있었어요. A·B 기준 계열의 φ로 찾을 수 있어요. 이 값들은 실험실 모형의 값이에요. 실제 필름은 제품과 파장에 따라 달라요.</span>`);
+ return `<div class="verdict ${ok?'good':'off'}">${lines.join('')}</div>`;
+}
+function questions(){
+ const d=S.run.design,Q=[
+  ['q1','검출기는 빛의 세기만 재고 편광 방향은 구별하지 못해요. A 뒤에 필름만 두고 돌렸을 때 세기가 일정했던 필름이 둘이라면, 그 측정만으로 둘을 가를 수 있나요? 그렇지 않다면 무엇을 더 배치해야 했는지 설명해 보세요.'],
+  ['q2','교차한 A·B 사이는 원래 어두운데, 그 사이에 편광판을 넣고 돌리면 다시 빛이 나와요. 왜 그런지, 가장 밝은 각이 왜 45°인지, 이상적인 편광판이라면 그 세기가 평행 A·B 세기의 몇 분의 몇인지 말뤼스 법칙을 두 번 써서 보여 주세요.'],
+  ['q3','편광판과 반파장판은 교차 A·B 사이에서 둘 다 sin²2(θ − φ) 모양을 냈을 수 있어요. 여러분은 두 필름을 무엇으로 구별했나요? 진폭, 평행 배치의 모양(cos⁴ 대 cos²2) 중 어느 증거가 더 믿을 만했는지 측정값으로 답해 보세요.'],
+  ['q4','가장 어두운 각에서도 세기가 0이 아니었어요. 주변광, 검출기 영점, 편광판이 수직 방향 빛을 완전히 막지 못하는 성질 중 어느 것이 얼마나 기여했는지 배경 측정과 A·B 기준 계열의 소광비로 따져 보세요.']
+ ];
+ if(d.src==='led')Q.push(['q5','반파장판은 특정 파장에서만 정확히 반파장이에요. 백색 LED로 잰 반파장판의 진폭이 레이저로 잴 때보다 작아지는 까닭을 위상차 δ = π·λ0/λ로 설명하고, 이를 확인할 실험을 설계해 보세요.']);
+ else if(d.plan.some(k=>serType(k)==='S0'))Q.push(['q5','A 없이 필름만 돌렸을 때도 세기가 바뀐 필름이 있었나요? 레이저 빛 자체가 편광되어 있다는 점과 연결해 설명하고, 이 사실이 다른 측정에서 A를 꼭 써야 하는 이유와 어떻게 이어지는지 써 보세요.']);
+ else Q.push(['q5','기준 편광판 A의 표시선이 실제 투과축과 몇 도 어긋나 있다면 각 계열의 φ에 어떤 영향을 주나요? A·B 기준 계열의 φ로 이 어긋남을 보정하는 방법을 제안해 보세요.']);
+ return Q;
+}
+function copyAll(){
+ const r=S.run,d=r.design,an=S.ana;
+ const L=['PHY4-32 라벨 없는 필름 세 장, 편광판 사이에 끼워 정체 가려내기',`광원 ${SRC[d.src].name} · 검출기 ${DET[d.det].name} · ${d.step}°씩 0–${d.range}° · ${d.reps}번 · 불 ${d.lights==='on'?'켬':'끔'}${d.tube?' · 차광 통':''}${d.warm?' · 예열':''}`,`가설: ${d.hyp}`,`설계 이유: ${d.why}`];
+ d.plan.filter(k=>r.per[k].recs.length).forEach(k=>{const o=pointsOf(k);L.push('',`[${serName(k)}] 배경 ${o.bg!==null?fmtE(o.bg)+' '+unit():'안 잼'}`,`θ(°)\t세기(${unit()})`);o.pts.forEach(p=>L.push(`${fx(p.th,0)}\t${fmtE(p.E)}`));
+  if(r.per[k].recs.length>=4){const C=linCalc(k);if(C.F)L.push(`${MODELS[C.m].label}, φ = ${C.phi}°, R² = ${fx(C.F.r2,3)}, 진폭 ${sig(C.F.k,3)}, 바닥 ${sig(C.F.q,3)}`);}});
+ FILMS.forEach(f=>{if(an.cls[f])L.push(`필름 ${f} 판정: ${KIND[an.cls[f]]}`);});
+ L.push('');questions().forEach(([k],i)=>L.push(`Q${i+1}. ${an.answers[k]||''}`));
+ const txt=L.join('\n');
+ (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>{$('#copy').textContent='복사했어요';},()=>{prompt('아래 내용을 복사하세요',txt);});
+}
+
+/* ---------- 기록지 ---------- */
+function renderNotebook(){
+ const dt=new Date();
+ $('#nbdate').textContent=`${dt.getFullYear()}. ${dt.getMonth()+1}. ${dt.getDate()} · 필름 편광`;
+ const d=S.run?S.run.design:(S.step>=1?S.design:null);
+ let used=null;
+ if(d){used=new Set([d.src,d.det,'polA']);d.plan.forEach(k=>{const t=serType(k),f=serFilm(k);if(SER_TYPES[t].needB)used.add('polB');if(f)used.add('f'+f);});
+  if(P('holder'))used.add('holder');else used.add('prot');if(P('rail'))used.add('rail');if(d.tube)used.add('tube');if(d.src==='led'&&P('lens'))used.add('lens');if(SRC[d.src].laser&&P('goggle'))used.add('goggle');}
+ const picked=[...S.picked].sort((a,b)=>used?(used.has(b)-used.has(a)):0);
+ let h=`<section><h3>준비물 <span class="fine mono">${picked.length}</span></h3>`;
+ h+=picked.length?`<ul class="kit">${picked.map(id=>`<li class="${used?(used.has(id)?'use':'off'):''}">${ico(id)}<span>${esc(ALL[id].name)}</span></li>`).join('')}</ul>`:`<p class="fine">고르는 대로 여기에 쌓여요.</p>`;
+ if(used)h+=`<p class="fine">테두리가 진한 것이 이번 설계에서 쓰는 준비물이에요.</p>`;
+ h+=`</section>`;
+ if(d){h+=`<section><h3>설계 조건</h3><dl class="dl">
+  <dt>광원</dt><dd>${esc(SRC[d.src].name)}${d.src==='led'?(P('lens')?' + 렌즈':' (렌즈 없음)'):''}</dd>
+  <dt>검출기</dt><dd>${esc(DET[d.det].name)}</dd>
+  <dt>계열</dt><dd>${d.plan.length?d.plan.map(serName).join(', '):'—'}</dd>
+  <dt>각도</dt><dd>${d.step}°씩 0–${d.range}° · ${d.reps}번</dd>
+  <dt>통제</dt><dd>${[d.lights==='off'?'불 끔':'불 켬',d.tube?'차광 통':'',d.warm?'예열':'',P('rail')?'레일':'',P('holder')?'회전 홀더':'각도기'].filter(Boolean).join(', ')}</dd>
+  <dt>읽기</dt><dd>${d.wait?'멈춘 뒤':'바로'}${d.bg?', 배경 잼':''}</dd></dl>
+  ${d.hyp?`<p class="fine">가설: ${esc(d.hyp)}</p>`:''}</section>`;}
+ if(S.run){const r=S.run;const rows=r.design.plan.filter(k=>r.per[k].recs.length).map(k=>{const E=r.per[k].recs.map(x=>x.E);return `<tr><td>${esc(serName(k))}</td><td class="mono">${E.length}</td><td class="mono">${fmtE(Math.min(...E))}–${fmtE(Math.max(...E))}</td></tr>`;}).join('');
+  if(rows)h+=`<section><h3>측정값 요약</h3><table class="nbtable"><thead><tr><th>계열</th><th>수</th><th>범위 (${unit()})</th></tr></thead><tbody>${rows}</tbody></table></section>`;}
+ h+=`<section><h3>기록</h3>${S.log.length?`<ul class="entries">${S.log.slice(-40).map(e=>`<li class="${e.kind}"><time>${e.t}</time><div><span>${esc(e.text)}</span> <small>· ${esc(e.where)}</small></div></li>`).join('')}</ul>`:`<p class="fine">실험하면서 생긴 일과 메모가 시간순으로 남아요.</p>`}</section>`;
+ $('#nbdyn').innerHTML=h;
+ const memos=S.log.filter(e=>e.kind==='memo').length;$('#nbtoggle').textContent=`기록지 열기${memos?` · 메모 ${memos}`:''}`;
+}
+$('#memoAdd').onclick=()=>{const v=$('#memo').value.trim();if(!v){$('#memo').focus();return;}log(v,'memo');$('#memo').value='';renderNotebook();const nb=$('#nb');nb.scrollTop=nb.scrollHeight;};
+$('#nbtoggle').onclick=()=>$('#nb').classList.add('open');
+$('#nbclose').onclick=()=>$('#nb').classList.remove('open');
+
+render();
+})();
+</script>
+</body>
+</html>

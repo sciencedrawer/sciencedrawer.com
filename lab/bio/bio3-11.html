@@ -1,0 +1,1016 @@
+<meta charset="utf-8">
+<meta name="sdlab-version" content="2026-12-17">
+<title>세포 크기 측정 실험실</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@700;800&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<style>
+/* Layout: field bench + sticky notebook; 4-step sequence (shared with BIO301) */
+:root{
+  --bg:#F7F4EE;        /* bench resin, faint green-grey */
+  --surface:#FFFFFF;
+  --surface-2:#FBFAF7;
+  --ink:#0F1A2D;
+  --muted:#565D69;
+  --line:#E4DED3;
+  --accent:#1D6B53;    /* oxygen-bubble green */
+  --accent-soft:#E3F1EB;
+  --potato:#E9D59A;
+  --s2:#B8601A;
+  --s3:#2F5FC0;
+  --ok:#1F7A55;
+  --warn:#A55A00;
+  --warn-soft:#FBEFDD;
+  --glass:#DCE9EE;
+  --glass-edge:#8FA7B1;
+  --liquid:#E9F2F5;
+  --bench:#C9D2CE;
+  --paper:#FFFFFF;
+  --tint:#BCDCE7;
+  --sheet:#FFFFFF;
+  --rule:#A9AEB6;--nbline:#EFE9DE;
+  --f-display:"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --f-body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F1A2D;--surface:#17243B;--surface-2:#202C42;--ink:#F3F0EA;--muted:#A7B0BE;--line:#2B3A55;
+    --accent:#74D1B1;--accent-soft:#284350;--potato:#BFA35E;--s2:#E8A24A;--s3:#82A8F2;--ok:#5CC897;--warn:#E8A24A;--warn-soft:#33270F;
+    --glass:#24343A;--glass-edge:#6F8C97;--liquid:#2A3B42;--bench:#2A3336;--paper:#E9EEEC;--tint:#3A6270;--sheet:#17243B;--rule:#2B3A55;--nbline:#1E2B44;color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F1A2D;--surface:#17243B;--surface-2:#202C42;--ink:#F3F0EA;--muted:#A7B0BE;--line:#2B3A55;
+  --accent:#74D1B1;--accent-soft:#284350;--potato:#BFA35E;--s2:#E8A24A;--s3:#82A8F2;--ok:#5CC897;--warn:#E8A24A;--warn-soft:#33270F;
+  --glass:#24343A;--glass-edge:#6F8C97;--liquid:#2A3B42;--bench:#2A3336;--paper:#E9EEEC;--tint:#3A6270;--sheet:#17243B;--rule:#2B3A55;--nbline:#1E2B44;color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{background:var(--bg);color:var(--ink)}
+body{font-family:var(--f-body);font-size:15px;line-height:1.6;padding-inline:16px;padding-block:20px 48px}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:20px;align-items:start}
+#app{display:flex;flex-direction:column;gap:20px;min-width:0}
+/* notebook */
+.nb{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);max-height:calc(100vh - 24px);overflow:auto;background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:14px;
+  background-image:linear-gradient(var(--nbline) 1px,transparent 1px);background-size:100% 26px;background-position:0 12px}
+.nb-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.nb section{display:flex;flex-direction:column;gap:6px}
+.nb h3{font-size:13px}
+.kit{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.kit li{display:flex;align-items:center;gap:5px;font-size:12px;line-height:1.3;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:3px 6px 3px 3px;min-width:0}
+.kit li .ico{width:26px;height:26px;flex:none}
+.kit li.off{opacity:.45;text-decoration:line-through}
+.kit li.use{border-color:var(--ink)}
+.dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:12.5px;margin:0}
+.dl dt{color:var(--muted)}.dl dd{margin:0;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.nbtable{width:100%;min-width:0;font-size:12px;background:var(--surface);border-radius:6px}
+.nbtable th,.nbtable td{padding:4px 5px}
+.entries{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:12.5px}
+.entries li{display:grid;grid-template-columns:38px 1fr;gap:6px;line-height:1.45}
+.entries time{font-family:var(--f-mono);color:var(--muted);font-size:11px;padding-top:1px}
+.entries li.memo span{color:var(--accent);font-weight:500}
+.entries small{color:var(--muted);font-size:11px}
+.memo-in{display:flex;flex-direction:column;gap:6px}
+.memo-in textarea{min-height:56px;background:var(--surface);font-size:13.5px}
+.nbtoggle{display:none}
+.nbclose{display:none}
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr}
+  .nb{position:fixed;left:0;right:0;bottom:0;top:auto;max-height:78vh;z-index:30;border-radius:14px 14px 0 0;transform:translateY(105%);transition:transform .25s ease;box-shadow:0 -8px 30px rgba(0,0,0,.18);padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+  .nb.open{transform:none}
+  .nbtoggle{display:flex;position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:25;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+  .nbclose{display:inline-flex}
+}
+/* icons */
+svg.ico{fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+svg.ico .f{fill:var(--tint);stroke:none}
+svg.ico .red{fill:#D2524A;stroke:none}
+svg.ico .lab{fill:var(--surface);stroke-width:1}
+svg.ico .lt{fill:var(--ink);stroke:none;font:600 6.5px var(--f-mono)}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.25}
+h1{font-size:clamp(24px,5vw,34px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:20px;font-weight:800}
+h3{font-size:15px;font-weight:700}
+p{margin:0}
+.eyebrow{font-family:var(--f-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.lede{color:var(--muted);max-width:60ch}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+
+header{display:flex;flex-direction:column;gap:8px}
+.brand{display:flex;align-items:center;gap:8px}
+.brand-mark{width:18px;height:14px;border:2px solid var(--ink);border-radius:2px;position:relative}
+.brand-mark::after{content:"";position:absolute;left:5px;right:5px;top:4px;height:2px;background:var(--accent)}
+
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{counter-increment:s;font-size:12px;color:var(--muted);border-top:3px solid var(--line);padding-top:6px;min-width:0}
+.steps li::before{content:counter(s) " ";font-family:var(--f-mono);font-weight:600}
+.steps li.on{color:var(--ink);border-color:var(--accent);font-weight:600}
+.steps li.done{color:var(--ink);border-color:var(--ink)}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.shelf-title{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.item{all:unset;box-sizing:border-box;cursor:pointer;background:var(--surface-2);border:1.5px solid var(--line);border-radius:8px;padding:8px 10px 8px 6px;display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-items:center;min-width:0}
+.item .ico{width:44px;height:44px}
+.item div{display:flex;flex-direction:column;gap:1px;min-width:0}
+.item b{font-weight:600;font-size:14px;line-height:1.35}
+.item span{font-size:12px;color:var(--muted);line-height:1.4}
+.topnav{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.topnav .btn{padding:7px 12px;font-size:13px}
+.item[aria-pressed="true"]{border-color:var(--ink);background:var(--surface);box-shadow:inset 0 0 0 1px var(--ink)}
+.item[aria-pressed="true"] b::before{content:"✓ ";color:var(--accent)}
+.item:focus-visible,.btn:focus-visible,.chip:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.btn{all:unset;box-sizing:border-box;cursor:pointer;font-family:var(--f-body);font-weight:600;font-size:14px;padding:10px 16px;border-radius:8px;background:var(--ink);color:var(--bg);text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.accent{background:var(--accent);color:#fff}
+.btn[disabled]{opacity:.38;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row.end{justify-content:flex-end}
+
+.notes{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.notes li{font-size:13.5px;padding:8px 10px;border-radius:6px;background:var(--surface-2);border-left:3px solid var(--muted)}
+.notes li.block{border-color:var(--accent);background:var(--accent-soft)}
+.notes li.note{border-color:var(--warn);background:var(--warn-soft)}
+
+.field{display:flex;flex-direction:column;gap:8px;padding-block:12px;border-top:1px solid var(--line)}
+.field:first-of-type{border-top:0;padding-top:0}
+.field .help{font-size:12.5px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{all:unset;box-sizing:border-box;cursor:pointer;padding:6px 12px;border-radius:999px;border:1.5px solid var(--line);font-size:13.5px;font-family:var(--f-mono)}
+.chip.txt{font-family:var(--f-body)}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+input[type=text],textarea{font:inherit;color:var(--ink);background:var(--surface-2);border:1.5px solid var(--line);border-radius:6px;padding:8px 10px;width:100%}
+textarea{min-height:72px;resize:vertical}
+.rangeval{font-family:var(--f-mono);font-weight:600}
+
+/* analysis */
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:440px}
+th,td{text-align:right;padding:7px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+th{font-weight:600;color:var(--muted);font-size:12px}
+td:first-child,th:first-child{text-align:left}
+td.mono{font-family:var(--f-mono)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.stat{background:var(--surface-2);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.stat .k{font-size:12px;color:var(--muted)}
+.stat .v{font-family:var(--f-mono);font-size:19px;font-weight:600;font-variant-numeric:tabular-nums}
+.qs{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px}
+.qs li{padding-left:2px}
+pre.report{white-space:pre-wrap;font-family:var(--f-mono);font-size:12.5px;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:12px;margin:0;max-height:300px;overflow:auto}
+.curve svg{width:100%;height:auto;display:block}
+.fine{font-size:12px;color:var(--muted)}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+.chip.sm{padding:4px 9px;font-size:12px}
+.ver{font-size:10.5px;letter-spacing:.04em;color:var(--muted);text-transform:none;margin-left:6px}
+.btn.nbtoggle,.btn.nbclose{display:none}
+@media (max-width:900px){.btn.nbtoggle{display:flex}.btn.nbclose{display:inline-flex}}
+.safety{font-size:13px;border-left:3px solid var(--warn);background:var(--warn-soft);padding:8px 10px;border-radius:6px}
+body{word-break:keep-all;overflow-wrap:anywhere}.shelf-title{flex-wrap:wrap}
+.sdback{display:inline-flex;align-items:center;gap:6px;font-family:var(--f-mono);font-size:12px;letter-spacing:.06em;color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 12px;align-self:flex-start}
+.sdback:hover,.sdback:focus-visible{color:var(--ink);border-color:var(--ink)}
+.cond{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.cond div{background:var(--surface-2);border-radius:6px;padding:6px 9px;font-size:12.5px;display:flex;flex-direction:column}
+.cond div b{font-family:var(--f-mono);font-weight:600;font-size:13px}
+.cond div.iv{background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
+.cond div span{color:var(--muted);font-size:11.5px}
+.trial-wrap{display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:640px){.trial-wrap{grid-template-columns:1fr}.trial-wrap .vessel{max-width:200px;margin:0 auto}}
+.vessel svg{width:100%;height:auto;display:block}
+.readout{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.readout .lcd{font-family:var(--f-mono);font-size:26px;font-weight:600;background:#1E2A22;color:#B9F5C8;padding:4px 12px;border-radius:6px;letter-spacing:.04em}
+.proc{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:3px;font-size:13px}
+.proc li.warn{color:var(--warn)}
+.tag{display:inline-block;font-size:11.5px;padding:1px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.tag.bad{border-color:var(--warn);color:var(--warn)}
+tr.ex td{opacity:.45;text-decoration:line-through}
+.calc input{max-width:90px;text-align:right;font-family:var(--f-mono);padding:5px 6px}
+.calc .row{gap:6px}
+input.bad{border-color:var(--warn);background:var(--warn-soft)}
+input.good{border-color:var(--ok)}
+.chart svg{width:100%;max-width:560px;height:auto;display:block}
+.stainbox{display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:13px}
+.stainbox svg{width:120px;height:auto}
+.levelchips .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.timebar{height:8px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);overflow:hidden}
+.timebar i{display:block;height:100%;background:var(--accent)}
+.kv{display:flex;justify-content:space-between;gap:8px;font-size:13px}
+.kv b{font-family:var(--f-mono);font-weight:600}
+/* microscope view */
+.scopewrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:760px){.scopewrap{grid-template-columns:1fr}}
+.scopebox{display:flex;flex-direction:column;gap:8px;min-width:0}
+svg.scope{width:100%;max-width:440px;aspect-ratio:1/1;height:auto;display:block;margin:0 auto;border-radius:10px;background:#141617;touch-action:manipulation;cursor:crosshair}
+.scopeside{display:flex;flex-direction:column;gap:10px;min-width:0}
+.viewctl{display:grid;grid-template-columns:auto minmax(0,1fr) 54px;gap:4px 10px;align-items:center;font-size:12.5px}
+.viewctl label{color:var(--muted)}
+.viewctl output{font-family:var(--f-mono);font-size:12px;text-align:right}
+.inl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px}
+.inl input{max-width:84px;text-align:right;font-family:var(--f-mono);padding:6px 8px}
+.phase{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.msg{font-size:13px;min-height:1.2em}
+.msg.bad{color:var(--warn)}
+.msg.good{color:var(--ok)}
+.caltbl td,.caltbl th{font-size:12.5px}
+.mtable{max-height:320px;overflow:auto}
+.mtable table{min-width:480px}
+.xbtn{all:unset;cursor:pointer;font-size:11.5px;padding:1px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.xbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.reveal td.pos{color:var(--warn)}
+.kbd{font-family:var(--f-mono);font-size:12px;background:var(--surface-2);border:1px solid var(--line);border-radius:4px;padding:0 5px}
+.sdfoot{display:flex;align-items:center;gap:8px;margin-top:4px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.sdfoot .rev{display:none}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .sdfoot .std{display:none}:root:not([data-theme="light"]) .sdfoot .rev{display:block}}
+:root[data-theme="dark"] .sdfoot .std{display:none}:root[data-theme="dark"] .sdfoot .rev{display:block}
+</style>
+
+<div class="wrap">
+  <a class="sdback" href="index.html#BIO3">← SD-Lab · BIO3</a>
+  <header>
+    <div class="brand"><span class="eyebrow">과학자의 서랍 · 온라인 실험실 · 생명과학 · BIO3-11<span class="ver">v2026-12-17</span></span></div>
+    <h1>현미경으로 세포의 크기 재기</h1>
+    <p class="lede">Researcher, 현미경 속 세포는 커 보이지만 실제로는 몇 마이크로미터(μm)에서 몇백 μm예요. 눈금을 어떻게 맞추고, 어떤 배율로, 어떤 세포를 골라 재야 믿을 만한 값이 나올까요? 직접 설계하고 재 보세요. 여기서 세운 설계를 들고 키트 실험으로 넘어가면 됩니다.</p>
+  </header>
+  <ol class="steps" id="steps">
+    <li>준비물</li><li>실험 설계</li><li>실험</li><li>결과 분석</li>
+  </ol>
+  <div class="topnav">
+    <button class="btn ghost" id="navBack">← 이전 단계</button>
+    <button class="btn ghost" id="navReset">처음부터 다시</button>
+  </div>
+  <div class="layout">
+    <main id="app"></main>
+    <aside class="nb" id="nb" aria-label="실험 기록지">
+      <div class="nb-head"><div><span class="eyebrow">실험 기록지</span><h3 id="nbdate"></h3></div><button class="btn ghost nbclose" id="nbclose">닫기</button></div>
+      <div id="nbdyn" style="display:flex;flex-direction:column;gap:14px"></div>
+      <section class="memo-in">
+        <label class="fine" for="memo">메모 · 관찰한 것, 고민한 것, 바꾸고 싶은 것</label>
+        <textarea id="memo" placeholder="예: 40배에서는 양파 세포가 눈금자 밖으로 나가 버렸다"></textarea>
+        <button class="btn" id="memoAdd">메모 남기기</button>
+      </section>
+    </aside>
+  </div>
+  <button class="btn nbtoggle" id="nbtoggle">기록지 열기</button>
+  <footer class="sdfoot"><span class="std"><svg style="height:20px;width:auto;display:block" xmlns="http://www.w3.org/2000/svg" width="16" height="16" aria-label="과학자의 서랍 심볼" role="img" viewBox="0 0 16 16"><title>과학자의 서랍 심볼</title><!--! Science Drawer / 과학자의 서랍 symbol, final 2026-10-27: drawer front + brass cup pull + reagent droplet. 16-unit grid.--><rect width="16" height="16" fill="#0F1A2D" rx="3.5"/><path fill="#FFF" d="M2.35 7h11.3c.33 0 .6.27.6.6v5.3a.6.6 0 0 1-.6.6H2.35a.6.6 0 0 1-.6-.6V7.6c0-.33.27-.6.6-.6"/><path fill="#D4A23A" d="M5.5 9.3h5v.6c0 1.08-1.12 1.95-2.5 1.95s-2.5-.87-2.5-1.95ZM8 .9c.21 2.12 1.15 2.81 1.15 3.85 0 .64-.51 1.15-1.15 1.15s-1.15-.51-1.15-1.15c0-1.04.94-1.73 1.15-3.85"/></svg></span><span class="rev"><svg style="height:20px;width:auto;display:block" xmlns="http://www.w3.org/2000/svg" width="16" height="16" aria-label="과학자의 서랍 심볼 — 반전" role="img" viewBox="0 0 16 16"><title>과학자의 서랍 심볼 — 반전</title><!--! Science Drawer / 과학자의 서랍 symbol, final 2026-10-27: drawer front + brass cup pull + reagent droplet. 16-unit grid.--><path fill="#FFF" d="M2.35 7h11.3c.33 0 .6.27.6.6v5.3a.6.6 0 0 1-.6.6H2.35a.6.6 0 0 1-.6-.6V7.6c0-.33.27-.6.6-.6"/><path fill="#D4A23A" d="M5.5 9.3h5v.6c0 1.08-1.12 1.95-2.5 1.95s-2.5-.87-2.5-1.95ZM8 .9c.21 2.12 1.15 2.81 1.15 3.85 0 .64-.51 1.15-1.15 1.15s-1.15-.51-1.15-1.15c0-1.04.94-1.73 1.15-3.85"/></svg></span><span>과학자의 서랍</span></footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+const $=(s,el=document)=>el.querySelector(s);
+const app=$('#app');
+const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fx=(n,d=1)=>Number(n).toFixed(d);
+const num=v=>parseFloat(String(v).replace(',','.').replace(/[^\d.eE-]/g,''));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const sum=a=>a.reduce((x,y)=>x+y,0);
+const mean=a=>a.length?sum(a)/a.length:NaN;
+const sd=a=>{if(a.length<2)return NaN;const m=mean(a);return Math.sqrt(sum(a.map(x=>(x-m)*(x-m)))/(a.length-1));};
+function rng(seed){let a=seed>>>0;return ()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return ((t^(t>>>14))>>>0)/4294967296;};}
+function gR(r){let u=0,v=0;while(!u)u=r();while(!v)v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+function lognorm(m,cv,g){const s=Math.sqrt(Math.log(1+cv*cv));return Math.exp(Math.log(m)-s*s/2+s*g);}
+const sig3=v=>{if(!isFinite(v))return '–';const a=Math.abs(v);return a>=100?fx(v,0):a>=10?fx(v,1):a>=1?fx(v,2):fx(v,3);};
+
+/* ---------- 준비물 ---------- */
+const ITEMS={
+ scope:{name:'광학 현미경',spec:'대물 4×·10×·40×, 접안 10×'},
+ ocmic:{name:'접안마이크로미터',spec:'접안렌즈 속에 끼우는 눈금 100칸'},
+ stmic:{name:'대물마이크로미터',spec:'받침 유리에 1 mm를 100칸'},
+ slides:{name:'받침 유리·덮개 유리',spec:'각 10장'},
+ forceps:{name:'핀셋',spec:'끝이 뾰족함'},
+ razor:{name:'면도칼',spec:'한쪽 날, 날 덮개'},
+ dropper:{name:'스포이트',spec:'1 mL'},
+ swab:{name:'멸균 면봉',spec:'한 번 쓰고 버림'},
+ tissue:{name:'거름종이',spec:'남은 물기 빨아들이기'},
+ phone:{name:'스마트폰',spec:'카메라로 접안렌즈 촬영'},
+ adapter:{name:'현미경용 폰 거치대',spec:'접안렌즈에 폰을 고정'},
+ gloves:{name:'실험용 장갑',spec:'니트릴'},
+ loupe:{name:'손 돋보기',spec:'3배'},
+ lamp:{name:'알코올램프',spec:'심지형'},
+ thermo:{name:'온도계',spec:'−10~110 °C'},
+ water:{name:'증류수',spec:'세척병'},
+ mblue:{name:'메틸렌 블루 용액',spec:'핵과 세포를 파랗게 염색'},
+ etoh:{name:'에탄올',spec:'95 %'},
+ hcl:{name:'묽은 염산',spec:'1 M'},
+ onionOut:{name:'붉은 양파 · 바깥쪽 비늘',spec:'두껍고 색이 진한 비늘잎'},
+ onionIn:{name:'붉은 양파 · 안쪽 어린 비늘',spec:'가운데 가까운 얇은 비늘잎'},
+ cheek:{name:'입안 상피세포',spec:'내 뺨 안쪽'},
+ yeast:{name:'빵 효모',spec:'미지근한 물에 불려 둠'}
+};
+const TOOL_ORDER=['scope','ocmic','stmic','slides','forceps','razor','dropper','swab','tissue','phone','adapter','gloves','loupe','lamp','thermo'];
+const REAG_ORDER=['water','mblue','etoh','hcl'];
+const SAMPLES=['onionOut','onionIn','cheek','yeast'];
+const DISTRACT=['loupe','lamp','thermo','etoh','hcl'];
+
+/* 시료의 실제 크기 분포 (μm, 평균·변동계수) — 자료 외 값 */
+const SAMP={
+ onionOut:{kind:'brick',L:[300,.28],W:[62,.20]},
+ onionIn:{kind:'brick',L:[170,.30],W:[46,.20]},
+ cheek:{kind:'cheek',L:[62,.15],W:[50,.15]},
+ yeast:{kind:'yeast',L:[6.0,.15],W:[4.6,.12]}
+};
+function drawPop(k,r){const s=SAMP[k];let L=lognorm(s.L[0],s.L[1],gR(r)),W=lognorm(s.W[0],s.W[1],gR(r));if(W>L*0.95){const a=Math.max(L,W),b=Math.min(L,W)*0.95;L=a;W=b;}return {L,W};}
+
+/* ---------- 광학 상수 ----------
+ 시야수 FN 18 mm, 접안마이크로미터 10 mm/100칸 또는 5 mm/100칸(세션마다 하나),
+ 대물렌즈 실제 배율 = 표시 배율 × (1 ± 약 1.5 %), 개구수 4×0.10 · 10×0.25 · 40×0.65,
+ 분해능 d = 0.61λ/NA (λ = 0.55 μm) */
+const K=380/18000, PX=3000/380, NA={4:.10,10:.25,40:.65};
+const res=o=>0.61*0.55/NA[o];
+let S,Wd;
+function world(){const M={};[4,10,40].forEach(o=>M[o]=o*(1+clamp(gauss()*0.015,-0.03,0.03)));return {ret:Math.random()<0.5?100:50,M};}
+function newSession(){Wd=world();S={step:0,picked:new Set(),checked:null,design:null,run:null,log:[],ans:{},reveal:false};}
+const du=()=>K*Wd.ret;
+const U=o=>K*Wd.M[o];
+const perTrue=o=>Wd.ret/Wd.M[o];
+const retX=r=>200-50*du()+r*du();
+const P=id=>S.picked.has(id);
+const boxLabel=()=>Wd.ret===100?'0.1 mm':'0.05 mm';
+
+function sampleOK(k){if(!P(k))return false;if(k==='cheek')return P('swab');if(k==='yeast')return P('dropper');return true;}
+const availSamples=()=>SAMPLES.filter(sampleOK);
+function extraBlur(k){let e=0;if(k==='cheek'&&!P('mblue'))e+=1.2;if((k==='onionOut'||k==='onionIn')&&!P('forceps'))e+=2.5;if(!P('water'))e+=0.6;return e;}
+const METHOD={A:{name:'접안·대물 마이크로미터 눈금 읽기',short:'눈금 읽기'},B:{name:'스마트폰 사진에서 픽셀로 재기',short:'사진 픽셀'}};
+function methodsAvail(){const a=[];if(P('scope')&&P('ocmic'))a.push('A');if(P('scope')&&P('phone')&&P('stmic'))a.push('B');return a;}
+
+const POL={each:'배율마다 대물마이크로미터로 보정',once:'10×에서 한 번 보정하고 배율 비로 환산',box:'상자에 적힌 1칸 길이 ÷ 대물렌즈 배율',raw:'상자에 적힌 1칸 길이 그대로'};
+const VARS={
+ sample:{label:'시료',short:'시료',opts:()=>availSamples(),fmt:v=>ITEMS[v].name,ax:v=>({onionOut:'양파 바깥',onionIn:'양파 안쪽',cheek:'입안 상피',yeast:'효모'})[v]},
+ obj:{label:'대물렌즈 배율',short:'대물렌즈',opts:()=>[4,10,40],fmt:v=>`${v}× (총 ${v*10}배)`,ax:v=>`${v*10}배`},
+ pick:{label:'세포 고르는 방법',short:'고르기',opts:()=>['rule','eye'],fmt:v=>v==='rule'?'정해 둔 규칙대로 (가운데 선 위 세포를 차례로)':'눈에 잘 띄는 세포',ax:v=>v==='rule'?'규칙대로':'눈에 띄는 것'},
+ policy:{label:'접안 1칸 길이 정하기',short:'1칸 길이',opts:()=>['each','once','box','raw'].filter(p=>(p==='each'||p==='once')?P('stmic'):true),fmt:v=>POL[v],ax:v=>({each:'배율마다 보정',once:'한 번 보정',box:'상자값÷배율',raw:'상자값 그대로'})[v],onlyA:true},
+ dim:{label:'잴 길이',short:'잴 길이',opts:()=>['long','short'],fmt:v=>v==='long'?'긴 쪽 (세포 길이)':'짧은 쪽 (세포 폭)',ax:v=>v==='long'?'길이':'폭',noIV:true},
+ unit:{label:'눈금 읽는 단위',short:'읽는 단위',opts:()=>[1,0.5],fmt:v=>v===1?'1칸 단위':'0.5칸 (반 칸)까지',ax:v=>String(v),onlyA:true,noIV:true}
+};
+const VAR_ORDER=['sample','obj','pick','policy','dim','unit'];
+const varsFor=m=>VAR_ORDER.filter(k=>!(VARS[k].onlyA&&m!=='A'));
+const ivAvail=m=>varsFor(m).filter(k=>!VARS[k].noIV&&VARS[k].opts().length>=2);
+
+/* ---------- 공통 흐름 ---------- */
+function setSteps(){
+  [...$('#steps').children].forEach((li,i)=>{li.className=i===S.step?'on':i<S.step?'done':'';});
+  const b=$('#navBack'); b.disabled=S.step===0;
+  b.textContent=['← 이전 단계','← 준비물로','← 설계로','← 실험으로'][S.step];
+}
+function go(step){S.step=step;setSteps();render();window.scrollTo({top:0,behavior:'smooth'});}
+function render(){[renderPrep,renderDesign,renderRun,renderAnalysis][S.step]();renderNotebook();}
+const armed={};
+function twoTap(btn,key,label,armedLabel,fn){
+  if(armed[key]){clearTimeout(armed[key]);armed[key]=null;btn.textContent=label;fn();return;}
+  btn.textContent=armedLabel;
+  armed[key]=setTimeout(()=>{armed[key]=null;btn.textContent=label;},3500);
+}
+$('#navBack').onclick=function(){
+  if(S.step===0) return;
+  if(S.step===2&&S.run&&(S.run.trials.length>0||Object.keys(S.run.cal).length>0)){
+    twoTap(this,'back','← 설계로','한 번 더 누르면 이번 측정 기록을 지우고 설계로 가요',()=>{log('측정을 멈추고 설계로 돌아감');S.run=null;go(1);});return;
+  }
+  if(S.step===2) S.run=null;
+  go(S.step-1);
+};
+$('#navReset').onclick=function(){twoTap(this,'reset','처음부터 다시','한 번 더 누르면 모든 기록이 지워져요',()=>{newSession();$('#memo').value='';go(0);});};
+function stamp(){const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
+function where(){return ['준비물','설계','실험','분석'][S.step];}
+function log(text,kind='auto'){S.log.push({t:stamp(),text,kind,where:where()});}
+
+/* ---------- 아이콘 ---------- */
+function ico(id){
+  const w=b=>`<svg class="ico" viewBox="0 0 44 44" aria-hidden="true">${b}</svg>`;
+  const bottle=(t,fill='var(--tint)')=>w(`<path d="M17 6h10v6l4 6v18a3 3 0 0 1-3 3H16a3 3 0 0 1-3-3V18l4-6z"/><path d="M14 24h16v12H14z" style="fill:${fill};stroke:none" opacity=".7"/><rect class="lab" x="15" y="18" width="14" height="8" rx="1"/><text class="lt" x="22" y="24" text-anchor="middle">${t}</text>`);
+  switch(id){
+   case 'scope':return w(`<path d="M22 5l7 3-8 17-7-3z"/><path d="M12 28h16M9 39h26M29 26c7 3 6 11-1 13"/><path d="M17 33h10"/>`);
+   case 'ocmic':return w(`<circle cx="22" cy="22" r="15"/><path d="M10 22h24"/><path d="M12 22v-3M16 22v-4M20 22v-3M24 22v-3M28 22v-4M32 22v-3" stroke-width="1.2"/>`);
+   case 'stmic':return w(`<rect x="4" y="15" width="36" height="14" rx="1.5"/><circle cx="22" cy="22" r="5"/><path d="M19 22h6M20 22v-2M22 22v-3M24 22v-2" stroke-width="1"/>`);
+   case 'slides':return w(`<rect x="4" y="16" width="36" height="12" rx="1.5"/><rect class="f" x="16" y="17.5" width="12" height="9" rx=".5" style="stroke:var(--ink);stroke-width:1"/>`);
+   case 'forceps':return w(`<path d="M12 6l10 32M32 6L22 38"/><path d="M14 12l16 0" stroke-width="1"/>`);
+   case 'razor':return w(`<path d="M6 18h32v8H6z"/><path d="M6 26l4 4h24l4-4" /><path d="M14 22h16" stroke-width="1"/>`);
+   case 'dropper':return w(`<path d="M19 4h6v10h-6z"/><path d="M20 14h4v18l-2 6-2-6z"/><path class="f" d="M20.8 24h2.4v8l-1.2 3.5-1.2-3.5z"/>`);
+   case 'swab':return w(`<path d="M10 34L34 10"/><ellipse cx="9" cy="35" rx="3.5" ry="5" transform="rotate(45 9 35)" style="fill:var(--surface)"/>`);
+   case 'tissue':return w(`<circle cx="22" cy="22" r="14"/><path d="M22 8v28M8 22h28" stroke-width="1"/>`);
+   case 'phone':return w(`<rect x="13" y="5" width="18" height="34" rx="3"/><circle cx="22" cy="12" r="2.5"/><path d="M19 35h6"/>`);
+   case 'adapter':return w(`<rect x="12" y="6" width="20" height="14" rx="2"/><path d="M22 20v6M14 26h16v6H14zM18 32v6M26 32v6"/>`);
+   case 'gloves':return w(`<path d="M14 38V20l-3-8a2 2 0 0 1 4-1l3 6V8a2 2 0 0 1 4 0v8-10a2 2 0 0 1 4 0v10-8a2 2 0 0 1 4 0v14l2-4a2 2 0 0 1 4 1l-5 13v6z"/>`);
+   case 'loupe':return w(`<circle cx="18" cy="18" r="11"/><path d="M26 26l11 11" stroke-width="3.5"/>`);
+   case 'lamp':return w(`<path d="M12 22h20v12a4 4 0 0 1-4 4H16a4 4 0 0 1-4-4z"/><path d="M20 22v-5h4v5"/><path d="M22 6c4 4 2 8 0 9-2-1-4-5 0-9z"/>`);
+   case 'thermo':return w(`<path d="M19 30V8a3 3 0 0 1 6 0v22a6 6 0 1 1-6 0z"/><circle class="red" cx="22" cy="34" r="3.5"/><path d="M22 31V16" stroke="#D2524A" stroke-width="2"/>`);
+   case 'water':return bottle('H₂O');
+   case 'mblue':return bottle('MB','#3B6FD0');
+   case 'etoh':return bottle('EtOH');
+   case 'hcl':return bottle('HCl','#F0E6A0');
+   case 'onionOut':return w(`<path d="M22 6c8 6 15 12 15 21a15 11 0 0 1-30 0c0-9 7-15 15-21z" style="fill:#B4457E;opacity:.75"/><path d="M22 10c-5 6-8 11-8 17M22 10c5 6 8 11 8 17"/>`);
+   case 'onionIn':return w(`<path d="M22 8c6 5 11 10 11 18a11 9 0 0 1-22 0c0-8 5-13 11-18z" style="fill:#E7B6CF;opacity:.85"/><path d="M22 12c-3 5-5 9-5 14M22 12c3 5 5 9 5 14"/>`);
+   case 'cheek':return w(`<path d="M10 20c0-8 6-12 12-12s12 4 12 12-4 15-12 15-12-7-12-15z"/><path d="M15 28c4 3 10 3 14 0"/>`);
+   case 'yeast':return w(`<ellipse cx="18" cy="24" rx="9" ry="7" style="fill:#EDE3C6"/><ellipse cx="29" cy="17" rx="5" ry="4" style="fill:#EDE3C6"/><ellipse cx="28" cy="31" rx="4" ry="3.5" style="fill:#EDE3C6"/>`);
+  }
+  return w(`<circle cx="22" cy="22" r="10"/>`);
+}
+
+/* ---------- 1. 준비물 ---------- */
+function itemBtn(id){const t=ITEMS[id];return `<button class="item" data-id="${id}" aria-pressed="${P(id)}">${ico(id)}<div><b>${esc(t.name)}</b><span>${esc(t.spec)}</span></div></button>`;}
+function checkPrep(){
+  const b=[],n=[];
+  if(!P('scope')) b.push('세포는 맨눈으로 보이지 않아요. 무엇으로 크게 볼까요?');
+  if(!SAMPLES.some(P)) b.push('크기를 잴 시료를 하나 이상 골라야 해요.');
+  else if(!availSamples().length) b.push('고른 시료를 표본으로 만들 도구가 없어요. 아래 노트를 보세요.');
+  if(!P('slides')) b.push('시료를 올리고 덮을 유리가 있어야 현미경으로 볼 수 있어요.');
+  if(P('scope')&&!methodsAvail().length) b.push('현미경 속 세포의 길이를 무엇으로 잴까요? 길이를 알려 줄 눈금이 있어야 해요.');
+  if(P('ocmic')&&!P('stmic')) n.push('접안마이크로미터 한 칸이 시료에서 실제로 몇 μm인지 무엇으로 알아낼까요?');
+  if(P('phone')&&!P('stmic')) n.push('사진 속 픽셀 하나가 실제로 몇 μm인지 알려 줄 기준이 없어요. 스마트폰만으로는 길이를 잴 수 없어요.');
+  if(P('adapter')&&!P('phone')) n.push('폰 거치대는 스마트폰이 있어야 쓸 수 있어요.');
+  if(P('phone')&&P('stmic')&&!P('adapter')) n.push('스마트폰을 손으로 들고 찍으면 사진마다 렌즈와의 거리가 조금씩 달라져요.');
+  if(P('cheek')&&!P('swab')) n.push('입안 상피세포를 무엇으로 긁어낼까요? 면봉이 없으면 이 시료는 쓸 수 없어요.');
+  if(P('yeast')&&!P('dropper')) n.push('효모액을 받침 유리에 한 방울 떨어뜨릴 도구가 없어 효모는 쓸 수 없어요.');
+  if((P('onionOut')||P('onionIn'))&&!P('forceps')) n.push('양파 표피를 한 겹만 얇게 벗길 도구가 없어요. 세포가 여러 겹 겹쳐 보일 거예요.');
+  if(P('cheek')&&P('swab')&&!P('mblue')) n.push('입안 상피세포는 거의 투명해요. 염색하지 않으면 경계가 잘 보일까요?');
+  if(!P('water')&&SAMPLES.some(P)) n.push('시료를 물 한 방울에 띄워 덮어야 공기 방울이 덜 생겨요.');
+  if(P('mblue')&&!P('gloves')) n.push('메틸렌 블루는 손과 옷을 파랗게 물들여요.');
+  if(P('razor')) n.push('면도칼은 날이 몸 바깥쪽을 향하게 쓰고, 쓰지 않을 때는 덮개를 씌워 두세요.');
+  if(availSamples().length===1) n.push('쓸 수 있는 시료가 하나뿐이면 시료끼리 크기를 비교하는 탐구는 할 수 없어요.');
+  const dis=DISTRACT.filter(P);
+  if(dis.length) n.push(`세포 크기를 재는 데 꼭 필요할까요? ${dis.map(i=>ITEMS[i].name).join(', ')}`);
+  if(P('loupe')&&!P('scope')) n.push('손 돋보기 3배로는 세포 하나하나를 구별하기 어려워요.');
+  return {blocks:b,notes:n};
+}
+function renderPrep(){
+  const c=S.checked;
+  app.innerHTML=`
+  <section class="panel">
+    <div><span class="eyebrow">1단계</span><h2>실험대에 올릴 준비물 고르기</h2></div>
+    <p class="lede">현미경으로 세포를 보고 그 길이를 μm 단위로 잴 거예요. 무엇이 필요할까요? 필요 없는 것도 섞여 있어요.</p>
+    <div class="shelf-title"><h3>기구 선반</h3><span class="fine mono">${TOOL_ORDER.length}종</span></div>
+    <div class="items">${TOOL_ORDER.map(itemBtn).join('')}</div>
+    <div class="shelf-title"><h3>시약장</h3><span class="fine mono">${REAG_ORDER.length}종</span></div>
+    <div class="items">${REAG_ORDER.map(itemBtn).join('')}</div>
+    <div class="shelf-title"><h3>시료 바구니</h3><span class="fine mono">${SAMPLES.length}종</span></div>
+    <div class="items">${SAMPLES.map(itemBtn).join('')}</div>
+    ${c?`<ul class="notes">${c.blocks.map(b=>`<li class="block">${esc(b)}</li>`).join('')}${c.notes.map(n=>`<li class="note">${esc(n)}</li>`).join('')}${!c.blocks.length?'<li>실험을 설계할 수 있어요. 노트는 참고만 하세요.</li>':''}</ul>`:''}
+    <div class="row end">
+      <span class="fine">고른 준비물 <span class="mono">${S.picked.size}</span>개</span>
+      <button class="btn ghost" id="check">준비물 점검</button>
+      <button class="btn" id="next" ${c&&!c.blocks.length?'':'disabled'}>실험 설계로</button>
+    </div>
+  </section>`;
+  app.querySelectorAll('.item').forEach(b=>b.onclick=()=>{
+    const id=b.dataset.id; P(id)?S.picked.delete(id):S.picked.add(id); S.checked=null; renderPrep(); renderNotebook();
+  });
+  $('#check').onclick=()=>{S.checked=checkPrep();log(`준비물 점검: 필수 ${S.checked.blocks.length}건, 참고 ${S.checked.notes.length}건`);renderPrep();renderNotebook();};
+  $('#next').onclick=()=>{S.design=fixDesign(S.design||newDesign());log(`준비물 ${S.picked.size}개로 설계 시작`);go(1);};
+}
+
+/* ---------- 2. 설계 ---------- */
+function defCtrl(){const s=availSamples();return {sample:s.includes('onionOut')?'onionOut':s[0],obj:10,pick:'rule',policy:P('stmic')?'each':'box',dim:'long',unit:0.5};}
+function newDesign(){return {method:null,iv:null,levels:[],ctrl:defCtrl(),n:10,hypo:'',why:''};}
+function fixDesign(d){
+  const ma=methodsAvail(); if(!ma.includes(d.method)) d.method=ma[0];
+  const dc=defCtrl(); VAR_ORDER.forEach(k=>{if(!VARS[k].opts().includes(d.ctrl[k]))d.ctrl[k]=dc[k];});
+  const iva=ivAvail(d.method); if(!iva.includes(d.iv)){d.iv=iva[0]||null;d.levels=[];}
+  if(d.iv){const o=VARS[d.iv].opts();d.levels=d.levels.filter(v=>o.includes(v));if(d.levels.length<2)d.levels=o.slice(0,d.iv==='policy'?2:4);}
+  return d;
+}
+function condOf(d,lv){const c=Object.assign({},d.ctrl);if(d.iv)c[d.iv]=lv;return c;}
+const chipVal=v=>typeof v==='number'?String(v):v;
+function chips(f,opts,cur,fmt,multi=false){
+  return `<div class="chips">${opts.map(o=>`<button class="chip ${typeof o==='number'?'':'txt'}" data-f="${f}" data-v="${esc(chipVal(o))}" aria-pressed="${multi?cur.includes(o):cur===o}">${esc(fmt(o))}</button>`).join('')}</div>`;
+}
+function parseV(k,s){const o=VARS[k]?VARS[k].opts():[];const f=o.find(x=>chipVal(x)===s);return f!==undefined?f:(isNaN(+s)?s:+s);}
+function calNeeds(d){const need=[];d.levels.forEach(lv=>{const c=condOf(d,lv);if(d.method==='A'){if(c.policy==='each')need.push(c.obj);if(c.policy==='once')need.push(10);}else need.push(c.obj);});return [...new Set(need)].sort((a,b)=>a-b);}
+function renderDesign(){
+  const d=S.design;
+  const ma=methodsAvail();
+  const iva=ivAvail(d.method);
+  const ctrlKeys=varsFor(d.method).filter(k=>k!==d.iv);
+  const total=d.levels.length*d.n;
+  const ncal=calNeeds(d).length;
+  const ok=d.iv&&d.levels.length>=2&&d.hypo.trim().length>0;
+  app.innerHTML=`
+  <section class="panel">
+    <div><span class="eyebrow">2단계</span><h2>실험 설계하기</h2></div>
+    <p class="lede">무엇을 비교할지(조작 변인) 하나를 고르고, 나머지 조건은 똑같이 묶어 두세요(통제 변인). 잘못된 설계도 막지 않아요. 결과에서 드러나요.</p>
+    <div class="field"><h3>측정 방법</h3>
+      ${ma.length>1?chips('method',ma,d.method,m=>METHOD[m].name):`<p>${esc(METHOD[d.method].name)}</p>`}
+      <p class="help">${d.method==='A'?`접안렌즈 속 눈금(접안마이크로미터)으로 세포가 몇 칸인지 세고, 한 칸이 실제 몇 μm인지 곱해요.`:`접안렌즈에 폰을 대고 사진을 찍어 세포 양 끝을 누르면 픽셀 수가 나와요. 대물마이크로미터 사진으로 1 px이 몇 μm인지 먼저 정해요. ${P('adapter')?'폰은 거치대로 고정해요.':'거치대가 없어 폰을 손으로 들고 찍어요.'}`}</p>
+    </div>
+    <div class="field"><h3>조작 변인 · 무엇을 바꿔 볼까요?</h3>
+      ${chips('iv',iva,d.iv,k=>VARS[k].label)}
+      ${d.iv?`<p class="help">비교할 값을 2개 이상 고르세요.</p>${chips('lv',VARS[d.iv].opts(),d.levels,VARS[d.iv].fmt,true)}`:''}
+    </div>
+    <div class="field"><h3>통제 변인 · 똑같이 묶어 둘 조건</h3>
+      ${ctrlKeys.map(k=>`<div style="display:flex;flex-direction:column;gap:6px"><span class="fine">${esc(VARS[k].label)}</span>${chips('ctrl:'+k,VARS[k].opts(),d.ctrl[k],VARS[k].fmt)}</div>`).join('')}
+      ${d.method==='A'?`<p class="help">접안마이크로미터 상자에는 "1칸 = ${boxLabel()}"이라고 적혀 있어요.</p>`:''}
+    </div>
+    <div class="field"><h3>조건마다 잴 세포 수</h3>
+      ${chips('n',[5,10,20,30],d.n,v=>v+'개')}
+      <p class="help">모두 <span class="mono">${total}</span>개 세포를 재요.${ncal?` 측정 전에 대물마이크로미터로 보정을 <span class="mono">${ncal}</span>번 해요.`:' 보정 없이 바로 재요.'}</p>
+    </div>
+    <div class="field"><h3>가설</h3>
+      <textarea id="hypo" placeholder="예: 안쪽 어린 비늘의 세포는 바깥쪽 비늘의 세포보다 짧을 것이다">${esc(d.hypo)}</textarea>
+      <h3>이렇게 설계한 이유</h3>
+      <textarea id="why" placeholder="예: 세포 크기는 제각각이라 조건마다 10개씩 재서 평균을 비교하려고">${esc(d.why)}</textarea>
+    </div>
+    <div class="row end">
+      ${!d.hypo.trim()?'<span class="fine">가설을 적으면 시작할 수 있어요.</span>':''}
+      <button class="btn" id="start" ${ok?'':'disabled'}>측정 시작</button>
+    </div>
+  </section>`;
+  app.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{
+    const f=b.dataset.f,s=b.dataset.v;
+    if(f==='method'){d.method=s;fixDesign(d);}
+    else if(f==='iv'){d.iv=s;d.levels=[];fixDesign(d);}
+    else if(f==='lv'){const v=parseV(d.iv,s);const i=d.levels.indexOf(v);if(i>=0)d.levels.splice(i,1);else{d.levels.push(v);const o=VARS[d.iv].opts();d.levels.sort((a,b)=>o.indexOf(a)-o.indexOf(b));}}
+    else if(f==='n'){d.n=+s;}
+    else if(f.startsWith('ctrl:')){const k=f.slice(5);d.ctrl[k]=parseV(k,s);}
+    renderDesign();renderNotebook();
+  });
+  $('#hypo').oninput=e=>{d.hypo=e.target.value;const okk=d.iv&&d.levels.length>=2&&d.hypo.trim().length>0;$('#start').disabled=!okk;};
+  $('#why').oninput=e=>{d.why=e.target.value;};
+  $('#start').onclick=()=>{startRun();log(`측정 시작: ${VARS[d.iv].short} ${d.levels.map(VARS[d.iv].ax).join(' / ')}, 조건마다 ${d.n}개`);go(2);};
+}
+
+/* ---------- 3. 실험 ---------- */
+function photoScale(){return 1+gauss()*(P('adapter')?0.003:0.04);}
+function startRun(){
+  const d=JSON.parse(JSON.stringify(S.design));
+  const queue=[];d.levels.forEach((lv,li)=>{for(let k=0;k<d.n;k++)queue.push({lv,li,k});});
+  S.run={design:d,calQ:calNeeds(d),cal:{},queue,trials:[],cur:null,view:{z:1,vx:200},taps:[],hand:0,msg:''};
+  S.reveal=false;S.ans={};
+  advance();
+}
+function advance(){
+  const R=S.run;R.taps=[];R.msg='';
+  const o=R.calQ.find(x=>!R.cal[x]);
+  if(o!==undefined){
+    const t=R.design.method==='A'?'calA':'calB';
+    R.cur={type:t,o,sx:(Math.random()<.5?-1:1)*(4+Math.random()*10)*du(),scale:photoScale(),off:(Math.random()-.5)*40};
+    R.view=t==='calA'?{z:4,vx:retX(0)+0.38*400/4}:{z:1.6,vx:200};
+    return;
+  }
+  if(!R.queue.length){R.cur=null;return;}
+  const q=R.queue[0],d=R.design,c=condOf(d,q.lv);
+  const seed=(Math.random()*4294967295)>>>0;const r=rng(seed);
+  let cell=drawPop(c.sample,r);
+  if(c.pick==='eye'){for(let t=0;t<2;t++){const x=drawPop(c.sample,r);if(x.L*x.W>cell.L*cell.W)cell=x;}}
+  const meas=c.dim==='long'?cell.L:cell.W,o2=c.obj;
+  const scale=d.method==='B'?photoScale():1;
+  const lenDiv=meas/perTrue(o2);
+  let r0=0;
+  if(d.method==='A'){const opts=[0,10,20,30].filter(v=>v+lenDiv<=97);r0=opts.length?opts[Math.floor(Math.random()*opts.length)]:0;}
+  const tooLong=d.method==='A'?lenDiv>100:meas*U(o2)*scale>360;
+  R.cur={type:'cell',q,c,o:o2,sample:c.sample,L:cell.L,W:cell.W,meas,dim:c.dim,seed,r0,scale,tooLong,extra:extraBlur(c.sample)};
+  const u=U(o2)*scale;
+  const cx=d.method==='A'?retX(r0)+meas*u/2:200;
+  R.view={z:clamp(0.62*400/Math.max(meas*u,0.01),1,16),vx:cx};
+}
+function calibFor(c){
+  const R=S.run,d=R.design;
+  if(d.method==='A'){switch(c.policy){case 'each':return R.cal[c.obj].perDiv;case 'once':return R.cal[10].perDiv*10/c.obj;case 'box':return Wd.ret/c.obj;default:return Wd.ret;}}
+  return R.cal[c.obj].umPerPx;
+}
+function recordCell(how,val){
+  const R=S.run,cur=R.cur,c=cur.c,isA=R.design.method==='A';
+  const cal=calibFor(c);
+  let reading=null,value=null;
+  if(val!=null){reading=isA?val-cur.r0:val;value=reading*cal;}
+  R.trials.push({i:R.trials.length+1,lv:cur.q.lv,li:cur.q.li,o:cur.o,sample:cur.sample,trueLen:cur.meas,r0:cur.r0,end:isA?val:null,reading,cal,value,how,excluded:false,scale:cur.scale,tooLong:cur.tooLong});
+  R.queue.shift();
+  if(how==='hand')R.hand++;
+  advance();
+}
+function autoVal(cur){
+  const d=S.run.design,o=cur.o,blur=res(o)/2+cur.extra;
+  if(cur.tooLong)return null;
+  if(d.method==='A'){
+    const pt=perTrue(o);const sg=Math.hypot(0.22,blur/pt*0.7);
+    let e=cur.r0+cur.meas/pt+gauss()*sg;const un=cur.c.unit;e=Math.round(e/un)*un;return Math.max(cur.r0,e);
+  }
+  const ppu=U(o)*cur.scale*PX;const sg=Math.SQRT2*Math.hypot(3,blur*ppu*0.6);
+  return Math.max(0,cur.meas*ppu+gauss()*sg);
+}
+
+/* 현미경 시야 그리기 (시야 지름 380 단위 = 상면 18 mm) */
+const INK='#1b1d1e';
+function reticleSVG(){
+  const d=du();let s=`<g>`;
+  s+=`<line x1="${retX(0)}" x2="${retX(100)}" y1="200" y2="200" stroke="${INK}" stroke-width="${0.11*d}"/>`;
+  for(let i=0;i<=100;i++){const h=i%10===0?3.6*d:i%5===0?2.5*d:1.6*d;s+=`<line x1="${retX(i)}" x2="${retX(i)}" y1="200" y2="${200-h}" stroke="${INK}" stroke-width="${0.11*d}"/>`;
+    if(i%10===0)s+=`<text x="${retX(i)}" y="${200-4.3*d}" font-size="${2.2*d}" text-anchor="middle" fill="${INK}" font-family="IBM Plex Mono,monospace">${i}</text>`;}
+  return s+`</g>`;
+}
+function stageSVG(o,x0,scale){
+  const u=U(o)*scale,d=du(),bl=res(o)/2*u;
+  const lw=Math.max(1.6*u,0.05*d)+bl*1.2;
+  const op=clamp(0.95-bl/(lw+0.001)*0.5,0.45,0.95);
+  let s=`<g fill="#2b2b2b" opacity="${fx(op,2)}">`;
+  for(let i=0;i<=100;i++){const x=x0+i*10*u;const h=i%10===0?5.6*d:i%5===0?4.2*d:3*d;s+=`<rect x="${x-lw/2}" y="200" width="${lw}" height="${h}"/>`;
+    if(i%10===0)s+=`<text x="${x}" y="${200+h+2.6*d}" font-size="${2*d}" text-anchor="middle" font-family="IBM Plex Mono,monospace">${i}</text>`;}
+  s+=`<rect x="${x0-lw}" y="${200+5.6*d-0.15*d}" width="${1000*u+2*lw}" height="${0.3*d+bl}"/>`;
+  return s+`</g>`;
+}
+function cellSVG(cur){
+  const r=rng((cur.seed^0x5bd1e995)>>>0);
+  const o=cur.o,u=U(o)*cur.scale,isA=S.run.design.method==='A';
+  const cx=isA?retX(cur.r0)+cur.meas*u/2:200,rot=cur.dim==='long'?0:90;
+  const blur=res(o)/2+cur.extra;
+  const sw=w=>Math.max(w+blur*1.4,0.45/u);
+  const sp=SAMP[cur.sample],k=sp.kind,L=cur.L,Wt=cur.W;
+  let g='';
+  if(k==='brick'){
+    const mL=sp.L[0],mW=sp.W[0];let R=210/u+mL;const est=(2*R/mL)*(2*R/mW);if(est>1300)R=Math.sqrt(1300*mL*mW)/2;
+    const cells=[[-L/2,-Wt/2,L,Wt]];
+    let x=L/2;while(x<R){const l=lognorm(mL,sp.L[1],gR(r));cells.push([x,-Wt/2,l,Wt]);x+=l;}
+    x=-L/2;while(x>-R){const l=lognorm(mL,sp.L[1],gR(r));cells.push([x-l,-Wt/2,l,Wt]);x-=l;}
+    const row=(y,h)=>{let xx=-R-r()*mL;while(xx<R){const l=lognorm(mL,sp.L[1],gR(r));cells.push([xx,y,l,h]);xx+=l;}};
+    let y=-Wt/2;while(y>-R){const h=lognorm(mW,sp.W[1],gR(r));y-=h;row(y,h);}
+    y=Wt/2;while(y<R){const h=lognorm(mW,sp.W[1],gR(r));row(y,h);y+=h;}
+    const base=cur.sample==='onionOut'?0.2:0.08,span=cur.sample==='onionOut'?0.3:0.16;
+    g+=`<g stroke="#5A2140" stroke-opacity="${!P('forceps')?0.45:0.72}" stroke-width="${fx(sw(2),3)}" fill="#B4457E">`;
+    cells.forEach(c=>{g+=`<rect x="${fx(c[0],2)}" y="${fx(c[1],2)}" width="${fx(c[2],2)}" height="${fx(c[3],2)}" fill-opacity="${fx(base+span*r(),2)}"/>`;});
+    g+=`</g><g fill="#5A2140" fill-opacity=".2">`;
+    cells.forEach(c=>{if(r()<0.4)g+=`<ellipse cx="${fx(c[0]+c[2]*(0.2+0.6*r()),2)}" cy="${fx(c[1]+c[3]*(0.3+0.4*r()),2)}" rx="7" ry="5"/>`;});
+    g+=`</g>`;
+    if(!P('forceps')){g+=`<g stroke="#5A2140" stroke-opacity=".25" stroke-width="${fx(sw(2),3)}" fill="none" transform="translate(${fx(mL*0.37,1)} ${fx(mW*0.45,1)})">`;cells.slice(0,Math.min(cells.length,400)).forEach(c=>{g+=`<rect x="${fx(c[0],2)}" y="${fx(c[1],2)}" width="${fx(c[2],2)}" height="${fx(c[3],2)}"/>`;});g+=`</g>`;}
+  }else if(k==='cheek'){
+    const stain=P('mblue');
+    const poly=(LL,WW)=>{const n=10,pts=[];for(let i=0;i<n;i++){const a=i/n*2*Math.PI+(r()-.5)*0.45,f=1+gR(r)*0.07;pts.push([Math.cos(a)*LL/2*f,Math.sin(a)*WW/2*f]);}
+      const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+      return pts.map(p=>[(p[0]-(x0+x1)/2)*LL/(x1-x0),(p[1]-(y0+y1)/2)*WW/(y1-y0)]);};
+    const fill=stain?'#4A78D0':'#8A9AA0',fo=stain?0.2:0.07,st=stain?'#2E4E9A':'#6C7A80',so=stain?0.7:0.28,nc=stain?'#203F8C':'#6C7A80',no=stain?0.85:0.2;
+    const one=(pts,tr)=>{let s=`<g transform="${tr}"><polygon points="${pts.map(p=>fx(p[0],2)+','+fx(p[1],2)).join(' ')}" fill="${fill}" fill-opacity="${fo}" stroke="${st}" stroke-opacity="${so}" stroke-width="${fx(sw(0.6),3)}"/>`;
+      s+=`<circle cx="${fx((r()-.5)*8,2)}" cy="${fx((r()-.5)*8,2)}" r="${fx(3.3+r()*0.8,2)}" fill="${nc}" fill-opacity="${no}"/>`;
+      if(stain)for(let i=0;i<5;i++)s+=`<circle cx="${fx((r()-.5)*30,1)}" cy="${fx((r()-.5)*24,1)}" r=".6" fill="${nc}" fill-opacity=".7"/>`;
+      return s+`</g>`;};
+    for(let i=0;i<9;i++){const p=drawPop('cheek',r);const a=r()*2*Math.PI,dist=(1.15+r()*2.6)*sp.L[0];g+=one(poly(p.L,p.W),`translate(${fx(Math.cos(a)*dist,1)} ${fx(Math.sin(a)*dist,1)}) rotate(${fx(r()*180,0)})`);}
+    g+=one(poly(L,Wt),'translate(0 0)');
+  }else{
+    const stain=P('mblue');
+    const ell=(x,y,a,b,rotd,dead)=>`<ellipse cx="${fx(x,2)}" cy="${fx(y,2)}" rx="${fx(a,2)}" ry="${fx(b,2)}" transform="rotate(${fx(rotd,0)} ${fx(x,2)} ${fx(y,2)})" fill="${dead?'#3D63B8':'#EDE3C6'}" fill-opacity="${dead?0.65:0.75}" stroke="#7E6E45" stroke-opacity=".8" stroke-width="${fx(sw(0.35),3)}"/>`;
+    const Rr=Math.min(210/u,70);
+    for(let i=0;i<30;i++){const a=r()*2*Math.PI,dist=(1.4+r()*(Rr/sp.L[0]))*sp.L[0];const p=drawPop('yeast',r);const x=Math.cos(a)*dist,y=Math.sin(a)*dist,rd=r()*180;g+=ell(x,y,p.L/2,p.W/2,rd,stain&&r()<0.12);if(r()<0.3)g+=ell(x+Math.cos(rd*Math.PI/180+1.6)*p.W*0.6,y+Math.sin(rd*Math.PI/180+1.6)*p.W*0.6,p.L*0.22,p.W*0.22,rd,false);}
+    g+=ell(0,0,L/2,Wt/2,0,false);
+    if(r()<0.4){const sgn=r()<.5?-1:1;g+=cur.dim==='long'?ell(L*0.12,sgn*(Wt/2+L*0.12),L*0.17,L*0.15,0,false):ell(sgn*(L/2+Wt*0.16),Wt*0.1,Wt*0.18,Wt*0.2,0,false);}
+  }
+  return `<g transform="translate(${fx(cx,3)} 200) rotate(${rot}) scale(${u})">${g}</g>`;
+}
+function scopeSVG(){
+  const R=S.run,cur=R.cur;let inner='',ret='';
+  if(cur.type==='calA'){inner=`<g id="stg">${stageSVG(cur.o,retX(0)+cur.sx,1)}</g>`;ret=reticleSVG();}
+  else if(cur.type==='calB'){const u=U(cur.o)*cur.scale;inner=stageSVG(cur.o,200-500*u+cur.off,cur.scale);}
+  else{inner=cellSVG(cur);if(R.design.method==='A')ret=reticleSVG();}
+  return `<svg id="scope" class="scope" viewBox="0 0 400 400" role="img" aria-label="현미경 시야"><defs><clipPath id="fc"><circle cx="200" cy="200" r="190"/></clipPath></defs><rect x="-4000" y="-4000" width="8400" height="8400" fill="#141617"/><g clip-path="url(#fc)"><circle cx="200" cy="200" r="190" fill="#F4F1E7"/>${inner}${ret}<g id="taps"></g></g><circle cx="200" cy="200" r="190" fill="none" stroke="#000" stroke-width="1.5"/></svg>`;
+}
+function setVB(){const R=S.run,sv=$('#scope');if(!sv)return;const w=400/R.view.z;sv.setAttribute('viewBox',`${fx(R.view.vx-w/2,3)} ${fx(200-w/2,3)} ${fx(w,3)} ${fx(w,3)}`);drawOverlay();}
+function drawOverlay(){
+  const R=S.run,g=$('#taps');if(!g)return;const z=R.view.z,cur=R.cur;let s='';
+  if(cur&&cur.type==='cell'){
+    const u=U(cur.o)*cur.scale,isA=R.design.method==='A';const cx=isA?retX(cur.r0)+cur.meas*u/2:200;
+    const half=(cur.dim==='long'?cur.W:cur.L)/2*u,t=11/z;
+    s+=isA?`<path d="M${cx} ${200+half+t*0.3}l${-t*.55} ${t}h${t*1.1}z" fill="#D9366F"/>`:`<path d="M${cx} ${200-half-t*0.3}l${-t*.55} ${-t}h${t*1.1}z" fill="#D9366F"/>`;
+  }
+  R.taps.forEach(p=>{const t=7/z;s+=`<g stroke="#D9366F" stroke-width="${1.3/z}"><line x1="${p.x-t}" x2="${p.x+t}" y1="${p.y}" y2="${p.y}"/><line x1="${p.x}" x2="${p.x}" y1="${p.y-t}" y2="${p.y+t}"/></g>`;});
+  if(R.taps.length===2){const [a,b]=R.taps;s+=`<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#D9366F" stroke-width="${0.9/z}" stroke-dasharray="${3/z} ${2/z}"/>`;}
+  g.innerHTML=s;
+}
+const tapPx=()=>{const t=S.run.taps;return t.length===2?Math.hypot(t[0].x-t[1].x,t[0].y-t[1].y)*PX:null;};
+function condText(c,d){return varsFor(d.method).map(k=>`<div class="${k===d.iv?'iv':''}"><span>${esc(VARS[k].short)}</span><b>${esc(VARS[k].ax(c[k]))}</b></div>`).join('');}
+function safetyList(){
+  const d=S.run.design,a=[];
+  if(d.levels.some(lv=>condOf(d,lv).obj===40))a.push('40×에서는 대물렌즈와 덮개 유리 사이가 1 mm도 안 돼요. 옆에서 보며 재물대를 올린 뒤, 접안렌즈를 보면서는 재물대를 내리는 방향으로만 초점을 맞춰요.');
+  if(P('razor'))a.push('면도칼로 양파에 칼집을 낼 때는 날이 몸 바깥쪽을 향하게 해요.');
+  if(d.levels.some(lv=>condOf(d,lv).sample==='cheek'))a.push('면봉은 내 것만, 내 뺨만 살살 긁어요. 쓴 면봉과 표본은 바로 비닐에 담아 버려요.');
+  if(P('mblue'))a.push('메틸렌 블루는 장갑을 끼고 다뤄요. 피부와 옷에 묻으면 잘 지워지지 않아요.');
+  a.push('대물마이크로미터와 덮개 유리는 얇은 유리예요. 깨지면 손으로 줍지 말고 알려요.');
+  return a;
+}
+function renderRun(){
+  const R=S.run,d=R.design,cur=R.cur;
+  const total=d.levels.length*d.n,done=R.trials.length,isA=d.method==='A';
+  let head='',side='';
+  if(cur&&cur.type==='calA'){
+    head=`<div class="phase"><h3>보정 · 대물렌즈 ${cur.o}× (총 ${cur.o*10}배)</h3><span class="fine mono">보정 ${Object.keys(R.cal).length+1} / ${R.calQ.length}</span></div>`;
+    side=`<p>위쪽 가는 눈금은 접안렌즈 속 <b>접안마이크로미터</b>, 아래쪽 굵은 눈금은 재물대 위 <b>대물마이크로미터</b>예요. 대물마이크로미터 1칸은 10 μm예요.</p>
+      <ol class="proc"><li>재물대를 좌우로 옮겨 두 눈금이 정확히 겹치는 선 하나를 찾아요.</li><li>오른쪽으로 가면서 두 눈금이 다시 정확히 겹치는 곳을 찾아요. 멀리 떨어진 곳일수록 좋아요.</li><li>그 사이 칸 수를 각각 세어 적어요.</li></ol>
+      <div class="inl">접안 <input id="ca" type="text" inputmode="decimal" aria-label="접안 눈금 칸 수"> 칸 = 대물 <input id="cb" type="text" inputmode="decimal" aria-label="대물 눈금 칸 수"> 칸</div>
+      <div class="row"><button class="btn" id="calRec">보정값 기록</button></div>
+      <p class="msg" id="msg">${esc(R.msg)}</p>`;
+  }else if(cur&&cur.type==='calB'){
+    const px=tapPx();
+    head=`<div class="phase"><h3>보정 사진 · 대물렌즈 ${cur.o}× (총 ${cur.o*10}배)</h3><span class="fine mono">보정 ${Object.keys(R.cal).length+1} / ${R.calQ.length}</span></div>`;
+    side=`<p>대물마이크로미터를 찍은 사진이에요. 1칸은 10 μm예요.</p>
+      <ol class="proc"><li>눈금선 두 개를 차례로 눌러요. 화면을 확대하면 더 정확히 누를 수 있어요.</li><li>두 선 사이가 몇 칸인지 적어요.</li></ol>
+      <div class="kv"><span>두 점 사이</span><b id="pxv">${px==null?'–':fx(px,0)+' px'}</b></div>
+      <div class="inl">두 선 사이 <input id="cn" type="text" inputmode="decimal" aria-label="칸 수"> 칸</div>
+      <div class="row"><button class="btn ghost" id="tapClr">다시 누르기</button><button class="btn" id="calRec">보정값 기록</button></div>
+      <p class="msg" id="msg">${esc(R.msg)}</p>`;
+  }else if(cur&&cur.type==='cell'){
+    const c=cur.c,word=SAMP[cur.sample].kind==='brick'?'세포벽':'경계',px=tapPx();
+    head=`<div class="phase"><h3>세포 ${done+1} / ${total}</h3><span class="fine">${esc(VARS[d.iv].short)}: <b>${esc(VARS[d.iv].ax(cur.q.lv))}</b> · ${esc(ITEMS[cur.sample].name)} · ${cur.o*10}배 · ${c.dim==='long'?'길이':'폭'}</span></div>`;
+    if(isA){
+      side=cur.tooLong?`<p>▲ 표시한 세포의 ${c.dim==='long'?'길이':'폭'}가 접안 눈금자(100칸)보다 길어 한 번에 잴 수 없어요.</p><div class="row"><button class="btn" id="cellNo">잴 수 없음으로 기록</button></div>`:
+      `<p>▲ 표시한 세포의 왼쪽 ${word}을 접안 눈금 <b class="mono">${cur.r0}</b>에 맞춰 놓았어요. 오른쪽 ${word}은 몇 눈금에 있나요? ${word==='세포벽'?'벽 두께의 가운데를 기준으로 읽어요.':''}</p>
+       <div class="inl">오른쪽 ${word} <input id="ce" type="text" inputmode="decimal" aria-label="오른쪽 눈금"> 눈금 <span class="fine">(${c.unit===1?'1칸':'0.5칸'} 단위)</span></div>
+       <div class="row"><button class="btn" id="cellRec">기록</button></div>`;
+    }else{
+      side=cur.tooLong?`<p>▼ 표시한 세포가 사진에 다 들어오지 않아요.</p><div class="row"><button class="btn" id="cellNo">잴 수 없음으로 기록</button></div>`:
+      `<p>▼ 표시한 세포의 ${c.dim==='long'?'긴 쪽':'짧은 쪽'} 양 끝 ${word}을 차례로 눌러요. 화면을 확대하면 더 정확해요.</p>
+       <div class="kv"><span>두 점 사이</span><b id="pxv">${px==null?'–':fx(px,0)+' px'}</b></div>
+       <div class="row"><button class="btn ghost" id="tapClr">다시 누르기</button><button class="btn" id="cellRec" ${px==null?'disabled':''}>기록</button></div>`;
+    }
+    side+=`<p class="msg" id="msg">${esc(R.msg)}</p>
+      <div class="row"><button class="btn ghost" id="autoLv" ${R.hand?'':'disabled'}>이 조건 나머지 자동 측정</button><button class="btn ghost" id="autoAll" ${R.hand?'':'disabled'}>남은 세포 모두 자동 측정</button></div>
+      <p class="fine">${R.hand?'자동 측정도 내가 정한 읽는 방법과 보정값으로 읽어요.':'먼저 한 개 이상 직접 재 보세요. 그다음 자동 측정을 쓸 수 있어요.'}</p>`;
+  }
+  const zt=Math.log(R.view.z)/Math.log(16);
+  const scopePanel=cur?`<section class="panel">
+    ${head}
+    <div class="scopewrap">
+      <div class="scopebox">${scopeSVG()}
+        <div class="viewctl">
+          <label for="vz">화면 확대</label><input id="vz" type="range" min="0" max="1" step="0.001" value="${zt}"><output id="vzo">×${fx(R.view.z,1)}</output>
+          <label for="vx">보는 위치</label><input id="vx" type="range" min="15" max="385" step="0.05" value="${R.view.vx}"><output></output>
+          ${cur.type==='calA'?`<label for="sx">재물대 이동</label><input id="sx" type="range" min="${-40*du()}" max="${40*du()}" step="${du()*0.01}" value="${cur.sx}"><output></output>`:''}
+        </div>
+        <p class="fine">화면 확대는 눈을 가까이 대고 보는 것과 같아요. 현미경 배율은 바뀌지 않아요.</p>
+      </div>
+      <div class="scopeside">${side}</div>
+    </div>
+  </section>`:'';
+  const calRows=Object.values(R.cal).sort((a,b)=>a.o-b.o);
+  const unitHead=isA?'읽은 칸':'px';
+  const calHead=isA?'1칸 (μm)':'1 px (μm)';
+  app.innerHTML=`
+  <section class="panel">
+    <div><span class="eyebrow">3단계</span><h2>측정하기</h2></div>
+    <div class="cond">${d.levels.map(lv=>`<div class="iv"><span>조건</span><b>${esc(VARS[d.iv].ax(lv))}</b></div>`).join('')}</div>
+    <div class="cond">${varsFor(d.method).filter(k=>k!==d.iv).map(k=>`<div><span>${esc(VARS[k].short)}</span><b>${esc(VARS[k].ax(d.ctrl[k]))}</b></div>`).join('')}</div>
+    <ul class="notes">${safetyList().map(x=>`<li class="note">${esc(x)}</li>`).join('')}</ul>
+  </section>
+  ${scopePanel}
+  <section class="panel">
+    <div class="phase"><h3>측정 기록</h3><span class="fine mono">${done} / ${total}</span></div>
+    <div class="timebar"><i style="width:${total?done/total*100:0}%"></i></div>
+    ${calRows.length?`<div class="tablewrap"><table class="caltbl"><thead><tr><th>보정</th><th>${isA?'접안 칸':'px'}</th><th>${isA?'대물 칸':'칸'}</th><th>${calHead}</th></tr></thead><tbody>${calRows.map(c=>`<tr><td>${c.o}× (${c.o*10}배)</td><td class="mono">${isA?c.a:fx(c.px,0)}</td><td class="mono">${isA?c.b:c.n}</td><td class="mono">${sig3(isA?c.perDiv:c.umPerPx)}</td></tr>`).join('')}</tbody></table></div>`:''}
+    ${R.trials.length?`<div class="tablewrap mtable"><table><thead><tr><th>#</th><th>${esc(VARS[d.iv].short)}</th><th>${unitHead}</th><th>${calHead}</th><th>길이 (μm)</th><th></th></tr></thead><tbody>
+    ${R.trials.slice().reverse().map(t=>`<tr class="${t.excluded?'ex':''}"><td class="mono">${t.i}${t.how==='hand'?' ✎':''}</td><td>${esc(VARS[d.iv].ax(t.lv))}</td><td class="mono">${t.reading==null?'–':isA?fx(t.reading,1):fx(t.reading,0)}</td><td class="mono">${sig3(t.cal)}</td><td class="mono">${t.value==null?'잴 수 없음':sig3(t.value)}</td><td>${t.value==null?'':`<button class="xbtn" data-ex="${t.i}">${t.excluded?'포함':'제외'}</button>`}</td></tr>`).join('')}
+    </tbody></table></div><p class="fine">✎ 직접 잰 세포. 초점이 안 맞았거나 잘못 읽은 값은 제외할 수 있어요.</p>`:'<p class="fine">보정을 마치면 세포를 하나씩 재요.</p>'}
+    ${!cur?`<div class="row end"><button class="btn" id="toAnalysis">결과 분석으로</button></div>`:''}
+  </section>`;
+  bindRun();
+}
+function bindRun(){
+  const R=S.run,cur=R.cur;
+  const sv=$('#scope');
+  if(sv){
+    setVB();
+    $('#vz').oninput=e=>{R.view.z=Math.pow(16,+e.target.value);$('#vzo').textContent='×'+fx(R.view.z,1);setVB();};
+    $('#vx').oninput=e=>{R.view.vx=+e.target.value;setVB();};
+    if($('#sx'))$('#sx').oninput=e=>{cur.sx=+e.target.value;$('#stg').innerHTML=stageSVG(cur.o,retX(0)+cur.sx,1);};
+    if(cur.type==='calB'||(cur.type==='cell'&&R.design.method==='B'&&!cur.tooLong)){
+      sv.addEventListener('click',e=>{const p=sv.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(sv.getScreenCTM().inverse());if(R.taps.length>=2)R.taps=[];R.taps.push({x:q.x,y:q.y});drawOverlay();const px=tapPx();$('#pxv').textContent=px==null?'–':fx(px,0)+' px';if($('#cellRec')&&cur.type==='cell')$('#cellRec').disabled=px==null;});
+    }
+  }
+  if($('#tapClr'))$('#tapClr').onclick=()=>{R.taps=[];drawOverlay();$('#pxv').textContent='–';if($('#cellRec')&&cur.type==='cell')$('#cellRec').disabled=true;};
+  const say=(t,cls)=>{const m=$('#msg');m.textContent=t;m.className='msg '+(cls||'');};
+  if(cur&&cur.type==='calA')$('#calRec').onclick=()=>{
+    const a=num($('#ca').value),b=num($('#cb').value);
+    if(!(a>0)||!(b>0)){say('두 칸 수를 모두 0보다 큰 수로 적어요.','bad');return;}
+    const per=b*10/a,err=Math.abs(per/perTrue(cur.o)-1);
+    if(err>0.08&&!cur.warned){cur.warned=true;say('두 곳 모두에서 눈금이 정말 정확히 겹쳤나요? 확대해서 한 번 더 확인해 보세요. 그대로 기록하려면 한 번 더 누르세요.','bad');return;}
+    R.cal[cur.o]={o:cur.o,a,b,perDiv:per,err};
+    log(`${cur.o}× 보정: 접안 ${a}칸 = 대물 ${b}칸 → 1칸 ${sig3(per)} μm`);
+    advance();renderRun();renderNotebook();
+  };
+  if(cur&&cur.type==='calB')$('#calRec').onclick=()=>{
+    const px=tapPx(),n=num($('#cn').value);
+    if(px==null){say('눈금선 두 개를 먼저 눌러요.','bad');return;}
+    if(!(n>0)){say('두 선 사이 칸 수를 적어요.','bad');return;}
+    const per=n*10/px,tru=1/(U(cur.o)*cur.scale*PX),err=Math.abs(per/tru-1);
+    if(err>0.08&&!cur.warned){cur.warned=true;say('누른 두 점이 정말 눈금선 위였나요? 칸 수도 다시 세어 보세요. 그대로 기록하려면 한 번 더 누르세요.','bad');return;}
+    R.cal[cur.o]={o:cur.o,px,n,umPerPx:per,scale:cur.scale,err};
+    log(`${cur.o}× 사진 보정: ${n}칸 = ${fx(px,0)} px → 1 px ${sig3(per)} μm`);
+    advance();renderRun();renderNotebook();
+  };
+  if($('#cellRec'))$('#cellRec').onclick=()=>{
+    if(R.design.method==='A'){
+      const e=num($('#ce').value);
+      if(!isFinite(e)){say('오른쪽 '+(SAMP[cur.sample].kind==='brick'?'세포벽':'경계')+'이 있는 눈금을 숫자로 적어요.','bad');return;}
+      if(e<=cur.r0||e>100){say(`왼쪽을 ${cur.r0}에 맞췄으니 ${cur.r0}보다 크고 100 이하인 값이어야 해요.`,'bad');return;}
+      recordAndLog('hand',e);
+    }else{const px=tapPx();if(px==null)return;recordAndLog('hand',px);}
+    renderRun();renderNotebook();
+  };
+  if($('#cellNo'))$('#cellNo').onclick=()=>{recordAndLog('hand',null);renderRun();renderNotebook();};
+  const autoUntil=f=>{let k=0;while(R.cur&&R.cur.type==='cell'&&f(R.cur)){recordCell('auto',autoVal(R.cur));k++;}log(`자동 측정 ${k}개`);renderRun();renderNotebook();};
+  if($('#autoLv'))$('#autoLv').onclick=()=>{const li=cur.q.li;autoUntil(c=>c.q.li===li);};
+  if($('#autoAll'))$('#autoAll').onclick=()=>autoUntil(()=>true);
+  app.querySelectorAll('[data-ex]').forEach(b=>b.onclick=()=>{const x=R.trials.find(y=>y.i===+b.dataset.ex);x.excluded=!x.excluded;log(`#${x.i} ${x.excluded?'제외':'다시 포함'}`);renderRun();renderNotebook();});
+  if($('#toAnalysis'))$('#toAnalysis').onclick=()=>{log('결과 분석 시작');go(3);};
+}
+function recordAndLog(how,val){
+  const R=S.run,cur=R.cur,isA=R.design.method==='A';
+  recordCell(how,val);
+  const t=R.trials[R.trials.length-1];
+  log(t.value==null?`#${t.i} 잴 수 없음 (눈금자·사진보다 김)`:`#${t.i} ${isA?`${fx(t.reading,1)}칸`:`${fx(t.reading,0)} px`} → ${sig3(t.value)} μm`);
+  return t;
+}
+
+/* ---------- 기록지 ---------- */
+function renderNotebook(){
+  const dt=new Date();
+  $('#nbdate').textContent=`${dt.getFullYear()}. ${dt.getMonth()+1}. ${dt.getDate()} · 세포 크기 측정`;
+  const picked=[...S.picked];
+  let h=`<section><h3>준비물 <span class="fine mono">${picked.length}</span></h3>`;
+  h+=picked.length?`<ul class="kit">${picked.map(id=>`<li>${ico(id)}<span>${esc(ITEMS[id].name)}</span></li>`).join('')}</ul>`:`<p class="fine">고르는 대로 여기에 쌓여요.</p>`;
+  h+=`</section>`;
+  const d=S.run?S.run.design:(S.step>=1?S.design:null);
+  if(d&&d.iv&&d.method){
+    h+=`<section><h3>설계 조건</h3><dl class="dl">
+      <dt>방법</dt><dd>${esc(METHOD[d.method].short)}</dd>
+      <dt>조작</dt><dd>${esc(VARS[d.iv].short)}: ${esc(d.levels.map(VARS[d.iv].ax).join(' / '))}</dd>
+      ${varsFor(d.method).filter(k=>k!==d.iv).map(k=>`<dt>${esc(VARS[k].short)}</dt><dd>${esc(VARS[k].ax(d.ctrl[k]))}</dd>`).join('')}
+      <dt>세포 수</dt><dd>조건마다 ${d.n}개</dd>
+    </dl>${d.hypo?`<p class="fine">가설: ${esc(d.hypo)}</p>`:''}</section>`;
+  }
+  if(S.run){
+    const R=S.run,isA=R.design.method==='A';
+    const cals=Object.values(R.cal);
+    if(cals.length)h+=`<section><h3>보정</h3><dl class="dl">${cals.sort((a,b)=>a.o-b.o).map(c=>`<dt>${c.o}×</dt><dd>${isA?`${c.a}칸=${c.b}칸 → ${sig3(c.perDiv)} μm/칸`:`${c.n}칸=${fx(c.px,0)} px → ${sig3(c.umPerPx)} μm/px`}</dd>`).join('')}</dl></section>`;
+    if(R.trials.length){
+      const dd=R.design;
+      h+=`<section><h3>측정값 요약</h3><dl class="dl">${dd.levels.map(lv=>{const v=R.trials.filter(t=>t.lv===lv&&!t.excluded&&t.value!=null).map(t=>t.value);const nn=R.trials.filter(t=>t.lv===lv&&t.value==null).length;return `<dt>${esc(VARS[dd.iv].ax(lv))}</dt><dd>${v.length?`${sig3(mean(v))} μm (n=${v.length})`:'–'}${nn?` · 잴 수 없음 ${nn}`:''}</dd>`;}).join('')}</dl></section>`;
+    }
+  }
+  h+=`<section><h3>기록</h3>${S.log.length?`<ul class="entries">${S.log.slice(-40).map(e=>`<li class="${e.kind}"><time>${e.t}</time><div><span>${esc(e.text)}</span> <small>· ${esc(e.where)}</small></div></li>`).join('')}</ul>`:`<p class="fine">실험하면서 생긴 일과 메모가 시간순으로 남아요.</p>`}</section>`;
+  $('#nbdyn').innerHTML=h;
+  const memos=S.log.filter(e=>e.kind==='memo').length;
+  $('#nbtoggle').textContent=`기록지 열기${memos?` · 메모 ${memos}`:''}`;
+}
+$('#memoAdd').onclick=()=>{const v=$('#memo').value.trim(); if(!v){$('#memo').focus();return;} log(v,'memo'); $('#memo').value=''; renderNotebook(); const nb=$('#nb'); nb.scrollTop=nb.scrollHeight;};
+$('#nbtoggle').onclick=()=>$('#nb').classList.add('open');
+$('#nbclose').onclick=()=>$('#nb').classList.remove('open');
+
+/* ---------- 4. 분석 ---------- */
+function groupsOf(){
+  const R=S.run,d=R.design;
+  return d.levels.map(lv=>{const ts=R.trials.filter(x=>x.lv===lv&&!x.excluded&&x.value!=null);const v=ts.map(x=>x.value);
+    return {lv,ts,v,n:v.length,m:mean(v),s:sd(v),min:v.length?Math.min(...v):NaN,max:v.length?Math.max(...v):NaN,nNull:R.trials.filter(x=>x.lv===lv&&x.value==null).length,
+      rd:mean(ts.map(x=>x.reading)),tm:mean(ts.map(x=>x.trueLen))};});
+}
+function niceStep(r){const p=Math.pow(10,Math.floor(Math.log10(r)));for(const m of [1,2,2.5,5,10])if(m*p>=r)return m*p;return 10*p;}
+function chartSVG(G,d){
+  const W=520,H=270,L=56,Rm=12,T=16,B=48;
+  const vals=G.flatMap(g=>g.v.concat(isNaN(g.s)?[]:[g.m+g.s]));
+  const ymax=Math.max(...vals,1)*1.1;
+  const step=niceStep(ymax/5),top=Math.ceil(ymax/step)*step;
+  const y=v=>T+(H-T-B)*(1-v/top);
+  let dec=step>=1?0:Math.ceil(-Math.log10(step)-1e-9);if(Math.abs(+fx(step,dec)-step)>1e-9)dec++;
+  const bw=(W-L-Rm)/G.length;
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="조건별 세포 길이의 분포와 평균">`;
+  for(let v=0;v<=top+1e-9;v+=step){s+=`<line x1="${L}" x2="${W-Rm}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--muted)" font-family="var(--f-mono)">${fx(v,dec)}</text>`;}
+  G.forEach((g,i)=>{
+    const cx=L+bw*(i+0.5);
+    const r=rng(1234+i);
+    g.v.forEach(v=>{s+=`<circle cx="${cx-bw*0.12+(r()-.5)*bw*0.3}" cy="${y(v)}" r="3" fill="var(--accent)" fill-opacity=".35" stroke="var(--accent)" stroke-width="1"/>`;});
+    if(g.n){
+      if(!isNaN(g.s))s+=`<path d="M${cx+bw*0.16} ${y(Math.max(0,g.m-g.s))}V${y(g.m+g.s)}M${cx+bw*0.16-6} ${y(g.m+g.s)}h12M${cx+bw*0.16-6} ${y(Math.max(0,g.m-g.s))}h12" stroke="var(--ink)" stroke-width="1.5"/>`;
+      s+=`<line x1="${cx-bw*0.3}" x2="${cx+bw*0.3}" y1="${y(g.m)}" y2="${y(g.m)}" stroke="var(--ink)" stroke-width="2.5"/>`;
+    }
+    s+=`<text x="${cx}" y="${H-B+18}" text-anchor="middle" font-size="12" fill="var(--ink)">${esc(VARS[d.iv].ax(g.lv))}</text>`;
+    if(g.nNull)s+=`<text x="${cx}" y="${H-B+33}" text-anchor="middle" font-size="10.5" fill="var(--warn)">잴 수 없음 ${g.nNull}</text>`;
+  });
+  s+=`<text x="14" y="${(H-B+T)/2}" font-size="11" fill="var(--muted)" transform="rotate(-90 14 ${(H-B+T)/2})" text-anchor="middle">μm</text>`;
+  s+=`<line x1="${L}" x2="${W-Rm}" y1="${y(0)}" y2="${y(0)}" stroke="var(--ink)"/></svg>`;
+  return s;
+}
+function popMean(k,dim){const r=rng(99991);let a=0;for(let i=0;i<4000;i++){const p=drawPop(k,r);a+=dim==='long'?p.L:p.W;}return a/4000;}
+function diagnose(G,d){
+  const out=[],R=S.run,isA=d.method==='A';
+  const conds=d.levels.map(lv=>condOf(d,lv));
+  if(isA&&conds.some(c=>c.policy==='raw'))out.push(`상자에 적힌 "1칸 = ${boxLabel()}"를 그대로 쓴 조건이 있어요. 그 값은 시료가 아니라 접안렌즈 안, 상이 맺히는 자리에서의 길이예요. 양파 세포가 몇 mm라면 맨눈으로도 보였겠죠?`);
+  if(isA&&conds.some(c=>c.policy==='once'))out.push('10×에서 잰 1칸 길이를 배율 비로 나눠 다른 배율에 썼어요. 대물렌즈의 실제 배율이 표시값과 조금만 달라도 그만큼 오차가 생겨요.');
+  if(isA&&conds.some(c=>c.policy==='box'))out.push('상자 값을 대물렌즈 배율로 나눠 썼어요. 원리는 맞지만, 내 현미경에서 직접 보정한 값은 아니에요.');
+  const nNull=R.trials.filter(t=>t.value==null).length;
+  if(nNull)out.push(`${isA?'접안 눈금자(100칸)':'사진 한 장'}보다 길어 잴 수 없는 세포가 ${nNull}개 있었어요. 빼고 계산하면 큰 세포만 빠져서 평균이 작게 나와요. 이 시료에는 더 낮은 배율이 알맞아요.`);
+  G.forEach(g=>{if(isA&&g.n&&g.rd<6)out.push(`${VARS[d.iv].ax(g.lv)} 조건은 세포 하나가 평균 ${fx(g.rd,1)}칸밖에 안 돼요. 끝을 반 칸만 잘못 읽어도 값이 ${fx(0.5/g.rd*100,0)}%나 달라져요.`);});
+  if(conds.some(c=>c.pick==='eye'))out.push('눈에 잘 띄는 세포를 골랐어요. 큰 세포가 더 눈에 띄니 평균이 실제 시료보다 크게 나왔을 수 있어요.');
+  if(d.n<=5)out.push('조건마다 5개만 쟀어요. 세포 크기는 제각각이라 5개 평균은 다시 재면 꽤 달라질 수 있어요.');
+  if(conds.some(c=>c.sample==='cheek')&&!P('mblue'))out.push('염색하지 않은 입안 상피세포는 경계가 흐려 끝을 정하기 어려웠어요.');
+  if(conds.some(c=>c.sample.startsWith('onion'))&&!P('forceps'))out.push('양파 표피를 얇게 벗기지 못해 아래층 세포가 겹쳐 보였어요. 어느 선이 내 세포의 벽인지 헷갈렸을 거예요.');
+  if(!isA&&!P('adapter'))out.push('폰을 손으로 들고 찍어 사진마다 확대 정도가 달랐어요. 보정 사진과 세포 사진의 확대 정도가 다르면 1 px의 길이가 맞지 않아요.');
+  if(isA&&conds.some(c=>c.unit===1))out.push('1칸 단위로 읽어서, 끝이 칸 사이에 있을 때 버리거나 올린 만큼 오차가 생겼어요.');
+  return out;
+}
+function questions(d){
+  const q=[];
+  q.push('가설과 결과를 비교해 보세요. 가설이 맞았나요? 그래프의 어떤 점(평균, 흩어진 정도)을 근거로 판단했나요?');
+  const mech={
+    sample:'시료마다 세포 크기가 다른 까닭은 무엇일까요? 같은 양파라도 바깥쪽 비늘과 안쪽 어린 비늘의 세포는 자라 온 시간이 달라요. 식물 세포의 세포벽과 커다란 액포, 동물 세포의 모양도 함께 생각해 보세요.',
+    obj:'배율을 바꾸면 접안마이크로미터 1칸의 실제 길이가 달라지는데, 대물마이크로미터 1칸(10 μm)은 왜 달라지지 않을까요? 빛이 시료 → 대물렌즈 → 접안마이크로미터 → 접안렌즈 순으로 지나간다는 점으로 설명해 보세요. 그리고 이 시료를 재기에 가장 알맞은 배율은 몇 배였나요?',
+    pick:'눈에 잘 띄는 세포만 골랐을 때 평균은 어느 쪽으로 치우쳤나요? 시료 전체를 대표하는 값을 얻으려면 세포를 어떻게 골라야 할까요?',
+    policy:'상자에 적힌 "1칸 = '+boxLabel()+'"은 어디에서의 길이일까요? 그 값을 대물렌즈 배율로 나누면 왜 시료에서의 길이에 가까워질까요? 그래도 대물마이크로미터로 직접 보정해야 하는 까닭은 무엇일까요?'
+  };
+  q.push(mech[d.iv]);
+  q.push('같은 조건인데 세포마다 값이 달랐어요. 이 흩어짐에는 세포가 실제로 서로 다른 크기라서 생긴 부분과 내가 잘못 읽어서 생긴 부분이 섞여 있어요. 둘을 나눠 보려면 어떻게 하면 될까요? (예: 같은 세포를 여러 번 재 보기)');
+  q.push('측정 오차의 원인을 두 가지 이상 찾아보세요. (보정할 때 겹친 눈금 고르기, 칸 사이 어림, 세포벽 두께, 초점, '+(d.method==='B'?'누른 위치, 사진마다 다른 확대 정도':'눈금과 세포의 각도')+' 등)');
+  q.push('같은 방법으로 효모처럼 아주 작은 세포를 4×(40배)에서 재면 어떤 문제가 생길까요? 측정값과 어림 오차의 비율로 설명해 보세요.');
+  return q;
+}
+function revealHTML(G,d){
+  const R=S.run,isA=d.method==='A';
+  const objs=[...new Set(d.levels.map(lv=>condOf(d,lv).obj))].sort((a,b)=>a-b);
+  let h=`<p class="fine">이 현미경의 접안마이크로미터는 ${Wd.ret===100?'10 mm를 100칸':'5 mm를 100칸'}으로 나눈 것이었어요. 대물렌즈의 실제 배율: ${objs.map(o=>`${o}× → ${fx(Wd.M[o],2)}배`).join(', ')}.</p>`;
+  if(isA){
+    h+=`<div class="tablewrap"><table class="reveal"><thead><tr><th>조건</th><th>1칸 실제 (μm)</th><th>내가 쓴 1칸 (μm)</th><th>차이</th></tr></thead><tbody>${d.levels.map(lv=>{const c=condOf(d,lv);const tr=perTrue(c.obj),me=calibFor(c),e=(me/tr-1)*100;return `<tr><td>${esc(VARS[d.iv].ax(lv))}</td><td class="mono">${sig3(tr)}</td><td class="mono">${sig3(me)}</td><td class="mono ${Math.abs(e)>3?'pos':''}">${e>=0?'+':''}${fx(e,1)}%</td></tr>`;}).join('')}</tbody></table></div>`;
+  }else{
+    h+=`<div class="tablewrap"><table class="reveal"><thead><tr><th>보정</th><th>보정 사진 1 px 실제 (μm)</th><th>내가 구한 값</th><th>차이</th><th>세포 사진 확대 정도 흔들림</th></tr></thead><tbody>${Object.values(R.cal).map(c=>{const tr=1/(U(c.o)*c.scale*PX),e=(c.umPerPx/tr-1)*100;const sc=R.trials.filter(t=>t.o===c.o).map(t=>t.scale/c.scale-1);return `<tr><td>${c.o}×</td><td class="mono">${sig3(tr)}</td><td class="mono">${sig3(c.umPerPx)}</td><td class="mono ${Math.abs(e)>3?'pos':''}">${e>=0?'+':''}${fx(e,1)}%</td><td class="mono">${sc.length?'±'+fx(sd(sc.concat([0]))*100,1)+'%':'–'}</td></tr>`;}).join('')}</tbody></table></div>`;
+  }
+  h+=`<div class="tablewrap"><table class="reveal"><thead><tr><th>조건</th><th>내 측정 평균</th><th>잰 세포들의 실제 평균</th><th>측정·보정 차이</th><th>시료 전체 실제 평균</th><th>고른 세포의 치우침</th></tr></thead><tbody>${G.map(g=>{const c=condOf(d,g.lv);const pm=popMean(c.sample,c.dim);const e1=(g.m/g.tm-1)*100,e2=(g.tm/pm-1)*100;return `<tr><td>${esc(VARS[d.iv].ax(g.lv))}</td><td class="mono">${g.n?sig3(g.m):'–'}</td><td class="mono">${g.n?sig3(g.tm):'–'}</td><td class="mono ${Math.abs(e1)>5?'pos':''}">${g.n?(e1>=0?'+':'')+fx(e1,1)+'%':'–'}</td><td class="mono">${sig3(pm)}</td><td class="mono ${Math.abs(e2)>8?'pos':''}">${g.n?(e2>=0?'+':'')+fx(e2,1)+'%':'–'}</td></tr>`;}).join('')}</tbody></table></div>`;
+  h+=`<ul class="notes"><li>측정·보정 차이: 같은 세포를 내 방법으로 쟀을 때 실제 길이와 얼마나 달랐는지예요. 보정과 눈금 읽기에서 생겨요.</li><li>고른 세포의 치우침: 내가 잰 세포들이 시료 전체와 얼마나 달랐는지예요. 세포를 고르는 방법, 잴 수 없어 빠진 세포, 세포 수가 적은 것에서 생겨요.</li><li>여기 나온 실제 값은 이 가상 실험실의 설정값이에요. 진짜 양파, 진짜 현미경에서는 직접 재야 알 수 있어요.</li></ul>`;
+  return h;
+}
+function renderAnalysis(){
+  const R=S.run,d=R.design,G=groupsOf(),isA=d.method==='A';
+  const diag=diagnose(G,d),Q=questions(d),ans=S.ans;
+  const cal0=Object.values(R.cal).sort((a,b)=>a.o-b.o)[0];
+  const t0=R.trials.find(t=>t.value!=null&&!t.excluded);
+  const g0=G.find(g=>g.n);
+  app.innerHTML=`
+  <section class="panel">
+    <div><span class="eyebrow">4단계</span><h2>결과 분석하기</h2></div>
+    <p class="lede">${esc(VARS[d.iv].short)}에 따라 세포의 ${d.ctrl.dim==='long'?'길이':'폭'}가 어떻게 달라졌는지 정리해요. 점은 세포 하나, 굵은 가로선은 평균, 세로줄은 표준편차예요.</p>
+    <div class="tablewrap"><table><thead><tr><th>${esc(VARS[d.iv].short)}</th><th>n</th><th>평균 (μm)</th><th>표준편차</th><th>최소~최대</th><th>${isA?'평균 칸 수':'평균 px'}</th></tr></thead><tbody>
+    ${G.map(g=>`<tr><td>${esc(VARS[d.iv].ax(g.lv))}</td><td class="mono">${g.n}${g.nNull?` <span class="tag bad">−${g.nNull}</span>`:''}</td><td class="mono">${g.n?sig3(g.m):'–'}</td><td class="mono">${isNaN(g.s)?'–':sig3(g.s)}</td><td class="mono">${g.n?`${sig3(g.min)}~${sig3(g.max)}`:'–'}</td><td class="mono">${g.n?(isA?fx(g.rd,1):fx(g.rd,0)):'–'}</td></tr>`).join('')}
+    </tbody></table></div>
+    <div class="chart">${chartSVG(G,d)}</div>
+  </section>
+  <section class="panel calc">
+    <h3>계산 과정 확인하기</h3>
+    ${cal0?`<div class="row"><span>${isA?`보정: 접안 ${cal0.a}칸 = 대물 ${cal0.b}칸 (대물 1칸 10 μm) → 접안 1칸`:`보정: ${cal0.n}칸(1칸 10 μm) = ${fx(cal0.px,0)} px → 1 px`} =</span><input id="k1" type="text" inputmode="decimal" value="${esc(ans.k1||'')}"><span>μm</span></div>`:`<p class="fine">보정 없이 1칸 길이를 정했어요: ${esc(POL[d.ctrl.policy]||'')}</p>`}
+    ${t0?`<div class="row"><span>세포 #${t0.i}: ${isA?`${fx(t0.reading,1)}칸 × ${sig3(t0.cal)} μm`:`${fx(t0.reading,0)} px × ${sig3(t0.cal)} μm`} =</span><input id="k2" type="text" inputmode="decimal" value="${esc(ans.k2||'')}"><span>μm</span></div>`:''}
+    ${g0?`<div class="row"><span>${esc(VARS[d.iv].ax(g0.lv))} 조건 ${g0.n}개의 평균 =</span><input id="k3" type="text" inputmode="decimal" value="${esc(ans.k3||'')}"><span>μm</span></div>`:''}
+    <div class="row"><button class="btn ghost" id="chk">확인</button></div>
+    <p class="fine" id="chkmsg"></p>
+  </section>
+  ${diag.length?`<section class="panel"><h3>설계 돌아보기</h3><ul class="notes">${diag.map(x=>`<li class="note">${esc(x)}</li>`).join('')}</ul></section>`:''}
+  <section class="panel">
+    <h3>생각해 볼 질문</h3>
+    <ol class="qs">${Q.map((x,i)=>`<li><p>${esc(x)}</p><textarea data-q="${i}" placeholder="내 생각">${esc(ans['q'+i]||'')}</textarea></li>`).join('')}</ol>
+  </section>
+  <section class="panel">
+    <div class="phase"><h3>실제 값과 비교하기</h3>${S.reveal?'':'<button class="btn ghost" id="rev">실제 값 공개</button>'}</div>
+    ${S.reveal?revealHTML(G,d):'<p class="fine">질문에 먼저 답해 본 뒤 열어 보세요. 내 측정값이 어디에서 얼마나 벗어났는지 나눠서 보여 줘요.</p>'}
+  </section>
+  <section class="panel">
+    <h3>키트 실험으로 넘어가기</h3>
+    <ul class="notes">
+      <li>여기서 정한 배율, 1칸 길이 정하는 방법, 세포 고르는 규칙, 세포 수를 그대로 들고 실제 현미경 앞에 앉으세요.</li>
+      <li>실제 현미경의 대물렌즈도 표시 배율과 조금씩 달라요. 쓰는 현미경에서 배율마다 대물마이크로미터로 직접 보정하세요.</li>
+      <li>대물마이크로미터는 아주 가는 눈금이 새겨진 얇은 유리예요. 고배율에서는 옆에서 보며 대물렌즈를 시료 가까이 내린 뒤, 접안렌즈를 보면서 재물대를 내리는 쪽으로만 초점을 맞춰요.</li>
+      <li>입안 상피세포는 내 면봉으로 내 뺨만 긁고, 쓴 면봉과 표본은 바로 비닐에 담아 버려요. 남은 염색액과 표본은 키트 안내서의 처리 방법을 따라요.</li>
+    </ul>
+  </section>
+  <section class="panel">
+    <h3>내 실험 요약</h3>
+    <pre class="report" id="report">${esc(report(G,d))}</pre>
+    <div class="row end"><button class="btn ghost" id="copy">요약 복사</button></div>
+  </section>`;
+  $('#chk').onclick=()=>{
+    const msgs=[];let all=true;
+    const test=(id,ansv,tolRel)=>{const el=$('#'+id);if(!el)return;S.ans[id]=el.value;const v=num(el.value);const ok=isFinite(v)&&Math.abs(v-ansv)<=Math.abs(ansv)*tolRel+0.006;el.className=ok?'good':'bad';if(!ok)all=false;return ok;};
+    if(cal0){const a=isA?cal0.b*10/cal0.a:cal0.n*10/cal0.px;if(!test('k1',a,0.006))msgs.push(isA?'접안 1칸 = (겹친 대물 칸 수 × 10 μm) ÷ 겹친 접안 칸 수':'1 px = (칸 수 × 10 μm) ÷ px 수');}
+    if(t0){if(!test('k2',t0.value,0.01))msgs.push(isA?'길이 = 읽은 칸 수 × 1칸의 길이':'길이 = px 수 × 1 px의 길이');}
+    if(g0){if(!test('k3',g0.m,0.01))msgs.push('평균은 제외하지 않은 값을 모두 더해 개수로 나눠요.');}
+    $('#chkmsg').textContent=all?'모두 맞아요. 이 계산이 화면 속 모든 값에 똑같이 쓰였어요.':'다시 해 보세요. '+msgs.join(' ');
+    log(`계산 확인: ${all?'모두 정답':'다시 계산 필요'}`);renderNotebook();
+  };
+  app.querySelectorAll('textarea[data-q]').forEach(t=>t.oninput=e=>{ans['q'+t.dataset.q]=e.target.value;$('#report').textContent=report(G,d);});
+  if($('#rev'))$('#rev').onclick=()=>{S.reveal=true;log('실제 값 공개');renderAnalysis();renderNotebook();};
+  $('#copy').onclick=function(){const txt=report(G,d);const done=()=>{this.textContent='복사했어요';setTimeout(()=>this.textContent='요약 복사',1800);};
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done,()=>{selectReport();});}else selectReport();};
+}
+function selectReport(){const r=document.createRange();r.selectNodeContents($('#report'));const s=window.getSelection();s.removeAllRanges();s.addRange(r);}
+function report(G,d){
+  const L=[],R=S.run,isA=d.method==='A';
+  L.push('[BIO3-11] 현미경으로 세포의 크기 재기');
+  L.push(`측정 방법: ${METHOD[d.method].name}`);
+  L.push(`조작 변인: ${VARS[d.iv].label} — ${d.levels.map(VARS[d.iv].fmt).join(' / ')}`);
+  L.push('통제 변인: '+varsFor(d.method).filter(k=>k!==d.iv).map(k=>`${VARS[k].short} ${VARS[k].ax(d.ctrl[k])}`).join(', '));
+  L.push(`조건마다 세포 ${d.n}개`);
+  if(d.hypo) L.push(`가설: ${d.hypo}`);
+  if(d.why) L.push(`설계 이유: ${d.why}`);
+  const cals=Object.values(R.cal).sort((a,b)=>a.o-b.o);
+  if(cals.length)L.push('보정: '+cals.map(c=>isA?`${c.o}× 접안 ${c.a}칸=대물 ${c.b}칸 → ${sig3(c.perDiv)} μm/칸`:`${c.o}× ${c.n}칸=${fx(c.px,0)} px → ${sig3(c.umPerPx)} μm/px`).join('; '));
+  L.push('결과 (평균 ± 표준편차, n):');
+  G.forEach(g=>L.push(`  ${VARS[d.iv].ax(g.lv)}: ${g.n?sig3(g.m):'–'}${isNaN(g.s)?'':' ± '+sig3(g.s)} μm (n=${g.n}${g.nNull?`, 잴 수 없음 ${g.nNull}`:''})`));
+  const ex=R.trials.filter(t=>t.excluded);
+  if(ex.length) L.push(`제외한 세포: ${ex.map(t=>'#'+t.i).join(', ')}`);
+  const Q=questions(d);
+  Q.forEach((q,i)=>{const a=(S.ans['q'+i]||'').trim();if(a)L.push(`Q${i+1}. ${a}`);});
+  return L.join('\n');
+}
+
+newSession();setSteps();render();
+})();
+
+</script>

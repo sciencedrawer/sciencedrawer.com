@@ -1,0 +1,640 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="sdlab-version" content="2026-12-17">
+<title>금속판 사이로 떨어지는 자석, 무엇이 브레이크를 걸까 · PHY3-18</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@700;800&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<style>
+
+:root{
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+  --bg:#F7F4EE;--surface:#FFFFFF;--surface-2:#FBFAF7;--ink:#0F1A2D;--muted:#565D69;--line:#E4DED3;
+  --accent:#2F4AA0;--accent-soft:#E7EBF7;--s2:#B8601A;--s3:#2F5FC0;--ok:#1F7A55;--warn:#A55A00;--warn-soft:#FBEFDD;
+  --tint:#BCDCE7;--sheet:#FFFFFF;--rule:#A9AEB6;--nbline:#EFE9DE;
+  --lcd:#1E2B22;--lcd-ink:#9BE7B5;
+  --f-display:"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --f-body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F1A2D;--surface:#17243B;--surface-2:#202C42;--ink:#F3F0EA;--muted:#A7B0BE;--line:#2B3A55;
+    --accent:#93A9F2;--accent-soft:#2D3C5C;--s2:#E8A24A;--s3:#82A8F2;--ok:#5CC897;--warn:#E8A24A;--warn-soft:#33270F;
+    --tint:#3A6270;--sheet:#17243B;--rule:#2B3A55;--nbline:#1E2B44;--lcd:#0C130F;--lcd-ink:#8BE0A8;color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F1A2D;--surface:#17243B;--surface-2:#202C42;--ink:#F3F0EA;--muted:#A7B0BE;--line:#2B3A55;
+  --accent:#93A9F2;--accent-soft:#2D3C5C;--s2:#E8A24A;--s3:#82A8F2;--ok:#5CC897;--warn:#E8A24A;--warn-soft:#33270F;
+  --tint:#3A6270;--sheet:#17243B;--rule:#2B3A55;--nbline:#1E2B44;--lcd:#0C130F;--lcd-ink:#8BE0A8;color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+html,body{background:var(--bg);color:var(--ink)}
+body{margin:0;font-family:var(--f-body);font-size:15px;line-height:1.6;padding-inline:16px;padding-block:20px 48px}
+[hidden]{display:none!important}
+.sdback{display:inline-flex;align-items:center;gap:6px;font-family:var(--f-mono);font-size:12px;letter-spacing:.06em;color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 12px;align-self:flex-start}
+.sdback:hover,.sdback:focus-visible{color:var(--ink);border-color:var(--ink)}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:20px;align-items:start}
+#app{display:flex;flex-direction:column;gap:20px;min-width:0}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.25}
+h1{font-size:clamp(24px,5vw,34px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:20px;font-weight:800}
+h3{font-size:15px;font-weight:700}
+p{margin:0}
+.eyebrow{font-family:var(--f-mono);font-size:11px;letter-spacing:.08em;color:var(--muted)}
+.lede{color:var(--muted);max-width:64ch}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.fine{font-size:12px;color:var(--muted)}
+header{display:flex;flex-direction:column;gap:8px}
+.brand{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.brand-mark{width:18px;height:14px;border:2px solid var(--ink);border-radius:2px;position:relative}
+.brand-mark::after{content:"";position:absolute;left:5px;right:5px;top:4px;height:2px;background:var(--accent)}
+.ver{font-family:var(--f-mono);font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 6px}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{counter-increment:s;font-size:12px;color:var(--muted);border-top:3px solid var(--line);padding-top:6px;min-width:0}
+.steps li::before{content:counter(s) " ";font-family:var(--f-mono);font-weight:600}
+.steps li.on{color:var(--ink);border-color:var(--accent);font-weight:600}
+.steps li.done{color:var(--ink);border-color:var(--ink)}
+.topnav{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.topnav .btn{padding:7px 12px;font-size:13px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.shelf-title{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:8px}
+.item{all:unset;box-sizing:border-box;cursor:pointer;background:var(--surface-2);border:1.5px solid var(--line);border-radius:8px;padding:8px 10px 8px 6px;display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-items:center;min-width:0}
+.item .ico{width:44px;height:44px}
+.item div{display:flex;flex-direction:column;gap:1px;min-width:0}
+.item b{font-weight:600;font-size:14px;line-height:1.35}
+.item span{font-size:12px;color:var(--muted);line-height:1.4}
+.item[aria-pressed="true"]{border-color:var(--ink);background:var(--surface);box-shadow:inset 0 0 0 1px var(--ink)}
+.item[aria-pressed="true"] b::before{content:"✓ ";color:var(--accent)}
+.item:focus-visible,.btn:focus-visible,.chip:focus-visible,input:focus-visible,textarea:focus-visible,.cell:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{all:unset;box-sizing:border-box;cursor:pointer;font-family:var(--f-body);font-weight:600;font-size:14px;padding:10px 16px;border-radius:8px;background:var(--ink);color:var(--bg);text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.accent{background:var(--accent);color:#fff}
+.btn.sm{padding:6px 10px;font-size:13px}
+.btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn[disabled]{opacity:.38;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row.end{justify-content:flex-end}
+.notes{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.notes li{font-size:13.5px;padding:8px 10px;border-radius:6px;background:var(--surface-2);border-left:3px solid var(--muted)}
+.notes li.block{border-color:var(--accent);background:var(--accent-soft)}
+.notes li.note{border-color:var(--warn);background:var(--warn-soft)}
+.notes li.good{border-color:var(--ok)}
+.field{display:flex;flex-direction:column;gap:8px;padding-block:12px;border-top:1px solid var(--line)}
+.field:first-of-type{border-top:0;padding-top:0}
+.help{font-size:12.5px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{all:unset;box-sizing:border-box;cursor:pointer;padding:6px 12px;border-radius:999px;border:1.5px solid var(--line);font-size:13.5px;font-family:var(--f-mono)}
+.chip.txt{font-family:var(--f-body)}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sub{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.sub > .fine{min-width:96px}
+input[type=text],textarea,select{font:inherit;color:var(--ink);background:var(--surface-2);border:1.5px solid var(--line);border-radius:6px;padding:8px 10px;width:100%}
+select{width:auto}
+input.num{max-width:120px;font-family:var(--f-mono);text-align:right;padding:6px 8px}
+textarea{min-height:72px;resize:vertical}
+.safety{font-size:13px;border:1.5px solid var(--warn);background:var(--warn-soft);border-radius:8px;padding:8px 12px}
+.safety b{color:var(--warn)}
+/* run */
+.bench{display:grid;grid-template-columns:minmax(200px,300px) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:720px){.bench{grid-template-columns:1fr}}
+.rig{border:1px solid var(--line);border-radius:8px;background:var(--surface-2);overflow:hidden}
+.rig svg{width:100%;height:auto;display:block;max-height:440px}
+@media (max-width:720px){.rig svg{max-height:340px}}
+.controls{display:flex;flex-direction:column;gap:10px;min-width:0}
+.status{font-size:13.5px;background:var(--surface-2);border-radius:8px;padding:10px 12px;border:1px solid var(--line)}
+.status.go{border-color:var(--accent);background:var(--accent-soft)}
+.status.bad{border-color:var(--warn);background:var(--warn-soft)}
+.lcd{background:var(--lcd);color:var(--lcd-ink);font-family:var(--f-mono);font-variant-numeric:tabular-nums;border-radius:8px;padding:12px 14px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.lcd .big{font-size:clamp(26px,6vw,34px);font-weight:600;letter-spacing:.02em}
+.lcd .small{font-size:11px;opacity:.8}
+.grid-runs{display:grid;gap:4px;font-size:12.5px;overflow-x:auto}
+.cell{all:unset;box-sizing:border-box;cursor:pointer;border:1.5px solid var(--line);border-radius:6px;padding:5px 4px;text-align:center;font-family:var(--f-mono);background:var(--surface-2);min-width:0;font-size:12px}
+.cell.part{border-color:var(--accent)}
+.cell.done{background:var(--accent-soft);border-color:var(--accent)}
+.cell.fail{background:var(--warn-soft);border-color:var(--warn)}
+.cell.sel{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.grid-runs .hd{font-size:11px;color:var(--muted);text-align:center;align-self:end}
+.grid-runs .rl{font-size:12px;font-weight:600;align-self:center;min-width:0}
+.reads{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.reads li{font-family:var(--f-mono);font-size:12.5px;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:3px 8px}
+/* analysis */
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:420px}
+th,td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+th{font-weight:600;color:var(--muted);font-size:12px}
+td:first-child,th:first-child{text-align:left}
+td.mono{font-family:var(--f-mono)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.stat{background:var(--surface-2);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.stat .k{font-size:12px;color:var(--muted)}
+.stat .v{font-family:var(--f-mono);font-size:19px;font-weight:600;font-variant-numeric:tabular-nums}
+.qs{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px}
+pre.report{white-space:pre-wrap;font-family:var(--f-mono);font-size:12.5px;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:12px;margin:0;max-height:300px;overflow:auto}
+.plotwrap svg{width:100%;max-width:540px;height:auto;display:block}
+.calc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;font-size:13.5px}
+.calc .fine{grid-column:1/-1}
+.cls{display:grid;grid-template-columns:minmax(110px,1fr) auto;gap:6px 10px;align-items:center}
+/* notebook */
+.nb{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);max-height:calc(100vh - 24px);overflow:auto;background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:14px;
+  background-image:linear-gradient(var(--nbline) 1px,transparent 1px);background-size:100% 26px;background-position:0 12px}
+.nb-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.nb section{display:flex;flex-direction:column;gap:6px}
+.nb h3{font-size:13px}
+.kit{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.kit li{display:flex;align-items:center;gap:5px;font-size:12px;line-height:1.3;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:3px 6px 3px 3px;min-width:0}
+.kit li .ico{width:26px;height:26px;flex:none}
+.kit li.off{opacity:.45;text-decoration:line-through}
+.kit li.use{border-color:var(--ink)}
+.dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:12.5px;margin:0}
+.dl dt{color:var(--muted)}.dl dd{margin:0;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.nbtable{width:100%;min-width:0;font-size:11.5px;background:var(--surface);border-radius:6px}
+.nbtable th,.nbtable td{padding:3px 4px}
+.entries{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:12.5px}
+.entries li{display:grid;grid-template-columns:38px 1fr;gap:6px;line-height:1.45}
+.entries time{font-family:var(--f-mono);color:var(--muted);font-size:11px;padding-top:1px}
+.entries li.memo span{color:var(--accent);font-weight:500}
+.entries small{color:var(--muted);font-size:11px}
+.memo-in{display:flex;flex-direction:column;gap:6px}
+.memo-in textarea{min-height:56px;background:var(--surface);font-size:13.5px}
+.nbtoggle{display:none}.nbclose{display:none}
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr}
+  .nb{position:fixed;left:0;right:0;bottom:0;top:auto;max-height:78vh;z-index:30;border-radius:14px 14px 0 0;transform:translateY(105%);transition:transform .25s ease;box-shadow:0 -8px 30px rgba(0,0,0,.18);padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+  .nb.open{transform:none}
+  .nbtoggle{display:flex;position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:25;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+  .nbclose{display:inline-flex}
+}
+svg.ico{fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+svg.ico .f{fill:var(--tint);stroke:none}
+svg.ico .red{fill:#D2524A;stroke:none}
+svg.ico .blu{fill:#5577B8;stroke:none}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+/* ---------- PHY3-18 전용 ---------- */
+.rigbox{border:1px solid var(--line);border-radius:8px;background:var(--surface-2);overflow:hidden;display:flex;justify-content:center}
+.rigbox svg{display:block;width:100%;max-width:300px;height:auto}
+.runlist{display:flex;flex-direction:column;gap:4px;max-height:260px;overflow:auto}
+.runlist .r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;font-size:12.5px;padding:4px 8px;border-radius:6px;background:var(--surface-2);border:1px solid var(--line)}
+.runlist .r.now{border-color:var(--accent);background:var(--accent-soft)}
+.runlist .r.ok b{color:var(--ok)}
+.runlist .r.stk b{color:var(--warn)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.reveal{font-size:13.5px;border:1.5px dashed var(--line);border-radius:8px;padding:10px 12px}
+.reveal.open{border-style:solid;border-color:var(--ok)}
+.card{font-size:12.5px;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.card table{min-width:0;font-size:12.5px}
+.frames{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-family:var(--f-mono);font-size:13px}
+.eddy{opacity:0;transition:opacity .2s}
+.eddy.on{opacity:1}
+.sdfoot{display:flex;align-items:center;gap:8px;margin-top:4px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.sdfoot .rev{display:none}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .sdfoot .std{display:none}:root:not([data-theme="light"]) .sdfoot .rev{display:block}}
+:root[data-theme="dark"] .sdfoot .std{display:none}:root[data-theme="dark"] .sdfoot .rev{display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="sdback" href="index.html#PHY3">← SD-Lab · PHY3</a>
+  <header>
+    <div class="brand"><span class="eyebrow">PHY3-18 · 3F Research · 물리</span><span class="ver">v2026-12-17</span></div>
+    <h1>금속판 사이로 떨어지는 자석, 무엇이 브레이크를 걸까</h1>
+    <p class="lede">Researcher, 두 금속판 사이로 네오디뮴 자석을 떨어뜨리면 누가 잡아 주는 것처럼 천천히 내려와요. 판의 재료, 두께, 판 사이 간격을 바꾸면 이 브레이크는 얼마나 달라질까요? 떨어지는 빠르기를 숫자로 재서 브레이크 세기를 비교하고, 라벨이 지워진 금속판 Y가 어떤 재료인지도 추리해 보세요. 여기서 세운 설계를 들고 키트 실험으로 넘어가면 됩니다.</p>
+  </header>
+  <ol class="steps" id="steps"><li>준비물</li><li>실험 설계</li><li>실험</li><li>결과 분석</li></ol>
+  <div class="topnav">
+    <button class="btn ghost" id="navBack">← 이전 단계</button>
+    <button class="btn ghost" id="navReset">처음부터 다시</button>
+  </div>
+  <div class="layout">
+    <main id="app"></main>
+    <aside class="nb" id="nb" aria-label="실험 기록지">
+      <div class="nb-head"><div><span class="eyebrow">실험 기록지</span><h3 id="nbdate"></h3></div><button class="btn ghost sm nbclose" id="nbclose">닫기</button></div>
+      <div id="nbdyn" style="display:flex;flex-direction:column;gap:14px"></div>
+      <section class="memo-in">
+        <label class="fine" for="memo">메모 · 관찰한 것, 고민한 것, 바꾸고 싶은 것</label>
+        <textarea id="memo" placeholder="예: 구리판 사이에서는 자석이 바닥까지 거의 같은 빠르기로 내려왔다"></textarea>
+        <button class="btn" id="memoAdd">메모 남기기</button>
+      </section>
+    </aside>
+  </div>
+  <button class="btn nbtoggle" id="nbtoggle">기록지 열기</button>
+  <footer class="sdfoot"><span class="std"><svg style="height:20px;width:auto;display:block" xmlns="http://www.w3.org/2000/svg" width="16" height="16" aria-label="과학자의 서랍 심볼" role="img" viewBox="0 0 16 16"><title>과학자의 서랍 심볼</title><!--! Science Drawer / 과학자의 서랍 symbol, final 2026-10-27: drawer front + brass cup pull + reagent droplet. 16-unit grid.--><rect width="16" height="16" fill="#0F1A2D" rx="3.5"/><path fill="#FFF" d="M2.35 7h11.3c.33 0 .6.27.6.6v5.3a.6.6 0 0 1-.6.6H2.35a.6.6 0 0 1-.6-.6V7.6c0-.33.27-.6.6-.6"/><path fill="#D4A23A" d="M5.5 9.3h5v.6c0 1.08-1.12 1.95-2.5 1.95s-2.5-.87-2.5-1.95ZM8 .9c.21 2.12 1.15 2.81 1.15 3.85 0 .64-.51 1.15-1.15 1.15s-1.15-.51-1.15-1.15c0-1.04.94-1.73 1.15-3.85"/></svg></span><span class="rev"><!--SYMBOL-REV--></span><span>과학자의 서랍</span></footer>
+</div>
+<script>
+(function(){
+"use strict";
+/* ---------- 물리 모델 (근거는 검수 요청문에 정리) ----------
+   자석: 네오디뮴 정육면체 한 변 a = 10 mm, N42, 질량 M = 7.5 g, 자기 쌍극자 모멘트 m = Br·V/μ0 ≈ 1.02 A·m² (Br 1.28 T).
+   판 하나가 주는 끌림 계수(맴돌이 전류, 느린 속력 근사): F = k·v,
+     k_판 = K·σ·m²·(1/3)·[h⁻³ − (h+d)⁻³],  h = 자석 중심에서 판 안쪽 면까지 거리 = a/2 + 간격 ∓ 치우침, d = 판 두께.
+     (얇은 층 dz마다 k ∝ σ·m²·dz/z⁴인 쌍극자–얇은 판 근사를 두께 방향으로 적분한 꼴. K = 5.4×10⁻¹⁵ 는 보정 상수, 자료 외 값.)
+   두 판의 계수를 더함: k = k_가까운판 + k_먼판. 종단 속력 v_t = M·g/k, 시간 상수 τ = v_t/g.
+     v(t) = v_t(1 − e^(−t/τ)),  x(t) = v_t·t − v_t·τ(1 − e^(−t/τ)). 전도체가 아니거나 자석이 아니면 자유 낙하.
+   유효 범위: v ≪ 2/(μ0·σ·d) (구리 2 mm에서 약 14 m/s) 이므로 끌림 힘은 속력에 비례한다고 둔다. 공기 저항은 무시.
+   전도도(20 ℃, S/m): 구리 5.8×10⁷, 알루미늄(1050) 3.5×10⁷, 황동 1.6×10⁷, 스테인리스(304) 1.4×10⁶, 아크릴 0.
+     금속판 Y: 6061 알루미늄 합금 2.5×10⁷ 또는 AZ31 마그네슘 합금 1.0×10⁷ 중 하나(무작위).
+   치우침: 시행마다 자석 중심이 판 사이 가운데에서 간격의 ±45 % 안에서 무작위로 치우침. 기울어짐 등 ±2 %.
+   간격 1 mm: 35 % 확률로 판을 스쳐 끌림 +6~20 %. 간격 막대가 없으면 조건마다 간격 1.2~4 mm(모름).
+   초시계: 출발·도착 누르기 합쳐 표준편차 0.06 s, 0.01 s 표시. 낙하 거리 0.50 m.
+   슬로모션: 240 fps, 20 cm·45 cm 표시선 통과 프레임을 읽음. 위치 읽기 오차 표준편차 1.5 mm. */
+const G=9.8,L=0.50,A=0.010,K=5.4e-15,MOM=1.02,FPS=240,X1=0.20,X2=0.45;
+const OBJ={mag:{name:'네오디뮴 자석',M:0.0075,mag:true},alc:{name:'알루미늄 조각',M:0.0027,mag:false},ball:{name:'쇠구슬',M:0.0041,mag:false}};
+const PL={cu:{name:'구리판',sig:5.8e7,th:[1,2,3]},al:{name:'알루미늄판',sig:3.5e7,th:[1,2,3]},br:{name:'황동판',sig:1.6e7,th:[2]},
+  ss:{name:'스테인리스판',sig:1.4e6,th:[2]},ac:{name:'아크릴판',sig:0,th:[2]},fe:{name:'철판',sig:1.0e7,th:[2],ferro:true},y:{name:'금속판 Y',sig:null,th:[2]}};
+const YCAND=[{name:'6061 알루미늄 합금',sig:2.5e7},{name:'AZ31 마그네슘 합금',sig:1.0e7}];
+/* ---------- 도구 ---------- */
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
+const uni=(a,b)=>a+(b-a)*Math.random();
+const fx=(v,n=2)=>(Math.round(v*10**n)/10**n).toFixed(n).replace('-','−');
+const now=()=>{const d=new Date();return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;};
+const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
+const sd=a=>{if(a.length<2)return NaN;const m=mean(a);return Math.sqrt(a.reduce((s,x)=>s+(x-m)**2,0)/(a.length-1));};
+/* ---------- 준비물 ---------- */
+const plateIco=c=>`<path d="M14 6h8v36h-8zM26 6h8v36h-8z" fill="${c}" stroke="var(--ink)"/>`;
+const ICONS={
+ cu:plateIco('#C8814F'),al:plateIco('#C9CED3'),br:plateIco('#D8B45A'),ss:plateIco('#9AA3AA'),ac:plateIco('rgba(150,200,230,.35)'),fe:plateIco('#5E646A'),
+ y:`${plateIco('#B9B3A6')}<text x="24" y="28" font-size="11" font-weight="700" text-anchor="middle" fill="#D2524A" stroke="none">Y</text>`,
+ mag:`<rect x="14" y="14" width="20" height="20" rx="2"/><path class="red" d="M14 14h20v10H14z"/><path class="blu" d="M14 24h20v10H14z"/>`,
+ alc:`<path d="M14 18l6-6h14v16l-6 6H14z" fill="#C9CED3"/><path d="M14 18h14v16M28 18l6-6"/>`,
+ ball:`<circle cx="24" cy="24" r="10" fill="#8E969C"/><circle cx="20" cy="20" r="3" fill="#fff" stroke="none" opacity=".7"/>`,
+ stand:`<path d="M10 42h28M16 42V6M16 12h18M16 24h18"/><rect x="30" y="9" width="6" height="6" class="f"/><rect x="30" y="21" width="6" height="6" class="f"/>`,
+ spacer:`<rect x="8" y="16" width="6" height="18" class="f"/><rect x="20" y="16" width="9" height="18" class="f"/><rect x="35" y="16" width="6" height="18" class="f"/><path d="M8 16h6v18H8zM20 16h9v18h-9zM35 16h6v18h-6z"/>`,
+ sponge:`<rect x="8" y="22" width="32" height="12" rx="3" class="f"/><rect x="8" y="22" width="32" height="12" rx="3"/><circle cx="16" cy="28" r="1.5"/><circle cx="26" cy="27" r="1.5"/><circle cx="33" cy="29" r="1.5"/>`,
+ tape:`<circle cx="24" cy="24" r="13"/><circle cx="24" cy="24" r="6" class="f"/><circle cx="24" cy="24" r="6"/>`,
+ ruler:`<circle cx="22" cy="24" r="13"/><circle cx="22" cy="24" r="5"/><path d="M35 24h9v6h-9"/>`,
+ watch:`<circle cx="24" cy="27" r="14"/><path d="M24 27V19M20 9h8M24 9v4"/>`,
+ phone:`<rect x="14" y="6" width="20" height="36" rx="4"/><path class="f" d="M17 11h14v22H17z"/><circle cx="24" cy="22" r="4"/><circle class="red" cx="24" cy="38" r="1.6"/>`,
+ card:`<rect x="8" y="10" width="32" height="28" rx="3"/><path d="M12 18h24M12 24h24M12 30h16" stroke-width="1.4"/><text x="34" y="34" font-size="8" text-anchor="middle" fill="var(--ink)" stroke="none">σ</text>`,
+ scale:`<path d="M8 34h32v6H8z"/><path class="f" d="M12 28h24v6H12z"/><rect x="18" y="35.5" width="12" height="3" fill="var(--ink)" stroke="none"/>`,
+ coil:`<path d="M10 24c0-6 4-6 4 0s4 6 4 0 4-6 4 0 4 6 4 0 4-6 4 0 4 6 4 0"/><path d="M6 24h4M38 24h4"/>`,
+ galv:`<path d="M8 34a16 16 0 0 1 32 0z"/><path d="M24 34l7-12"/><circle cx="24" cy="34" r="2"/>`,
+ compass:`<circle cx="24" cy="24" r="15"/><path class="red" d="M24 12l4 12h-8z"/><path class="blu" d="M24 36l-4-12h8z"/>`
+};
+const ITEMS=[
+ {id:'cu',shelf:'plate',name:'구리판 한 쌍',spec:'두께 1 · 2 · 3 mm 세트 · 높이 50 cm'},
+ {id:'al',shelf:'plate',name:'알루미늄판 한 쌍',spec:'두께 1 · 2 · 3 mm 세트 · 높이 50 cm'},
+ {id:'br',shelf:'plate',name:'황동판 한 쌍',spec:'두께 2 mm · 높이 50 cm'},
+ {id:'ss',shelf:'plate',name:'스테인리스판 한 쌍',spec:'304 · 두께 2 mm · 높이 50 cm'},
+ {id:'ac',shelf:'plate',name:'아크릴판 한 쌍',spec:'두께 2 mm · 높이 50 cm'},
+ {id:'fe',shelf:'plate',name:'철판 한 쌍',spec:'두께 2 mm · 높이 50 cm'},
+ {id:'y',shelf:'plate',name:'금속판 Y 한 쌍',spec:'라벨이 지워짐 · 두께 2 mm'},
+ {id:'mag',shelf:'fall',name:'네오디뮴 자석',spec:'10 mm 정육면체 · 7.5 g'},
+ {id:'alc',shelf:'fall',name:'알루미늄 조각',spec:'10 mm 정육면체 · 2.7 g'},
+ {id:'ball',shelf:'fall',name:'쇠구슬',spec:'지름 10 mm · 4.1 g'},
+ {id:'stand',shelf:'rig',name:'스탠드와 클램프 2벌',spec:'두 판을 세워 나란히 고정'},
+ {id:'spacer',shelf:'rig',name:'간격 막대 세트',spec:'1 · 2 · 4 mm · 판과 자석 사이'},
+ {id:'sponge',shelf:'rig',name:'완충 스펀지',spec:'판 아래 바닥에 깔기'},
+ {id:'tape',shelf:'rig',name:'마스킹 테이프',spec:'판 옆에 높이 표시선'},
+ {id:'watch',shelf:'meas',name:'초시계',spec:'0.01 s 표시'},
+ {id:'phone',shelf:'meas',name:'스마트폰',spec:'슬로모션 240 fps'},
+ {id:'card',shelf:'meas',name:'전기 전도도 자료 카드',spec:'판 재료별 값 · 20 ℃'},
+ {id:'ruler',shelf:'meas',name:'줄자',spec:'2 m · 1 mm 눈금'},
+ {id:'scale',shelf:'meas',name:'전자저울',spec:'0.01 g'},
+ {id:'coil',shelf:'etc',name:'코일',spec:'200회 감음'},
+ {id:'galv',shelf:'etc',name:'검류계',spec:'영점 가운데'},
+ {id:'compass',shelf:'etc',name:'나침반',spec:'지름 4 cm'}
+];
+const IT=Object.fromEntries(ITEMS.map(i=>[i.id,i]));
+const ico=(id,cls='ico')=>`<svg class="${cls}" viewBox="0 0 48 48" aria-hidden="true">${ICONS[id]||''}</svg>`;
+const PLATE_IDS=['cu','al','br','ss','ac','fe','y'];
+/* ---------- 상태 ---------- */
+let S;
+function fresh(){return {step:0,picked:new Set(),design:null,runs:[],log:[],anim:null,
+  env:{Y:YCAND[Math.floor(Math.random()*YCAND.length)],hand:{},startF:Math.floor(uni(20,60))},
+  an:{err:'',concl:'',showY:false,use:{}}};}
+S=fresh();
+const P=id=>S.picked.has(id);
+function addLog(where,text,kind='sys'){S.log.push({t:now(),where,text,kind});}
+const pickedPlates=()=>PLATE_IDS.filter(P);
+const sigOf=id=>id==='y'?S.env.Y.sig:PL[id].sig;
+function defaultDesign(){
+  const pl=pickedPlates(),cond=pl.filter(p=>p!=='ac'&&p!=='fe');
+  return {mode:'mat',plates:pl.slice(),tplate:P('cu')?'cu':(P('al')?'al':''),gplate:cond[0]||pl[0],c:2,cs:[1,2,4],
+    control:false,meas:(P('phone')&&P('tape'))?'slow':'watch',reps:3,hypo:'',why:''};
+}
+/* ---------- 조건과 시행 ---------- */
+function conds(){
+  const d=S.design,out=[];if(!d)return out;
+  if(d.mode==='mat')d.plates.forEach(p=>out.push({p,th:2,c:d.c,obj:'mag'}));
+  else if(d.mode==='thick')[1,2,3].forEach(th=>out.push({p:d.tplate,th,c:d.c,obj:'mag'}));
+  else [...d.cs].sort((a,b)=>a-b).forEach(c=>out.push({p:d.gplate,th:2,c,obj:'mag'}));
+  if(d.control&&P('alc')){const base=out.find(o=>PL[o.p].sig>0&&!PL[o.p].ferro)||out[0];if(base)out.push({p:base.p,th:base.th,c:base.c,obj:'alc'});}
+  out.forEach(o=>o.key=`${o.p}-${o.th}-${o.c}-${o.obj}`);
+  return out;
+}
+function condLabel(o){return `${PL[o.p].name} ${o.th} mm · 간격 ${P('spacer')?o.c+' mm':'손으로'} · ${OBJ[o.obj].name}`;}
+function shortLabel(o){const d=S.design;if(o.obj!=='mag')return `${PL[o.p].name} · ${OBJ[o.obj].name}`;
+  return d.mode==='mat'?PL[o.p].name:(d.mode==='thick'?`두께 ${o.th} mm`:`간격 ${o.c} mm`);}
+function planRuns(){const d=S.design,out=[];conds().forEach(o=>{for(let r=1;r<=d.reps;r++)out.push({...o,rep:r});});return out;}
+function gapOf(o){if(P('spacer'))return o.c;const k=`${o.p}-${o.th}`;if(!(k in S.env.hand))S.env.hand[k]=uni(1.2,4);return S.env.hand[k];}
+function kOne(sig,h,d){return K*sig*MOM*MOM/3*(Math.pow(h,-3)-Math.pow(h+d,-3));}
+function tAt(x,vt){
+  if(!isFinite(vt))return Math.sqrt(2*x/G);
+  const tau=vt/G;let lo=0,hi=x/vt+tau+Math.sqrt(2*x/G);
+  for(let i=0;i<70;i++){const m=(lo+hi)/2;(vt*m-vt*tau*(1-Math.exp(-m/tau))<x)?lo=m:hi=m;}
+  return (lo+hi)/2;
+}
+const vAt=(t,vt)=>isFinite(vt)?vt*(1-Math.exp(-t*G/vt)):G*t;
+function simulate(o){
+  const pl=PL[o.p],ob=OBJ[o.obj],d=S.design;
+  if(pl.ferro&&ob.mag)return {stuck:true};
+  const c=gapOf(o)/1000,th=o.th/1000,sig=sigOf(o.p);
+  let k=0,rub=false;
+  if(ob.mag&&sig>0){const dl=uni(-0.45,0.45)*c,h=A/2+c;
+    k=kOne(sig,h-dl,th)+kOne(sig,h+dl,th);k*=1+gauss()*0.02;
+    if(c<=0.0011&&Math.random()<0.35){k*=uni(1.06,1.2);rub=true;}}
+  if(ob.mag&&c<=0.0011&&sig===0&&Math.random()<0.35)rub=true;
+  const vt=k>0?ob.M*G/k:Infinity,tL=tAt(L,vt),vImp=vAt(tL,vt);
+  const out={vt,tTrue:tL,vImp,rub};
+  if(d.meas==='watch'){out.t=Math.max(0.05,Math.round((tL+gauss()*0.06)*100)/100);out.v=L/out.t;}
+  else{const t1=tAt(X1,vt),t2=tAt(X2,vt),v1=vAt(t1,vt),v2=vAt(t2,vt);
+    const f0=S.env.startF;out.f1=f0+Math.round((t1+gauss()*0.0015/v1)*FPS);out.f2=f0+Math.round((t2+gauss()*0.0015/v2)*FPS);
+    if(out.f2<=out.f1)out.f2=out.f1+1;out.dt=(out.f2-out.f1)/FPS;out.v=(X2-X1)/out.dt;}
+  out.chip=!P('sponge')&&ob.mag&&vImp>1.2&&Math.random()<0.25;
+  return out;
+}
+/* ---------- 화면 전환 ---------- */
+function setSteps(){document.querySelectorAll('#steps li').forEach((li,i)=>{li.className=i===S.step?'on':(i<S.step?'done':'');});$('#navBack').disabled=S.step===0;}
+function go(n){stopAnim();S.step=n;setSteps();render();window.scrollTo({top:0,behavior:'smooth'});}
+function render(){$('#app').innerHTML=[renderPick,renderDesign,renderRun,renderAnalysis][S.step]();bindStep();renderNB();}
+/* ---------- 1. 준비물 ---------- */
+function renderPick(){
+  const shelf=(sh,title,help)=>`<section class="panel"><div class="shelf-title"><h2>${title}</h2><span class="fine">${help}</span></div>
+   <div class="items">${ITEMS.filter(i=>i.shelf===sh).map(i=>`<button class="item" data-pick="${i.id}" aria-pressed="${P(i.id)}">${ico(i.id)}<div><b>${esc(i.name)}</b><span>${esc(i.spec)}</span></div></button>`).join('')}</div></section>`;
+  const warn=[];
+  if(!pickedPlates().length)warn.push('자석이 사이로 떨어질 판이 없어요.');
+  if(!P('mag'))warn.push(P('alc')||P('ball')?'자기 브레이크를 보려면 자기장을 가진 물체가 떨어져야 해요.':'떨어뜨릴 물체가 없어요.');
+  if(!P('stand'))warn.push('두 판을 세워서 나란히 붙잡아 둘 도구가 없어요.');
+  if(!P('watch')&&!P('phone'))warn.push('떨어지는 시간을 잴 도구가 없어요.');
+  return `<section class="panel"><h2>실험대에 올릴 것을 고르세요</h2>
+    <p class="help">나란히 세운 두 판 사이로 자석을 떨어뜨리고, 얼마나 빨리 떨어지는지 재서 브레이크 세기를 비교할 거예요. 필요 없는 물건도 섞여 있어요. 고른 것에 따라 다음 단계에서 정할 수 있는 것이 달라져요.</p></section>
+    ${shelf('plate','판 선반','판은 두 장이 한 쌍이에요')}
+    ${shelf('fall','떨어뜨릴 물체','모두 크기가 비슷해요')}
+    ${shelf('rig','장치 꾸리기','판을 세우고 간격을 맞추는 도구')}
+    ${shelf('meas','측정과 자료','')}
+    ${shelf('etc','기타 선반','')}
+    <section class="panel">${warn.length?`<ul class="notes">${warn.map(w=>`<li class="note">${w}</li>`).join('')}</ul>`:'<p class="help">좋아요. 설계 단계로 넘어갈 수 있어요.</p>'}
+    <div class="row end"><button class="btn accent" data-act="toDesign" ${warn.length?'disabled':''}>실험 설계로</button></div></section>`;
+}
+/* ---------- 2. 설계 ---------- */
+function chip(grp,val,label,on,dis){return `<button class="chip txt" data-set="${grp}" data-val="${val}" aria-pressed="${on}" ${dis?'disabled style="opacity:.4"':''}>${label}</button>`;}
+function renderDesign(){
+  const d=S.design,pl=pickedPlates(),sp=P('spacer');
+  const modeChips=[['mat','판의 재료'],['thick','판의 두께'],['gap','판과 자석 사이 간격']].map(([v,l])=>chip('mode',v,l,d.mode===v,(v==='thick'&&!P('cu')&&!P('al'))||(v==='gap'&&!sp))).join('');
+  let manip='';
+  if(d.mode==='mat')manip=`<div class="sub"><span class="fine">비교할 판 (두께 2 mm)</span>${pl.map(p=>`<button class="chip txt" data-tog="${p}" aria-pressed="${d.plates.includes(p)}">${PL[p].name}</button>`).join('')}</div>`;
+  else if(d.mode==='thick')manip=`<div class="sub"><span class="fine">재료</span>${['cu','al'].map(p=>chip('tplate',p,PL[p].name,d.tplate===p,!P(p))).join('')}</div><p class="help">같은 재료의 1 · 2 · 3 mm 판을 차례로 써요.</p>`;
+  else manip=`<div class="sub"><span class="fine">판 (두께 2 mm)</span>${pl.map(p=>chip('gplate',p,PL[p].name,d.gplate===p)).join('')}</div>
+    <div class="sub"><span class="fine">간격</span>${[1,2,4].map(c=>`<button class="chip" data-togc="${c}" aria-pressed="${d.cs.includes(c)}">${c} mm</button>`).join('')}</div>`;
+  const gapField=d.mode==='gap'?'':(sp?`<div class="sub"><span class="fine">간격 (판 하나와 자석 사이)</span>${[1,2,4].map(c=>chip('c',c,c+' mm',d.c===c)).join('')}</div>`:`<p class="help">간격 막대가 없어서 판 사이 간격은 손으로 대충 맞춰요.</p>`);
+  const n=conds().length,notes=[];
+  if(d.mode==='mat'&&d.plates.length<2)notes.push(['note','판을 한 가지만 고르면 재료에 따른 차이를 비교할 수 없어요.']);
+  if(d.mode==='gap'&&d.cs.length<2)notes.push(['note','간격을 한 가지만 고르면 간격에 따른 차이를 볼 수 없어요.']);
+  if(!sp)notes.push(['note','간격을 손으로 맞추면 조건마다 간격이 조금씩 달라질 수 있어요. 이 차이가 결과에 섞여도 알아챌 수 있을까요?']);
+  if(sp&&(d.mode==='gap'?d.cs.includes(1):d.c===1))notes.push(['note','간격 1 mm는 자석이 조금만 기울어도 판에 닿을 수 있어요.']);
+  if(d.mode==='mat'&&!P('card'))notes.push(['note','전기 전도도 자료가 없어요. 재료끼리 빠르기 순서는 비교할 수 있지만, 전도도와의 관계를 그래프로 그릴 수는 없어요.']);
+  if(d.meas==='watch')notes.push(['note','초시계로 50 cm 전체를 재요. 빨리 떨어지는 조건에서는 누르는 반응 시간이 낙하 시간에 비해 얼마나 큰지 생각해 두세요.']);
+  if(d.meas==='slow')notes.push(['good','슬로모션 영상에서 20 cm 선과 45 cm 선을 지나는 프레임을 읽어 그 사이 25 cm의 평균 속력을 구해요. 처음 20 cm는 속력이 붙는 구간이라 빼요.']);
+  return `<section class="panel"><h2>실험 설계</h2>
+   <p class="help">무엇을 바꾸고(조작 변인) 무엇을 똑같이 둘지(통제 변인) 정하세요. 잘못된 설계도 그대로 실험할 수 있고, 결과에서 드러나요.</p>
+   <div class="field"><h3>조작 변인</h3><div class="sub"><span class="fine">바꿀 것</span>${modeChips}</div>${manip}</div>
+   <div class="field"><h3>통제 변인</h3>${gapField}
+    <p class="help">떨어뜨리는 높이는 판 위 끝, 낙하 거리 50 cm로 같아요. 자석은 같은 것 하나를 계속 써요.</p>
+    ${P('alc')?`<div class="sub"><span class="fine">비교 실험</span>${chip('control','1','자석 대신 알루미늄 조각도 떨어뜨리기',d.control)}${chip('control','0','하지 않기',!d.control)}</div>`:''}</div>
+   <div class="field"><h3>측정 방법</h3>
+    <div class="sub"><span class="fine">재는 방법</span>${chip('meas','watch','초시계로 50 cm 전체 시간',d.meas==='watch',!P('watch'))}${chip('meas','slow','슬로모션으로 표시선 사이 시간',d.meas==='slow',!(P('phone')&&P('tape')))}</div>
+    ${P('phone')&&!P('tape')?'<p class="help">슬로모션으로 재려면 판 옆에 높이 표시선이 있어야 해요.</p>':''}</div>
+   <div class="field"><h3>반복</h3><div class="chips">${[1,3,5].map(v=>chip('reps',v,v+'회',d.reps===v)).join('')}</div><p class="help">조건 ${n}가지 × ${d.reps}회 = 시행 ${n*d.reps}번.</p></div>
+   <div class="field"><label for="hypo"><h3>가설</h3></label><textarea id="hypo" data-txt="hypo" placeholder="예: 전기가 잘 통하는 판일수록 맴돌이 전류가 세게 흘러 자석이 더 느리게 떨어질 것이다.">${esc(d.hypo)}</textarea></div>
+   <div class="field"><label for="why"><h3>설계 이유</h3></label><textarea id="why" data-txt="why" placeholder="왜 이 변인과 측정 방법을 골랐는지 적어 보세요">${esc(d.why)}</textarea></div>
+   ${notes.length?`<ul class="notes">${notes.map(([c,t])=>`<li class="${c}">${t}</li>`).join('')}</ul>`:''}
+   <p class="safety"><b>안전</b> 네오디뮴 자석은 자기력이 매우 강해요. 자석끼리, 또는 자석과 철판 사이에 손가락이 끼지 않게 하고, 휴대 전화·카드는 멀리 두세요. ${P('sponge')?'판 아래에 완충 스펀지를 깔아요.':'바닥에 완충재가 없으면 자석이 부딪혀 깨질 수 있어요.'}</p>
+   <div class="row end"><button class="btn accent" data-act="toRun" ${n?'':'disabled'}>이 설계로 실험하기</button></div></section>`;
+}
+/* ---------- 3. 실험 ---------- */
+function rigSVG(o,y){
+  const W=240,H=346,top=30,bot=290,cx=120,pl=o?PL[o.p]:null,col={cu:'#C8814F',al:'#C9CED3',br:'#D8B45A',ss:'#9AA3AA',ac:'rgba(150,200,230,.35)',fe:'#5E646A',y:'#B9B3A6'}[o?o.p:'cu'];
+  const tw=o?Math.max(4,o.th*4):8,gap=o?(P('spacer')?o.c:2.5)*3+15:21;
+  const lx=cx-gap-tw,rx=cx+gap,yy=top+(y||0)*(bot-top);
+  const mark=x=>`<path d="M${rx+tw+4} ${top+x/L*(bot-top)}h14" stroke="#E3C46A" stroke-width="3"/><text x="${rx+tw+22}" y="${top+x/L*(bot-top)+4}" font-size="10" fill="var(--muted)">${Math.round(x*100)} cm</text>`;
+  const isMag=!o||o.obj==='mag',body=isMag?`<rect x="-15" y="-15" width="30" height="15" fill="#D2524A"/><rect x="-15" y="0" width="30" height="15" fill="#5577B8"/>`:`<rect x="-15" y="-15" width="30" height="30" fill="${o.obj==='alc'?'#C9CED3':'#8E969C'}" stroke="var(--ink)"/>`;
+  const eddyOn=S.anim&&isMag&&o&&sigOf(o.p)>0&&!PL[o.p].ferro;
+  const loop=(x,dir)=>`<g class="eddy ${eddyOn?'on':''}"><ellipse cx="${x}" cy="${yy-22}" rx="5" ry="11" fill="none" stroke="var(--accent)" stroke-width="1.6"/><ellipse cx="${x}" cy="${yy+22}" rx="5" ry="11" fill="none" stroke="var(--s2)" stroke-width="1.6"/></g>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="두 판 사이로 떨어지는 물체">
+   <path d="M30 ${bot+28}h180" stroke="var(--ink)" stroke-width="2"/>
+   ${P('sponge')?`<rect x="70" y="${bot+14}" width="100" height="14" rx="4" fill="var(--tint)"/>`:''}
+   <rect x="${lx}" y="${top}" width="${tw}" height="${bot-top}" fill="${col}" stroke="var(--ink)"/>
+   <rect x="${rx}" y="${top}" width="${tw}" height="${bot-top}" fill="${col}" stroke="var(--ink)"/>
+   ${o&&o.p==='y'?`<text x="${lx-8}" y="${top+16}" font-size="12" font-weight="700" text-anchor="end" fill="#D2524A">Y</text>`:''}
+   ${S.design&&S.design.meas==='slow'?mark(X1)+mark(X2):''}
+   ${loop(lx+tw/2)}${loop(rx+tw/2)}
+   <g transform="translate(${cx},${yy})">${body}</g>
+   <text x="${cx}" y="${top-10}" font-size="10" text-anchor="middle" fill="var(--muted)">놓는 곳 · 0 cm</text>
+   <text x="${cx}" y="${bot+44}" font-size="10" text-anchor="middle" fill="var(--muted)">50 cm</text></svg>`;
+}
+function readout(r){
+  if(!r)return `<div class="lcd"><span class="small">측정 대기</span><span class="big">--.--</span></div>`;
+  if(r.res.stuck)return `<div class="status bad">자석이 판에 달라붙어 떨어지지 않아요.</div>`;
+  if(S.design.meas==='watch')return `<div class="lcd"><span class="small">초시계</span><span class="big">${fx(r.res.t,2)} s</span></div>`;
+  return `<div class="lcd"><span class="small">슬로모션 ${FPS} fps</span><span class="big">${r.res.f2-r.res.f1} 프레임</span></div>
+   <div class="frames"><span>20 cm 선</span><span>${r.res.f1}번째 프레임</span><span>45 cm 선</span><span>${r.res.f2}번째 프레임</span></div>`;
+}
+function renderRun(){
+  const pl=planRuns(),i=S.runs.length,p=pl[i],last=S.runs[i-1];
+  const list=pl.map((q,j)=>{const r=S.runs[j];const val=r?(r.res.stuck?'붙음':(S.design.meas==='watch'?fx(r.res.t,2)+' s':(r.res.f2-r.res.f1)+' 프레임')):'';
+    return `<div class="r ${j===i?'now':''} ${r?(r.res.stuck?'stk':'ok'):''}"><span>${condLabel(q)} · ${q.rep}회</span><b class="mono">${val}</b></div>`;}).join('');
+  const body=p?`<div class="status go">다음 시행: <b>${condLabel(p)}</b> · ${p.rep}회. 판 위 끝에서 ${OBJ[p.obj].name}을 가만히 놓아요.</div>
+     <div class="row"><button class="btn accent" data-act="run" ${S.anim?'disabled':''}>떨어뜨리고 재기</button><button class="btn ghost" data-act="runAll" ${i===0||S.anim?'disabled':''}>남은 시행 한꺼번에</button></div>`
+    :`<div class="status go">설계한 시행 ${pl.length}번을 모두 마쳤어요.</div><div class="row end"><button class="btn accent" data-act="toAn">결과 분석으로</button></div>`;
+  const ev=last&&!last.res.stuck?[last.res.rub?'자석이 판을 스치는 소리가 났어요.':'',last.res.chip?'자석이 바닥에 부딪혀 모서리가 조금 깨졌어요.':''].filter(Boolean):[];
+  return `<section class="panel"><div class="shelf-title"><h2>실험</h2><span class="fine">시행 ${i}/${pl.length} 마침</span></div>
+   <div class="bench"><div class="rigbox" id="rig">${rigSVG(p||(last&&last),last&&!p?1:0)}</div>
+    <div class="controls">${body}<div id="rd">${S.anim?'<div class="lcd"><span class="small">떨어지는 중</span><span class="big">…</span></div>':readout(last)}</div>
+     ${ev.length&&!S.anim?`<ul class="notes">${ev.map(e=>`<li class="note">${e}</li>`).join('')}</ul>`:''}
+     <p class="help">${S.design.meas==='watch'?'손을 놓는 순간 누르고, 바닥에 닿는 순간 다시 눌러요.':'영상을 한 프레임씩 넘기며 물체 아래 면이 표시선에 닿는 프레임을 읽어요. 프레임 수 ÷ 240이 걸린 시간이에요.'} 화면 속 낙하는 실제보다 빠르게 보여 줄 수 있어요.</p></div></div>
+   <h3>시행 기록</h3><div class="runlist">${list}</div>
+   <p class="safety"><b>안전</b> 떨어진 자석은 손으로 집기 전에 주변 철 물체부터 치우세요. 자석 두 개를 가까이 가져가지 마세요.</p></section>`;
+}
+function stopAnim(){if(S.anim){cancelAnimationFrame(S.anim.id);S.anim=null;}}
+function animate(r){
+  const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(reduce||r.res.stuck){render();return;}
+  const T=r.res.tTrue,dur=Math.min(T,2.4)*1000,vt=r.res.vt,t0=performance.now();
+  S.anim={id:0};render();
+  const step=ts=>{const f=Math.min(1,(ts-t0)/dur),t=f*T;
+    const tau=isFinite(vt)?vt/G:0,x=isFinite(vt)?vt*t-vt*tau*(1-Math.exp(-t/tau)):0.5*G*t*t;
+    const rig=$('#rig');if(rig)rig.innerHTML=rigSVG(r.p,Math.min(1,x/L));
+    if(f<1)S.anim.id=requestAnimationFrame(step);else{S.anim=null;render();}};
+  S.anim.id=requestAnimationFrame(step);
+}
+function doRun(){const p=planRuns()[S.runs.length];if(!p)return null;const res=simulate(p);const r={p,res};S.runs.push(r);
+  addLog('실험',`${shortLabel(p)} ${p.rep}회: ${res.stuck?'판에 붙음':(S.design.meas==='watch'?fx(res.t,2)+' s':(res.f2-res.f1)+' 프레임')}`);return r;}
+/* ---------- 4. 분석 ---------- */
+function groups(){
+  return conds().map(o=>{const rs=S.runs.filter(r=>r.p.key===o.key);const ok=rs.filter(r=>!r.res.stuck);
+    const vs=ok.map(r=>r.res.v);return {o,rs,stuck:rs.length&&!ok.length,n:ok.length,v:vs.length?mean(vs):null,sv:sd(vs),inv:vs.length?mean(vs.map(v=>1/v)):null};}).filter(g=>g.rs.length);
+}
+function linfit(pts){const n=pts.length;if(n<2)return null;const mx=pts.reduce((a,p)=>a+p[0],0)/n,my=pts.reduce((a,p)=>a+p[1],0)/n;
+  let sxy=0,sxx=0,syy=0;pts.forEach(([x,y])=>{sxy+=(x-mx)*(y-my);sxx+=(x-mx)**2;syy+=(y-my)**2;});if(!sxx)return null;
+  const b=sxy/sxx,a=my-b*mx,r2=syy?sxy*sxy/(sxx*syy):0;return {a,b,r2,n};}
+function plot(pts,fit,opt){
+  const W=520,H=280,Lm=64,R=14,T=12,B=40;if(!pts.length)return '';
+  let x0=Math.min(0,...pts.map(p=>p[0])),x1=Math.max(...pts.map(p=>p[0])),y0=Math.min(0,...pts.map(p=>p[1])),y1=Math.max(...pts.map(p=>p[1]));
+  const px=(x1-x0)*0.08||0.5,py=(y1-y0)*0.1||0.5;x1+=px;y1+=py;if(x0<0)x0-=px;
+  const X=x=>Lm+(x-x0)/(x1-x0)*(W-Lm-R),Y=y=>T+(y1-y)/(y1-y0)*(H-T-B);
+  const tick=(a,b,n)=>{const st=Math.pow(10,Math.floor(Math.log10((b-a)/n)));const m=[1,2,5,10].find(m=>(b-a)/(st*m)<=n)*st;const o=[];for(let v=Math.ceil(a/m)*m;v<=b+1e-12;v+=m)o.push(+v.toFixed(8));return {o,m};};
+  const tx=tick(x0,x1,6),ty=tick(y0,y1,5),dg=Math.max(0,-Math.floor(Math.log10(ty.m)));
+  const gx=tx.o.map(v=>`<line x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${H-B}" stroke="var(--rule)"/><text x="${X(v)}" y="${H-B+16}" font-size="11" text-anchor="middle" fill="var(--muted)">${String(v).replace('-','−')}</text>`).join('');
+  const gy=ty.o.map(v=>`<line x1="${Lm}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${Lm-6}" y="${Y(v)+4}" font-size="11" text-anchor="end" fill="var(--muted)">${v.toFixed(dg)}</text>`).join('');
+  const ln=fit?`<line x1="${X(x0)}" y1="${Y(fit.a+fit.b*x0)}" x2="${X(x1)}" y2="${Y(fit.a+fit.b*x1)}" stroke="var(--accent)" stroke-width="1.6" clip-path="url(#pc)"/>`:'';
+  const ref=opt.ref?`<line x1="${X(0)}" y1="${Y(0)}" x2="${X(x1)}" y2="${Y(opt.ref*x1)}" stroke="var(--muted)" stroke-dasharray="4 4" clip-path="url(#pc)"/>`:'';
+  const dots=pts.map(p=>`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="4" fill="${p[2]||'var(--ink)'}"/>${p[3]?`<text x="${X(p[0])+6}" y="${Y(p[1])-6}" font-size="11" fill="var(--ink)">${esc(p[3])}</text>`:''}`).join('');
+  return `<div class="plotwrap"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opt.label)}"><clipPath id="pc"><rect x="${Lm}" y="${T}" width="${W-Lm-R}" height="${H-T-B}"/></clipPath>${gx}${gy}<line x1="${Lm}" y1="${H-B}" x2="${W-R}" y2="${H-B}" stroke="var(--ink)"/><line x1="${Lm}" y1="${T}" x2="${Lm}" y2="${H-B}" stroke="var(--ink)"/>${ref}${ln}${dots}
+   <text x="${(Lm+W-R)/2}" y="${H-6}" font-size="12" text-anchor="middle" fill="var(--ink)">${opt.xl}</text><text x="14" y="${(T+H-B)/2}" font-size="12" text-anchor="middle" fill="var(--ink)" transform="rotate(-90 14 ${(T+H-B)/2})">${opt.yl}</text></svg></div>`;
+}
+const isFit=g=>g.o.obj==='mag'&&!g.stuck&&g.o.p!=='y'&&g.o.p!=='ac'&&!PL[g.o.p].ferro;
+function useOf(g){if(!(g.o.key in S.an.use))S.an.use[g.o.key]=isFit(g);return S.an.use[g.o.key];}
+function fitMat(){const Gs=groups().filter(g=>g.o.obj==='mag'&&!g.stuck&&g.o.p!=='y'&&useOf(g));return linfit(Gs.map(g=>[sigOf(g.o.p)/1e7,g.inv]));}
+function renderAnalysis(){
+  const d=S.design,Gs=groups();
+  if(!Gs.length)return `<section class="panel"><p>아직 끝난 시행이 없어요.</p></section>`;
+  const vl=d.meas==='watch'?'평균 속력 L/t (m/s)':'25 cm 구간 속력 (m/s)';
+  const tab=`<div class="tablewrap"><table><thead><tr><th>조건</th><th>시행</th><th>${vl}</th><th>표준편차</th><th>1/v (s/m)</th></tr></thead><tbody>${Gs.map(g=>`<tr><td>${condLabel(g.o)}</td><td class="mono">${g.rs.length}</td>${g.stuck?'<td colspan="3">판에 달라붙음</td>':`<td class="mono">${fx(g.v,3)}</td><td class="mono">${isNaN(g.sv)?'—':fx(g.sv,3)}</td><td class="mono">${fx(g.inv,2)}</td>`}</tr>`).join('')}</tbody></table></div>
+   <p class="fine">${d.meas==='watch'?'초시계로 잰 50 cm 전체 시간 t로 v = 0.50 m ÷ t를 구했어요. 처음에 속력이 붙는 구간도 들어 있어요.':'20 cm 선부터 45 cm 선까지 0.25 m를 (프레임 차 ÷ 240) s 동안 지난 평균 속력이에요.'} 1/v는 시행마다 구한 값의 평균이에요.</p>`;
+  let graph='';
+  const mags=Gs.filter(g=>g.o.obj==='mag'&&!g.stuck);
+  if(d.mode==='mat'){
+    if(!P('card'))graph=`<ul class="notes"><li class="note">전도도 자료가 없어서 가로축을 숫자로 둘 수 없어요. 1/v가 큰 순서대로 판을 늘어놓고, 그 순서가 무엇과 관련 있을지 생각해 보세요.</li></ul>
+      <p>${[...mags].sort((a,b)=>b.inv-a.inv).map(g=>`${PL[g.o.p].name} <span class="mono">${fx(g.inv,2)}</span>`).join(' &gt; ')}</p>`;
+    else{const fit=fitMat();
+      const pts=mags.map(g=>[g.o.p==='y'?null:sigOf(g.o.p)/1e7,g.inv,g.o.p==='y'?'#D2524A':(useOf(g)?'var(--accent)':'var(--muted)'),PL[g.o.p].name]).filter(p=>p[0]!==null);
+      const yG=mags.find(g=>g.o.p==='y');let yHtml='';
+      if(yG){const est=fit&&fit.b>0?(yG.inv-fit.a)/fit.b:null;
+        yHtml=`<h3>금속판 Y의 전도도</h3><p class="help">직선 1/v = a + b·σ 에 Y의 1/v를 넣으면 σ = (1/v − a) ÷ b 예요.</p>
+         <p>Y의 1/v = <span class="mono">${fx(yG.inv,2)} s/m</span> → 추정 전도도 ${est!==null?`<span class="mono">${fx(est,2)}×10⁷ S/m</span>`:'직선이 있어야 구할 수 있어요'}</p>
+         <div class="reveal ${S.an.showY?'open':''}">${S.an.showY?`키트 설명서에 적힌 금속판 Y는 <b>${S.env.Y.name}</b>, 전도도 <b class="mono">${fx(S.env.Y.sig/1e7,1)}×10⁷ S/m</b>예요.${est!==null?` 추정값과 ${fx((est*1e7-S.env.Y.sig)/S.env.Y.sig*100,0)} % 차이가 나요.`:''}`:`추정을 마쳤으면 실제 값과 비교해 보세요. <button class="btn ghost sm" data-act="showY">Y의 정체 확인</button>`}</div>`;}
+      graph=`${plot(pts,fit,{label:'1/v와 판의 전기 전도도 그래프',xl:'전기 전도도 σ (×10⁷ S/m)',yl:'1/v (s/m)'})}
+       <div class="legend"><span><i style="background:var(--accent)"></i>직선 맞춤에 넣은 점</span><span><i style="background:var(--muted)"></i>뺀 점</span></div>
+       <p class="help">자석이 일정한 속력으로 떨어질 때는 무게와 자기 브레이크 힘이 같아요. 브레이크 힘이 F = k·v라면 v = Mg ÷ k, 곧 1/v = k ÷ Mg예요. k가 전도도에 비례한다면 1/v도 전도도에 대해 직선이 되고, 이 직선은 원점을 지나야 해요.</p>
+       <div class="cls">${mags.filter(g=>g.o.p!=='y').map(g=>`<span>${PL[g.o.p].name}</span>${chip('use',g.o.key,useOf(g)?'맞춤에 넣음':'맞춤에서 뺌',useOf(g))}`).join('')}</div>
+       ${fit?`<div class="stats"><div class="stat"><span class="k">기울기 b</span><span class="v">${fx(fit.b,3)}</span></div><div class="stat"><span class="k">절편 a</span><span class="v">${fx(fit.a,3)}</span></div><div class="stat"><span class="k">R²</span><span class="v">${fit.r2.toFixed(3)}</span></div></div>`:'<p class="help">맞춤에 넣은 점이 두 개 이상 있어야 직선을 그을 수 있어요.</p>'}
+       ${yHtml}`;}
+  }else if(d.mode==='thick'){
+    const pts=mags.map(g=>[g.o.th,g.inv,'var(--accent)',g.o.th+' mm']),g1=mags.find(g=>g.o.th===1);
+    graph=`${plot(pts,null,{label:'1/v와 판 두께 그래프',xl:'판 두께 d (mm)',yl:'1/v (s/m)',ref:g1?g1.inv:0})}
+     <div class="legend"><span><i style="background:var(--muted)"></i>점선: 1 mm 결과에서 두께에 비례한다고 가정한 선</span></div>
+     <p class="help">판을 아주 얇은 층이 겹친 것으로 보면, 층마다 맴돌이 전류가 흘러 브레이크를 보태요. 그런데 바깥쪽 층은 자석에서 더 멀어요. 점들이 점선과 어떻게 다른지 보세요.</p>
+     ${g1?`<p>${mags.filter(g=>g.o.th>1).map(g=>`두께 ${g.o.th} mm: 1/v가 1 mm의 <span class="mono">${fx(g.inv/g1.inv,2)}</span>배`).join(' · ')}</p>`:''}`;
+  }else{
+    const pts=mags.map(g=>[g.o.c,g.inv,'var(--accent)',g.o.c+' mm']),gmin=[...mags].sort((a,b)=>a.o.c-b.o.c)[0];
+    graph=`${plot(pts,null,{label:'1/v와 간격 그래프',xl:'판과 자석 사이 간격 (mm)',yl:'1/v (s/m)'})}
+     <p class="help">자석의 자기장은 멀어질수록 빠르게 약해져요. 간격이 조금만 늘어도 브레이크가 얼마나 약해지는지 보세요.</p>
+     ${gmin?`<p>${mags.filter(g=>g!==gmin).map(g=>`간격 ${g.o.c} mm: 1/v가 ${gmin.o.c} mm의 <span class="mono">${fx(g.inv/gmin.inv,2)}</span>배`).join(' · ')}</p>`:''}`;
+  }
+  const ctrl=Gs.find(g=>g.o.obj==='alc');
+  const ctrlHtml=ctrl?`<section class="panel"><h2>비교 실험: 알루미늄 조각</h2><p>같은 ${PL[ctrl.o.p].name} 사이에서 알루미늄 조각의 속력은 <span class="mono">${fx(ctrl.v,2)} m/s</span>, 자석은 <span class="mono">${(()=>{const g=mags.find(m=>m.o.p===ctrl.o.p&&m.o.th===ctrl.o.th&&m.o.c===ctrl.o.c);return g?fx(g.v,2):'—';})()} m/s</span>예요. 50 cm를 자유 낙하하면 약 ${fx(Math.sqrt(2*L/G),2)} s 걸려요.</p>
+    <p class="help">알루미늄 조각은 전기가 잘 통하지만 자기장을 만들지 않아요. 판 속을 지나는 자기장이 변하지 않으면 맴돌이 전류도 생기지 않아요.</p></section>`:'';
+  return `<section class="panel"><h2>결과 분석</h2>${tab}</section>
+   <section class="panel"><h2>그래프로 브레이크 세기 비교하기</h2>${graph}</section>${ctrlHtml}
+   <section class="panel"><h2>생각해 볼 질문</h2><ol class="qs">${questions().map(q=>`<li>${q}</li>`).join('')}</ol>
+    <div class="field"><label for="errIn"><h3>오차 원인</h3></label><textarea id="errIn" data-an="err" placeholder="반응 시간, 자석이 가운데에서 치우친 정도, 판과 스친 것 등 이번 결과에 영향을 준 것을 적어 보세요">${esc(S.an.err)}</textarea></div>
+    <div class="field"><label for="conIn"><h3>나의 결론</h3></label><textarea id="conIn" data-an="concl" placeholder="자기 브레이크의 세기는 무엇에 따라 달라졌나요? 근거가 된 값도 함께 적어 보세요">${esc(S.an.concl)}</textarea></div></section>
+   <section class="panel"><h2>키트 실험으로 넘어갈 때</h2><ul class="notes">
+    <li>이 화면에서 고른 조작 변인, 간격, 측정 방법, 반복 횟수를 키트 실험 계획에 그대로 옮겨 적어요.</li>
+    <li>두 판은 스탠드에 세운 뒤 간격 막대를 끼워 위아래 간격을 똑같이 맞추고, 수직인지 먼저 확인해요.</li>
+    <li>슬로모션으로 잴 때는 판 옆 20 cm · 45 cm 선이 화면에 함께 나오게 스마트폰을 판 정면에 고정해요.</li>
+    <li class="note">네오디뮴 자석은 아이가 삼키면 매우 위험해요. 쓰고 나면 개수를 세어 상자에 넣고, 어린 동생이 있는 곳에 두지 마세요. 자석끼리 부딪히면 깨진 조각이 튈 수 있어요.</li></ul></section>
+   <section class="panel"><h2>보고서 초안</h2><pre class="report" id="report"></pre><div class="row end"><button class="btn ghost" data-act="copy">복사하기</button></div></section>`;
+}
+function questions(){
+  const d=S.design,Gs=groups(),q=[];
+  if(d.mode==='mat'){
+    q.push('전기가 잘 통하는 판일수록 자석이 느리게 떨어졌나요? 맴돌이 전류가 커지는 까닭을 옴의 법칙으로 설명해 보세요.');
+    if(Gs.some(g=>g.o.p==='ac'))q.push('아크릴판 사이에서도 판 속을 지나는 자기장은 변해요. 그런데 왜 브레이크가 걸리지 않았을까요?');
+    if(Gs.some(g=>g.stuck))q.push('철판에서는 자석이 판에 달라붙었어요. 이 현상은 자기 브레이크와 어떤 점에서 다른 힘인가요?');
+    if(P('card')&&Gs.some(g=>g.o.p==='ss'||g.o.p==='ac'))q.push('스테인리스판이나 아크릴판 점은 직선과 잘 맞았나요? 50 cm 안에서 자석이 일정한 속력에 도달할 시간이 있었는지 생각해 보세요.');
+    if(P('card'))q.push('1/v와 전도도 직선의 절편은 0에 가까웠나요? 0이 아니라면 어떤 까닭이 있을까요?');
+  }else if(d.mode==='thick')q.push('판을 두 배 두껍게 해도 1/v가 두 배가 되지 않았다면, 그 까닭을 자석과 판 바깥쪽 층 사이의 거리로 설명해 보세요.');
+  else q.push('간격이 1 mm에서 2 mm로 늘었을 때 1/v는 몇 분의 1로 줄었나요? 자석 중심에서 판까지의 거리로 따지면 몇 배가 된 것인지 함께 계산해 보세요.');
+  if(d.meas==='watch')q.push('초시계로 50 cm 전체 시간을 잴 때 빨리 떨어지는 조건일수록 상대 오차가 커져요. 반응 시간 0.1 s가 0.4 s 낙하에서는 몇 %인가요?');
+  else q.push('처음 20 cm를 빼고 잰 까닭은 무엇인가요? 0 cm부터 쟀다면 빨리 떨어지는 조건의 속력은 어떻게 나왔을까요?');
+  if(!P('spacer'))q.push('간격을 손으로 맞췄어요. 조건마다 간격이 달랐다면 재료나 두께의 차이와 어떻게 구별할 수 있을까요?');
+  if(S.runs.some(r=>r.res.rub))q.push('자석이 판을 스친 시행이 있었어요. 그 시행의 값은 다른 시행보다 컸나요, 작았나요? 평균에 넣어도 될까요?');
+  if(d.reps===1)q.push('조건마다 한 번만 쟀어요. 자석이 매번 정확히 가운데로 떨어지지 않는다면 한 번 잰 값을 얼마나 믿을 수 있을까요?');
+  q.push('자석이 일정한 속력으로 떨어지는 동안 줄어드는 중력 퍼텐셜 에너지는 어디로 갔을까요? 자기 브레이크가 쓰이는 놀이기구나 열차를 떠올려 보세요.');
+  return q;
+}
+function fillReport(){
+  const el=$('#report');if(!el)return;const d=S.design,Gs=groups();
+  const fit=d.mode==='mat'&&P('card')?fitMat():null,yG=Gs.find(g=>g.o.p==='y'&&!g.stuck);
+  const L2=['PHY3-18 금속판 사이로 떨어지는 자석, 무엇이 브레이크를 걸까 · 실험 기록',`준비물: ${[...S.picked].map(i=>IT[i].name).join(', ')}`,
+   `조작 변인: ${{mat:'판의 재료',thick:'판의 두께',gap:'판과 자석 사이 간격'}[d.mode]} · 간격: ${P('spacer')?(d.mode==='gap'?d.cs.join(', ')+' mm':d.c+' mm'):'손으로 맞춤'} · 측정: ${d.meas==='watch'?'초시계 50 cm':'슬로모션 240 fps, 20~45 cm'} · 반복 ${d.reps}회`,
+   `가설: ${d.hypo||'(기록 없음)'}`,`설계 이유: ${d.why||'(기록 없음)'}`,'측정값:',
+   ...Gs.map(g=>`  ${condLabel(g.o)}: ${g.stuck?'판에 붙음':`v ${fx(g.v,3)} m/s, 1/v ${fx(g.inv,2)} s/m (${g.n}회)`}`),
+   fit?`직선 맞춤: 1/v = ${fx(fit.a,3)} + ${fx(fit.b,3)}·σ(×10⁷ S/m), R² ${fit.r2.toFixed(3)}`:'',
+   fit&&yG&&fit.b>0?`금속판 Y 추정 전도도: ${fx((yG.inv-fit.a)/fit.b,2)}×10⁷ S/m`:'',
+   `오차 원인: ${S.an.err}`,'실험 메모:',...S.log.filter(e=>e.kind==='memo').map(e=>`  [${e.t} ${e.where}] ${e.text}`),`나의 결론: ${S.an.concl}`];
+  el.textContent=L2.filter(x=>x!=='').join('\n');
+}
+/* ---------- 기록지 ---------- */
+function isUsed(id){const d=S.design;if(!d)return false;const cs=conds();
+  if(PLATE_IDS.includes(id))return cs.some(o=>o.p===id);
+  return ({mag:1,alc:cs.some(o=>o.obj==='alc'),stand:1,spacer:1,sponge:1,tape:d.meas==='slow',phone:d.meas==='slow',watch:d.meas==='watch',card:d.mode==='mat'})[id]||false;}
+function renderNB(){
+  const d=S.design,parts=[];
+  parts.push(`<section><h3>고른 준비물</h3>${S.picked.size?`<ul class="kit">${[...S.picked].map(id=>`<li class="${S.step>=1&&d?(isUsed(id)?'use':'off'):''}">${ico(id)}<span>${esc(IT[id].name)}</span></li>`).join('')}</ul>`:'<p class="fine">아직 고른 것이 없어요.</p>'}</section>`);
+  if(P('card'))parts.push(`<section><h3>전기 전도도 자료 카드 (20 ℃)</h3><div class="card"><table><tbody>${['cu','al','br','ss','ac'].map(p=>`<tr><td>${PL[p].name}</td><td class="mono">${PL[p].sig?fx(PL[p].sig/1e7,2)+'×10⁷':'≈ 0'}</td></tr>`).join('')}<tr><td>철판</td><td class="mono">약 1×10⁷ · 강자성</td></tr></tbody></table><p class="fine">단위 S/m · 금속판 Y는 라벨이 없어요.</p></div></section>`);
+  if(d&&S.step>=1)parts.push(`<section><h3>설계</h3><dl class="dl"><dt>바꿀 것</dt><dd>${{mat:'재료',thick:'두께',gap:'간격'}[d.mode]} · ${conds().length}조건</dd><dt>간격</dt><dd>${P('spacer')?(d.mode==='gap'?d.cs.join('·')+' mm':d.c+' mm'):'손으로'}</dd><dt>측정</dt><dd>${d.meas==='watch'?'초시계':'슬로모션'}</dd><dt>반복</dt><dd>${d.reps}회</dd></dl></section>`);
+  if(S.runs.length)parts.push(`<section><h3>측정값</h3><table class="nbtable"><thead><tr><th>조건</th><th>${d.meas==='watch'?'t (s)':'프레임'}</th></tr></thead><tbody>${S.runs.map(r=>`<tr><td>${shortLabel(r.p)} ${r.p.rep}</td><td class="mono">${r.res.stuck?'붙음':(d.meas==='watch'?fx(r.res.t,2):(r.res.f2-r.res.f1))}</td></tr>`).join('')}</tbody></table></section>`);
+  parts.push(`<section><h3>기록</h3><ul class="entries">${S.log.slice(-14).map(e=>`<li class="${e.kind}"><time>${e.t}</time><span>${esc(e.text)} <small>${esc(e.where)}</small></span></li>`).join('')||'<li><time></time><span class="fine">아직 기록이 없어요.</span></li>'}</ul></section>`);
+  $('#nbdyn').innerHTML=parts.join('');
+}
+/* ---------- 이벤트 ---------- */
+function bindStep(){
+  const app=$('#app');
+  app.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{const id=b.dataset.pick;if(P(id)){S.picked.delete(id);addLog('준비물',`${IT[id].name} 뺌`);}else{S.picked.add(id);addLog('준비물',`${IT[id].name} 고름`);}render();});
+  app.querySelectorAll('[data-set]').forEach(b=>b.onclick=()=>{if(b.disabled)return;const g=b.dataset.set,v=b.dataset.val,d=S.design;
+    if(g==='use'){S.an.use[v]=!S.an.use[v];addLog('분석','직선 맞춤에 넣을 점 바꿈');render();return;}
+    d[g]=['c','reps'].includes(g)?+v:(g==='control'?v==='1':v);render();});
+  app.querySelectorAll('[data-tog]').forEach(b=>b.onclick=()=>{const v=b.dataset.tog,d=S.design;d.plates=d.plates.includes(v)?d.plates.filter(x=>x!==v):[...d.plates,v];render();});
+  app.querySelectorAll('[data-togc]').forEach(b=>b.onclick=()=>{const v=+b.dataset.togc,d=S.design;d.cs=d.cs.includes(v)?d.cs.filter(x=>x!==v):[...d.cs,v];render();});
+  app.querySelectorAll('textarea[data-txt]').forEach(t=>t.oninput=()=>{S.design[t.dataset.txt]=t.value;});
+  app.querySelectorAll('textarea[data-an]').forEach(t=>t.oninput=()=>{S.an[t.dataset.an]=t.value;fillReport();});
+  app.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>act(b.dataset.act,b));
+  fillReport();
+}
+function act(a,b){
+  const d=S.design;
+  if(a==='toDesign'){if(!d)S.design=defaultDesign();else{const pl=pickedPlates();
+      d.plates=d.plates.filter(P);if(!d.plates.length)d.plates=pl.slice();
+      if(!P(d.tplate))d.tplate=P('cu')?'cu':(P('al')?'al':'');if(d.mode==='thick'&&!d.tplate)d.mode='mat';
+      if(!P(d.gplate))d.gplate=pl[0];if(d.mode==='gap'&&!P('spacer'))d.mode='mat';
+      if(d.meas==='slow'&&!(P('phone')&&P('tape')))d.meas='watch';if(d.meas==='watch'&&!P('watch'))d.meas='slow';if(!P('alc'))d.control=false;}
+    addLog('준비물','준비물 확정');go(1);}
+  else if(a==='toRun'){S.runs=[];S.an.use={};addLog('설계',`${{mat:'재료',thick:'두께',gap:'간격'}[d.mode]} 비교 · ${d.meas==='watch'?'초시계':'슬로모션'} · ${d.reps}회`);go(2);}
+  else if(a==='run'){if(S.anim)return;const r=doRun();if(r)animate(r);}
+  else if(a==='runAll'){stopAnim();while(S.runs.length<planRuns().length)doRun();render();}
+  else if(a==='toAn')go(3);
+  else if(a==='showY'){S.an.showY=true;addLog('분석','금속판 Y의 정체 확인');render();}
+  else if(a==='copy'){const t=$('#report').textContent;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{b.textContent='복사했어요';},()=>{b.textContent='직접 선택해 복사하세요';});}
+}
+$('#navBack').onclick=()=>{if(S.step>0)go(S.step-1);};
+$('#navReset').onclick=()=>{if(confirm('처음부터 다시 할까요? 기록지 내용도 지워져요.')){stopAnim();S=fresh();go(0);}};
+$('#memoAdd').onclick=()=>{const m=$('#memo'),v=m.value.trim();if(!v)return;addLog(['준비물','설계','실험','분석'][S.step],v,'memo');m.value='';renderNB();fillReport();};
+const nb=$('#nb');$('#nbtoggle').onclick=()=>nb.classList.add('open');$('#nbclose').onclick=()=>nb.classList.remove('open');
+{const dd=new Date();$('#nbdate').textContent=`${dd.getFullYear()}. ${dd.getMonth()+1}. ${dd.getDate()}.`;}
+setSteps();render();
+})();
+</script>
+</body>
+</html>

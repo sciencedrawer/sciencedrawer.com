@@ -1,0 +1,571 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
+.sdfoot{display:flex;align-items:center;gap:8px;margin-top:4px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.sdfoot .rev{display:none}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .sdfoot .std{display:none}:root:not([data-theme="light"]) .sdfoot .rev{display:block}}
+:root[data-theme="dark"] .sdfoot .std{display:none}:root[data-theme="dark"] .sdfoot .rev{display:block}
+</style></head><body>
+<meta name="sdlab-version" content="2026-12-17">
+<title>세 사람 중 누가 감염됐을까</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@700;800&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<style>
+/* Layout: field bench + sticky notebook; 4-step sequence (shared with BIO301) */
+:root{
+  --bg:#F7F4EE;        /* bench resin, faint green-grey */
+  --surface:#FFFFFF;
+  --surface-2:#FBFAF7;
+  --ink:#0F1A2D;
+  --muted:#565D69;
+  --line:#E4DED3;
+  --accent:#1D6B53;    /* oxygen-bubble green */
+  --accent-soft:#E3F1EB;
+  --potato:#E9D59A;
+  --s2:#B8601A;
+  --s3:#2F5FC0;
+  --ok:#1F7A55;
+  --warn:#A55A00;
+  --warn-soft:#FBEFDD;
+  --glass:#DCE9EE;
+  --glass-edge:#8FA7B1;
+  --liquid:#E9F2F5;
+  --bench:#C9D2CE;
+  --paper:#FFFFFF;
+  --tint:#BCDCE7;
+  --sheet:#FFFFFF;
+  --rule:#A9AEB6;--nbline:#EFE9DE;
+  --f-display:"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --f-body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F1A2D;--surface:#17243B;--surface-2:#202C42;--ink:#F3F0EA;--muted:#A7B0BE;--line:#2B3A55;
+    --accent:#74D1B1;--accent-soft:#284350;--potato:#BFA35E;--s2:#E8A24A;--s3:#82A8F2;--ok:#5CC897;--warn:#E8A24A;--warn-soft:#33270F;
+    --glass:#24343A;--glass-edge:#6F8C97;--liquid:#2A3B42;--bench:#2A3336;--paper:#E9EEEC;--tint:#3A6270;--sheet:#17243B;--rule:#2B3A55;--nbline:#1E2B44;color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F1A2D;--surface:#17243B;--surface-2:#202C42;--ink:#F3F0EA;--muted:#A7B0BE;--line:#2B3A55;
+  --accent:#74D1B1;--accent-soft:#284350;--potato:#BFA35E;--s2:#E8A24A;--s3:#82A8F2;--ok:#5CC897;--warn:#E8A24A;--warn-soft:#33270F;
+  --glass:#24343A;--glass-edge:#6F8C97;--liquid:#2A3B42;--bench:#2A3336;--paper:#E9EEEC;--tint:#3A6270;--sheet:#17243B;--rule:#2B3A55;--nbline:#1E2B44;color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{background:var(--bg);color:var(--ink)}
+body{font-family:var(--f-body);font-size:15px;line-height:1.6;padding-inline:16px;padding-block:20px 48px}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:20px;align-items:start}
+#app{display:flex;flex-direction:column;gap:20px;min-width:0}
+/* notebook */
+.nb{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);max-height:calc(100vh - 24px);overflow:auto;background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:14px;
+  background-image:linear-gradient(var(--nbline) 1px,transparent 1px);background-size:100% 26px;background-position:0 12px}
+.nb-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.nb section{display:flex;flex-direction:column;gap:6px}
+.nb h3{font-size:13px}
+.kit{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.kit li{display:flex;align-items:center;gap:5px;font-size:12px;line-height:1.3;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:3px 6px 3px 3px;min-width:0}
+.kit li .ico{width:26px;height:26px;flex:none}
+.kit li.off{opacity:.45;text-decoration:line-through}
+.kit li.use{border-color:var(--ink)}
+.dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:12.5px;margin:0}
+.dl dt{color:var(--muted)}.dl dd{margin:0;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.nbtable{width:100%;min-width:0;font-size:12px;background:var(--surface);border-radius:6px}
+.nbtable th,.nbtable td{padding:4px 5px}
+.entries{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:12.5px}
+.entries li{display:grid;grid-template-columns:38px 1fr;gap:6px;line-height:1.45}
+.entries time{font-family:var(--f-mono);color:var(--muted);font-size:11px;padding-top:1px}
+.entries li.memo span{color:var(--accent);font-weight:500}
+.entries small{color:var(--muted);font-size:11px}
+.memo-in{display:flex;flex-direction:column;gap:6px}
+.memo-in textarea{min-height:56px;background:var(--surface);font-size:13.5px}
+.nbtoggle{display:none}
+.nbclose{display:none}
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr}
+  .nb{position:fixed;left:0;right:0;bottom:0;top:auto;max-height:78vh;z-index:30;border-radius:14px 14px 0 0;transform:translateY(105%);transition:transform .25s ease;box-shadow:0 -8px 30px rgba(0,0,0,.18);padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+  .nb.open{transform:none}
+  .nbtoggle{display:flex;position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:25;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+  .nbclose{display:inline-flex}
+}
+/* icons */
+svg.ico{fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+svg.ico .f{fill:var(--tint);stroke:none}
+svg.ico .red{fill:#D2524A;stroke:none}
+svg.ico .lab{fill:var(--surface);stroke-width:1}
+svg.ico .lt{fill:var(--ink);stroke:none;font:600 6.5px var(--f-mono)}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.25}
+h1{font-size:clamp(24px,5vw,34px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:20px;font-weight:800}
+h3{font-size:15px;font-weight:700}
+p{margin:0}
+.eyebrow{font-family:var(--f-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.lede{color:var(--muted);max-width:60ch}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+
+header{display:flex;flex-direction:column;gap:8px}
+.brand{display:flex;align-items:center;gap:8px}
+.brand-mark{width:18px;height:14px;border:2px solid var(--ink);border-radius:2px;position:relative}
+.brand-mark::after{content:"";position:absolute;left:5px;right:5px;top:4px;height:2px;background:var(--accent)}
+
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{counter-increment:s;font-size:12px;color:var(--muted);border-top:3px solid var(--line);padding-top:6px;min-width:0}
+.steps li::before{content:counter(s) " ";font-family:var(--f-mono);font-weight:600}
+.steps li.on{color:var(--ink);border-color:var(--accent);font-weight:600}
+.steps li.done{color:var(--ink);border-color:var(--ink)}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.shelf-title{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.item{all:unset;box-sizing:border-box;cursor:pointer;background:var(--surface-2);border:1.5px solid var(--line);border-radius:8px;padding:8px 10px 8px 6px;display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-items:center;min-width:0}
+.item .ico{width:44px;height:44px}
+.item div{display:flex;flex-direction:column;gap:1px;min-width:0}
+.item b{font-weight:600;font-size:14px;line-height:1.35}
+.item span{font-size:12px;color:var(--muted);line-height:1.4}
+.topnav{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.topnav .btn{padding:7px 12px;font-size:13px}
+.item[aria-pressed="true"]{border-color:var(--ink);background:var(--surface);box-shadow:inset 0 0 0 1px var(--ink)}
+.item[aria-pressed="true"] b::before{content:"✓ ";color:var(--accent)}
+.item:focus-visible,.btn:focus-visible,.chip:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.btn{all:unset;box-sizing:border-box;cursor:pointer;font-family:var(--f-body);font-weight:600;font-size:14px;padding:10px 16px;border-radius:8px;background:var(--ink);color:var(--bg);text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.accent{background:var(--accent);color:#fff}
+.btn[disabled]{opacity:.38;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row.end{justify-content:flex-end}
+
+.notes{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.notes li{font-size:13.5px;padding:8px 10px;border-radius:6px;background:var(--surface-2);border-left:3px solid var(--muted)}
+.notes li.block{border-color:var(--accent);background:var(--accent-soft)}
+.notes li.note{border-color:var(--warn);background:var(--warn-soft)}
+
+.field{display:flex;flex-direction:column;gap:8px;padding-block:12px;border-top:1px solid var(--line)}
+.field:first-of-type{border-top:0;padding-top:0}
+.field .help{font-size:12.5px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{all:unset;box-sizing:border-box;cursor:pointer;padding:6px 12px;border-radius:999px;border:1.5px solid var(--line);font-size:13.5px;font-family:var(--f-mono)}
+.chip.txt{font-family:var(--f-body)}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+input[type=text],textarea{font:inherit;color:var(--ink);background:var(--surface-2);border:1.5px solid var(--line);border-radius:6px;padding:8px 10px;width:100%}
+textarea{min-height:72px;resize:vertical}
+.rangeval{font-family:var(--f-mono);font-weight:600}
+
+/* analysis */
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:440px}
+th,td{text-align:right;padding:7px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+th{font-weight:600;color:var(--muted);font-size:12px}
+td:first-child,th:first-child{text-align:left}
+td.mono{font-family:var(--f-mono)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.stat{background:var(--surface-2);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.stat .k{font-size:12px;color:var(--muted)}
+.stat .v{font-family:var(--f-mono);font-size:19px;font-weight:600;font-variant-numeric:tabular-nums}
+.qs{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px}
+.qs li{padding-left:2px}
+pre.report{white-space:pre-wrap;font-family:var(--f-mono);font-size:12.5px;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:12px;margin:0;max-height:300px;overflow:auto}
+.curve svg{width:100%;height:auto;display:block}
+.fine{font-size:12px;color:var(--muted)}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+.chip.sm{padding:4px 9px;font-size:12px}
+.ver{font-size:10.5px;letter-spacing:.04em;color:var(--muted);text-transform:none;margin-left:6px}
+.btn.nbtoggle,.btn.nbclose{display:none}
+@media (max-width:900px){.btn.nbtoggle{display:flex}.btn.nbclose{display:inline-flex}}
+.safety{font-size:13px;border-left:3px solid var(--warn);background:var(--warn-soft);padding:8px 10px;border-radius:6px}
+body{word-break:keep-all;overflow-wrap:anywhere}.shelf-title{flex-wrap:wrap}
+.sdback{display:inline-flex;align-items:center;gap:6px;font-family:var(--f-mono);font-size:12px;letter-spacing:.06em;color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 12px;align-self:flex-start}
+.sdback:hover,.sdback:focus-visible{color:var(--ink);border-color:var(--ink)}
+.cond{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.cond div{background:var(--surface-2);border-radius:6px;padding:6px 9px;font-size:12.5px;display:flex;flex-direction:column}
+.cond div b{font-family:var(--f-mono);font-weight:600;font-size:13px}
+.cond div.iv{background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
+.cond div span{color:var(--muted);font-size:11.5px}
+.trial-wrap{display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:640px){.trial-wrap{grid-template-columns:1fr}.trial-wrap .vessel{max-width:200px;margin:0 auto}}
+.vessel svg{width:100%;height:auto;display:block}
+.readout{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.readout .lcd{font-family:var(--f-mono);font-size:26px;font-weight:600;background:#1E2A22;color:#B9F5C8;padding:4px 12px;border-radius:6px;letter-spacing:.04em}
+.proc{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:3px;font-size:13px}
+.proc li.warn{color:var(--warn)}
+.tag{display:inline-block;font-size:11.5px;padding:1px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.tag.bad{border-color:var(--warn);color:var(--warn)}
+tr.ex td{opacity:.45;text-decoration:line-through}
+.calc input{max-width:90px;text-align:right;font-family:var(--f-mono);padding:5px 6px}
+.calc .row{gap:6px}
+input.bad{border-color:var(--warn);background:var(--warn-soft)}
+input.good{border-color:var(--ok)}
+.chart svg{width:100%;max-width:560px;height:auto;display:block}
+.stainbox{display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:13px}
+.stainbox svg{width:120px;height:auto}
+.levelchips .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.timebar{height:8px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);overflow:hidden}
+.timebar i{display:block;height:100%;background:var(--accent)}
+.kv{display:flex;justify-content:space-between;gap:8px;font-size:13px}
+.kv b{font-family:var(--f-mono);font-weight:600}
+</style>
+<style>
+.plate svg{width:100%;height:auto;display:block}
+.trial-wrap{grid-template-columns:240px minmax(0,1fr)}
+@media (max-width:640px){.trial-wrap{grid-template-columns:1fr}.trial-wrap .plate{max-width:260px;margin:0 auto}}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12.5px}
+.reveal{border:1px dashed var(--line);border-radius:8px;padding:10px 12px;font-size:13.5px}
+</style>
+<div class="wrap">
+  <a class="sdback" href="index.html#BIO3">← SD-Lab · BIO3</a>
+  <header>
+    <div class="brand"><span class="eyebrow">과학자의 서랍 · 온라인 실험실 · 생명과학 · BIO3-04<span class="ver">v2026-12-17</span></span></div>
+    <h1>세 사람 중 누가 감염됐을까</h1>
+    <p class="lede">Researcher, 진단 키트는 바이러스 단백질(항원)에 딱 맞게 달라붙는 항체로 감염 여부를 가려요. 오늘은 홈판 위에서 항원–항체 반응을 단계별로 진행해 사람 1·2·3의 시료를 진단하고, 감염됐다면 항원이 얼마나 들어 있는지도 추정해 보세요. 어디까지가 '음성'인지 기준을 정하는 것도 여러분 몫이에요. 여기서 세운 설계를 들고 키트 실험으로 넘어가면 됩니다.</p>
+  </header>
+  <ol class="steps" id="steps"><li>준비물</li><li>실험 설계</li><li>실험</li><li>결과 분석</li></ol>
+  <div class="topnav"><button class="btn ghost" id="navBack">← 이전 단계</button><button class="btn ghost" id="navReset">처음부터 다시</button></div>
+  <div class="layout">
+    <main id="app"></main>
+    <aside class="nb" id="nb" aria-label="실험 기록지">
+      <div class="nb-head"><div><span class="eyebrow">실험 기록지</span><h3 id="nbdate"></h3></div><button class="btn ghost nbclose" id="nbclose">닫기</button></div>
+      <div id="nbdyn" style="display:flex;flex-direction:column;gap:14px"></div>
+      <section class="memo-in">
+        <label class="fine" for="memo">메모 · 관찰한 것, 고민한 것, 바꾸고 싶은 것</label>
+        <textarea id="memo" placeholder="예: 세척을 안 했더니 음성 표준도 연하게 파래졌다"></textarea>
+        <button class="btn" id="memoAdd">메모 남기기</button>
+      </section>
+    </aside>
+  </div>
+  <button class="btn nbtoggle" id="nbtoggle">기록지 열기</button>
+  <footer class="sdfoot"><span class="std"><svg style="height:20px;width:auto;display:block" xmlns="http://www.w3.org/2000/svg" width="16" height="16" aria-label="과학자의 서랍 심볼" role="img" viewBox="0 0 16 16"><title>과학자의 서랍 심볼</title><!--! Science Drawer / 과학자의 서랍 symbol, final 2026-10-27: drawer front + brass cup pull + reagent droplet. 16-unit grid.--><rect width="16" height="16" fill="#0F1A2D" rx="3.5"/><path fill="#FFF" d="M2.35 7h11.3c.33 0 .6.27.6.6v5.3a.6.6 0 0 1-.6.6H2.35a.6.6 0 0 1-.6-.6V7.6c0-.33.27-.6.6-.6"/><path fill="#D4A23A" d="M5.5 9.3h5v.6c0 1.08-1.12 1.95-2.5 1.95s-2.5-.87-2.5-1.95ZM8 .9c.21 2.12 1.15 2.81 1.15 3.85 0 .64-.51 1.15-1.15 1.15s-1.15-.51-1.15-1.15c0-1.04.94-1.73 1.15-3.85"/></svg></span><span class="rev"><svg style="height:20px;width:auto;display:block" xmlns="http://www.w3.org/2000/svg" width="16" height="16" aria-label="과학자의 서랍 심볼 — 반전" role="img" viewBox="0 0 16 16"><title>과학자의 서랍 심볼 — 반전</title><!--! Science Drawer / 과학자의 서랍 symbol, final 2026-10-27: drawer front + brass cup pull + reagent droplet. 16-unit grid.--><path fill="#FFF" d="M2.35 7h11.3c.33 0 .6.27.6.6v5.3a.6.6 0 0 1-.6.6H2.35a.6.6 0 0 1-.6-.6V7.6c0-.33.27-.6.6-.6"/><path fill="#D4A23A" d="M5.5 9.3h5v.6c0 1.08-1.12 1.95-2.5 1.95s-2.5-.87-2.5-1.95ZM8 .9c.21 2.12 1.15 2.81 1.15 3.85 0 .64-.51 1.15-1.15 1.15s-1.15-.51-1.15-1.15c0-1.04.94-1.73 1.15-3.85"/></svg></span><span>과학자의 서랍</span></footer>
+</div>
+<script>
+(function(){
+"use strict";
+const $=(s,el=document)=>el.querySelector(s);
+const app=$('#app');
+const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fx=(n,d=1)=>Number(n).toFixed(d);
+const num=v=>parseFloat(String(v).replace(',','.').replace(/[^\d.eE-]/g,''));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const sum=a=>a.reduce((x,y)=>x+y,0);
+const mean=a=>a.length?sum(a)/a.length:NaN;
+const sd=a=>{if(a.length<2)return NaN;const m=mean(a);return Math.sqrt(sum(a.map(x=>(x-m)*(x-m)))/(a.length-1));};
+
+/* ---------- 준비물 ---------- */
+const ITEMS={
+ plate:{name:'홈판 24홈',spec:'홈마다 반응'},
+ drop1:{name:'스포이트 1개',spec:'하나로 모두 넣기'},
+ dropM:{name:'스포이트 여러 개',spec:'시약·시료마다 따로'},
+ pip:{name:'눈금 피펫 1 mL',spec:'0.01 mL 눈금 · 희석용'},
+ tubes:{name:'작은 시험관 6개',spec:'희석 시료 만들기'},
+ wash:{name:'세척병 (완충액)',spec:'홈 헹구기'},
+ timer:{name:'타이머',spec:'초 단위'},
+ phone:{name:'스마트폰 색 측정 앱',spec:'파란색 세기 0~2.5'},
+ gloves:{name:'장갑',spec:'니트릴'},
+ lamp:{name:'알코올램프',spec:'가열용'},
+ scope:{name:'광학 현미경',spec:'100·400배'},
+ ab:{name:'모의 항체 (붙임용)',spec:'홈 바닥에 붙는 항체'},
+ det:{name:'검출 시약',spec:'효소가 달린 두 번째 항체'},
+ sub:{name:'진단 반응 시약',spec:'효소가 있으면 파랗게'},
+ neg:{name:'음성 표준 시료',spec:'항원 없음'},
+ pos:{name:'양성 표준 시료',spec:'항원 100 단위/mL'},
+ p1:{name:'사람 1 시료',spec:'정체 모름'},
+ p2:{name:'사람 2 시료',spec:'정체 모름'},
+ p3:{name:'사람 3 시료',spec:'정체 모름'},
+ buf:{name:'희석용 완충액',spec:'항원 없음'},
+ iodine:{name:'아이오딘 용액',spec:'녹말 검출'}
+};
+const TOOL_ORDER=['plate','drop1','dropM','pip','tubes','wash','timer','phone','gloves','lamp','scope'];
+const REAG_ORDER=['ab','det','sub','neg','pos','p1','p2','p3','buf','iodine'];
+const DISTRACT=['lamp','scope','iodine'];
+
+/* ---------- 모델 ----------
+   신호(파란색 세기, 흡광도 비슷한 0~2.5) = 바탕 + (최대−바탕)·C/(C50 + C) × 결합 단계 진행률 × 발색 진행률.
+   C50 = 20 단위/mL, 최대 2.0, 바탕은 세척 횟수에 따라 0.08/0.18/0.45 — 모두 자료 외 값(교육용 키트 설명서 확인 필요).
+   사람 시료의 실제 농도는 세션마다 섞어 배정: 35, 0.8, 0 단위/mL. */
+const SMAX=2.0,C50=20,TB=4,TS=6;
+const SAMPLE={neg:{name:'음성 표준',C:0,need:'neg'},s1:{name:'양성 표준 ×1',C:100,need:'pos'},s10:{name:'양성 표준 ×1/10',C:10,need:'pos',dil:true},s100:{name:'양성 표준 ×1/100',C:1,need:'pos',dil:true},s1000:{name:'양성 표준 ×1/1000',C:0.1,need:'pos',dil:true},buf:{name:'완충액만 (바탕)',C:0,need:'buf'},p1:{name:'사람 1',need:'p1'},p2:{name:'사람 2',need:'p2'},p3:{name:'사람 3',need:'p3'}};
+const SORDER=['neg','buf','s1000','s100','s10','s1','p1','p2','p3'];
+let TRUTH;
+function shuffleTruth(){const v=[35,0.8,0];for(let i=v.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[v[i],v[j]]=[v[j],v[i]];}TRUTH={p1:v[0],p2:v[1],p3:v[2]};}
+const concOf=k=>SAMPLE[k].C!==undefined?SAMPLE[k].C:TRUTH[k];
+const VARS={
+ sample:{label:'넣는 시료',short:'시료',opts:()=>SORDER.filter(k=>P(SAMPLE[k].need)&&(!SAMPLE[k].dil||(P('buf')&&P('tubes')))),fmt:k=>SAMPLE[k].name,ax:k=>SAMPLE[k].name.replace('양성 표준 ','양성').replace('음성 표준','음성').replace('완충액만 (바탕)','바탕')},
+ wash:{label:'단계 사이 세척 횟수',short:'세척',opts:()=>P('wash')?[0,1,3]:[0],fmt:v=>v+'회',ax:v=>v+'회'},
+ tbind:{label:'결합 단계마다 기다리는 시간',short:'결합 시간',opts:()=>[1,5,10],fmt:v=>v+'분',ax:v=>v+'분'},
+ tsub:{label:'반응 시약을 넣고 읽기까지 시간',short:'발색 시간',opts:()=>[2,5,10,20],fmt:v=>v+'분',ax:v=>v+'분'},
+ drops:{label:'항체·검출 시약 방울 수',short:'방울',opts:()=>[1,2,4],fmt:v=>v+'방울',ax:v=>v+'방울'}
+};
+const IV_ORDER=['sample','wash','tbind','tsub','drops'];
+const WHY={sample:'표준 시료로 기준을 세우고, 같은 조건에서 사람 시료를 비교해요.',wash:'달라붙지 않은 검출 시약이 홈에 남으면 어떻게 될까요?',tbind:'항원과 항체가 만나 결합하는 데에도 시간이 걸려요.',tsub:'효소는 시간이 지날수록 색을 계속 만들어요. 바탕도 함께 진해질까요?',drops:'홈 바닥에 붙은 항체가 적으면 잡을 수 있는 항원도 적어요.'};
+const MEAS={app:{name:'파란색 세기 (색 측정 앱)',unit:'',d:2},eye:{name:'눈으로 본 색 (0~4단계)',unit:'단계',d:0}};
+
+let S;
+function newSession(){S={step:0,picked:new Set(),checked:null,design:null,run:null,log:[],ans:{},reveal:false};shuffleTruth();}
+newSession();
+const P=id=>S.picked.has(id);
+function setSteps(){
+  [...$('#steps').children].forEach((li,i)=>{li.className=i===S.step?'on':(i<S.step?'done':'');});
+  const b=$('#navBack'); b.disabled=S.step===0;
+  b.textContent=['← 이전 단계','← 준비물로','← 설계로','← 실험으로'][S.step];
+}
+function go(step){S.step=step;setSteps();render();window.scrollTo({top:0,behavior:'smooth'});}
+function render(){[renderPrep,renderDesign,renderRun,renderAnalysis][S.step]();renderNotebook();}
+const armed={};
+function twoTap(btn,key,label,armedLabel,fn){
+  if(armed[key]){clearTimeout(armed[key]);armed[key]=null;btn.textContent=label;fn();return;}
+  btn.textContent=armedLabel;
+  armed[key]=setTimeout(()=>{armed[key]=null;btn.textContent=label;},3500);
+}
+$('#navBack').onclick=function(){
+  if(S.step===0) return;
+  if(S.step===2&&S.run&&S.run.trials.length>0){
+    twoTap(this,'back','← 설계로','한 번 더 누르면 이번 실험 기록을 지우고 설계로 가요',()=>{log('실험을 멈추고 설계로 돌아감');S.run=null;go(1);});return;
+  }
+  if(S.step===2) S.run=null;
+  go(S.step-1);
+};
+$('#navReset').onclick=function(){twoTap(this,'reset','처음부터 다시','한 번 더 누르면 모든 기록이 지워져요',()=>{newSession();$('#memo').value='';go(0);});};
+function stamp(){const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
+function where(){return ['준비물','설계','실험','분석'][S.step];}
+function log(text,kind='auto'){S.log.push({t:stamp(),text,kind,where:where()});}
+
+
+/* ---------- 아이콘 ---------- */
+function ico(id){
+  const w=b=>`<svg class="ico" viewBox="0 0 44 44" aria-hidden="true">${b}</svg>`;
+  const bottle=t=>w(`<path d="M17 6h10v6l4 6v18a3 3 0 0 1-3 3H16a3 3 0 0 1-3-3V18l4-6z"/><path d="M14 24h16v12H14z" class="f" opacity=".7"/><rect class="lab" x="15" y="18" width="14" height="8" rx="1"/><text class="lt" x="22" y="24" text-anchor="middle">${t}</text>`);
+  const vial=t=>w(`<path d="M16 8h12v4h-1v22a5 5 0 0 1-10 0V12h-1z"/><path d="M17 22h10v12a5 5 0 0 1-10 0z" class="f"/><text class="lt" x="22" y="18" text-anchor="middle">${t}</text>`);
+  switch(id){
+    case 'plate':return w(`<rect x="6" y="12" width="32" height="20" rx="3"/>${[0,1,2,3].map(i=>[0,1].map(j=>`<circle cx="${12+i*7}" cy="${18+j*8}" r="2.5"/>`).join('')).join('')}`);
+    case 'drop1':return w(`<path d="M22 6v8M18 14h8l-2 18-2 6-2-6z"/><circle cx="22" cy="8" r="3" class="f"/>`);
+    case 'dropM':return w(`<path d="M15 10v6M12 16h6l-1 14-2 4-2-4zM29 10v6M26 16h6l-1 14-2 4-2-4z"/>`);
+    case 'pip':return w(`<path d="M21 4h2v30l-1 6-1-6z"/><path d="M19 12h6M19 18h6M19 24h6" opacity=".5"/>`);
+    case 'tubes':return w(`<path d="M10 8h6v24a3 3 0 0 1-6 0zM19 8h6v24a3 3 0 0 1-6 0zM28 8h6v24a3 3 0 0 1-6 0z"/>`);
+    case 'wash':return w(`<path d="M16 16h12l2 22H14z"/><path d="M22 16V8l8-2"/>`);
+    case 'timer':return w(`<circle cx="22" cy="24" r="12"/><path d="M22 24V17M19 8h6"/>`);
+    case 'phone':return w(`<rect x="13" y="6" width="18" height="32" rx="3"/><rect x="16" y="11" width="12" height="16" class="f"/>`);
+    case 'gloves':return w(`<path d="M14 38V20l-3-6 3-1 3 5V8h3v10V6h3v12V8h3v12l2-6 3 1-4 10v14z"/>`);
+    case 'lamp':return w(`<path d="M14 38h16l-2-14H16z"/><path d="M22 24v-6"/><path d="M22 18c-3-4 0-8 0-10 0 2 3 6 0 10z" class="red"/>`);
+    case 'scope':return w(`<path d="M14 38h20M22 38v-6M16 32h14"/><path d="M19 8l8 4-6 12-8-4z"/>`);
+    case 'ab':return bottle('Ab');case 'det':return bottle('검출');case 'sub':return bottle('발색');case 'buf':return bottle('완충');case 'iodine':return bottle('I₂');
+    case 'neg':return vial('−');case 'pos':return vial('+');case 'p1':return vial('1');case 'p2':return vial('2');case 'p3':return vial('3');
+  }
+  return w('');
+}
+function itemBtn(id){const t=ITEMS[id];return `<button class="item" data-id="${id}" aria-pressed="${P(id)}">${ico(id)}<div><b>${esc(t.name)}</b><span>${esc(t.spec)}</span></div></button>`;}
+function checkPrep(){
+  const blocks=[],notes=[];
+  if(!P('plate')) blocks.push('반응을 일으킬 그릇이 있어야 해요.');
+  if(!P('ab')) blocks.push('항원을 홈 바닥에 붙잡아 둘 것이 무엇일까요?');
+  if(!P('det')||!P('sub')) blocks.push('붙잡힌 항원을 눈에 보이는 색으로 바꾸려면 무엇과 무엇이 필요할까요?');
+  if(!['neg','pos','p1','p2','p3','buf'].some(P)) blocks.push('검사할 시료가 하나도 없어요.');
+  if(!P('drop1')&&!P('dropM')&&!P('pip')) blocks.push('시약과 시료를 홈에 옮길 도구가 있어야 해요.');
+  if(P('drop1')&&!P('dropM')) notes.push('스포이트 하나로 여러 시료를 옮기면, 앞 시료가 조금씩 남아 다음 홈에 섞여요.');
+  if(!P('wash')) notes.push('단계 사이에 홈을 헹굴 수 없어요. 달라붙지 않은 시약은 어떻게 될까요?');
+  if(!P('neg')) notes.push('음성 표준이 없으면 "색이 없는 상태"가 어느 정도인지 기준이 없어요.');
+  if(!P('pos')) notes.push('양성 표준이 없으면 반응이 제대로 일어났는지 확인할 수 없어요.');
+  if(P('pos')&&!(P('buf')&&P('tubes'))) notes.push('양성 표준을 묽혀 여러 농도를 만들려면 무엇이 더 필요할까요?');
+  if(P('pos')&&P('buf')&&P('tubes')&&!P('pip')) notes.push('스포이트로 희석하면 방울 크기가 매번 달라 희석 배수가 정확하지 않아요.');
+  if(!P('phone')) notes.push('색을 숫자로 잴 방법이 없어요. 눈으로 본 단계만 기록하게 돼요.');
+  if(!P('timer')) notes.push('단계마다 기다리는 시간을 무엇으로 맞출까요?');
+  if(!P('gloves')) notes.push('모의 시약이라도 피부에 묻히지 않아요.');
+  const dis=DISTRACT.filter(P); if(dis.length) notes.push(`항원–항체 검사에 꼭 필요할까요? ${dis.map(i=>ITEMS[i].name).join(', ')}`);
+  return {blocks,notes};
+}
+function renderPrep(){
+  const c=S.checked;
+  app.innerHTML=`<section class="panel">
+    <div><span class="eyebrow">1단계</span><h2>실험대에 올릴 준비물 고르기</h2></div>
+    <p class="lede">홈 바닥에 항체를 붙이고, 시료를 넣고, 검출 시약과 반응 시약으로 색을 내는 순서를 떠올리며 골라요. 필요 없는 것도 섞여 있어요.</p>
+    <div class="shelf-title"><h3>기구 선반</h3><span class="fine mono">${TOOL_ORDER.length}종</span></div><div class="items">${TOOL_ORDER.map(itemBtn).join('')}</div>
+    <div class="shelf-title"><h3>시약장과 시료함</h3><span class="fine mono">${REAG_ORDER.length}종</span></div><div class="items">${REAG_ORDER.map(itemBtn).join('')}</div>
+    ${c?`<ul class="notes">${c.blocks.map(b=>`<li class="block">${esc(b)}</li>`).join('')}${c.notes.map(n=>`<li class="note">${esc(n)}</li>`).join('')}${!c.blocks.length?'<li>실험을 설계할 수 있어요. 노트는 참고만 하세요.</li>':''}</ul>`:''}
+    <div class="row end"><span class="fine">고른 준비물 <span class="mono">${S.picked.size}</span>개</span><button class="btn ghost" id="check">준비물 점검</button><button class="btn" id="next" ${c&&!c.blocks.length?'':'disabled'}>실험 설계로</button></div>
+  </section>`;
+  app.querySelectorAll('.item').forEach(b=>b.onclick=()=>{const id=b.dataset.id;P(id)?S.picked.delete(id):S.picked.add(id);S.checked=null;renderPrep();renderNotebook();});
+  $('#check').onclick=()=>{S.checked=checkPrep();log(`준비물 점검: 필수 ${S.checked.blocks.length}건, 참고 ${S.checked.notes.length}건`);renderPrep();renderNotebook();};
+  $('#next').onclick=()=>{S.design=fixDesign(S.design||newDesign());log(`준비물 ${S.picked.size}개로 설계 시작`);go(1);};
+}
+
+/* ---------- 2. 설계 ---------- */
+function defCtrl(){const so=VARS.sample.opts();return {sample:so.includes('s10')?'s10':(so.includes('pos')?'s1':so[0]),wash:P('wash')?3:0,tbind:5,tsub:5,drops:2,meas:P('phone')?'app':'eye'};}
+function newDesign(){return {iv:null,levels:[],ctrl:defCtrl(),n:2,hypo:'',why:''};}
+function fixDesign(d){const b=defCtrl();IV_ORDER.forEach(k=>{if(!VARS[k].opts().includes(d.ctrl[k]))d.ctrl[k]=b[k];});if(!P('phone'))d.ctrl.meas='eye';if(d.iv&&VARS[d.iv].opts().length<2){d.iv=null;d.levels=[];}if(d.iv)d.levels=d.levels.filter(v=>VARS[d.iv].opts().includes(v));return d;}
+function ivAvail(){return IV_ORDER.filter(k=>VARS[k].opts().length>=2);}
+function estMin(d){const per=2*d.ctrl.tbind+d.ctrl.tbind+d.ctrl.tsub+3*d.ctrl.wash*0.5;return Math.round(per+Math.max(1,d.levels.length)*d.n*1.5);}
+function chips(f,opts,cur,fmt,multi=false,cls=''){return `<div class="chips ${cls}">${opts.map(o=>{const on=multi?cur.includes(o):cur===o;return `<button class="chip txt" data-f="${f}" data-v="${esc(String(o))}" aria-pressed="${on}">${esc(fmt(o))}</button>`;}).join('')}</div>`;}
+const parseOpt=(opts,s)=>opts.find(o=>String(o)===s);
+function renderDesign(){
+  const d=S.design,c=d.ctrl;
+  app.innerHTML=`<section class="panel">
+    <div><span class="eyebrow">2단계</span><h2>실험 설계</h2></div>
+    <p class="lede">홈 하나가 한 번의 측정이에요. 무엇을 바꾸고 무엇을 같게 둘지 정하세요. 잘못된 설계도 그대로 실험할 수 있어요.</p>
+    <div class="field"><h3>조작 변인 (하나만)</h3>${chips('iv',ivAvail(),d.iv,k=>VARS[k].label)}${d.iv?`<p class="help">${esc(WHY[d.iv])}</p>`:''}</div>
+    ${d.iv?`<div class="field"><h3>비교할 값 (2개 이상)</h3>${chips('lv',VARS[d.iv].opts(),d.levels,v=>VARS[d.iv].fmt(v),true,'levelchips')}</div>`:''}
+    <div class="field"><h3>통제 변인</h3>${IV_ORDER.filter(k=>k!==d.iv).map(k=>`<div style="display:flex;flex-direction:column;gap:4px"><span class="fine">${esc(VARS[k].label)}</span>${chips('c:'+k,VARS[k].opts(),c[k],v=>VARS[k].fmt(v))}</div>`).join('')}</div>
+    <div class="field"><h3>측정 방법</h3>${chips('meas',P('phone')?['app','eye']:['eye'],c.meas,k=>MEAS[k].name)}
+      <span class="fine">같은 조건 홈 수 (반복): <b class="rangeval" id="nval">${d.n}</b>개</span><input type="range" min="1" max="4" value="${d.n}" id="nrng" aria-label="반복 횟수">
+      <p class="fine">사용할 홈 <span class="mono">${Math.max(1,d.levels.length)*d.n}</span>개 / 24개</p></div>
+    <div class="field"><h3>가설과 설계 이유</h3>
+      <input type="text" id="hypo" placeholder="예: 세척을 하지 않으면 음성 시료도 파랗게 보여 거짓 양성이 생길 것이다" value="${esc(d.hypo)}">
+      <textarea id="why" placeholder="어떤 대조군을 넣었는지, 왜 그 값들을 골랐는지 적어 보세요">${esc(d.why)}</textarea></div>
+    <div class="row end"><span class="fine">예상 소요 약 <span class="mono">${estMin(d)}</span>분</span><button class="btn" id="start" ${d.iv&&d.levels.length>=2&&d.levels.length*d.n<=24?'':'disabled'}>이 설계로 실험 시작</button></div>
+  </section>`;
+  app.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{const f=b.dataset.f,s=b.dataset.v;
+    if(f==='iv'){d.iv=s;d.levels=[];}
+    else if(f==='lv'){const o=VARS[d.iv].opts();const v=parseOpt(o,s);const i=d.levels.indexOf(v);i>=0?d.levels.splice(i,1):d.levels.push(v);d.levels.sort((a,b)=>o.indexOf(a)-o.indexOf(b));}
+    else if(f==='meas'){c.meas=s;} else {const k=f.slice(2);c[k]=parseOpt(VARS[k].opts(),s);}
+    renderDesign();renderNotebook();});
+  $('#nrng').oninput=e=>{d.n=+e.target.value;$('#nval').textContent=d.n;};$('#nrng').onchange=()=>renderDesign();
+  $('#hypo').oninput=e=>d.hypo=e.target.value;$('#why').oninput=e=>d.why=e.target.value;$('#start').onclick=startRun;
+}
+
+/* ---------- 3. 실험 ---------- */
+function condFor(lv){const d=S.run.design;const c=Object.assign({},d.ctrl);c[d.iv]=lv;return c;}
+function startRun(){
+  const d=JSON.parse(JSON.stringify(S.design));const queue=[];let i=0;
+  for(let r=0;r<d.n;r++) d.levels.forEach(lv=>queue.push({i:++i,lv}));
+  S.run={design:d,queue,trials:[],cur:null,prevC:0};
+  log(`실험 시작: ${VARS[d.iv].short} ${d.levels.length}가지 × 홈 ${d.n}개`);go(2);
+}
+function simulate(c){
+  const k=c.sample;let C=concOf(k);
+  const steps={s10:1,s100:2,s1000:3}[k]||0;
+  if(steps) C*=Math.exp((P('pip')?0.05:0.25)*Math.sqrt(steps)*gauss());
+  const vcv=P('pip')&&!P('drop1')&&!P('dropM')?0.03:0.1;
+  let contam=0;if(P('drop1')&&!P('dropM')){contam=0.02*S.run.prevC;C+=contam;}
+  S.run.prevC=concOf(k);
+  const cap=(c.drops/(c.drops+0.7))/(2/2.7);
+  const fb=Math.pow((1-Math.exp(-c.tbind/TB))/(1-Math.exp(-5/TB)),2);
+  const dev=(1-Math.exp(-c.tsub/TS))/(1-Math.exp(-5/TS));
+  const spec=SMAX*Math.min(1.25,cap)*C/(C50/Math.min(1.25,cap)+C)*fb*dev;
+  const bg0={0:0.45,1:0.18,3:0.08}[c.wash], bsd={0:0.08,1:0.035,3:0.015}[c.wash];
+  const bg=bg0*Math.pow(c.tsub/5,0.8)+bsd*gauss();
+  let sig=Math.max(0.02,bg+spec*(1+vcv*gauss()));
+  sig=Math.min(2.5,sig);
+  const reading=c.meas==='app'?sig:clamp(Math.round(sig/0.45+0.35*gauss()),0,4);
+  return {sig,reading,contam:contam>0.05};
+}
+function wellSVG(sig){const a=clamp(sig/2.2,0,1);return `<svg viewBox="0 0 200 200" role="img" aria-label="반응이 끝난 홈"><circle cx="100" cy="100" r="88" fill="var(--surface-2)" stroke="var(--ink)" stroke-width="3"/><circle cx="100" cy="100" r="76" fill="#2F5FC0" opacity="${fx(a,2)}"/><circle cx="100" cy="100" r="76" fill="none" stroke="var(--glass-edge)" stroke-width="2"/></svg>`;}
+function runOne(){const R=S.run;const q=R.queue.shift();const c=condFor(q.lv);const s=simulate(c);const t={i:q.i,lv:q.lv,c,reading:s.reading,sig:s.sig,contam:s.contam,excluded:false};R.trials.push(t);R.cur=t;
+  log(`#${t.i} ${VARS[R.design.iv].ax(q.lv)} → ${fx(t.reading,MEAS[c.meas].d)}${MEAS[c.meas].unit?' '+MEAS[c.meas].unit:''}`);}
+function renderRun(){
+  const R=S.run,d=R.design,c=d.ctrl,t=R.cur;const done=R.trials.length,total=done+R.queue.length;
+  app.innerHTML=`<section class="panel">
+    <div><span class="eyebrow">3단계</span><h2>실험하고 기록하기</h2></div>
+    <p class="safety">모의 시약이라도 입이나 피부에 닿지 않게 하고, 장갑을 껴요.</p>
+    <ol class="proc"><li>홈에 모의 항체를 ${d.iv==='drops'?'정한':c.drops} 방울 넣고 ${d.iv==='tbind'?'정한 시간':c.tbind+'분'} 기다려요.${d.iv==='wash'||c.wash?' 세척해요.':''}</li>
+      <li>시료를 넣고 같은 시간 기다린 뒤${d.iv==='wash'||c.wash?' 세척하고':''}, 검출 시약을 넣고 또 기다려요.</li>
+      <li>반응 시약을 넣고 ${d.iv==='tsub'?'정한 시간':c.tsub+'분'} 뒤 ${c.meas==='app'?'앱으로 파란색 세기를 재요':'색을 0~4단계로 매겨요'}.</li></ol>
+    <div class="timebar" aria-hidden="true"><i style="width:${100*done/total}%"></i></div>
+    <div class="trial-wrap"><div class="plate">${wellSVG(t?t.sig:0)}<p class="fine" style="text-align:center">${t?`#${t.i} · ${esc(VARS[d.iv].fmt(t.lv))}`:'아직 측정 전'}</p></div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        ${t?`<div class="readout"><span class="lcd">${fx(t.reading,MEAS[c.meas].d)}</span><span>${esc(MEAS[c.meas].name)}</span></div>
+          ${t.contam?'<p class="note fine">스포이트 하나로 옮기느라 앞 홈의 시료가 조금 섞였어요.</p>':''}
+          <span class="tag ${t.excluded?'bad':''}">${t.excluded?'분석에서 제외됨':'분석에 포함'}</span><button class="btn ghost" id="excl">${t.excluded?'다시 포함하기':'이 홈 제외하기'}</button>`:'<p class="fine">첫 홈을 진행해 보세요.</p>'}
+        <p class="fine">진행 <span class="mono">${done}/${total}</span>${R.queue.length?` · 다음: ${esc(VARS[d.iv].fmt(R.queue[0].lv))}`:''}</p>
+        <div class="row">${R.queue.length?`<button class="btn accent" id="obs">다음 홈 진행</button><button class="btn ghost" id="all">남은 홈 모두</button>`:`<button class="btn" id="toAn">결과 분석으로</button>`}</div>
+      </div></div></section>`;
+  const ob=$('#obs');if(ob)ob.onclick=()=>{runOne();renderRun();renderNotebook();};
+  const al=$('#all');if(al)al.onclick=()=>{while(R.queue.length)runOne();renderRun();renderNotebook();};
+  const ta=$('#toAn');if(ta)ta.onclick=()=>{log('측정 끝, 분석 시작');go(3);};
+  const ex=$('#excl');if(ex)ex.onclick=()=>{t.excluded=!t.excluded;log(`#${t.i} ${t.excluded?'제외':'다시 포함'}`);renderRun();renderNotebook();};
+}
+
+/* ---------- 기록지 ---------- */
+function renderNotebook(){
+  const dt=new Date();$('#nbdate').textContent=`${dt.getFullYear()}. ${dt.getMonth()+1}. ${dt.getDate()} · 항원–항체 진단`;
+  const picked=[...S.picked];
+  let h=`<section><h3>준비물 <span class="fine mono">${picked.length}</span></h3>${picked.length?`<ul class="kit">${picked.map(id=>`<li>${ico(id)}<span>${esc(ITEMS[id].name)}</span></li>`).join('')}</ul>`:`<p class="fine">고르는 대로 여기에 쌓여요.</p>`}</section>`;
+  const d=S.run?S.run.design:(S.step>=1?S.design:null);
+  if(d&&d.iv){const c=d.ctrl;h+=`<section><h3>설계 조건</h3><dl class="dl"><dt>조작</dt><dd>${esc(VARS[d.iv].short)}: ${esc(d.levels.map(v=>VARS[d.iv].ax(v)).join(' / '))}</dd>${IV_ORDER.filter(k=>k!==d.iv).map(k=>`<dt>${esc(VARS[k].short)}</dt><dd>${esc(VARS[k].ax(c[k]))}</dd>`).join('')}<dt>측정</dt><dd>${esc(MEAS[c.meas].name)}</dd><dt>반복</dt><dd>${d.n}개</dd></dl>${d.hypo?`<p class="fine">가설: ${esc(d.hypo)}</p>`:''}</section>`;}
+  if(S.run&&S.run.trials.length){const dd=S.run.design;h+=`<section><h3>측정값</h3><table class="nbtable"><thead><tr><th>#</th><th>${esc(VARS[dd.iv].short)}</th><th>값</th></tr></thead><tbody>${S.run.trials.map(x=>`<tr class="${x.excluded?'ex':''}"><td class="mono">${x.i}</td><td>${esc(VARS[dd.iv].ax(x.lv))}</td><td class="mono">${fx(x.reading,MEAS[dd.ctrl.meas].d)}</td></tr>`).join('')}</tbody></table></section>`;}
+  h+=`<section><h3>기록</h3>${S.log.length?`<ul class="entries">${S.log.map(e=>`<li class="${e.kind}"><time>${e.t}</time><div><span>${esc(e.text)}</span> <small>· ${esc(e.where)}</small></div></li>`).join('')}</ul>`:`<p class="fine">실험하면서 생긴 일과 메모가 시간순으로 남아요.</p>`}</section>`;
+  $('#nbdyn').innerHTML=h;const memos=S.log.filter(e=>e.kind==='memo').length;$('#nbtoggle').textContent=`기록지 열기${memos?` · 메모 ${memos}`:''}`;
+}
+$('#memoAdd').onclick=()=>{const v=$('#memo').value.trim();if(!v){$('#memo').focus();return;}log(v,'memo');$('#memo').value='';renderNotebook();const nb=$('#nb');nb.scrollTop=nb.scrollHeight;};
+$('#nbtoggle').onclick=()=>$('#nb').classList.add('open');$('#nbclose').onclick=()=>$('#nb').classList.remove('open');
+
+/* ---------- 4. 분석 ---------- */
+function groupsOf(){const R=S.run,d=R.design;return d.levels.map(lv=>{const v=R.trials.filter(x=>x.lv===lv&&!x.excluded).map(x=>x.reading);return {lv,v,n:v.length,m:mean(v),s:sd(v)};});}
+function stdFit(G){const pts=G.filter(g=>g.n&&['s1','s10','s100','s1000'].includes(g.lv)).map(g=>[Math.log10(SAMPLE[g.lv].C),g.m]);
+  if(pts.length<2)return null;const mx=mean(pts.map(p=>p[0])),my=mean(pts.map(p=>p[1]));const sxx=sum(pts.map(p=>(p[0]-mx)**2));if(!sxx)return null;const m=sum(pts.map(p=>(p[0]-mx)*(p[1]-my)))/sxx;return {m,b:my-m*mx,pts};}
+function cutoffOf(G){const g=G.find(x=>x.lv==='neg'&&x.n>=2)||G.find(x=>x.lv==='buf'&&x.n>=2);return g?{v:g.m+3*g.s,from:g.lv,m:g.m,s:g.s}:null;}
+function barSVG(G,d,cut){
+  const W=520,H=250,L=44,B=46,T=14,Rr=10;const ymax=d.ctrl.meas==='app'?2.5:4;const bw=(W-L-Rr)/G.length;
+  const Y=v=>H-B-v/ymax*(H-B-T);let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="조건별 평균 신호">`;
+  for(let k=0;k<=5;k++){const v=ymax*k/5;s+=`<line x1="${L}" x2="${W-Rr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--muted)" font-family="var(--f-mono)">${fx(v,1)}</text>`;}
+  G.forEach((g,i)=>{const x=L+i*bw;if(g.n)s+=`<rect x="${x+bw*0.2}" y="${Y(g.m)}" width="${bw*0.6}" height="${H-B-Y(g.m)}" fill="var(--accent)" opacity=".8"/>`;g.v.forEach(v=>s+=`<circle cx="${x+bw/2}" cy="${Y(v)}" r="3" fill="var(--ink)" opacity=".5"/>`);
+    s+=`<text x="${x+bw/2}" y="${H-B+15}" text-anchor="middle" font-size="10.5" fill="var(--muted)">${esc(VARS[d.iv].ax(g.lv))}</text>`;});
+  if(cut) s+=`<line x1="${L}" x2="${W-Rr}" y1="${Y(cut.v)}" y2="${Y(cut.v)}" stroke="var(--warn)" stroke-dasharray="5 4"/><text x="${W-Rr}" y="${Y(cut.v)-4}" text-anchor="end" font-size="11" fill="var(--warn)">판정 기준 ${fx(cut.v,2)}</text>`;
+  return s+`<text x="${L}" y="${T-3}" font-size="11" fill="var(--muted)">${esc(MEAS[d.ctrl.meas].name)}</text></svg>`;
+}
+function curveSVG(fit,G){
+  const W=520,H=230,L=44,B=36,T=14,Rr=12;const X=v=>L+(v+1.5)/(2.5+1.5)*(W-L-Rr),Y=v=>H-B-v/2.5*(H-B-T);
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="표준 곡선">`;
+  [-1,0,1,2].forEach(v=>s+=`<line x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${H-B}" stroke="var(--line)"/><text x="${X(v)}" y="${H-B+15}" text-anchor="middle" font-size="11" fill="var(--muted)" font-family="var(--f-mono)">${[0.1,1,10,100][v+1]}</text>`);
+  fit.pts.forEach(p=>s+=`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="5" fill="var(--accent)"/>`);
+  s+=`<line x1="${X(-1.4)}" y1="${Y(clamp(fit.m*-1.4+fit.b,0,2.5))}" x2="${X(2.4)}" y2="${Y(clamp(fit.m*2.4+fit.b,0,2.5))}" stroke="var(--s3)" stroke-width="1.6"/>`;
+  G.filter(g=>g.n&&['p1','p2','p3'].includes(g.lv)).forEach(g=>s+=`<line x1="${L}" x2="${W-Rr}" y1="${Y(g.m)}" y2="${Y(g.m)}" stroke="var(--s2)" stroke-dasharray="3 3"/><text x="${L+4}" y="${Y(g.m)-3}" font-size="10.5" fill="var(--s2)">${SAMPLE[g.lv].name}</text>`);
+  return s+`<text x="${W-Rr}" y="${H-4}" text-anchor="end" font-size="11" fill="var(--muted)">항원 농도 (단위/mL, 로그 눈금)</text></svg>`;
+}
+function diagnose(G,d){
+  const out=[],c=d.ctrl,R=S.run;
+  if(d.n<2) out.push('홈이 조건마다 1개뿐이에요. 음성 시료의 흩어짐을 모르면 판정 기준(평균 + 3×표준편차)을 정할 수 없어요.');
+  if(d.iv==='sample'&&!d.levels.some(l=>l==='neg'||l==='buf')) out.push('음성 대조가 없어요. 사람 시료의 색이 "진짜 반응"인지 "원래 나는 바탕색"인지 구별할 기준이 없어요.');
+  if(d.iv==='sample'&&!d.levels.some(l=>l[0]==='s')) out.push('양성 표준이 없어요. 반응 자체가 실패해서 모두 음성으로 나왔을 가능성을 배제할 수 없어요.');
+  if(c.wash===0&&d.iv!=='wash') out.push('세척을 하지 않아 바탕색이 진하고 들쭉날쭉해요. 음성 시료도 양성처럼 보일 수 있어요(거짓 양성).');
+  if(c.tbind===1&&d.iv!=='tbind') out.push('결합 단계가 1분이면 항원과 항체가 충분히 만나지 못해 신호가 약해요. 낮은 농도의 감염을 놓칠 수 있어요(거짓 음성).');
+  if(c.tsub>=20&&d.iv!=='tsub') out.push('발색을 오래 두면 신호와 함께 바탕도 진해지고, 진한 홈은 측정 상한(2.5)에 닿아 차이가 사라져요.');
+  if(R.trials.some(t=>t.contam)) out.push('스포이트 하나로 시료를 옮겨 앞 홈 시료가 섞인 홈이 있어요. 진단 키트에서는 이것이 거짓 양성의 원인이 돼요.');
+  if(c.meas==='eye') out.push('눈으로 본 단계는 약한 신호를 구별하기 어려워요. 판정 기준을 숫자로 정하기도 어려워요.');
+  if(R.trials.some(t=>t.excluded)) out.push('제외한 홈이 있어요. 왜 제외했는지 기록지에 이유를 남겨 두세요.');
+  return out;
+}
+function questions(d){const q=['음성 표준과 양성 표준을 사람 시료와 함께 시험하는 까닭은 무엇인가요?','홈 바닥의 항체와 검출 시약의 항체는 각각 어떤 역할을 하나요? 항원이 없으면 왜 색이 나지 않나요?','단계 사이에 세척하는 까닭은 무엇인가요? 세척을 빼면 결과가 어떻게 달라질까요?'];
+  if(d.iv==='sample') q.push('사람 시료 중 판정 기준 근처에 있는 것이 있었나요? 그 사람에게 어떤 추가 검사를 권하겠어요?','"음성"이라는 결과가 "감염되지 않았다"와 같은 뜻일까요? 검출 한계와 연결해 설명해 보세요.');
+  if(d.iv==='wash') q.push('세척 횟수에 따라 바탕이 어떻게 변했나요? 거짓 양성과 어떤 관계가 있나요?');
+  if(d.iv==='tbind'||d.iv==='tsub') q.push('기다리는 시간을 늘리면 신호는 계속 커지나요? 시간을 정할 때 무엇을 함께 고려해야 할까요?');
+  q.push('신속 진단 키트(줄무늬형)와 이 방법의 공통점과 차이점을 적어 보세요.');return q;}
+function renderAnalysis(){
+  const R=S.run,d=R.design,c=d.ctrl,G=groupsOf();const app_=c.meas==='app';
+  const cut=app_&&d.iv==='sample'?cutoffOf(G):null;const fit=app_&&d.iv==='sample'?stdFit(G):null;
+  const persons=G.filter(g=>g.n&&['p1','p2','p3'].includes(g.lv));
+  app.innerHTML=`<section class="panel"><div><span class="eyebrow">4단계</span><h2>결과 분석</h2></div>
+    <div class="tablewrap"><table><thead><tr><th>${esc(VARS[d.iv].short)}</th><th>n</th><th>평균</th><th>표준편차</th><th>측정값</th></tr></thead><tbody>
+    ${G.map(g=>`<tr><td>${esc(VARS[d.iv].fmt(g.lv))}</td><td class="mono">${g.n}</td><td class="mono">${g.n?fx(g.m,2):'–'}</td><td class="mono">${g.n>1?fx(g.s,2):'–'}</td><td class="mono">${esc(g.v.map(v=>fx(v,MEAS[c.meas].d)).join(', '))}</td></tr>`).join('')}</tbody></table></div>
+    <div class="chart">${barSVG(G,d,cut)}</div></section>
+  ${d.iv==='sample'&&app_?`<section class="panel calc"><h3>판정 기준 정하고 진단하기</h3>
+    <p class="fine">흔히 쓰는 기준은 음성 시료 평균 + 3 × 표준편차예요. 이보다 높으면 양성, 낮으면 음성으로 판정해요.</p>
+    ${cut?'':'<p class="note fine">음성 표준(또는 완충액) 홈이 2개 이상 있어야 기준을 계산할 수 있어요.</p>'}
+    <div class="row"><label class="fine" for="a1">① 판정 기준값</label><input type="text" id="a1" value="${esc(S.ans.a1||'')}"></div>
+    ${persons.map(g=>`<div class="row"><span class="fine">${SAMPLE[g.lv].name} (평균 ${fx(g.m,2)})</span>${['양성','음성'].map(o=>`<button class="chip txt" data-j="${g.lv}" data-v="${o}" aria-pressed="${S.ans['j'+g.lv]===o}">${o}</button>`).join('')}</div>`).join('')}
+    ${fit?`<p class="fine">표준 곡선: 신호 = ${fx(fit.m,3)} × log₁₀(농도) + ${fx(fit.b,3)} (양성 표준 희석 ${fit.pts.length}점의 최소제곱 직선)</p><div class="chart">${curveSVG(fit,G)}</div>
+      <div class="row"><label class="fine" for="a2">② 양성으로 판정한 사람의 항원 농도 = 10^((신호 − 절편) ÷ 기울기)</label><input type="text" id="a2" value="${esc(S.ans.a2||'')}"><span>단위/mL</span></div>`:'<p class="fine">양성 표준을 2가지 이상 농도로 넣으면 표준 곡선으로 농도도 추정할 수 있어요.</p>'}
+    <button class="btn ghost" id="chk">확인</button><div id="chkout" class="fine"></div></section>`:''}
+  <section class="panel"><h3>설계 돌아보기</h3>${(()=>{const dg=diagnose(G,d);return dg.length?`<ul class="notes">${dg.map(t=>`<li class="note">${esc(t)}</li>`).join('')}</ul>`:'<p class="fine">눈에 띄는 설계 문제는 없어요.</p>';})()}
+    <h3>생각해 볼 질문</h3><ol class="qs">${questions(d).map(t=>`<li>${esc(t)}</li>`).join('')}</ol></section>
+  <section class="panel"><h3>세 사람의 실제 상태</h3>${S.reveal?`<div class="reveal">이번 세션에서 사람 1은 <b class="mono">${TRUTH.p1}</b>, 사람 2는 <b class="mono">${TRUTH.p2}</b>, 사람 3은 <b class="mono">${TRUTH.p3}</b> 단위/mL의 항원을 가지고 있었어요. 0.8 단위/mL인 사람은 실제로 감염됐지만 이 검사의 검출 한계 근처라, 조건에 따라 음성으로 나오기 쉬워요. 감염 초기처럼 항원이 적을 때 생기는 거짓 음성이에요. 키트 결과가 음성이어도 증상이 있으면 다시 검사하는 까닭이 여기에 있어요.</div>`:`<button class="btn ghost" id="rev">실제 상태 보기 (내 판정을 먼저 적은 뒤에)</button>`}</section>
+  <section class="panel"><h3>키트 실험으로 넘어갈 때</h3><ul class="notes">
+    <li>시약과 시료마다 스포이트를 따로 쓰고, 어떤 스포이트가 무엇용인지 라벨을 붙여요.</li>
+    <li>음성·양성 표준은 매번 함께 넣어요. 같은 홈판 안에서 비교해야 의미가 있어요.</li>
+    <li>스마트폰으로 색을 잴 때는 같은 조명, 같은 높이에서 찍어요. 흰 종이를 함께 찍어 기준으로 삼으면 좋아요.</li></ul>
+    <pre class="report" id="report">${esc(report(G,d,cut))}</pre><div class="row end"><button class="btn ghost" id="sel">보고서 초안 선택</button></div></section>`;
+  app.querySelectorAll('.chip[data-j]').forEach(b=>b.onclick=()=>{S.ans['j'+b.dataset.j]=b.dataset.v;S.ans.a1=($('#a1')||{}).value||S.ans.a1;S.ans.a2=($('#a2')||{}).value||S.ans.a2;renderAnalysis();});
+  const chk=$('#chk');if(chk)chk.onclick=()=>{S.ans.a1=$('#a1').value;if($('#a2'))S.ans.a2=$('#a2').value;const out=[];const a1=num(S.ans.a1);
+    if(cut) out.push(isFinite(a1)&&Math.abs(a1-cut.v)<=Math.max(0.01,cut.v*0.05)?'① 판정 기준 계산이 맞아요.':`① ${SAMPLE[cut.from].name} 평균 ${fx(cut.m,3)} + 3 × ${fx(cut.s,3)} = ${fx(cut.v,2)}`);
+    const C=cut?cut.v:a1;
+    persons.forEach(g=>{const j=S.ans['j'+g.lv];if(!j)return;const should=isFinite(C)?(g.m>C?'양성':'음성'):null;out.push(should?(j===should?`${SAMPLE[g.lv].name}: 기준과 맞는 판정이에요.`:`${SAMPLE[g.lv].name}: 평균 ${fx(g.m,2)}를 기준 ${fx(C,2)}과 다시 비교해 보세요.`):'');});
+    if(fit&&S.ans.a2){const pos=persons.filter(g=>S.ans['j'+g.lv]==='양성');if(pos.length){const g=pos[0];const est=Math.pow(10,(g.m-fit.b)/fit.m);const a2=num(S.ans.a2);out.push(isFinite(a2)&&Math.abs(Math.log10(a2/est))<0.08?`② ${SAMPLE[g.lv].name} 농도 추정이 맞아요 (약 ${fx(est,1)}).`:`② ${SAMPLE[g.lv].name}: 10^((${fx(g.m,2)} − ${fx(fit.b,3)}) ÷ ${fx(fit.m,3)}) ≈ ${fx(est,1)}`);}}
+    $('#chkout').innerHTML=out.filter(Boolean).map(esc).join('<br>');log('판정·농도 계산 확인');renderNotebook();};
+  const rev=$('#rev');if(rev)rev.onclick=()=>{S.reveal=true;log('세 사람의 실제 상태 확인');renderAnalysis();renderNotebook();};
+  $('#sel').onclick=()=>{const r=document.createRange();r.selectNodeContents($('#report'));const s=window.getSelection();s.removeAllRanges();s.addRange(r);};
+}
+function report(G,d,cut){const c=d.ctrl,L=[];L.push('[탐구 보고서 초안] 항원–항체 반응을 이용한 모의 진단');L.push('가설: '+(d.hypo||'(적지 않음)'));
+  L.push(`조작 변인: ${VARS[d.iv].label} — ${d.levels.map(v=>VARS[d.iv].ax(v)).join(', ')}`);L.push(`통제 변인: ${IV_ORDER.filter(k=>k!==d.iv).map(k=>VARS[k].short+' '+VARS[k].ax(c[k])).join(', ')}`);
+  L.push(`측정: ${MEAS[c.meas].name}, 조건마다 홈 ${d.n}개`);L.push('결과:');G.forEach(g=>L.push(`  ${VARS[d.iv].ax(g.lv)}: 평균 ${g.n?fx(g.m,2):'–'} (n=${g.n}${g.n>1?', SD '+fx(g.s,2):''})`));
+  if(cut)L.push(`판정 기준: ${fx(cut.v,2)} (${SAMPLE[cut.from].name} 평균 + 3SD)`);['p1','p2','p3'].forEach(k=>{if(S.ans['j'+k])L.push(`  ${SAMPLE[k].name} 판정: ${S.ans['j'+k]}`);});
+  L.push('설계 이유: '+(d.why||'(적지 않음)'));const memos=S.log.filter(e=>e.kind==='memo').map(e=>'  - '+e.text);if(memos.length){L.push('메모:');L.push(...memos);}return L.join('\n');}
+
+setSteps();render();
+})();
+</script>

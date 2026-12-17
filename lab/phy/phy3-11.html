@@ -1,0 +1,664 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="sdlab-version" content="2026-12-17">
+<title>상의 위치와 크기로 숨은 초점 거리 찾기 · PHY3-11</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@700;800&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<style>
+:root{
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+  --bg:#F7F4EE;--surface:#FFFFFF;--surface-2:#FBFAF7;--ink:#0F1A2D;--muted:#565D69;--line:#E4DED3;
+  --accent:#2F4AA0;--accent-soft:#E7EBF7;--s2:#B8601A;--s3:#2F5FC0;--ok:#1F7A55;--warn:#A55A00;--warn-soft:#FBEFDD;
+  --tint:#BCDCE7;--sheet:#FFFFFF;--rule:#A9AEB6;--nbline:#EFE9DE;
+  --lcd:#1E2B22;--lcd-ink:#9BE7B5;
+  --f-display:"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --f-body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F1A2D;--surface:#17243B;--surface-2:#202C42;--ink:#F3F0EA;--muted:#A7B0BE;--line:#2B3A55;
+    --accent:#93A9F2;--accent-soft:#2D3C5C;--s2:#E8A24A;--s3:#82A8F2;--ok:#5CC897;--warn:#E8A24A;--warn-soft:#33270F;
+    --tint:#3A6270;--sheet:#17243B;--rule:#2B3A55;--nbline:#1E2B44;--lcd:#0C130F;--lcd-ink:#8BE0A8;color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F1A2D;--surface:#17243B;--surface-2:#202C42;--ink:#F3F0EA;--muted:#A7B0BE;--line:#2B3A55;
+  --accent:#93A9F2;--accent-soft:#2D3C5C;--s2:#E8A24A;--s3:#82A8F2;--ok:#5CC897;--warn:#E8A24A;--warn-soft:#33270F;
+  --tint:#3A6270;--sheet:#17243B;--rule:#2B3A55;--nbline:#1E2B44;--lcd:#0C130F;--lcd-ink:#8BE0A8;color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+html,body{background:var(--bg);color:var(--ink)}
+body{margin:0;font-family:var(--f-body);font-size:15px;line-height:1.6;padding-inline:16px;padding-block:20px 48px}
+[hidden]{display:none!important}
+.sdback{display:inline-flex;align-items:center;gap:6px;font-family:var(--f-mono);font-size:12px;letter-spacing:.06em;color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 12px;align-self:flex-start}
+.sdback:hover,.sdback:focus-visible{color:var(--ink);border-color:var(--ink)}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:20px;align-items:start}
+#app{display:flex;flex-direction:column;gap:20px;min-width:0}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.25}
+h1{font-size:clamp(24px,5vw,34px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:20px;font-weight:800}
+h3{font-size:15px;font-weight:700}
+p{margin:0}
+.eyebrow{font-family:var(--f-mono);font-size:11px;letter-spacing:.08em;color:var(--muted)}
+.lede{color:var(--muted);max-width:64ch}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.fine{font-size:12px;color:var(--muted)}
+header{display:flex;flex-direction:column;gap:8px}
+.brand{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.brand-mark{width:18px;height:14px;border:2px solid var(--ink);border-radius:2px;position:relative}
+.brand-mark::after{content:"";position:absolute;left:5px;right:5px;top:4px;height:2px;background:var(--accent)}
+.ver{font-family:var(--f-mono);font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 6px}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{counter-increment:s;font-size:12px;color:var(--muted);border-top:3px solid var(--line);padding-top:6px;min-width:0}
+.steps li::before{content:counter(s) " ";font-family:var(--f-mono);font-weight:600}
+.steps li.on{color:var(--ink);border-color:var(--accent);font-weight:600}
+.steps li.done{color:var(--ink);border-color:var(--ink)}
+.topnav{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.topnav .btn{padding:7px 12px;font-size:13px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.shelf-title{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:8px}
+.item{all:unset;box-sizing:border-box;cursor:pointer;background:var(--surface-2);border:1.5px solid var(--line);border-radius:8px;padding:8px 10px 8px 6px;display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-items:center;min-width:0}
+.item .ico{width:44px;height:44px}
+.item div{display:flex;flex-direction:column;gap:1px;min-width:0}
+.item b{font-weight:600;font-size:14px;line-height:1.35}
+.item span{font-size:12px;color:var(--muted);line-height:1.4}
+.item[aria-pressed="true"]{border-color:var(--ink);background:var(--surface);box-shadow:inset 0 0 0 1px var(--ink)}
+.item[aria-pressed="true"] b::before{content:"✓ ";color:var(--accent)}
+.item:focus-visible,.btn:focus-visible,.chip:focus-visible,input:focus-visible,textarea:focus-visible,.cell:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{all:unset;box-sizing:border-box;cursor:pointer;font-family:var(--f-body);font-weight:600;font-size:14px;padding:10px 16px;border-radius:8px;background:var(--ink);color:var(--bg);text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.accent{background:var(--accent);color:#fff}
+.btn.sm{padding:6px 10px;font-size:13px}
+.btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn[disabled]{opacity:.38;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row.end{justify-content:flex-end}
+.notes{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.notes li{font-size:13.5px;padding:8px 10px;border-radius:6px;background:var(--surface-2);border-left:3px solid var(--muted)}
+.notes li.block{border-color:var(--accent);background:var(--accent-soft)}
+.notes li.note{border-color:var(--warn);background:var(--warn-soft)}
+.notes li.good{border-color:var(--ok)}
+.field{display:flex;flex-direction:column;gap:8px;padding-block:12px;border-top:1px solid var(--line)}
+.field:first-of-type{border-top:0;padding-top:0}
+.help{font-size:12.5px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{all:unset;box-sizing:border-box;cursor:pointer;padding:6px 12px;border-radius:999px;border:1.5px solid var(--line);font-size:13.5px;font-family:var(--f-mono)}
+.chip.txt{font-family:var(--f-body)}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sub{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.sub > .fine{min-width:96px}
+input[type=text],textarea,select{font:inherit;color:var(--ink);background:var(--surface-2);border:1.5px solid var(--line);border-radius:6px;padding:8px 10px;width:100%}
+select{width:auto}
+input.num{max-width:120px;font-family:var(--f-mono);text-align:right;padding:6px 8px}
+textarea{min-height:72px;resize:vertical}
+.safety{font-size:13px;border:1.5px solid var(--warn);background:var(--warn-soft);border-radius:8px;padding:8px 12px}
+.safety b{color:var(--warn)}
+/* run */
+.bench{display:grid;grid-template-columns:minmax(200px,300px) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:720px){.bench{grid-template-columns:1fr}}
+.rig{border:1px solid var(--line);border-radius:8px;background:var(--surface-2);overflow:hidden}
+.rig svg{width:100%;height:auto;display:block;max-height:440px}
+@media (max-width:720px){.rig svg{max-height:340px}}
+.controls{display:flex;flex-direction:column;gap:10px;min-width:0}
+.status{font-size:13.5px;background:var(--surface-2);border-radius:8px;padding:10px 12px;border:1px solid var(--line)}
+.status.go{border-color:var(--accent);background:var(--accent-soft)}
+.status.bad{border-color:var(--warn);background:var(--warn-soft)}
+.lcd{background:var(--lcd);color:var(--lcd-ink);font-family:var(--f-mono);font-variant-numeric:tabular-nums;border-radius:8px;padding:12px 14px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.lcd .big{font-size:clamp(26px,6vw,34px);font-weight:600;letter-spacing:.02em}
+.lcd .small{font-size:11px;opacity:.8}
+.grid-runs{display:grid;gap:4px;font-size:12.5px;overflow-x:auto}
+.cell{all:unset;box-sizing:border-box;cursor:pointer;border:1.5px solid var(--line);border-radius:6px;padding:5px 4px;text-align:center;font-family:var(--f-mono);background:var(--surface-2);min-width:0;font-size:12px}
+.cell.part{border-color:var(--accent)}
+.cell.done{background:var(--accent-soft);border-color:var(--accent)}
+.cell.fail{background:var(--warn-soft);border-color:var(--warn)}
+.cell.sel{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.grid-runs .hd{font-size:11px;color:var(--muted);text-align:center;align-self:end}
+.grid-runs .rl{font-size:12px;font-weight:600;align-self:center;min-width:0}
+.reads{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.reads li{font-family:var(--f-mono);font-size:12.5px;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:3px 8px}
+/* analysis */
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:420px}
+th,td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+th{font-weight:600;color:var(--muted);font-size:12px}
+td:first-child,th:first-child{text-align:left}
+td.mono{font-family:var(--f-mono)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.stat{background:var(--surface-2);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.stat .k{font-size:12px;color:var(--muted)}
+.stat .v{font-family:var(--f-mono);font-size:19px;font-weight:600;font-variant-numeric:tabular-nums}
+.qs{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px}
+pre.report{white-space:pre-wrap;font-family:var(--f-mono);font-size:12.5px;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:12px;margin:0;max-height:300px;overflow:auto}
+.plotwrap svg{width:100%;max-width:540px;height:auto;display:block}
+.calc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;font-size:13.5px}
+.calc .fine{grid-column:1/-1}
+.cls{display:grid;grid-template-columns:minmax(110px,1fr) auto;gap:6px 10px;align-items:center}
+/* notebook */
+.nb{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);max-height:calc(100vh - 24px);overflow:auto;background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:14px;
+  background-image:linear-gradient(var(--nbline) 1px,transparent 1px);background-size:100% 26px;background-position:0 12px}
+.nb-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.nb section{display:flex;flex-direction:column;gap:6px}
+.nb h3{font-size:13px}
+.kit{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.kit li{display:flex;align-items:center;gap:5px;font-size:12px;line-height:1.3;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:3px 6px 3px 3px;min-width:0}
+.kit li .ico{width:26px;height:26px;flex:none}
+.kit li.off{opacity:.45;text-decoration:line-through}
+.kit li.use{border-color:var(--ink)}
+.dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:12.5px;margin:0}
+.dl dt{color:var(--muted)}.dl dd{margin:0;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.nbtable{width:100%;min-width:0;font-size:11.5px;background:var(--surface);border-radius:6px}
+.nbtable th,.nbtable td{padding:3px 4px}
+.entries{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:12.5px}
+.entries li{display:grid;grid-template-columns:38px 1fr;gap:6px;line-height:1.45}
+.entries time{font-family:var(--f-mono);color:var(--muted);font-size:11px;padding-top:1px}
+.entries li.memo span{color:var(--accent);font-weight:500}
+.entries small{color:var(--muted);font-size:11px}
+.memo-in{display:flex;flex-direction:column;gap:6px}
+.memo-in textarea{min-height:56px;background:var(--surface);font-size:13.5px}
+.nbtoggle{display:none}.nbclose{display:none}
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr}
+  .nb{position:fixed;left:0;right:0;bottom:0;top:auto;max-height:78vh;z-index:30;border-radius:14px 14px 0 0;transform:translateY(105%);transition:transform .25s ease;box-shadow:0 -8px 30px rgba(0,0,0,.18);padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+  .nb.open{transform:none}
+  .nbtoggle{display:flex;position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:25;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+  .nbclose{display:inline-flex}
+}
+svg.ico{fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+svg.ico .f{fill:var(--tint);stroke:none}
+svg.ico .red{fill:#D2524A;stroke:none}
+svg.ico .blu{fill:#5577B8;stroke:none}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+/* ---------- PHY3-11 전용 ---------- */
+.railbox{border:1px solid var(--line);border-radius:8px;background:var(--surface-2);overflow-x:auto}
+.railbox svg{display:block;width:100%;min-width:520px;height:auto}
+.viewer{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:720px){.viewer{grid-template-columns:1fr}}
+.scr{border-radius:8px;overflow:hidden;border:1px solid var(--line);max-width:260px}
+.scr svg{display:block;width:100%;height:auto}
+.nudge{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.kv{display:flex;justify-content:space-between;gap:8px;font-size:13px}
+.kv b{font-family:var(--f-mono);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.verdict{font-size:13.5px;border-radius:8px;padding:10px 12px;border:1.5px solid var(--line);background:var(--surface-2)}
+.verdict.good{border-color:var(--ok)}
+.verdict.off{border-color:var(--warn);background:var(--warn-soft)}
+
+.sdfoot{display:flex;align-items:center;gap:8px;margin-top:4px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.sdfoot .rev{display:none}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .sdfoot .std{display:none}:root:not([data-theme="light"]) .sdfoot .rev{display:block}}
+:root[data-theme="dark"] .sdfoot .std{display:none}:root[data-theme="dark"] .sdfoot .rev{display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="sdback" href="index.html#PHY3">← SD-Lab · PHY3</a>
+  <header>
+    <div class="brand"><span class="eyebrow">PHY3-11 · 3F Research · 물리</span><span class="ver">v2026-12-17</span></div>
+    <h1>상의 위치와 크기로 숨은 초점 거리 찾기</h1>
+    <p class="lede">Researcher, 서랍에서 꺼낸 볼록 렌즈 X는 초점 거리 표기가 지워져 있어요. 광원과 렌즈 사이의 거리를 바꿔 가며 스크린에 맺히는 상의 위치와 크기를 재고, 그 값만으로 숨은 초점 거리를 찾아내 보세요. 여기서 세운 설계를 들고 키트 실험으로 넘어가면 됩니다.</p>
+  </header>
+  <ol class="steps" id="steps"><li>준비물</li><li>실험 설계</li><li>실험</li><li>결과 분석</li></ol>
+  <div class="topnav">
+    <button class="btn ghost" id="navBack">← 이전 단계</button>
+    <button class="btn ghost" id="navReset">처음부터 다시</button>
+  </div>
+  <div class="layout">
+    <main id="app"></main>
+    <aside class="nb" id="nb" aria-label="실험 기록지">
+      <div class="nb-head"><div><span class="eyebrow">실험 기록지</span><h3 id="nbdate"></h3></div><button class="btn ghost sm nbclose" id="nbclose">닫기</button></div>
+      <div id="nbdyn" style="display:flex;flex-direction:column;gap:14px"></div>
+      <section class="memo-in">
+        <label class="fine" for="memo">메모 · 관찰한 것, 고민한 것, 바꾸고 싶은 것</label>
+        <textarea id="memo" placeholder="예: 렌즈를 광원에 가깝게 둘수록 상이 멀리, 크게 맺혔다"></textarea>
+        <button class="btn" id="memoAdd">메모 남기기</button>
+      </section>
+    </aside>
+  </div>
+  <button class="btn nbtoggle" id="nbtoggle">기록지 열기</button>
+  <footer class="sdfoot"><span class="std"><svg style="height:20px;width:auto;display:block" xmlns="http://www.w3.org/2000/svg" width="16" height="16" aria-label="과학자의 서랍 심볼" role="img" viewBox="0 0 16 16"><title>과학자의 서랍 심볼</title><!--! Science Drawer / 과학자의 서랍 symbol, final 2026-10-27: drawer front + brass cup pull + reagent droplet. 16-unit grid.--><rect width="16" height="16" fill="#0F1A2D" rx="3.5"/><path fill="#FFF" d="M2.35 7h11.3c.33 0 .6.27.6.6v5.3a.6.6 0 0 1-.6.6H2.35a.6.6 0 0 1-.6-.6V7.6c0-.33.27-.6.6-.6"/><path fill="#D4A23A" d="M5.5 9.3h5v.6c0 1.08-1.12 1.95-2.5 1.95s-2.5-.87-2.5-1.95ZM8 .9c.21 2.12 1.15 2.81 1.15 3.85 0 .64-.51 1.15-1.15 1.15s-1.15-.51-1.15-1.15c0-1.04.94-1.73 1.15-3.85"/></svg></span><span class="rev"><!--SYMBOL-REV--></span><span>과학자의 서랍</span></footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+/* ---------- 광학 모형 (식·상수 근거는 검수 요청문) ----------
+   얇은 렌즈, 거리는 모두 렌즈 중심에서 잰 cm, 실물체·실상 양수:
+     1/a + 1/b = 1/f ,  배율 m = b/a ,  상의 크기 h' = m·h
+   스크린이 렌즈에서 s만큼 떨어져 있을 때 번짐 지름 c = D·|s − b|/b  (허상이면 c = D·(s + |b|)/|b|)
+   스크린 위 상의 크기(주광선) = h·s/a
+   광원(물체) = 광학 레일 0 cm의 화살표 무늬, 렌즈는 받침 눈금 a에 놓는다(놓을 때마다 ±0.08 cm 흔들림). */
+const RAIL=100;      // 광학 레일 길이 cm (자료 외 값)
+const H0=2.0;        // 화살표 무늬 높이 cm (자료 외 값)
+const APER=4.0;      // 렌즈 지름 cm (자료 외 값)
+const SCR=12;        // 스크린 한 변 cm (자료 외 값)
+const PLACE_SD=0.08; // 렌즈를 받침 눈금에 다시 놓을 때의 흔들림 cm (자료 외 값)
+const MISALIGN={obj:-0.8,scr:0.6}; // 중심 높이를 맞추지 않았을 때 광원·스크린 중심이 렌즈 축에서 벗어난 정도 cm (자료 외 값)
+
+const $=(s,el=document)=>el.querySelector(s);
+const app=$('#app');
+const rnd=Math.random;
+const gauss=()=>{let u=0,v=0;while(!u)u=rnd();while(!v)v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fx=(n,d=1)=>Number(n).toFixed(d);
+const num=v=>parseFloat(String(v).replace(',','.').replace(/[−–]/g,'-').replace(/[^\d.eE+-]/g,''));
+const shuffle=a=>{const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;};
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
+
+/* ---------- 준비물 ---------- */
+const TOOLS=[
+ {id:'rail',name:'광학 레일',spec:'0–100 cm · 1 mm 눈금'},
+ {id:'lamp',name:'LED 광원',spec:'화살표 무늬 높이 2.0 cm · 0 cm에 고정'},
+ {id:'lensX',name:'볼록 렌즈 X',spec:'초점 거리 표기 지워짐 · 지름 4 cm'},
+ {id:'lensC',name:'볼록 렌즈',spec:'표기 f = 10 cm · 지름 4 cm'},
+ {id:'lensV',name:'오목 렌즈',spec:'표기 f = −10 cm · 지름 4 cm'},
+ {id:'screen',name:'흰 스크린',spec:'12 × 12 cm · 받침 포함'},
+ {id:'grid',name:'모눈 투명판',spec:'0.2 cm 칸 · 스크린에 겹침'},
+ {id:'ruler',name:'자',spec:'30 cm · 1 mm 눈금'},
+ {id:'curtain',name:'암막 커튼',spec:'실험실 조명 가리기'},
+ {id:'mirror',name:'평면거울',spec:'10 × 15 cm'},
+ {id:'prism',name:'삼각 프리즘',spec:'크라운 유리'},
+ {id:'laser',name:'레이저 포인터',spec:'빨강 650 nm · 1 mW 미만'},
+ {id:'thermo',name:'온도계',spec:'알코올 · 0.5 °C'},
+ {id:'caliper',name:'버니어 캘리퍼스',spec:'0.05 mm · 최대 150 mm'}
+];
+const ALL={};TOOLS.forEach(t=>ALL[t.id]=t);
+const TOOL_ORDER=shuffle(TOOLS);
+const LENSES={lensX:{label:'볼록 렌즈 X'},lensC:{label:'볼록 렌즈 (f = 10 cm)'},lensV:{label:'오목 렌즈 (f = −10 cm)'}};
+const ICONS={
+ rail:`<path d="M4 28h40v6H4z"/><path d="M8 28v-3M14 28v-2M20 28v-3M26 28v-2M32 28v-3M38 28v-2"/>`,
+ lamp:`<rect x="8" y="12" width="22" height="22" rx="3"/><path class="f" d="M30 17l9-3v18l-9-3z"/><path d="M19 30V17M15 21l4-4 4 4"/><path d="M12 34v8M26 34v8"/>`,
+ lensX:`<path class="f" d="M24 6c7 6 7 30 0 36c-7-6-7-30 0-36z"/><path d="M24 6c7 6 7 30 0 36c-7-6-7-30 0-36z"/><text x="32" y="14" font-size="10" fill="currentColor" stroke="none">X</text>`,
+ lensC:`<path class="f" d="M24 6c7 6 7 30 0 36c-7-6-7-30 0-36z"/><path d="M24 6c7 6 7 30 0 36c-7-6-7-30 0-36z"/><text x="31" y="14" font-size="8" fill="currentColor" stroke="none">10</text>`,
+ lensV:`<path class="f" d="M17 6h14c-5 8-5 28 0 36H17c5-8 5-28 0-36z"/><path d="M17 6h14c-5 8-5 28 0 36H17c5-8 5-28 0-36z"/>`,
+ screen:`<rect x="12" y="6" width="24" height="26" rx="1"/><path d="M24 32v9M16 41h16"/>`,
+ grid:`<rect x="8" y="8" width="32" height="32"/><path d="M16 8v32M24 8v32M32 8v32M8 16h32M8 24h32M8 32h32"/>`,
+ ruler:`<path d="M4 18h40v12H4z"/><path d="M9 18v5M14 18v3M19 18v5M24 18v3M29 18v5M34 18v3M39 18v5"/>`,
+ curtain:`<path d="M6 6h36"/><path d="M10 6c2 10-2 24 2 36M18 6c2 10-2 24 2 36M26 6c2 10-2 24 2 36M34 6c2 10-2 24 2 36"/>`,
+ mirror:`<rect x="12" y="6" width="22" height="32"/><path class="f" d="M14 8h18v28H14z"/><path d="M17 15l6-4M17 23l10-7"/>`,
+ prism:`<path class="f" d="M24 8l16 30H8z"/><path d="M24 8l16 30H8z"/>`,
+ laser:`<rect x="6" y="20" width="26" height="8" rx="3"/><path d="M32 24h10" stroke-dasharray="2 2"/><circle class="red" cx="42" cy="24" r="2"/>`,
+ thermo:`<path d="M21 8a3 3 0 0 1 6 0v22a6 6 0 1 1-6 0z"/><circle class="red" cx="24" cy="35" r="3.5"/><path d="M24 31V16"/>`,
+ caliper:`<path d="M6 12h36v6H6z"/><path d="M10 18v16l5-4V18M30 18v12h4V18"/>`
+};
+const ico=(id,cls='ico')=>`<svg class="${cls}" viewBox="0 0 48 48" aria-hidden="true">${ICONS[id]||''}</svg>`;
+
+/* ---------- 상태 ---------- */
+const A_CHOICES=[6,8,10,12,14,16,18,20,22,25,28,30,35,40,45,50,60,70];
+let S;
+function newState(){
+  return {step:0,picked:new Set(),design:null,run:null,ana:{graph:null,est:'',answers:{},revealed:false},log:[],
+    ses:{fX:12+Math.round(rnd()*12)/2}}; // 렌즈 X의 숨은 초점 거리 12.0–18.0 cm (0.5 cm 단위)
+}
+S=newState();
+const P=id=>S.picked.has(id);
+function lensF(id){return id==='lensX'?S.ses.fX:id==='lensC'?10.0:-10.0;}
+function now(){const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
+const WHERE=['준비물','설계','실험','분석'];
+function log(text,kind='ev'){S.log.push({t:now(),text,kind,where:WHERE[S.step]});}
+
+/* ---------- 공통 ---------- */
+function render(){
+  document.querySelectorAll('#steps li').forEach((li,i)=>{li.className=i===S.step?'on':(i<S.step?'done':'');});
+  $('#navBack').disabled=S.step===0;
+  [renderPick,renderDesign,renderRun,renderAna][S.step]();
+  renderNotebook();
+}
+function go(n){S.step=n;render();window.scrollTo({top:0,behavior:'smooth'});}
+$('#navBack').onclick=()=>{if(S.step>0)go(S.step-1);};
+$('#navReset').onclick=()=>{if(confirm('처음부터 다시 할까요? 고른 준비물, 설계, 측정값이 모두 지워져요.')){S=newState();go(0);}};
+
+/* ---------- 1. 준비물 ---------- */
+function renderPick(){
+  const n=S.picked.size;
+  const lenses=['lensX','lensC','lensV'].filter(P);
+  const notes=[];
+  if(!P('rail'))notes.push(['block','광학 레일이 없으면 광원·렌즈·스크린 사이의 거리를 잴 기준이 없어요.']);
+  if(!P('lamp'))notes.push(['block','상을 만들 물체(광원)가 실험대에 없어요.']);
+  if(!lenses.length)notes.push(['block','렌즈를 하나 이상 올려야 상이 생겨요.']);
+  if(!P('screen'))notes.push(['block','실상은 스크린에 받아야 위치를 잴 수 있어요.']);
+  if(P('screen')&&!P('grid')&&!P('ruler'))notes.push(['note','지금 준비물로는 상의 위치는 잴 수 있지만 상의 크기는 잴 수 없어요. 그래도 괜찮다면 그대로 진행해도 돼요.']);
+  if(P('laser'))notes.push(['note','레이저 포인터는 눈이나 반사면을 향해 켜지 않아요. 이 실험에 꼭 필요한지 설계 단계에서 다시 생각해 보세요.']);
+  const ok=P('rail')&&P('lamp')&&lenses.length&&P('screen');
+  app.innerHTML=`<section class="panel">
+    <div class="shelf-title"><h2>기구 선반에서 실험대에 올릴 것을 고르세요</h2><span class="fine mono">${n}개 고름</span></div>
+    <p class="help">필요 없는 물건도 섞여 있어요. 무엇으로 상의 위치를, 무엇으로 상의 크기를 잴지 떠올리며 골라 보세요.</p>
+    <div class="items">${TOOL_ORDER.map(t=>`<button class="item" aria-pressed="${P(t.id)}" data-id="${t.id}">${ico(t.id)}<div><b>${esc(t.name)}</b><span>${esc(t.spec)}</span></div></button>`).join('')}</div>
+    ${notes.length?`<ul class="notes">${notes.map(([k,t])=>`<li class="${k}">${t}</li>`).join('')}</ul>`:''}
+    <div class="row end"><button class="btn accent" id="toDesign" ${ok?'':'disabled'}>이 준비물로 설계하기</button></div>
+  </section>`;
+  app.querySelectorAll('.item').forEach(b=>b.onclick=()=>{const id=b.dataset.id;if(P(id)){S.picked.delete(id);log(ALL[id].name+' 내려놓음');}else{S.picked.add(id);log(ALL[id].name+' 올림');}render();});
+  $('#toDesign').onclick=()=>{
+    const lenses=['lensX','lensC','lensV'].filter(P);
+    if(!S.design)S.design={lens:lenses.includes('lensX')?'lensX':lenses[0],conds:[],trials:3,size:false,align:false,perp:false,hyp:'',why:'',pred:''};
+    if(!lenses.includes(S.design.lens))S.design.lens=lenses[0];
+    if(!(P('grid')||P('ruler')))S.design.size=false;
+    log('준비물 확정: '+[...S.picked].map(id=>ALL[id].name).join(', '));go(1);
+  };
+}
+
+/* ---------- 2. 설계 ---------- */
+function renderDesign(){
+  const d=S.design;const lenses=['lensX','lensC','lensV'].filter(P);
+  const canSize=P('grid')||P('ruler');
+  app.innerHTML=`<section class="panel">
+    <h2>실험 설계</h2>
+    <p class="help">광원은 레일 0 cm에 고정돼 있어요. 렌즈를 놓는 눈금이 곧 물체 거리 a이고, 스크린을 움직여 상이 가장 선명한 곳을 찾으면 렌즈에서 스크린까지가 상 거리 b예요.</p>
+    <div class="field"><h3>어떤 렌즈를 조사할까요?</h3>
+      <div class="chips">${lenses.map(id=>`<button class="chip txt" data-lens="${id}" aria-pressed="${d.lens===id}">${LENSES[id].label}</button>`).join('')}</div></div>
+    <div class="field"><h3>조작 변인 · 물체 거리 a (cm)</h3>
+      <p class="help">렌즈를 놓을 눈금을 고르세요. 레일은 100 cm까지라, 상이 레일 끝보다 멀리 생기면 스크린을 거기까지 옮길 수 없어요.</p>
+      <div class="chips">${A_CHOICES.map(a=>`<button class="chip" data-a="${a}" aria-pressed="${d.conds.includes(a)}">${a}</button>`).join('')}</div>
+      <p class="fine">고른 거리 ${d.conds.length}개${d.conds.length?': '+d.conds.slice().sort((x,y)=>x-y).join(', ')+' cm':''}</p></div>
+    <div class="field"><h3>무엇을 잴까요?</h3>
+      <div class="chips"><button class="chip txt" aria-pressed="true" disabled>상의 위치 (스크린 눈금)</button>
+      <button class="chip txt" id="cSize" aria-pressed="${d.size}" ${canSize?'':'disabled'}>상의 크기 (${P('grid')?'모눈 투명판':'자'})</button></div>
+      ${canSize?'':`<p class="fine">상의 크기를 재려면 모눈 투명판이나 자가 필요해요. 준비물 단계로 돌아가 바꿀 수 있어요.</p>`}</div>
+    <div class="field"><h3>반복 횟수 · 같은 a에서 렌즈를 다시 놓고 몇 번 잴까요?</h3>
+      <div class="chips">${[1,2,3,5].map(n=>`<button class="chip" data-n="${n}" aria-pressed="${d.trials===n}">${n}회</button>`).join('')}</div></div>
+    <div class="field"><h3>통제 변인 · 실험 전에 맞춰 둘 것</h3>
+      <div class="chips"><button class="chip txt" id="cAlign" aria-pressed="${d.align}">광원·렌즈·스크린 중심 높이 맞추기</button>
+      <button class="chip txt" id="cPerp" aria-pressed="${d.perp}">렌즈와 스크린을 레일에 수직으로 세우기</button></div>
+      <p class="fine">고르지 않은 것은 맞추지 않은 채로 실험해요. 결과에서 차이가 드러날 수 있어요.</p></div>
+    <div class="field"><label for="pred"><h3>예측 · 상이 물체와 같은 크기로 맺히려면 a를 몇 cm로 해야 할까요? (선택)</h3></label>
+      <input type="text" id="pred" class="num" value="${esc(d.pred)}" placeholder="cm"></div>
+    <div class="field"><label for="hyp"><h3>가설</h3></label>
+      <textarea id="hyp" placeholder="예: 렌즈를 광원에 가깝게 둘수록 상은 렌즈에서 멀어지고 커질 것이다">${esc(d.hyp)}</textarea></div>
+    <div class="field"><label for="why"><h3>설계 이유 · 왜 이 거리들을 골랐나요?</h3></label>
+      <textarea id="why" placeholder="예: 초점 거리를 모르니 가까운 곳부터 먼 곳까지 넓게 골랐다">${esc(d.why)}</textarea></div>
+    ${d.conds.length&&d.conds.length<3?`<ul class="notes"><li class="note">거리 ${d.conds.length}개만으로는 그래프에서 직선인지 확인하기 어려워요. 그래도 진행할 수는 있어요.</li></ul>`:''}
+    <div class="row end"><button class="btn accent" id="toRun" ${d.conds.length?'':'disabled'}>이 설계로 실험하기</button></div>
+  </section>`;
+  app.querySelectorAll('[data-lens]').forEach(b=>b.onclick=()=>{d.lens=b.dataset.lens;render();});
+  app.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=+b.dataset.a;const i=d.conds.indexOf(a);if(i>=0)d.conds.splice(i,1);else if(d.conds.length<8)d.conds.push(a);else{alert('거리는 8개까지 고를 수 있어요.');return;}render();});
+  app.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{d.trials=+b.dataset.n;render();});
+  const tg=(id,k)=>{const el=$(id);if(el)el.onclick=()=>{d[k]=!d[k];render();};};
+  tg('#cSize','size');tg('#cAlign','align');tg('#cPerp','perp');
+  $('#pred').oninput=e=>d.pred=e.target.value;
+  $('#hyp').oninput=e=>d.hyp=e.target.value;
+  $('#why').oninput=e=>d.why=e.target.value;
+  $('#toRun').onclick=()=>{
+    if(!d.why.trim()&&!confirm('설계 이유를 비워 두었어요. 그대로 진행할까요?'))return;
+    const conds=d.conds.slice().sort((x,y)=>x-y);
+    const design={...d,conds,curtain:P('curtain'),gauge:P('grid')?'grid':(P('ruler')?'ruler':null)};
+    const cells=[];conds.forEach(a=>{for(let t=0;t<d.trials;t++)cells.push({a,t,xL:a+gauss()*PLACE_SD,pos:null,none:false,h:null,hNote:''});});
+    const sameDesign=S.run&&JSON.stringify(S.run.design.conds)===JSON.stringify(conds)&&S.run.design.lens===d.lens&&S.run.design.trials===d.trials;
+    if(!sameDesign){S.run={design,cells,sel:0,xs:Math.min(RAIL,conds[0]+20)};S.ana={graph:null,est:'',answers:{},revealed:false};}
+    else S.run.design=design;
+    log(`설계: ${LENSES[d.lens].label}, a = ${conds.join(', ')} cm, ${d.trials}회 반복${d.size?', 크기도 잼':''}${d.align?', 중심 높이 맞춤':''}`);
+    go(2);
+  };
+}
+
+/* ---------- 광학 계산 ---------- */
+function optics(cell,xs){
+  const f=lensF(S.run.design.lens),a=cell.xL,s=xs-cell.xL;
+  const inv=1/f-1/a;const b=Math.abs(inv)<1e-9?Infinity:1/inv;
+  let c;
+  if(!isFinite(b))c=APER*1; // 평행광: 렌즈 지름만큼 퍼짐
+  else if(b>0)c=APER*Math.abs(s-b)/b;
+  else c=APER*(s+Math.abs(b))/Math.abs(b);
+  const floor=0.02+(S.run.design.perp?0:0.05); // 구면 수차 바닥값, 기울어진 렌즈·스크린의 추가 번짐 (자료 외 값)
+  c=Math.hypot(c,floor);
+  const scale=s/a;                      // 주광선으로 본 스크린 위 크기 비(뒤집힘)
+  const off=S.run.design.align?0:1;
+  const yObjC=MISALIGN.obj*off;          // 광원 중심 높이(렌즈 축 기준)
+  const yc=-yObjC*scale-MISALIGN.scr*off;// 스크린 중심 기준 상의 중심 높이
+  return {b,c,scale,yc,real:b>0&&isFinite(b)};
+}
+
+/* ---------- 3. 실험 ---------- */
+function curCell(){return S.run.cells[S.run.sel];}
+function cellsDone(){return S.run.cells.filter(c=>c.pos!==null||c.none).length;}
+function screenSVG(o){
+  const W=240,k=W/SCR;const d=S.run.design;
+  const bg=d.curtain?'#23282B':'#7E868B';
+  const len=H0*Math.abs(o.scale);const lw=Math.max(0.12,0.22*Math.abs(o.scale));
+  // 주변광이 있으면 대비가 낮아지고, 상이 클수록(빛이 넓게 퍼질수록) 어두워짐
+  let I=clamp(1.15/(0.35+o.scale*o.scale),0.05,1)*(0.7/(0.7+o.c));
+  if(!d.curtain)I*=0.62;
+  const cx=W/2,cy=W/2-o.yc*k;
+  const tipY=cy+len/2*k,tailY=cy-len/2*k; // 뒤집힌 상: 화살표 끝이 아래
+  const head=Math.min(len*0.32,2.2)*k,hw=Math.max(lw*2.2,0.35)*k;
+  const blur=Math.min(o.c/2.4*k,60);
+  let g='';
+  if(d.gauge==='grid'){for(let i=0;i<=SCR*5;i++){const p=i*k/5,major=i%5===0;g+=`<line x1="${p}" x2="${p}" y1="0" y2="${W}" stroke="#FFFFFF" stroke-opacity="${major?.22:.08}" stroke-width="${major?1:.6}"/><line y1="${p}" y2="${p}" x1="0" x2="${W}" stroke="#FFFFFF" stroke-opacity="${major?.22:.08}" stroke-width="${major?1:.6}"/>`;}}
+  const glow=o.c>3?`<circle cx="${cx}" cy="${cy}" r="${Math.min(o.c/2*k,W)}" fill="#FFE4A0" opacity="${clamp(I*1.6,.04,.35)}" filter="url(#bl)"/>`:'';
+  const arrow=`<g fill="#FFE4A0" stroke="none" opacity="${fx(I,3)}" filter="url(#bl)"><rect x="${cx-lw*k/2}" y="${tailY}" width="${lw*k}" height="${Math.max(len*k-head,0)}"/><path d="M${cx-hw} ${tipY-head}L${cx+hw} ${tipY-head}L${cx} ${tipY}Z"/></g>`;
+  return `<svg viewBox="0 0 ${W} ${W}" role="img" aria-label="스크린에 비친 모습"><defs><filter id="bl" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="${fx(blur,2)}"/></filter></defs><rect width="${W}" height="${W}" fill="${bg}"/>${g}${o.c>3?glow:arrow}</svg>`;
+}
+function railSVG(cell,xs){
+  const X=x=>24+x*7.2,W=X(RAIL)+24;let g='';
+  g+=`<rect x="${X(0)-4}" y="78" width="${7.2*RAIL+8}" height="8" rx="2" fill="var(--surface)" stroke="var(--muted)" stroke-width=".8"/>`;
+  for(let i=0;i<=RAIL;i++){const big=i%10===0,mid=i%5===0;g+=`<line x1="${X(i)}" x2="${X(i)}" y1="86" y2="${86+(big?8:mid?5:2.5)}" stroke="var(--muted)" stroke-width="${big?1:.5}"/>`;if(big)g+=`<text x="${X(i)}" y="106" font-size="10" text-anchor="middle" fill="var(--muted)" font-family="IBM Plex Mono,monospace">${i}</text>`;}
+  // 광원
+  g+=`<rect x="${X(0)-14}" y="40" width="16" height="38" rx="2" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.2"/><path d="M${X(0)} 50v18M${X(0)-3} 54l3-4 3 4" stroke="var(--s2)" stroke-width="1.6" fill="none"/>`;
+  // 렌즈
+  const lx=X(cell.a),conc=S.run.design.lens==='lensV';
+  g+=conc?`<path d="M${lx-5} 34h10c-4 10-4 30 0 40h-10c4-10 4-30 0-40z" fill="var(--tint)" stroke="var(--ink)" stroke-width="1.2"/>`:`<path d="M${lx} 32c7 8 7 34 0 44c-7-10-7-36 0-44z" fill="var(--tint)" stroke="var(--ink)" stroke-width="1.2"/>`;
+  g+=`<text x="${lx}" y="26" font-size="10" text-anchor="middle" fill="var(--ink)" font-family="IBM Plex Mono,monospace">a = ${cell.a}</text>`;
+  // 스크린
+  const sx=X(xs);
+  g+=`<rect x="${sx-2}" y="30" width="4" height="48" fill="var(--ink)"/><text x="${sx}" y="22" font-size="10" text-anchor="middle" fill="var(--accent)" font-family="IBM Plex Mono,monospace">${fx(xs)}</text>`;
+  // 빛의 대략적 경로(스크린까지)
+  g+=`<path d="M${X(0)+2} 59L${lx} 40L${sx} ${59+(cell.a>0?0:0)}M${X(0)+2} 59L${lx} 76L${sx} 59" stroke="var(--s2)" stroke-opacity=".25" fill="none"/>`;
+  return `<svg viewBox="0 0 ${W} 112" role="img" aria-label="광학 레일 위의 광원, 렌즈, 스크린">${g}</svg>`;
+}
+function readHeight(cell,o){
+  const d=S.run.design;
+  const len=H0*Math.abs(o.scale);
+  const top=o.yc+len/2,bot=o.yc-len/2;
+  if(top>SCR/2-0.05||bot<-SCR/2+0.05)return {v:null,note:'상이 스크린 밖으로 잘림'};
+  if(o.c>1.2)return {v:null,note:'너무 번져서 끝을 정할 수 없음'};
+  // 번진 가장자리까지 읽는 경향 + 읽기 흔들림, 0.1 cm까지 기록
+  let v=len+0.6*o.c+gauss()*(d.gauge==='grid'?0.05:0.08);
+  v=Math.round(Math.max(0.1,v)*10)/10;
+  return {v,note:''};
+}
+function renderRun(){
+  const r=S.run,d=r.design,cell=curCell();
+  r.xs=clamp(r.xs,Math.ceil((cell.a+0.5)*10)/10,RAIL);
+  const o=optics(cell,r.xs);
+  const done=cellsDone(),total=r.cells.length;
+  const grid=d.conds.map((a,ci)=>`<div class="rl">${a} cm</div>`+Array.from({length:d.trials},(_,t)=>{const i=ci*d.trials+t,c=r.cells[i];const cls=['cell'];if(c.pos!==null||c.none)cls.push(c.none?'fail':'done');if(i===r.sel)cls.push('sel');return `<button class="${cls.join(' ')}" data-i="${i}" aria-label="a ${a} cm, ${t+1}회">${c.none?'없음':c.pos!==null?fx(c.pos-c.a):'·'}</button>`;}).join('')).join('');
+  const recorded=cell.pos!==null||cell.none;
+  app.innerHTML=`<section class="panel">
+    <div class="shelf-title"><h2>실험 · 스크린을 움직여 가장 선명한 곳 찾기</h2><span class="fine mono">${done}/${total}</span></div>
+    <div class="safety"><b>안전</b> 광원 전구와 받침은 오래 켜 두면 뜨거워져요. 위치를 바꿀 때는 받침 아랫부분을 잡고, 광원을 똑바로 들여다보지 마세요.${P('laser')?' 레이저 포인터는 이 실험에서 켜지 않아요.':''}</div>
+    <div class="railbox">${railSVG(cell,r.xs)}</div>
+    <div class="viewer">
+      <div class="scr">${screenSVG(o)}</div>
+      <div class="controls">
+        <div class="lcd"><div><div class="small">스크린 눈금</div><div class="big">${fx(r.xs)} cm</div></div><div style="text-align:right"><div class="small">렌즈 받침 눈금</div><div class="mono">${cell.a}.0 cm</div></div></div>
+        <label class="fine" for="xs">스크린 위치</label>
+        <input type="range" id="xs" min="${Math.ceil((cell.a+0.5)*10)/10}" max="${RAIL}" step="0.1" value="${r.xs}">
+        <div class="nudge"><button class="btn ghost sm" data-d="-1">−1</button><button class="btn ghost sm" data-d="-0.1">−0.1</button><button class="btn ghost sm" data-d="0.1">+0.1</button><button class="btn ghost sm" data-d="1">+1</button></div>
+        <div class="row"><button class="btn accent" id="rec">이 위치에서 기록</button><button class="btn ghost" id="none">상이 맺히지 않음</button></div>
+        ${recorded?`<div class="status go">${cell.none?'이 칸은 “상이 맺히지 않음”으로 기록했어요.':`기록: 스크린 ${fx(cell.pos)} cm → b = ${fx(cell.pos-cell.a)} cm${d.size?(cell.h!==null?`, 상의 크기 ${fx(cell.h)} cm`:`, 크기 못 읽음(${esc(cell.hNote)})`):''}`} 다시 기록하면 덮어써요.</div>`:`<div class="status">렌즈를 a = ${cell.a} cm에 놓았어요. 스크린을 앞뒤로 움직이며 화살표의 끝이 가장 또렷한 곳을 찾으세요.${d.curtain?'':' 실험실 불이 켜져 있어 상이 흐리게 보여요.'}</div>`}
+      </div>
+    </div>
+    <div class="grid-runs" style="grid-template-columns:72px repeat(${d.trials},minmax(56px,1fr))"><div></div>${Array.from({length:d.trials},(_,t)=>`<div class="hd">${t+1}회 b(cm)</div>`).join('')}${grid}</div>
+    <p class="fine">칸을 눌러 다른 조건으로 옮겨 가요. 같은 a라도 칸마다 렌즈를 새로 놓기 때문에 값이 조금씩 달라질 수 있어요.</p>
+    <div class="row end"><button class="btn accent" id="toAna" ${done?'':'disabled'}>결과 분석으로</button></div>
+  </section>`;
+  const setXs=v=>{r.xs=Math.round(clamp(v,Math.ceil((cell.a+0.5)*10)/10,RAIL)*10)/10;renderRunLive();};
+  $('#xs').oninput=e=>setXs(+e.target.value);
+  app.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>setXs(r.xs+ +b.dataset.d));
+  app.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{r.sel=+b.dataset.i;const c=curCell();if(c.pos!==null)r.xs=c.pos;else r.xs=Math.min(RAIL,c.a+20);render();});
+  $('#rec').onclick=()=>{
+    const c=curCell(),oo=optics(c,r.xs);c.pos=r.xs;c.none=false;
+    if(d.size){const hh=readHeight(c,oo);c.h=hh.v;c.hNote=hh.note;}
+    log(`a ${c.a} cm ${c.t+1}회: 스크린 ${fx(c.pos)} cm (b ${fx(c.pos-c.a)} cm)${d.size?(c.h!==null?`, 크기 ${fx(c.h)} cm`:`, 크기 못 읽음`):''}`);
+    nextCell();render();
+  };
+  $('#none').onclick=()=>{const c=curCell();c.pos=null;c.none=true;c.h=null;log(`a ${c.a} cm ${c.t+1}회: 상이 맺히지 않음`);nextCell();render();};
+  $('#toAna').onclick=()=>{log('측정 마침: '+cellsDone()+'칸');go(3);};
+}
+function renderRunLive(){
+  const r=S.run,cell=curCell(),o=optics(cell,r.xs);
+  $('.scr').innerHTML=screenSVG(o);$('.railbox').innerHTML=railSVG(cell,r.xs);
+  $('.lcd .big').textContent=fx(r.xs)+' cm';$('#xs').value=r.xs;
+}
+function nextCell(){const r=S.run;const n=r.cells.length;for(let k=1;k<=n;k++){const i=(r.sel+k)%n,c=r.cells[i];if(c.pos===null&&!c.none){r.sel=i;r.xs=Math.min(RAIL,c.a+20);return;}}}
+
+/* ---------- 4. 분석 ---------- */
+function rows(){
+  const r=S.run,d=r.design;
+  return d.conds.map(a=>{
+    const cs=r.cells.filter(c=>c.a===a);
+    const bs=cs.filter(c=>c.pos!==null).map(c=>c.pos-c.a);
+    const hs=cs.filter(c=>c.h!==null).map(c=>c.h);
+    const none=cs.filter(c=>c.none).length;
+    const b=bs.length?mean(bs):null,h=hs.length?mean(hs):null;
+    return {a,bs,b,spread:bs.length>1?Math.max(...bs)-Math.min(...bs):null,h,m:h!==null?h/H0:null,none,n:cs.length};
+  });
+}
+function fit(pts){
+  const n=pts.length;if(n<2)return null;
+  const mx=mean(pts.map(p=>p.x)),my=mean(pts.map(p=>p.y));
+  let sxx=0,sxy=0,syy=0;pts.forEach(p=>{sxx+=(p.x-mx)**2;sxy+=(p.x-mx)*(p.y-my);syy+=(p.y-my)**2;});
+  if(sxx===0)return null;const k=sxy/sxx,q=my-k*mx;const r2=syy?sxy*sxy/(sxx*syy):1;return {k,q,r2};
+}
+function niceStep(range){const raw=range/4;const p=Math.pow(10,Math.floor(Math.log10(raw)));const m=raw/p;return (m<1.5?1:m<3?2:m<7?5:10)*p;}
+function fmtTick(v){const a=Math.abs(v);if(a<1e-12)return '0';if(a>=100)return v.toFixed(0);if(a>=1)return +v.toFixed(2)+'';return +v.toPrecision(2)+'';}
+function plot({pts,xLabel,yLabel,line,W=380,H=260}){
+  if(!pts.length)return `<p class="fine">그릴 점이 없어요.</p>`;
+  const pl=54,pr=14,pt=14,pb=40;
+  let xa=Math.min(0,...pts.map(p=>p.x)),xb=Math.max(...pts.map(p=>p.x));let ya=Math.min(0,...pts.map(p=>p.y)),yb=Math.max(...pts.map(p=>p.y));
+  xb+=(xb-xa)*0.1||1;yb+=(yb-ya)*0.12||1;
+  const X=x=>pl+(x-xa)/(xb-xa)*(W-pl-pr),Y=y=>H-pb-(y-ya)/(yb-ya)*(H-pt-pb);
+  let g='';const sx=niceStep(xb-xa),sy=niceStep(yb-ya);
+  for(let v=Math.ceil(xa/sx)*sx;v<=xb+1e-9;v+=sx){g+=`<line x1="${X(v)}" x2="${X(v)}" y1="${pt}" y2="${H-pb}" stroke="var(--line)"/><text x="${X(v)}" y="${H-pb+14}" font-size="10" text-anchor="middle" fill="var(--muted)" font-family="IBM Plex Mono,monospace">${fmtTick(v)}</text>`;}
+  for(let v=Math.ceil(ya/sy)*sy;v<=yb+1e-9;v+=sy){g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${Y(v)+3}" font-size="10" text-anchor="end" fill="var(--muted)" font-family="IBM Plex Mono,monospace">${fmtTick(v)}</text>`;}
+  g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--muted)"/><line x1="${X(0)}" x2="${X(0)}" y1="${pt}" y2="${H-pb}" stroke="var(--muted)"/>`;
+  if(line){const x1=xa,x2=xb;g+=`<line x1="${X(x1)}" y1="${Y(line.k*x1+line.q)}" x2="${X(x2)}" y2="${Y(line.k*x2+line.q)}" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="5 3"/>`;}
+  pts.forEach(p=>g+=`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="4" fill="var(--s2)"/>`);
+  g+=`<text x="${(pl+W-pr)/2}" y="${H-6}" font-size="11" text-anchor="middle" fill="var(--ink)">${xLabel}</text><text x="12" y="${(pt+H-pb)/2}" font-size="11" text-anchor="middle" fill="var(--ink)" transform="rotate(-90 12 ${(pt+H-pb)/2})">${yLabel}</text>`;
+  return `<div class="plotwrap"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${xLabel}에 따른 ${yLabel} 그래프"><rect x="${pl}" y="${pt}" width="${W-pl-pr}" height="${H-pt-pb}" fill="none" stroke="var(--line)"/>${g}</svg></div>`;
+}
+function kindOf(m){if(m===null)return '';return m<0.9?'축소된 실상':m>1.1?'확대된 실상':'거의 같은 크기의 실상';}
+function analysis(){
+  const R=rows().filter(r=>r.b!==null);const d=S.run.design;
+  const out={};
+  const p1=R.map(r=>({x:1/r.a,y:1/r.b}));out.inv=fit(p1);out.p1=p1;
+  if(out.inv){out.fInvY=1/out.inv.q;out.fInvX=-out.inv.k/out.inv.q;}
+  const Rm=R.filter(r=>r.m!==null);const p2=Rm.map(r=>({x:r.m,y:r.b}));out.mag=fit(p2);out.p2=p2;
+  if(out.mag){out.fMagK=out.mag.k;out.fMagQ=out.mag.q;}
+  out.p0=R.map(r=>({x:r.a,y:r.b}));
+  return out;
+}
+function renderAna(){
+  const r=S.run,d=r.design,R=rows(),A=analysis(),an=S.ana;
+  const anyNone=R.some(x=>x.none);
+  const graphs=[['ab','a–b 그대로'],['inv','1/a–1/b'],['mag','배율 m–b']];
+  if(!an.graph)an.graph='ab';
+  let gHtml='',gNote='';
+  if(an.graph==='ab'){gHtml=plot({pts:A.p0,xLabel:'물체 거리 a (cm)',yLabel:'상 거리 b (cm)'});gNote='곡선이라 그래프에서 초점 거리를 바로 읽기 어려워요. 1/a + 1/b = 1/f 를 떠올려 직선이 되는 축을 골라 보세요.';}
+  else if(an.graph==='inv'){gHtml=plot({pts:A.p1,xLabel:'1/a (1/cm)',yLabel:'1/b (1/cm)',line:A.inv});
+    gNote=A.inv?`추세선: 1/b = ${fx(A.inv.k,3)} × (1/a) + ${fx(A.inv.q,4)} · 결정 계수 R² = ${fx(A.inv.r2,3)}<br>세로축 절편으로 구한 f = 1/${fx(A.inv.q,4)} = <b class="mono">${fx(A.fInvY,1)} cm</b> · 가로축 절편으로 구한 f = <b class="mono">${fx(A.fInvX,1)} cm</b><br>기울기가 −1에 가까울수록 식과 잘 맞아요.`:'점이 2개 이상 있어야 추세선을 그릴 수 있어요.';}
+  else{gHtml=plot({pts:A.p2,xLabel:'배율 m = h′/h',yLabel:'상 거리 b (cm)',line:A.mag});
+    gNote=A.mag?`추세선: b = ${fx(A.mag.k,2)} × m + ${fx(A.mag.q,2)} · R² = ${fx(A.mag.r2,3)}<br>b = f(1 + m) 이므로 기울기와 절편이 모두 f예요. 기울기 <b class="mono">${fx(A.fMagK,1)} cm</b>, 절편 <b class="mono">${fx(A.fMagQ,1)} cm</b>`:'상의 크기를 잰 점이 2개 이상 있어야 해요.';}
+  const est=num(an.est);const fTrue=lensF(d.lens);
+  const predA=num(d.pred);
+  const near1=R.filter(x=>x.m!==null).sort((x,y)=>Math.abs(x.m-1)-Math.abs(y.m-1))[0];
+  const Q=[
+    ['q1',anyNone?'어떤 거리에서 “상이 맺히지 않음”이 나왔나요? 그때 렌즈 쪽에서 스크린 반대편을 들여다보면 무엇이 보일지, 왜 스크린에는 상이 생기지 않는지 설명해 보세요.':'모든 거리에서 실상이 맺혔어요. 렌즈를 초점 거리보다 광원에 가깝게 두면 어떤 일이 생길지 예상해 보세요.'],
+    ['q2','같은 a에서 b가 가장 크게 흔들린 조건은 어디였나요? 그 조건에서 “가장 선명한 곳”을 정하기 어려웠던 까닭을 상의 크기·밝기와 연결해 써 보세요.'],
+    ['q3',d.size?'두 그래프(1/a–1/b, 배율–b)에서 구한 f가 서로 다르다면, 어느 측정(상의 위치, 상의 크기)이 더 흔들렸다고 생각하나요? 근거를 들어 보세요.':'상의 크기를 재지 않았어요. 크기를 함께 쟀다면 초점 거리를 확인하는 데 무엇이 더 생겼을지 써 보세요.'],
+    ['q4',(d.align&&d.perp&&d.curtain)?'이번 설계에서 바꿔 보고 싶은 것 하나와 그 이유를 써 보세요.':'맞추지 않은 통제 변인(중심 높이, 수직, 조명) 가운데 결과에 영향을 준 것이 있었나요? 기록에서 근거를 찾아 써 보세요.']
+  ];
+  app.innerHTML=`<section class="panel">
+    <h2>결과 분석</h2>
+    <div class="tablewrap"><table><thead><tr><th>a (cm)</th><th>b 평균 (cm)</th><th>b 흔들림</th>${d.size?'<th>h′ (cm)</th><th>배율 m</th><th>상의 종류</th>':''}<th>상 없음</th></tr></thead><tbody>
+      ${R.map(x=>`<tr><td class="mono">${x.a}</td><td class="mono">${x.b!==null?fx(x.b):'—'}</td><td class="mono">${x.spread!==null?fx(x.spread):'—'}</td>${d.size?`<td class="mono">${x.h!==null?fx(x.h):'—'}</td><td class="mono">${x.m!==null?fx(x.m,2):'—'}</td><td>${kindOf(x.m)}</td>`:''}<td class="mono">${x.none?x.none+'/'+x.n:''}</td></tr>`).join('')}
+    </tbody></table></div>
+    <p class="fine">b = 스크린 눈금 − 렌즈 받침 눈금. 배율 m = h′ / ${fx(H0)} cm.</p>
+  </section>
+  <section class="panel">
+    <h2>그래프로 초점 거리 찾기</h2>
+    <div class="chips">${graphs.map(([k,l])=>`<button class="chip txt" data-g="${k}" aria-pressed="${an.graph===k}" ${k==='mag'&&!d.size?'disabled':''}>${l}</button>`).join('')}</div>
+    ${gHtml}
+    <p class="help">${gNote}</p>
+  </section>
+  <section class="panel">
+    <h2>내가 정한 초점 거리</h2>
+    <div class="calc"><label for="est">${LENSES[d.lens].label}의 초점 거리 (cm)</label><input type="text" id="est" class="num" value="${esc(an.est)}"></div>
+    ${predA&&near1?`<div class="verdict ${Math.abs(near1.a-predA)<=Math.max(3,0.2*predA)?'good':'off'}">설계에서 예측한 같은 크기 상의 위치 a = ${fx(predA)} cm · 실제로 배율이 1에 가장 가까웠던 조건 a = ${near1.a} cm (m = ${fx(near1.m,2)})</div>`:''}
+    <div class="row"><button class="btn" id="reveal" ${isFinite(est)&&est>0||d.lens==='lensV'?'':'disabled'}>렌즈 상자의 제조사 값과 비교하기</button></div>
+    ${an.revealed?`<div class="verdict ${d.lens==='lensV'?'off':Math.abs(est-fTrue)/Math.abs(fTrue)<=0.05?'good':'off'}">${d.lens==='lensV'?'오목 렌즈는 빛을 퍼뜨려서 실물체로는 실상을 만들지 못해요. 스크린에서 상을 찾지 못한 것이 맞는 결과예요. 초점 거리를 재려면 볼록 렌즈와 함께 쓰는 다른 방법이 필요해요.':`제조사 값 f = ${fx(fTrue)} cm · 내 값과의 차이 ${fx(Math.abs(est-fTrue))} cm (${fx(Math.abs(est-fTrue)/fTrue*100)} %). 제조사 값에도 보통 몇 % 오차가 있어요.`}</div>`:''}
+  </section>
+  <section class="panel">
+    <h2>생각해 볼 질문</h2>
+    <ol class="qs">${Q.map(([k,q])=>`<li><p>${q}</p><textarea data-q="${k}">${esc(an.answers[k]||'')}</textarea></li>`).join('')}</ol>
+  </section>
+  <section class="panel">
+    <h2>키트 실험으로 넘어갈 때</h2>
+    <ul class="notes">
+      <li>키트에는 광학 레일 대신 줄자와 렌즈·스크린 받침이 들어가요. 광원 중심과 렌즈 중심, 스크린 중심의 높이를 먼저 맞추고 시작하세요.</li>
+      <li>여기서 고른 물체 거리 목록을 그대로 쓰되, 상이 맺히지 않았던 거리와 상이 레일 끝을 넘었던 거리는 어떻게 바꿀지 먼저 정하세요.</li>
+      <li>실제 실험실은 화면보다 밝아요. 방을 어둡게 할 수 없다면 스크린 둘레에 종이 가리개를 세우면 상이 훨씬 또렷해져요.</li>
+      <li>상의 크기는 모눈 투명판을 스크린에 붙여 읽고, 번진 가장자리 안쪽 끝을 기준으로 읽는 규칙을 미리 정해 두세요.</li>
+    </ul>
+    <div class="row"><button class="btn ghost" id="copy">분석 내용 복사</button></div>
+  </section>`;
+  app.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{an.graph=b.dataset.g;log('그래프: '+b.textContent);render();});
+  $('#est').oninput=e=>{an.est=e.target.value;const ok=isFinite(num(an.est))&&num(an.est)>0;$('#reveal').disabled=!(ok||d.lens==='lensV');};
+  $('#reveal').onclick=()=>{an.revealed=true;log(`초점 거리 결론: ${an.est||'—'} cm, 제조사 값과 비교`);render();};
+  app.querySelectorAll('[data-q]').forEach(t=>t.oninput=e=>an.answers[t.dataset.q]=e.target.value);
+  $('#copy').onclick=()=>{
+    const lines=[`PHY3-11 상의 위치와 크기로 숨은 초점 거리 찾기`,`렌즈: ${LENSES[d.lens].label}`,`a(cm)\tb평균\th′\tm`];
+    R.forEach(x=>lines.push(`${x.a}\t${x.b!==null?fx(x.b):'-'}\t${x.h!==null?fx(x.h):'-'}\t${x.m!==null?fx(x.m,2):'-'}`));
+    if(A.inv)lines.push(`1/a–1/b: f(세로 절편) ${fx(A.fInvY)} cm, f(가로 절편) ${fx(A.fInvX)} cm`);
+    if(A.mag)lines.push(`배율–b: 기울기 ${fx(A.fMagK)} cm, 절편 ${fx(A.fMagQ)} cm`);
+    lines.push(`내가 정한 f: ${an.est||'-'} cm`);
+    Q.forEach(([k,q],i)=>lines.push(`Q${i+1}. ${an.answers[k]||''}`));
+    const txt=lines.join('\n');
+    (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>{$('#copy').textContent='복사했어요';},()=>{prompt('아래 내용을 복사하세요',txt);});
+  };
+}
+
+/* ---------- 기록지 ---------- */
+function renderNotebook(){
+  const dt=new Date();
+  $('#nbdate').textContent=`${dt.getFullYear()}. ${dt.getMonth()+1}. ${dt.getDate()} · 볼록 렌즈의 상`;
+  const d=S.run?S.run.design:(S.step>=1?S.design:null);
+  let used=null;
+  if(d){used=new Set(['rail','lamp','screen',d.lens]);if(d.size&&P('grid'))used.add('grid');else if(d.size&&P('ruler'))used.add('ruler');if(P('curtain'))used.add('curtain');}
+  const picked=[...S.picked].sort((a,b)=>used?(used.has(b)-used.has(a)):0);
+  let h=`<section><h3>준비물 <span class="fine mono">${picked.length}</span></h3>`;
+  h+=picked.length?`<ul class="kit">${picked.map(id=>`<li class="${used?(used.has(id)?'use':'off'):''}">${ico(id)}<span>${esc(ALL[id].name)}</span></li>`).join('')}</ul>`:`<p class="fine">고르는 대로 여기에 쌓여요.</p>`;
+  if(used)h+=`<p class="fine">테두리가 진한 것이 이번 설계에서 쓰는 준비물이에요.</p>`;
+  h+=`</section>`;
+  if(d){h+=`<section><h3>설계 조건</h3><dl class="dl">
+    <dt>렌즈</dt><dd>${esc(LENSES[d.lens].label)}</dd>
+    <dt>물체 거리</dt><dd>${d.conds.length?d.conds.slice().sort((x,y)=>x-y).join(', ')+' cm':'고르는 중'}</dd>
+    <dt>잴 것</dt><dd>상의 위치${d.size?', 크기':''}</dd><dt>반복</dt><dd>${d.trials}회</dd>
+    <dt>중심 높이</dt><dd>${d.align?'맞춤':'안 맞춤'}</dd><dt>수직</dt><dd>${d.perp?'맞춤':'안 맞춤'}</dd>
+    ${d.pred?`<dt>예측</dt><dd>a = ${esc(d.pred)} cm</dd>`:''}</dl>
+    ${d.hyp?`<p class="fine">가설: ${esc(d.hyp)}</p>`:''}</section>`;}
+  if(S.run&&cellsDone()){const r=S.run;
+    h+=`<section><h3>측정값 · b (cm)</h3><table class="nbtable"><thead><tr><th>a</th><th>b${r.design.size?' / h′':''}</th></tr></thead><tbody>${r.design.conds.map(a=>{const cs=r.cells.filter(c=>c.a===a&&(c.pos!==null||c.none));if(!cs.length)return '';return `<tr><td class="mono">${a}</td><td class="mono">${cs.map(c=>c.none?'없음':fx(c.pos-c.a)+(r.design.size?'/'+(c.h!==null?fx(c.h):'?'):'')).join(' ')}</td></tr>`;}).join('')}</tbody></table></section>`;}
+  h+=`<section><h3>기록</h3>${S.log.length?`<ul class="entries">${S.log.map(e=>`<li class="${e.kind}"><time>${e.t}</time><div><span>${esc(e.text)}</span> <small>· ${esc(e.where)}</small></div></li>`).join('')}</ul>`:`<p class="fine">실험하면서 생긴 일과 메모가 시간순으로 남아요.</p>`}</section>`;
+  $('#nbdyn').innerHTML=h;
+  const memos=S.log.filter(e=>e.kind==='memo').length;$('#nbtoggle').textContent=`기록지 열기${memos?` · 메모 ${memos}`:''}`;
+}
+$('#memoAdd').onclick=()=>{const v=$('#memo').value.trim();if(!v){$('#memo').focus();return;}log(v,'memo');$('#memo').value='';renderNotebook();const nb=$('#nb');nb.scrollTop=nb.scrollHeight;};
+$('#nbtoggle').onclick=()=>$('#nb').classList.add('open');
+$('#nbclose').onclick=()=>$('#nb').classList.remove('open');
+
+render();
+})();
+</script>
+</body>
+</html>

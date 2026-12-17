@@ -1,0 +1,642 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="sdlab-version" content="2026-12-17">
+<title>라벨이 지워진 두 거울, 곡률 반지름 찾기 · PHY4-29</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@700;800&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<style>
+:root{
+ box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+ color-scheme:light;
+ --bg:#F7F4EE;--surface:#FFFFFF;--surface-2:#FBFAF7;--ink:#0F1A2D;--muted:#565D69;--line:#E4DED3;
+ --accent:#2F4AA0;--accent-soft:#E7EBF7;--ok:#1F7A55;--warn:#A55A00;--warn-soft:#FBEFDD;
+ --tint:#BCDCE7;--sheet:#FFFFFF;--rule:#A9AEB6;--nbline:#EFE9DE;
+ --lcd:#1E2B22;--lcd-ink:#9BE7B5;--metal:#B9C0C4;--metal-2:#8E979C;
+ --pos:#B23A2A;--neg:#2F5FC0;--paper:#D9DAD5;--glow:#F2B33D;--copper:#B8733A;
+ --f-display:"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+ --f-body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+ --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+ :root:not([data-theme="light"]){
+ --bg:#0F1A2D;--surface:#17243B;--surface-2:#202C42;--ink:#F3F0EA;--muted:#A7B0BE;--line:#2B3A55;
+ --accent:#93A9F2;--accent-soft:#2D3C5C;--ok:#5CC897;--warn:#E8A24A;--warn-soft:#33270F;
+ --tint:#3A6270;--sheet:#17243B;--rule:#2B3A55;--nbline:#1E2B44;--lcd:#0C130F;--lcd-ink:#8BE0A8;--metal:#6E777C;--metal-2:#9AA3A8;
+ --pos:#F08A72;--neg:#82A8F2;--paper:#3A3F3D;--glow:#F5C25C;--copper:#D8955A;color-scheme:dark;
+ }
+}
+:root[data-theme="dark"]{
+ --bg:#0F1A2D;--surface:#17243B;--surface-2:#202C42;--ink:#F3F0EA;--muted:#A7B0BE;--line:#2B3A55;
+ --accent:#93A9F2;--accent-soft:#2D3C5C;--ok:#5CC897;--warn:#E8A24A;--warn-soft:#33270F;
+ --tint:#3A6270;--sheet:#17243B;--rule:#2B3A55;--nbline:#1E2B44;--lcd:#0C130F;--lcd-ink:#8BE0A8;--metal:#6E777C;--metal-2:#9AA3A8;
+ --pos:#F08A72;--neg:#82A8F2;--paper:#3A3F3D;--glow:#F5C25C;--copper:#D8955A;color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+html,body{background:var(--bg);color:var(--ink)}
+body{margin:0;font-family:var(--f-body);font-size:15px;line-height:1.6;padding-inline:16px;padding-block:20px 48px}
+[hidden]{display:none!important}
+.sdback{display:inline-flex;align-items:center;gap:6px;font-family:var(--f-mono);font-size:12px;letter-spacing:.06em;color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 12px;align-self:flex-start}
+.sdback:hover,.sdback:focus-visible{color:var(--ink);border-color:var(--ink)}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:20px;align-items:start}
+#app{display:flex;flex-direction:column;gap:20px;min-width:0}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.25}
+h1{font-size:clamp(24px,5vw,34px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:20px;font-weight:800}
+h3{font-size:15px;font-weight:700}
+p{margin:0}
+.eyebrow{font-family:var(--f-mono);font-size:11px;letter-spacing:.08em;color:var(--muted)}
+.lede{color:var(--muted);max-width:64ch}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.fine{font-size:12px;color:var(--muted)}
+header{display:flex;flex-direction:column;gap:8px}
+.brand{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ver{font-family:var(--f-mono);font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 6px}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{counter-increment:s;font-size:12px;color:var(--muted);border-top:3px solid var(--line);padding-top:6px;min-width:0}
+.steps li::before{content:counter(s) " ";font-family:var(--f-mono);font-weight:600}
+.steps li.on{color:var(--ink);border-color:var(--accent);font-weight:600}
+.steps li.done{color:var(--ink);border-color:var(--ink)}
+.topnav{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.shelf-title{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.shelf{display:flex;flex-direction:column;gap:8px}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:8px}
+.item{all:unset;box-sizing:border-box;cursor:pointer;background:var(--surface-2);border:1.5px solid var(--line);border-radius:8px;padding:8px 10px 8px 6px;display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-items:center;min-width:0}
+.item .ico{width:44px;height:44px}
+.item div{display:flex;flex-direction:column;gap:1px;min-width:0}
+.item b{font-weight:600;font-size:14px;line-height:1.35}
+.item span{font-size:12px;color:var(--muted);line-height:1.4}
+.item[aria-pressed="true"]{border-color:var(--ink);background:var(--surface);box-shadow:inset 0 0 0 1px var(--ink)}
+.item[aria-pressed="true"] b::before{content:"✓ ";color:var(--accent)}
+.item:focus-visible,.btn:focus-visible,.chip:focus-visible,textarea:focus-visible,input:focus-visible,.tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{all:unset;box-sizing:border-box;cursor:pointer;font-family:var(--f-body);font-weight:600;font-size:14px;padding:10px 16px;border-radius:8px;background:var(--ink);color:var(--bg);text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.accent{background:var(--accent);color:#fff}
+.btn.sm{padding:6px 10px;font-size:13px}
+.btn[disabled]{opacity:.38;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row.end{justify-content:flex-end}
+.notes{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.notes li{font-size:13.5px;padding:8px 10px;border-radius:6px;background:var(--surface-2);border-left:3px solid var(--muted)}
+.notes li.block{border-color:var(--accent);background:var(--accent-soft)}
+.notes li.note{border-color:var(--warn);background:var(--warn-soft)}
+.field{display:flex;flex-direction:column;gap:8px;padding-block:12px;border-top:1px solid var(--line)}
+.field:first-of-type{border-top:0;padding-top:0}
+.help{font-size:12.5px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chips>.fine{min-width:96px}
+.chip{all:unset;box-sizing:border-box;cursor:pointer;padding:6px 12px;border-radius:999px;border:1.5px solid var(--line);font-size:13.5px;font-family:var(--f-body)}
+.chip.num{font-family:var(--f-mono)}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip[disabled]{opacity:.4;cursor:not-allowed}
+textarea,input[type=number]{font:inherit;color:var(--ink);background:var(--surface-2);border:1.5px solid var(--line);border-radius:6px;padding:8px 10px}
+textarea{width:100%;min-height:72px;resize:vertical}
+input[type=number]{width:110px;font-family:var(--f-mono)}
+.safety{font-size:13px;border:1.5px solid var(--warn);background:var(--warn-soft);border-radius:8px;padding:8px 12px}
+.safety b{color:var(--warn)}
+.bench{display:grid;grid-template-columns:170px minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:640px){.bench{grid-template-columns:1fr}.bench .tray{max-width:220px}}
+.tray{border:1px solid var(--line);border-radius:8px;background:var(--surface-2);overflow:hidden}
+.tray svg{width:100%;height:auto;display:block}
+.controls{display:flex;flex-direction:column;gap:10px;min-width:0}
+.status{font-size:13.5px;background:var(--surface-2);border-radius:8px;padding:10px 12px;border:1px solid var(--line)}
+.status.go{border-color:var(--accent);background:var(--accent-soft)}
+.status.bad{border-color:var(--warn);background:var(--warn-soft)}
+.lcd{background:var(--lcd);color:var(--lcd-ink);font-family:var(--f-mono);font-variant-numeric:tabular-nums;border-radius:8px;padding:12px 14px;display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:4px 12px;font-size:13px;align-items:baseline}
+.lcd .h{font-size:11px;opacity:.75}
+.lcd .big{font-size:clamp(16px,3.6vw,20px);font-weight:600}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid var(--line);padding-bottom:8px}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:520px}
+th,td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:12px}
+td:first-child,th:first-child{text-align:left}
+td.ev{text-align:left;color:var(--warn);font-size:12px}
+.plotwrap svg{width:100%;height:auto;display:block}
+.plots{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:760px){.plots{grid-template-columns:1fr}}
+.qs{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:10px}
+.qs li p{margin-bottom:6px}
+.verdict{font-size:13.5px;border-radius:8px;padding:10px 12px;border:1.5px solid var(--warn);background:var(--warn-soft);display:flex;flex-direction:column;gap:6px}
+.readout{font-size:13.5px;border:1.5px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--surface-2);display:flex;flex-direction:column;gap:4px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.nb{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);max-height:calc(100vh - 24px);overflow:auto;background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:14px;
+ background-image:linear-gradient(var(--nbline) 1px,transparent 1px);background-size:100% 26px;background-position:0 12px}
+.nb-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.nb section{display:flex;flex-direction:column;gap:6px}
+.nb h3{font-size:13px}
+.kit{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.kit li{display:flex;align-items:center;gap:5px;font-size:12px;line-height:1.3;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:3px 6px 3px 3px;min-width:0}
+.kit li .ico{width:26px;height:26px;flex:none}
+.kit li.off{opacity:.45;text-decoration:line-through}
+.kit li.use{border-color:var(--ink)}
+.dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:12.5px;margin:0}
+.dl dt{color:var(--muted)}.dl dd{margin:0;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.entries{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:12.5px}
+.entries li{display:grid;grid-template-columns:38px 1fr;gap:6px;line-height:1.45}
+.entries time{font-family:var(--f-mono);color:var(--muted);font-size:11px;padding-top:1px}
+.entries li.memo span{color:var(--accent);font-weight:500}
+.entries small{color:var(--muted);font-size:11px}
+.memo-in{display:flex;flex-direction:column;gap:6px}
+.memo-in textarea{min-height:56px;background:var(--surface);font-size:13.5px}
+.nbtoggle{display:none}.nbclose{display:none}
+@media (max-width:900px){
+ .layout{grid-template-columns:1fr}
+ .nb{position:fixed;left:0;right:0;bottom:0;top:auto;max-height:78vh;z-index:30;border-radius:14px 14px 0 0;transform:translateY(105%);transition:transform .25s ease;box-shadow:0 -8px 30px rgba(0,0,0,.18);padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+ .nb.open{transform:none}
+ .nbtoggle{display:flex;position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:25;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+ .nbclose{display:inline-flex}
+}
+svg.ico{fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+svg.ico .f{fill:var(--tint);stroke:none}
+svg.ico .m{fill:var(--metal);stroke:none}
+svg.ico .p{fill:var(--pos);stroke:none}
+svg.ico .n{fill:var(--neg);stroke:none}
+svg.ico .c{stroke:var(--copper);stroke-width:2.2}
+svg.ico .pa{fill:var(--paper);stroke:none}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+.sdfoot{display:flex;align-items:center;gap:8px;margin-top:4px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.sdfoot .rev{display:none}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .sdfoot .std{display:none}:root:not([data-theme="light"]) .sdfoot .rev{display:block}}
+:root[data-theme="dark"] .sdfoot .std{display:none}:root[data-theme="dark"] .sdfoot .rev{display:block}
+
+:root{--card:#FFFFFF;--grid:#CFE0E6;--grid-2:#9FBFCB;--beam:#F2B33D;--img:#C0392B;--silver:#C9D1D6;--hole:#1C2428}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--card:#E9EEF0;--grid:#C2D3D9;--grid-2:#8FB0BC;--beam:#F5C25C;--img:#B23A2A;--silver:#7C878D;--hole:#0E1416}}
+:root[data-theme="dark"]{--card:#E9EEF0;--grid:#C2D3D9;--grid-2:#8FB0BC;--beam:#F5C25C;--img:#B23A2A;--silver:#7C878D;--hole:#0E1416}
+.railwrap{border:1px solid var(--line);border-radius:8px;background:var(--surface-2);overflow-x:auto}
+.railwrap svg{display:block;width:100%;min-width:480px;height:auto}
+.view{display:grid;grid-template-columns:minmax(0,240px) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:640px){.view{grid-template-columns:1fr}.view .cardv{max-width:260px}}
+.cardv{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface-2)}
+.cardv svg{display:block;width:100%;height:auto}
+.slider{display:flex;flex-direction:column;gap:8px}
+.slider input[type=range]{width:100%;accent-color:var(--accent)}
+.reading{font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-size:clamp(18px,4vw,22px);font-weight:600}
+.mirtag{display:inline-flex;align-items:center;gap:6px;font-weight:600}
+.mirtag i{width:12px;height:12px;border-radius:50%;background:var(--silver);border:1.5px solid var(--ink)}
+input[type=number].sm{width:90px}
+.est{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13.5px;margin:0}
+.est dt{color:var(--muted)}.est dd{margin:0;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.reveal{border:1.5px solid var(--accent);background:var(--accent-soft);border-radius:8px;padding:10px 12px;font-size:13.5px;display:flex;flex-direction:column;gap:4px}
+#app .plotwrap{max-width:560px}
+.tabs .chip .fine{margin-left:4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <a class="sdback" href="index.html#PHY4">← SD-Lab · PHY4</a>
+ <header>
+ <div class="brand"><span class="eyebrow">PHY4-29 · 4F Advanced Research · 물리</span><span class="ver">v2026-12-17</span></div>
+ <h1>라벨이 지워진 두 거울, 곡률 반지름 찾기</h1>
+ <p class="lede">Fellow, 서랍에서 지름 50 mm짜리 구면 거울 A와 B가 나왔어요. 둘 중 하나는 오목 거울, 하나는 볼록 거울인데 라벨이 지워져 어느 쪽인지도, 곡률 반지름도 몰라요. 볼록 거울은 스크린에 상이 맺히지 않으니 상의 위치를 찾는 방법부터 여러분이 골라야 해요. 여기서 세운 설계를 들고 키트 실험으로 넘어가면 됩니다.</p>
+ </header>
+ <ol class="steps" id="steps"><li>준비물</li><li>실험 설계</li><li>실험</li><li>결과 분석</li></ol>
+ <div class="topnav">
+ <button class="btn ghost" id="navBack">← 이전 단계</button>
+ <button class="btn ghost" id="navReset">처음부터 다시</button>
+ </div>
+ <div class="layout">
+ <main id="app"></main>
+ <aside class="nb" id="nb" aria-label="실험 기록지">
+ <div class="nb-head"><div><span class="eyebrow">실험 기록지</span><h3 id="nbdate"></h3></div><button class="btn ghost sm nbclose" id="nbclose">닫기</button></div>
+ <div id="nbdyn" style="display:flex;flex-direction:column;gap:14px"></div>
+ <section class="memo-in">
+ <label class="fine" for="memo">메모 · 관찰한 것, 고민한 것, 바꾸고 싶은 것</label>
+ <textarea id="memo" placeholder="예: a를 15 cm로 두니 선명한 구간이 1 cm 넘게 넓었다. 어디를 기록해야 하지?"></textarea>
+ <button class="btn" id="memoAdd">메모 남기기</button>
+ </section>
+ </aside>
+ </div>
+ <button class="btn nbtoggle" id="nbtoggle">기록지 열기</button>
+ <footer class="sdfoot"><span class="std"><svg style="height:20px;width:auto;display:block" xmlns="http://www.w3.org/2000/svg" width="16" height="16" aria-label="과학자의 서랍 심볼" role="img" viewBox="0 0 16 16"><title>과학자의 서랍 심볼</title><!--! Science Drawer / 과학자의 서랍 symbol, final 2026-10-27: drawer front + brass cup pull + reagent droplet. 16-unit grid.--><rect width="16" height="16" fill="#0F1A2D" rx="3.5"/><path fill="#FFF" d="M2.35 7h11.3c.33 0 .6.27.6.6v5.3a.6.6 0 0 1-.6.6H2.35a.6.6 0 0 1-.6-.6V7.6c0-.33.27-.6.6-.6"/><path fill="#D4A23A" d="M5.5 9.3h5v.6c0 1.08-1.12 1.95-2.5 1.95s-2.5-.87-2.5-1.95ZM8 .9c.21 2.12 1.15 2.81 1.15 3.85 0 .64-.51 1.15-1.15 1.15s-1.15-.51-1.15-1.15c0-1.04.94-1.73 1.15-3.85"/></svg></span><span class="rev"><svg style="height:20px;width:auto;display:block" xmlns="http://www.w3.org/2000/svg" width="16" height="16" aria-label="과학자의 서랍 심볼 — 반전" role="img" viewBox="0 0 16 16"><title>과학자의 서랍 심볼 — 반전</title><!--! Science Drawer / 과학자의 서랍 symbol, final 2026-10-27: drawer front + brass cup pull + reagent droplet. 16-unit grid.--><path fill="#FFF" d="M2.35 7h11.3c.33 0 .6.27.6.6v5.3a.6.6 0 0 1-.6.6H2.35a.6.6 0 0 1-.6-.6V7.6c0-.33.27-.6.6-.6"/><path fill="#D4A23A" d="M5.5 9.3h5v.6c0 1.08-1.12 1.95-2.5 1.95s-2.5-.87-2.5-1.95ZM8 .9c.21 2.12 1.15 2.81 1.15 3.85 0 .64-.51 1.15-1.15 1.15s-1.15-.51-1.15-1.15c0-1.04.94-1.73 1.15-3.85"/></svg></span><span>과학자의 서랍</span></footer>
+</div>
+<script>
+(function(){
+"use strict";
+const $=(s,el=document)=>el.querySelector(s);
+const app=$('#app');
+const rnd=Math.random;
+const gauss=()=>{let u=0,v=0;while(!u)u=rnd();while(!v)v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
+const uni=(a,b)=>a+(b-a)*rnd();
+const pick=a=>a[Math.floor(rnd()*a.length)];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fx=(n,d=1)=>Number(n).toFixed(d);
+const shuffle=a=>{const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;};
+const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
+const sd=a=>{if(a.length<2)return NaN;const m=mean(a);return Math.sqrt(a.reduce((s,x)=>s+(x-m)*(x-m),0)/(a.length-1));};
+const cm=mm=>fx(mm/10,1)+' cm';
+const mmf=(v,d=1)=>isFinite(v)?fx(v,d)+' mm':'—';
+
+/* ---------- 모형 (모든 값은 자료 외 값. 근거는 검수 요청문)
+ 근축 거울 공식 1/a + 1/b = 1/f, R = 2f (실상·실물체 거리 양수, 허상 거리 음수, 오목 f>0, 볼록 f<0).
+ 광학 레일 0–1500 mm, 거울대 눈금선 1000 mm. 거울 꼭짓점은 눈금선보다 δ(0.5–4 mm)만큼 광원 반대쪽에 있음.
+ 스크린 위 흐림 원 지름 c = D·|x − x_상|/b (D = 거울 구경 50 mm, 렌즈 40 mm). c < c0(0.6 mm, 판정마다 ±20 %)이면 선명해 보임.
+ 물체 받침을 눈금에 맞출 때 ±0.5 mm(표준 편차) 어긋남. 시차가 사라져 보이는 폭 ±(1.2 mm + 0.01·|b|).
+ 볼록 렌즈 f_L = 100 mm ± 2 %. 렌즈 보조법은 렌즈 → 거울 → 렌즈 근축 추적으로 광원 판 위 되돌아온 상을 계산. */
+const RAIL=1500,XM=1000,HO=20,DM=50,DLN=40,C0=0.6,XO_L=100;
+const ANOM=[100,120,160,200,250,300,400,500,600,800];
+const UNOM=[120,150,200];
+const imgD=(f,o)=>{if(Math.abs(o)<1e-9)return 0;const k=1/f-1/o;return Math.abs(k)<1e-12?Infinity:1/k;};
+function newTruth(){
+ const t=shuffle(['cc','cv']);
+ const fcc=pick([100,150,200])*(1+uni(-.03,.03)),fcv=-pick([100,150])*(1+uni(-.03,.03));
+ const M={};['A','B'].forEach((k,i)=>{const dl=uni(0.5,4);M[k]={type:t[i],f:t[i]==='cc'?fcc:fcv,dl,dm:Math.max(0,Math.round((dl+gauss()*0.25)*2)/2)};});
+ return {M,far:uni(4600,5400),fL:100*(1+uni(-.02,.02))};
+}
+let TR=newTruth();
+
+const TOOLS=[
+ {id:'rail',name:'광학 레일',spec:'1.5 m · mm 눈금 · 받침 4개',g:'opt'},
+ {id:'led',name:'화살표 광원',spec:'LED · 흰 판에 20 mm 화살표 구멍',g:'opt'},
+ {id:'mA',name:'거울 A',spec:'지름 50 mm · 라벨 지워짐',g:'mir'},
+ {id:'mB',name:'거울 B',spec:'지름 50 mm · 라벨 지워짐',g:'mir'},
+ {id:'plane',name:'평면 거울',spec:'지름 50 mm',g:'mir'},
+ {id:'screen',name:'흰 스크린',spec:'10 cm 판 · 1 mm 모눈',g:'opt'},
+ {id:'pins',name:'시차용 핀 2개',spec:'받침 달린 바늘',g:'opt'},
+ {id:'lens',name:'볼록 렌즈',spec:'초점 거리 100 mm 표시 · 지름 40 mm',g:'opt'},
+ {id:'ruler',name:'강철 자',spec:'0.5 mm 눈금',g:'etc'},
+ {id:'tape',name:'줄자',spec:'5 m',g:'etc'},
+ {id:'laser',name:'레이저 포인터',spec:'Class 2 · 빨강',g:'etc'},
+ {id:'prot',name:'각도기',spec:'180°',g:'etc'}
+];
+const ALL={};TOOLS.forEach(t=>ALL[t.id]=t);
+const ORDER=shuffle(TOOLS);
+const NEED=['rail','led','mA','mB'];
+const GROUPS={mir:'거울',opt:'광학 기구',etc:'그 밖의 도구'};
+const ICONS={
+ rail:`<path class="m" d="M3 28h42v6H3z"/><path d="M3 28h42v6H3z"/><path d="M8 28v-3M14 28v-2M20 28v-3M26 28v-2M32 28v-3M38 28v-2M12 34v8M36 34v8"/>`,
+ led:`<rect class="pa" x="9" y="7" width="24" height="30" rx="2"/><rect x="9" y="7" width="24" height="30" rx="2"/><path class="p" d="M21 12l5 7h-3v10h-4V19h-3z"/><path d="M33 22h8M37 18l4 4-4 4"/><path d="M21 37v6"/>`,
+ mA:`<circle class="m" cx="24" cy="22" r="15"/><circle cx="24" cy="22" r="15"/><path d="M15 16c3-4 8-5 12-4"/><path d="M24 37v6M17 43h14"/><text x="24" y="27" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)" stroke="none">A</text>`,
+ mB:`<circle class="m" cx="24" cy="22" r="15"/><circle cx="24" cy="22" r="15"/><path d="M15 16c3-4 8-5 12-4"/><path d="M24 37v6M17 43h14"/><text x="24" y="27" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)" stroke="none">B</text>`,
+ plane:`<rect class="m" x="9" y="7" width="30" height="30" rx="3"/><rect x="9" y="7" width="30" height="30" rx="3"/><path d="M14 16l8-5M14 24l14-9"/><path d="M24 37v6M17 43h14"/>`,
+ screen:`<rect class="f" x="10" y="6" width="28" height="30"/><rect x="10" y="6" width="28" height="30"/><path d="M17 6v30M24 6v30M31 6v30M10 13h28M10 21h28M10 29h28" stroke-width=".7"/><path d="M24 36v7M17 43h14"/>`,
+ pins:`<path d="M16 6v28M32 12v22"/><circle class="p" cx="16" cy="6" r="2.2"/><circle class="n" cx="32" cy="12" r="2.2"/><path d="M10 34h12v6H10zM26 34h12v6H26z"/>`,
+ lens:`<path class="f" d="M24 5c6 6 6 32 0 38c-6-6-6-32 0-38z"/><path d="M24 5c6 6 6 32 0 38c-6-6-6-32 0-38z"/><path d="M4 24h10M34 24h10"/>`,
+ ruler:`<rect class="m" x="4" y="18" width="40" height="12" rx="1"/><rect x="4" y="18" width="40" height="12" rx="1"/><path d="M9 18v5M14 18v3M19 18v5M24 18v3M29 18v5M34 18v3M39 18v5"/>`,
+ tape:`<circle class="f" cx="20" cy="24" r="13"/><circle cx="20" cy="24" r="13"/><circle cx="20" cy="24" r="4"/><path d="M33 31h12v-4H31"/>`,
+ laser:`<rect class="m" x="5" y="19" width="26" height="10" rx="4"/><rect x="5" y="19" width="26" height="10" rx="4"/><path class="p" d="M31 23h3v2h-3z"/><path d="M36 24h9" stroke="var(--pos)"/>`,
+ prot:`<path class="f" d="M5 34a19 19 0 0 1 38 0z"/><path d="M5 34a19 19 0 0 1 38 0zM24 34l-9-14M24 34V18"/>`
+};
+const ico=id=>`<svg class="ico" viewBox="0 0 48 48" aria-hidden="true">${ICONS[id]||''}</svg>`;
+const P=id=>S.picked.has(id);
+
+const METH={
+ S:{name:'스크린에 실상 맺기',req:['screen'],help:'물체 거리 a를 정해 광원을 놓고, 스크린을 움직여 가장 선명한 곳의 거리 b를 읽어요. 스크린은 광원 옆으로 비켜 세워요.'},
+ C:{name:'광원 판에 상 되돌리기',req:[],help:'광원을 움직여 되돌아온 상이 광원 판 위에 선명하게 맺히는 곳을 찾아요. 그때 광원은 곡률 중심에 있어요.'},
+ F:{name:'먼 창문의 상 맺기',req:['screen'],help:'몇 m 떨어진 창밖 풍경의 상을 스크린에 맺어요. 물체가 아주 멀면 b가 f에 가까워져요.'},
+ P:{name:'시차법으로 상 위치 찾기',req:['pins'],help:'핀 하나를 물체로 두고, 다른 핀을 거울 뒤쪽 위로 옮겨 가며 눈을 좌우로 움직여도 거울 속 상과 함께 움직이는 곳을 찾아요.'},
+ L:{name:'볼록 렌즈로 상 되돌리기',req:['lens','screen'],help:'볼록 렌즈가 만든 실상의 위치를 먼저 스크린으로 찾고, 렌즈와 그 상 사이에 거울을 넣어 상이 광원 판으로 되돌아오는 곳을 찾아요.'}
+};
+const mOK=k=>METH[k].req.every(P);
+
+/* ---------- 상태 ---------- */
+let S;
+function newState(){return {step:0,picked:new Set(),
+ design:{meth:{A:[],B:[]},aList:[200,300,400],u:150,vtx:false,farTape:false,rep:2,hyp:'',why:'',peek:false},
+ run:null,ana:{type:{},sign:'neg',vtx:false,farUse:'inf',ans:{},revealed:false},log:[]};}
+S=newState();
+const STEPN=['준비물','실험 설계','실험','결과 분석'];
+function now(){const d=new Date();return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;}
+function log(text,kind='ev'){S.log.push({t:now(),text,kind,where:STEPN[S.step]});}
+
+function render(){
+ [...$('#steps').children].forEach((li,i)=>{li.className=i===S.step?'on':i<S.step?'done':'';});
+ $('#navBack').disabled=S.step===0;
+ [renderPick,renderDesign,renderRun,renderAna][S.step]();
+ renderNotebook();
+}
+function go(n){S.step=n;render();window.scrollTo({top:0,behavior:'smooth'});}
+const chip=(on,val,label,attr='',cls='',dis=false)=>`<button class="chip ${cls}" ${attr} data-v="${esc(val)}" aria-pressed="${on}" ${dis?'disabled':''}>${label}</button>`;
+$('#navBack').onclick=()=>{if(S.step>0)go(S.step-1);};
+$('#navReset').onclick=()=>{if(!confirm('기록을 모두 지우고 처음부터 다시 할까요? 거울 A와 B도 새것으로 바뀌어요.'))return;TR=newTruth();S=newState();render();window.scrollTo({top:0});};
+
+/* ---------- 1. 준비물 ---------- */
+function renderPick(){
+ let h=`<section class="panel"><div class="shelf-title"><h2>실험대에 올릴 것 고르기</h2><span class="fine">${S.picked.size}개 골랐어요</span></div>
+ <p>기구 선반에서 이번 실험에 쓸 것을 눌러 실험대에 올려요. 필요 없는 것도 섞여 있어요. 무엇을 골랐는지에 따라 설계에서 쓸 수 있는 방법이 달라져요.</p>`;
+ Object.keys(GROUPS).forEach(g=>{
+  h+=`<div class="shelf"><h3>${GROUPS[g]}</h3><div class="items">${ORDER.filter(t=>t.g===g).map(t=>`<button class="item" data-id="${t.id}" aria-pressed="${P(t.id)}">${ico(t.id)}<div><b>${esc(t.name)}</b><span>${esc(t.spec)}</span></div></button>`).join('')}</div></div>`;
+ });
+ const miss=NEED.filter(id=>!P(id)).map(id=>ALL[id].name);
+ if(!P('screen')&&!P('pins'))miss.push('상의 위치를 잡을 도구(스크린 또는 시차용 핀)');
+ h+=`<div class="status ${miss.length?'bad':'go'}">${miss.length?`두 거울로 상을 만들고 그 위치를 재려면 아직 빠진 것이 있어요: ${miss.map(esc).join(', ')}`:'상을 만들고 위치를 잴 준비가 됐어요. 쓰지 않는 준비물은 설계에서 자연히 빠져요.'}</div>
+ <div class="row end"><button class="btn" id="toDesign" ${miss.length?'disabled':''}>실험 설계로</button></div></section>`;
+ app.innerHTML=h;
+ app.querySelectorAll('.item').forEach(b=>b.onclick=()=>{const id=b.dataset.id;if(P(id)){S.picked.delete(id);log(`${ALL[id].name}을(를) 선반에 돌려놓음`);}else{S.picked.add(id);log(`${ALL[id].name}을(를) 실험대에 올림`);}renderPick();renderNotebook();});
+ const t=$('#toDesign');if(t)t.onclick=()=>{const d=S.design;['A','B'].forEach(m=>{d.meth[m]=d.meth[m].filter(mOK);});if(!P('ruler'))d.vtx=false;if(!P('tape'))d.farTape=false;log('준비물을 정하고 설계를 시작함');go(1);};
+}
+
+/* ---------- 2. 설계 ---------- */
+const PEEK={cc:'눈 가까이 대면 얼굴이 크고 바로 선 모습이에요. 팔을 쭉 뻗어 멀리 들면 작고 거꾸로 선 모습으로 바뀌어요.',
+ cv:'가까이 대든 멀리 들든 얼굴이 작고 바로 선 모습이에요. 멀리 들수록 더 작아지고, 방 안이 넓게 비쳐요.'};
+function renderDesign(){
+ const d=S.design;
+ const aChips=ANOM.map(a=>chip(d.aList.includes(a),a,cm(a),'data-k="aList"','num')).join('');
+ let h=`<section class="panel"><h2>실험 설계</h2>
+ <p>두 거울의 곡률 반지름 R을 구해요. 거울마다 쓸 방법을 하나 이상 고르고, 물체를 어디에 둘지 정해요. 잘못 고른 설계도 막지 않아요. 결과에서 드러나요.</p>
+ <div class="field"><h3>예비 관찰 · 손에 들고 들여다보기</h3>
+  ${d.peek?['A','B'].map(m=>`<p><span class="mirtag"><i></i>거울 ${m}</span> ${PEEK[TR.M[m].type]}</p>`).join(''):'<p class="help">두 거울에 얼굴을 비춰 보면 어느 쪽이 어떤 거울인지 짐작할 수 있어요. 짐작은 가설에 적어 두세요.</p><div class="row"><button class="btn ghost sm" id="peek">두 거울 들여다보기</button></div>'}</div>`;
+ ['A','B'].forEach(m=>{
+  h+=`<div class="field"><h3>거울 ${m}에 쓸 방법 (여러 개 가능)</h3><div class="chips">${Object.keys(METH).map(k=>chip(d.meth[m].includes(k),k,METH[k].name,`data-k="meth" data-m="${m}"`,'',!mOK(k))).join('')}</div></div>`;
+ });
+ h+=`<div class="field"><h3>방법 안내</h3><ul class="notes">${Object.keys(METH).map(k=>`<li class="${mOK(k)?'':'note'}"><b>${METH[k].name}</b> · ${METH[k].help}${mOK(k)?'':` <span class="fine">(${METH[k].req.map(r=>ALL[r].name).join(', ')} 필요)</span>`}</li>`).join('')}</ul></div>
+ <div class="field"><h3>물체 거리 a · 스크린법과 시차법에 쓸 값 (여러 개 가능)</h3><div class="chips">${aChips}</div>
+  <p class="help">a는 거울대 눈금선에서 광원(또는 물체 핀) 받침 눈금까지의 거리예요. 그래프를 그리려면 서로 다른 a가 여러 개 있어야 해요.</p></div>
+ <div class="field"><h3>볼록 렌즈법 · 광원에서 렌즈까지 거리</h3><div class="chips">${UNOM.map(u=>chip(d.u===u,u,cm(u),'data-k="u"','num',!P('lens'))).join('')}</div>
+  <p class="help">렌즈의 실상이 렌즈에서 얼마나 멀리 생기는지가 이 값에 달려 있어요.</p></div>
+ <div class="field"><h3>보조 측정</h3><div class="chips">
+  ${chip(d.vtx,'vtx','강철 자로 거울대 눈금선과 거울 꼭짓점 사이 재기','data-k="vtx"','',!P('ruler'))}
+  ${chip(d.farTape,'far','줄자로 창문까지 거리 재기','data-k="farTape"','',!P('tape'))}</div>
+  <p class="help">거울면 한가운데(꼭짓점)는 거울대의 눈금선과 딱 맞지 않을 수 있어요.</p></div>
+ <div class="field"><h3>한 조건에서 반복할 횟수</h3><div class="chips">${[1,2,3].map(n=>chip(d.rep===n,n,n+'번','data-k="rep"','num')).join('')}</div></div>
+ <div class="field"><label for="hyp"><h3>가설</h3></label><textarea id="hyp" placeholder="예: 거울 A는 오목 거울이고, a를 크게 할수록 b는 f에 가까워질 것이다.">${esc(d.hyp)}</textarea>
+  <label for="why"><h3>설계 이유</h3></label><textarea id="why" placeholder="방법과 a 값을 이렇게 고른 까닭">${esc(d.why)}</textarea></div>`;
+ const ok=d.meth.A.length&&d.meth.B.length&&(!(d.meth.A.concat(d.meth.B).some(k=>k==='S'||k==='P'))||d.aList.length);
+ h+=`<div class="status ${ok?'go':'bad'}">${ok?'설계를 들고 실험대로 가요. 실험 중에는 방법과 a 값을 바꿀 수 없으니, 바꾸려면 이 단계로 돌아와요.':'거울 A와 B에 방법을 하나 이상씩 고르고, 스크린법·시차법을 골랐다면 a 값도 하나 이상 골라요.'}</div>
+ <div class="row end"><button class="btn" id="toRun" ${ok?'':'disabled'}>실험 시작</button></div></section>`;
+ app.innerHTML=h;
+ const pk=$('#peek');if(pk)pk.onclick=()=>{d.peek=true;['A','B'].forEach(m=>log(`예비 관찰 · 거울 ${m}: ${PEEK[TR.M[m].type]}`));renderDesign();renderNotebook();};
+ app.querySelectorAll('.chip[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k,v=b.dataset.v;
+  if(k==='meth'){const a=d.meth[b.dataset.m];const i=a.indexOf(v);if(i>=0)a.splice(i,1);else a.push(v);}
+  else if(k==='aList'){const n=+v,i=d.aList.indexOf(n);if(i>=0)d.aList.splice(i,1);else{d.aList.push(n);d.aList.sort((x,y)=>x-y);}}
+  else if(k==='u'||k==='rep')d[k]=+v;else d[k]=!d[k];
+  renderDesign();renderNotebook();});
+ $('#hyp').oninput=e=>{d.hyp=e.target.value;};$('#why').oninput=e=>{d.why=e.target.value;};
+ const t=$('#toRun');if(t)t.onclick=()=>{startRun();log(`설계 확정: A ${d.meth.A.map(k=>METH[k].name).join('·')}, B ${d.meth.B.map(k=>METH[k].name).join('·')}, a = ${d.aList.map(cm).join(', ')}`);go(2);};
+}
+
+/* ---------- 광학 모형 ---------- */
+function startRun(){
+ const d=JSON.parse(JSON.stringify(S.design)),jobs=[];
+ ['A','B'].forEach(m=>d.meth[m].forEach(k=>jobs.push({id:m+'-'+k,m,k})));
+ S.run={design:d,jobs,cur:0,sel:{},geo:{},x:{},eye:0,stage:{},xI:{},c0:{},recs:[]};
+ S.ana={type:{},sign:'neg',vtx:false,farUse:d.farTape?'tape':'inf',ans:{},revealed:false};
+}
+const curJob=()=>S.run.jobs[S.run.cur];
+function selA(j){const r=S.run;if(r.sel[j.id]==null)r.sel[j.id]=r.design.aList[0];return r.sel[j.id];}
+function key(j){const r=S.run;if(j.k==='S'||j.k==='P')return j.id+'@'+selA(j);if(j.k==='L')return j.id+'#'+(r.stage[j.id]||1);return j.id;}
+function geo(j){
+ const r=S.run,kk=j.id+(j.k==='S'||j.k==='P'?'@'+selA(j):'');
+ if(r.geo[kk])return r.geo[kk];
+ const M=TR.M[j.m],xv=XM+M.dl;let g={xv};
+ if(j.k==='S'||j.k==='P'){const aN=selA(j);g.xO=XM-aN+gauss()*0.5;g.a=xv-g.xO;g.b=imgD(M.f,g.a);}
+ if(j.k==='F'){g.a=TR.far;g.b=imgD(M.f,g.a);}
+ if(j.k==='L'){g.xO=XO_L+gauss()*0.5;g.xL=XO_L+r.design.u;g.u=g.xL-g.xO;g.s=imgD(TR.fL,g.u);g.xI=g.xL+g.s;}
+ return r.geo[kk]=g;
+}
+function c0(j){const r=S.run,k=key(j);if(r.c0[k]==null)r.c0[k]=C0*uni(0.8,1.2);return r.c0[k];}
+/* 스크린(또는 광원 판) 위 상: 흐림 원 지름 c(mm), 상의 높이 h(mm, 음수 = 거꾸로). null = 맺히는 실상 없음 */
+function viewAt(j,x){
+ const M=TR.M[j.m],g=geo(j),st=S.run.stage[j.id]||1;
+ if(j.k==='S'||j.k==='F'){if(!(g.b>0)||!isFinite(g.b))return null;const xi=g.xv-g.b;return {c:DM*Math.abs(x-xi)/g.b,h:-HO*g.b/g.a,off:xi<0};}
+ if(j.k==='C'){const a=g.xv-x,i=imgD(M.f,a);if(!(i>0)||!isFinite(i))return null;return {c:DM*Math.abs(a-i)/i,h:-HO*i/a,plate:true};}
+ if(j.k==='L'){
+  if(st===1){if(!(g.s>0))return null;return {c:DLN*Math.abs(x-g.xI)/g.s,h:-HO*g.s/g.u};}
+  const xv=x+M.dl,o=xv-g.xI,i=imgD(M.f,o);if(!isFinite(i))return null;
+  const u2=(xv-i)-g.xL;if(!(u2>0))return null;const v2=imgD(TR.fL,u2);if(!(v2>0)||!isFinite(v2))return null;
+  const dz=(g.xL-v2)-g.xO,m2=Math.abs(o)<1e-6?1:-i/o;return {c:DLN*Math.abs(dz)/v2,h:HO*(-g.s/g.u)*m2*(-v2/u2),plate:true};
+ }
+ return null;
+}
+function range(j){const st=S.run.stage[j.id]||1,g=geo(j);
+ if(j.k==='S'||j.k==='C'||j.k==='F')return [0,XM-10];
+ if(j.k==='P')return [XM+10,RAIL];
+ if(j.k==='L')return st===1?[g.xL+10,RAIL]:[g.xL+20,RAIL];}
+function parallax(j,x){const M=TR.M[j.m],g=geo(j);const xi=g.xv-g.b;
+ if(!isFinite(g.b))return {d:999,real:false};
+ return {d:x-xi,w:1.2+0.01*Math.abs(g.b),real:g.b>0};}
+
+/* ---------- 3. 실험 ---------- */
+function railSVG(j,x){
+ const W=600,H=96,X=v=>14+v/RAIL*(W-28),g=geo(j),st=S.run.stage[j.id]||1;
+ let s=`<rect x="14" y="54" width="${W-28}" height="8" fill="var(--metal)"/>`;
+ for(let v=0;v<=RAIL;v+=100)s+=`<line x1="${fx(X(v))}" x2="${fx(X(v))}" y1="62" y2="${v%500?68:72}" stroke="var(--muted)"/>${v%500?'':`<text x="${fx(X(v))}" y="86" font-size="11" text-anchor="middle" fill="var(--muted)" font-family="IBM Plex Mono,monospace">${v/10}</text>`}`;
+ const post=(v,lab,col,hgt=30)=>`<line x1="${fx(X(v))}" x2="${fx(X(v))}" y1="${54-hgt}" y2="54" stroke="${col}" stroke-width="3"/><text x="${fx(X(v))}" y="${54-hgt-5}" font-size="11" text-anchor="middle" fill="var(--ink)">${lab}</text>`;
+ if(j.k!=='L'){s+=`<path d="M${fx(X(XM))} 20v34" stroke="var(--ink)" stroke-width="4" fill="none"/><text x="${fx(X(XM))}" y="14" font-size="11" text-anchor="middle" fill="var(--ink)">거울 ${j.m}</text>`;}
+ if(j.k==='S'){s+=post(XM-selA(j),'광원','var(--beam)')+post(x,'스크린','var(--accent)',22);}
+ if(j.k==='C'){s+=post(x,'광원','var(--beam)');}
+ if(j.k==='F'){s+=`<text x="16" y="40" font-size="11" fill="var(--muted)">← 창문 (약 5 m)</text>`+post(x,'스크린','var(--accent)',22);}
+ if(j.k==='P'){s+=post(XM-selA(j),'물체 핀','var(--pos)',24)+post(x,'찾는 핀','var(--neg)',38);}
+ if(j.k==='L'){s+=post(XO_L,'광원','var(--beam)')+post(g.xL,'렌즈','var(--tint)',34);
+  s+=st===1?post(x,'스크린','var(--accent)',22):`<path d="M${fx(X(x))} 20v34" stroke="var(--ink)" stroke-width="4"/><text x="${fx(X(x))}" y="14" font-size="11" text-anchor="middle" fill="var(--ink)">거울 ${j.m}</text>`+(S.run.xI[j.id]!=null?`<text x="${fx(X(S.run.xI[j.id]))}" y="48" font-size="10" text-anchor="middle" fill="var(--muted)">▼ 찾은 렌즈 상</text>`:'');}
+ return `<div class="railwrap"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="광학 레일 배치">${s}</svg></div>`;
+}
+let FID=0;
+function cardSVG(v,plate){
+ const W=240,sc=2.2,cx=plate?150:120,cy=120;FID++;
+ let s=`<rect width="${W}" height="${W}" fill="var(--card)"/>`;
+ for(let m=-50;m<=50;m+=5){const p=W/2+m*sc;s+=`<line x1="${fx(p)}" x2="${fx(p)}" y1="0" y2="${W}" stroke="${m%10?'var(--grid)':'var(--grid-2)'}" stroke-width="${m%10?.5:.9}"/><line y1="${fx(p)}" y2="${fx(p)}" x1="0" x2="${W}" stroke="${m%10?'var(--grid)':'var(--grid-2)'}" stroke-width="${m%10?.5:.9}"/>`;}
+ if(plate){const hx=W/2-30*sc+10,a=HO*sc;s+=`<path d="M${hx} ${cy-a/2}l${a*0.22} ${a*0.3}h${-a*0.12}v${a*0.7}h${-a*0.2}v${-a*0.7}h${-a*0.12}z" fill="var(--hole)"/>`;}
+ if(!v||v.c>18){s+=`<defs><filter id="d${FID}"><feGaussianBlur stdDeviation="22"/></filter></defs><ellipse cx="${cx}" cy="${cy}" rx="55" ry="45" fill="var(--beam)" opacity="${v?0.28:0.18}" filter="url(#d${FID})"/>`;}
+ else{
+  const bl=Math.max(0,v.c-c0(curJob()))*sc*0.55,hh=v.h*sc,up=hh>0?1:-1,a=Math.abs(hh),w=a*0.44;
+  const op=Math.min(1,(1.5)/(v.c*0.35+1.5));
+  const path=`M${cx} ${cy-up*a/2}l${w/2} ${up*a*0.3}h${-w*0.27}v${up*a*0.7}h${-w*0.46}v${-up*a*0.7}h${-w*0.27}z`;
+  s+=`<defs><filter id="b${FID}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="${fx(bl,2)}"/></filter></defs><path d="${path}" fill="var(--img)" opacity="${fx(op,2)}" filter="url(#b${FID})"/>`;
+ }
+ s+=`<text x="6" y="${W-6}" font-size="10" fill="var(--muted)" font-family="IBM Plex Mono,monospace">${plate?'광원 판 · 5 mm 모눈':'스크린 · 5 mm 모눈'}</text>`;
+ return `<div class="cardv"><svg viewBox="0 0 ${W} ${W}" role="img" aria-label="${plate?'광원 판에 되돌아온 상':'스크린에 맺힌 상'}">${s}</svg></div>`;
+}
+function eyeSVG(j,x){
+ const W=240,H=200,p=parallax(j,x),e=S.run.eye;FID++;
+ let sh=0;if(!p.real&&Math.abs(p.d)>p.w)sh=Math.sign(p.d)*Math.min(46,4+(Math.abs(p.d)-p.w)*0.6)*e;
+ if(p.real)sh=(28+Math.min(18,Math.abs(p.d)*0.1))*e*(p.d>0?1:-1);
+ const g=geo(j),hi=isFinite(g.b)&&g.a?Math.max(8,Math.min(60,Math.abs(g.b/g.a)*42)):30;
+ let s=`<rect width="${W}" height="${H}" fill="var(--surface-2)"/><circle cx="120" cy="130" r="62" fill="var(--silver)" stroke="var(--ink)" stroke-width="2"/><path d="M78 98c14-14 34-18 52-14" stroke="var(--card)" stroke-width="3" fill="none" opacity=".7"/>`;
+ const tipY=p.real?110+hi:160-hi;
+ s+=p.real?`<line x1="120" y1="110" x2="120" y2="${tipY}" stroke="var(--pos)" stroke-width="3"/><circle cx="120" cy="${tipY}" r="3.5" fill="var(--pos)"/>`
+  :`<line x1="120" y1="160" x2="120" y2="${tipY}" stroke="var(--pos)" stroke-width="3"/><circle cx="120" cy="${tipY}" r="3.5" fill="var(--pos)"/>`;
+ s+=`<line x1="${fx(120+sh)}" y1="20" x2="${fx(120+sh)}" y2="${tipY-2}" stroke="var(--neg)" stroke-width="3"/><circle cx="${fx(120+sh)}" cy="${tipY-2}" r="3.5" fill="var(--neg)"/>`;
+ s+=`<text x="6" y="${H-6}" font-size="10" fill="var(--muted)">눈 위치: ${['왼쪽','가운데','오른쪽'][e+1]}</text>`;
+ return `<div class="cardv"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="눈으로 본 거울 속 상과 찾는 핀">${s}</svg></div>`;
+}
+function renderRun(){
+ const r=S.run,j=curJob(),[lo,hi]=range(j),st=r.stage[j.id]||1,kx=key(j);
+ if(r.x[kx]==null)r.x[kx]=Math.round(uni(lo,hi));
+ const x=r.x[kx];
+ const recsJ=r.recs.filter(q=>q.job===j.id);
+ let h=`<section class="panel"><h2>실험</h2><div class="tabs">${r.jobs.map((q,i)=>chip(i===r.cur,i,`거울 ${q.m} · ${METH[q.k].name}<span class="fine mono">${r.recs.filter(z=>z.job===q.id).length}</span>`,'data-tab="1"')).join('')}</div>
+ <p>${METH[j.k].help}</p>`;
+ if(j.k==='F')h+=`<div class="safety"><b>안전</b> · 오목 거울로 해를 비추거나 햇빛을 모으지 않아요. 초점에 모인 햇빛은 종이를 태우고 눈을 다치게 해요. 해가 들지 않는 쪽 창을 써요.</div>`;
+ if(j.k==='S'||j.k==='P')h+=`<div class="chips"><span class="fine">물체 거리 a</span>${r.design.aList.map(a=>chip(selA(j)===a,a,cm(a),'data-a="1"','num')).join('')}</div>`;
+ if(j.k==='L')h+=`<div class="chips"><span class="fine">단계</span>${chip(st===1,1,'① 렌즈 상을 스크린으로 찾기','data-st="1"')}${chip(st===2,2,'② 거울을 넣어 상 되돌리기','data-st="1"','',r.xI[j.id]==null)}</div>`;
+ h+=railSVG(j,x);
+ const lab={S:'스크린 받침 눈금',C:'광원 받침 눈금',F:'스크린 받침 눈금',P:'찾는 핀 받침 눈금',L:st===1?'스크린 받침 눈금':'거울 받침 눈금'}[j.k];
+ const view=j.k==='P'?eyeSVG(j,x):cardSVG(viewAt(j,x),j.k==='C'||(j.k==='L'&&st===2));
+ h+=`<div class="view">${view}<div class="slider">
+  <label for="pos" class="fine">${lab}</label><div class="reading" aria-live="polite">${fx(x/10,1)} cm</div>
+  <input type="range" id="pos" min="${lo}" max="${hi}" step="1" value="${x}">
+  <div class="row">${[-10,-1,1,10].map(dv=>`<button class="btn ghost sm" data-dx="${dv}">${dv>0?'+':''}${dv} mm</button>`).join('')}</div>
+  ${j.k==='P'?`<div class="chips"><span class="fine">눈 위치</span>${[-1,0,1].map(e=>chip(r.eye===e,e,['왼쪽','가운데','오른쪽'][e+1],'data-eye="1"')).join('')}</div><p class="help">눈을 옮겨도 빨간 상 끝과 파란 핀 끝이 붙어 있으면 시차가 없는 곳이에요. 더 먼 쪽이 눈과 같은 방향으로 따라 움직여요.</p>`:`<p class="help">${j.k==='C'||(j.k==='L'&&st===2)?'광원 판의 화살표 구멍 옆에 되돌아온 상을 보며 가장 선명한 곳을 찾아요.':'상이 가장 또렷한 곳을 찾아요. 선명해 보이는 구간이 있으면 그 폭도 메모해 두세요.'}</p>`}
+  ${j.k==='S'?`<label class="fine" for="hgt">상의 높이 (모눈으로 읽은 값, mm, 비워도 돼요)</label><input type="number" id="hgt" step="0.5" class="sm">`:''}
+  <div class="row"><button class="btn" id="rec">이 위치 기록</button><button class="btn ghost" id="redo">다시 맞추기</button></div>
+ </div></div>`;
+ const sel=j.k==='S'||j.k==='P'?selA(j):null;
+ const nNow=recsJ.filter(q=>sel==null||q.a===sel).length;
+ h+=`<p class="fine">설계한 반복 ${r.design.rep}번 · 이 조건에서 ${nNow}번 기록했어요.</p>`;
+ h+=recTable(recsJ,j);
+ h+=`<div class="row end"><button class="btn" id="toAna" ${r.recs.length?'':'disabled'}>결과 분석으로</button></div></section>`;
+ app.innerHTML=h;
+ const set=v=>{r.x[kx]=Math.max(lo,Math.min(hi,Math.round(v)));renderRun();const el=$('#pos');if(el)el.focus();};
+ $('#pos').oninput=e=>{r.x[kx]=+e.target.value;renderRunLight();};
+ app.querySelectorAll('[data-dx]').forEach(b=>b.onclick=()=>set(x+ +b.dataset.dx));
+ app.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{r.cur=+b.dataset.v;renderRun();renderNotebook();});
+ app.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{r.sel[j.id]=+b.dataset.v;renderRun();});
+ app.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{r.stage[j.id]=+b.dataset.v;renderRun();});
+ app.querySelectorAll('[data-eye]').forEach(b=>b.onclick=()=>{r.eye=+b.dataset.v;renderRun();});
+ $('#redo').onclick=()=>{r.x[kx]=Math.round(uni(lo,hi));r.c0[kx]=C0*uni(0.8,1.2);log(`거울 ${j.m} · ${METH[j.k].name}: 위치를 흩뜨리고 다시 맞추기 시작`);renderRun();renderNotebook();};
+ $('#rec').onclick=()=>{const q={job:j.id,m:j.m,k:j.k,read:x};
+  if(j.k==='S'){q.a=sel;q.b=XM-x;const hv=$('#hgt').value;q.h=hv===''?null:+hv;}
+  if(j.k==='P'){q.a=sel;q.bv=x-XM;}
+  if(j.k==='C')q.R=XM-x;
+  if(j.k==='F')q.b=XM-x;
+  if(j.k==='L'){if(st===1){r.xI[j.id]=x;log(`거울 ${j.m} · 렌즈 상 위치 ${fx(x/10,1)} cm로 정함`);renderRun();renderNotebook();return;}q.xI=r.xI[j.id];q.xm=x;q.R=q.xI-x;}
+  r.recs.push(q);
+  log(`거울 ${j.m} · ${METH[j.k].name}: ${recText(q)}`);
+  r.x[kx]=Math.round(uni(lo,hi));r.c0[kx]=C0*uni(0.8,1.2);renderRun();renderNotebook();};
+ const t=$('#toAna');if(t)t.onclick=()=>{log('측정을 마치고 분석을 시작함');go(3);};
+}
+function renderRunLight(){
+ const r=S.run,j=curJob(),kx=key(j),x=r.x[kx],st=r.stage[j.id]||1;
+ const v=app.querySelector('.view');if(!v)return;
+ v.firstElementChild.outerHTML=j.k==='P'?eyeSVG(j,x):cardSVG(viewAt(j,x),j.k==='C'||(j.k==='L'&&st===2));
+ $('.reading').textContent=fx(x/10,1)+' cm';
+ const rw=app.querySelector('.railwrap');if(rw)rw.outerHTML=railSVG(j,x);
+}
+function recText(q){
+ if(q.k==='S')return `a = ${cm(q.a)}, b = ${cm(q.b)}${q.h!=null?`, 상 높이 ${q.h} mm`:''}`;
+ if(q.k==='P')return `a = ${cm(q.a)}, 거울 눈금선 뒤 ${cm(q.bv)}`;
+ if(q.k==='C')return `광원–거울 눈금선 ${cm(q.R)}`;
+ if(q.k==='F')return `b = ${cm(q.b)}`;
+ return `렌즈 상 ${cm(q.xI)}, 거울 ${cm(q.xm)}, 차이 ${cm(q.R)}`;
+}
+function recTable(rs,j){
+ if(!rs.length)return '<p class="fine">아직 기록이 없어요.</p>';
+ const head={S:'<th>a</th><th>b</th><th>상 높이</th>',P:'<th>a</th><th>눈금선 뒤 거리</th><th></th>',C:'<th>광원–눈금선</th><th></th><th></th>',F:'<th>b</th><th></th><th></th>',L:'<th>렌즈 상</th><th>거울</th><th>차이</th>'}[j.k];
+ const row=q=>({S:`<td>${cm(q.a)}</td><td>${cm(q.b)}</td><td>${q.h!=null?q.h+' mm':'—'}</td>`,P:`<td>${cm(q.a)}</td><td>${cm(q.bv)}</td><td></td>`,C:`<td>${cm(q.R)}</td><td></td><td></td>`,F:`<td>${cm(q.b)}</td><td></td><td></td>`,L:`<td>${cm(q.xI)}</td><td>${cm(q.xm)}</td><td>${cm(q.R)}</td>`}[j.k]);
+ return `<div class="tablewrap"><table><thead><tr><th>#</th>${head}</tr></thead><tbody>${rs.map((q,i)=>`<tr><td>${i+1}</td>${row(q)}</tr>`).join('')}</tbody></table></div>`;
+}
+
+/* ---------- 4. 결과 분석 ---------- */
+function fitLine(xs,ys){
+ const n=xs.length,mx=mean(xs),my=mean(ys);let sxx=0,sxy=0;for(let i=0;i<n;i++){sxx+=(xs[i]-mx)**2;sxy+=(xs[i]-mx)*(ys[i]-my);}
+ const b=sxy/sxx,a=my-b*mx;return {a,b};
+}
+function pairs(m){
+ const A=S.ana,dl=A.vtx?TR.M[m].dm:0,out=[];
+ S.run.recs.filter(q=>q.m===m&&q.k==='S').forEach(q=>out.push({a:q.a+dl,b:q.b+dl,src:'S'}));
+ S.run.recs.filter(q=>q.m===m&&q.k==='P').forEach(q=>{const mag=q.bv-dl;out.push({a:q.a+dl,b:A.sign==='neg'?-mag:mag,src:'P'});});
+ return out;
+}
+function estimates(m){
+ const A=S.ana,dl=A.vtx?TR.M[m].dm:0,rs=S.run.recs.filter(q=>q.m===m),E=[];
+ const pr=pairs(m).filter(p=>Math.abs(p.a+p.b)>1e-6);
+ if(pr.length){const fs=pr.map(p=>p.a*p.b/(p.a+p.b));E.push({k:'점마다 구한 f의 평균',f:mean(fs),s:sd(fs),n:fs.length});
+  const as=new Set(pr.map(p=>p.a));if(as.size>=2){const L=fitLine(pr.map(p=>1/p.a),pr.map(p=>1/p.b));E.push({k:'1/a–1/b 직선의 y절편',f:1/L.a,n:pr.length,slope:L.b,L,pr});}}
+ const C=rs.filter(q=>q.k==='C').map(q=>q.R+dl);if(C.length)E.push({k:'광원 판에 되돌리기 R',R:mean(C),s:sd(C),n:C.length});
+ const F=rs.filter(q=>q.k==='F').map(q=>q.b+dl);if(F.length){const aF=A.farUse==='tape'?S.run.farMeas:Infinity;const fs=F.map(b=>isFinite(aF)?aF*b/(aF+b):b);E.push({k:A.farUse==='tape'?`창문 거리 ${fx(aF/1000,2)} m로 계산한 f`:'창문을 무한히 멀다고 본 f',f:mean(fs),s:sd(fs),n:fs.length});}
+ const L=rs.filter(q=>q.k==='L').map(q=>q.R-dl);if(L.length)E.push({k:'렌즈 상과 거울 꼭짓점 사이 거리',R:mean(L),s:sd(L),n:L.length,list:L});
+ return E;
+}
+function plot(o){
+ const W=480,Hh=260,pl=64,pr=14,pt=16,pb=42;
+ const xs=o.pts.map(q=>q.x),ys=o.pts.map(q=>q.y);
+ let x0=Math.min(0,...xs),x1=Math.max(...xs)*1.1;let y0=Math.min(0,...ys),y1=Math.max(0,...ys);
+ if(o.L){ys.push(o.L.a,o.L.a+o.L.b*x1);y0=Math.min(y0,...ys);y1=Math.max(y1,...ys);}
+ if(x1===x0)x1=x0+1;if(y1===y0)y1=y0+1;const pad=(y1-y0)*0.08;y0-=pad;y1+=pad;
+ const X=v=>pl+(v-x0)/(x1-x0)*(W-pl-pr),Y=v=>pt+(1-(v-y0)/(y1-y0))*(Hh-pt-pb);
+ const tick=(a,b)=>{const span=b-a,m=Math.pow(10,Math.floor(Math.log10(span/4))),c=[1,2,5,10].map(k=>k*m).find(k=>span/k<=6);return c||m*10;};
+ let g='';const ty=tick(y0,y1),tx=tick(x0,x1),tf=(v,st)=>{const dd=Math.max(0,-Math.floor(Math.log10(st)+1e-9));return (Math.abs(v)<st*1e-6?0:v).toFixed(dd);};
+ for(let v=Math.ceil(y0/ty)*ty;v<=y1+1e-12;v+=ty)g+=`<line x1="${pl}" x2="${W-pr}" y1="${fx(Y(v))}" y2="${fx(Y(v))}" stroke="var(--rule)"/><text x="${pl-6}" y="${fx(Y(v)+4)}" font-size="12" text-anchor="end" fill="var(--muted)" font-family="IBM Plex Mono,monospace">${tf(v,ty)}</text>`;
+ for(let v=Math.ceil(x0/tx)*tx;v<=x1+1e-12;v+=tx)g+=`<text x="${fx(X(v))}" y="${Hh-pb+15}" font-size="12" text-anchor="middle" fill="var(--muted)" font-family="IBM Plex Mono,monospace">${tf(v,tx)}</text>`;
+ g+=`<line x1="${fx(X(0))}" x2="${fx(X(0))}" y1="${pt}" y2="${Hh-pb}" stroke="var(--muted)"/><line x1="${pl}" x2="${W-pr}" y1="${fx(Y(0))}" y2="${fx(Y(0))}" stroke="var(--muted)"/>`;
+ g+=`<text x="${W-pr}" y="${Hh-4}" font-size="12.5" text-anchor="end" fill="var(--muted)">${o.xl}</text><text x="${pl+6}" y="${pt+9}" font-size="12.5" fill="var(--muted)">${o.yl}</text>`;
+ if(o.L)g+=`<line x1="${fx(X(x0))}" y1="${fx(Y(o.L.a+o.L.b*x0))}" x2="${fx(X(x1))}" y2="${fx(Y(o.L.a+o.L.b*x1))}" stroke="var(--accent)" stroke-width="1.4"/>`;
+ o.pts.forEach(q=>g+=`<circle cx="${fx(X(q.x))}" cy="${fx(Y(q.y))}" r="3.6" fill="${q.c}"/>`);
+ return `<div class="plotwrap"><svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="${esc(o.aria)}">${g}</svg></div>`;
+}
+const QS=[
+ '한 거울은 스크린에 상이 맺히지 않았나요? 그 까닭을 반사 광선이 모이는지 퍼지는지로 설명하고, 그 거울의 상 위치를 어떤 방법으로 찾았는지 적어 보세요.',
+ '1/a–1/b 직선의 기울기는 −1에서 얼마나 벗어났나요? 거울대 눈금선과 거울 꼭짓점이 어긋나 있으면 a와 b가 어떻게 바뀌고 기울기와 절편은 어떻게 달라질지 예상해 보세요.',
+ 'a를 f에 가깝게 둔 조건에서 b가 더 많이 흩어졌나요? 스크린 위 흐림 원 지름 D·Δ/b와 선명해 보이는 구간의 폭으로 그 까닭을 설명해 보세요.',
+ '허상까지의 거리를 음수로 넣을 때와 양수로 넣을 때 f가 어떻게 달라졌나요? 어느 쪽이 거울 공식과 맞는지 판단해 보세요.',
+ '구경 50 mm 거울의 가장자리 광선은 근축 초점보다 약 h²/(4R)만큼 거울 쪽에 모여요(h = 25 mm). 여러분 거울에서 이 값을 계산해 이번 측정의 흩어짐과 견줘 보세요.',
+ '볼록 렌즈법을 썼다면 상이 되돌아오는 거울 위치가 두 군데 있었나요? 각각 거울의 어떤 점이 렌즈 상과 겹친 것인지 설명해 보세요.'
+];
+function renderAna(){
+ const A=S.ana,r=S.run,d=r.design;
+ if(d.farTape&&r.farMeas==null)r.farMeas=Math.round((TR.far+gauss()*25)/10)*10;
+ let h=`<section class="panel"><h2>결과 분석</h2>
+ <p>거울마다 기록을 거울 공식 1/a + 1/b = 1/f로 정리하고 R = 2f를 구해요. 실상 거리는 양수, 허상 거리는 음수로 두는 것이 이 공식의 약속이에요.</p>
+ <div class="field"><h3>계산 방식</h3>
+  <div class="chips"><span class="fine">허상 거리 부호</span>${chip(A.sign==='neg',"neg",'음수로 넣기','data-k="sign"')}${chip(A.sign==='pos','pos','양수 그대로','data-k="sign"')}</div>
+  <div class="chips"><span class="fine">꼭짓점 보정</span>${chip(A.vtx,'v','강철 자로 잰 δ만큼 고치기','data-k="vtx"','',!d.vtx)}${d.vtx?`<span class="fine mono">δ_A = ${TR.M.A.dm} mm · δ_B = ${TR.M.B.dm} mm</span>`:'<span class="fine">설계에서 재지 않았어요</span>'}</div>
+  ${r.recs.some(q=>q.k==='F')?`<div class="chips"><span class="fine">창문 거리</span>${chip(A.farUse==='inf','inf','무한히 멀다고 보기','data-k="farUse"')}${chip(A.farUse==='tape','tape',d.farTape?`줄자로 잰 ${fx(r.farMeas/1000,2)} m`:'줄자로 잰 거리','data-k="farUse"','',!d.farTape)}</div>`:''}
+ </div>`;
+ ['A','B'].forEach(m=>{
+  const E=estimates(m),pr=pairs(m);
+  h+=`<div class="field"><h3><span class="mirtag"><i></i>거울 ${m}</span></h3>`;
+  if(!r.recs.some(q=>q.m===m))h+='<p class="fine">이 거울의 기록이 없어요. 실험 단계로 돌아가 측정해요.</p>';
+  if(pr.length){
+   h+=`<div class="tablewrap"><table><thead><tr><th>방법</th><th>a (mm)</th><th>b (mm)</th><th>f = ab/(a+b)</th></tr></thead><tbody>${pr.map(p=>`<tr><td>${p.src==='S'?'스크린':'시차'}</td><td>${fx(p.a,1)}</td><td>${fx(p.b,1)}</td><td>${Math.abs(p.a+p.b)>1e-6?fx(p.a*p.b/(p.a+p.b),1):'—'}</td></tr>`).join('')}</tbody></table></div>`;
+   const fit=E.find(e=>e.L);
+   h+=plot({pts:pr.map(p=>({x:1000/p.a,y:1000/p.b,c:p.src==='S'?'var(--pos)':'var(--neg)'})),L:fit?{a:fit.L.a*1000,b:fit.L.b}:null,xl:'1/a (1/m)',yl:'1/b (1/m)',aria:`거울 ${m}의 1/a–1/b 그래프`});
+   if(fit)h+=`<p class="fine">직선: 1/b = ${fx(fit.L.b,3)} × 1/a + ${fx(fit.L.a*1000,3)} m⁻¹ · 기울기가 −1이면 두 절편이 모두 1/f예요. x절편 기준 f = ${mmf(-fit.L.b/fit.L.a,1)}</p>`;
+   h+='<div class="legend"><span><i style="background:var(--pos)"></i>스크린법</span><span><i style="background:var(--neg)"></i>시차법</span></div>';
+   const hs=r.recs.filter(q=>q.m===m&&q.k==='S'&&q.h!=null);
+   if(hs.length)h+=`<p class="fine">배율 확인: ${hs.map(q=>`a ${cm(q.a)}에서 상 높이/물체 높이 = ${fx(q.h/HO,2)}, b/a = ${fx(q.b/q.a,2)}`).join(' · ')}</p>`;
+  }
+  if(E.length)h+=`<dl class="est">${E.map(e=>`<dt>${e.k}${e.n>1?` (${e.n}회)`:''}</dt><dd>${e.f!=null?`f = ${mmf(e.f)}${isFinite(e.s)?` ± ${fx(e.s,1)}`:''} → R = ${mmf(2*e.f)}`:`R = ${mmf(e.R)}${isFinite(e.s)?` ± ${fx(e.s,1)}`:''}${e.list&&e.list.length>1?` <span class="fine">(${e.list.map(v=>fx(v,0)).join(', ')})</span>`:''}`}</dd>`).join('')}</dl>`;
+  const an=A.ans[m]||{};
+  h+=`<div class="chips"><span class="fine">내 결론</span>${chip(an.type==='cc','cc','오목 거울',`data-ans="type" data-m="${m}"`)}${chip(an.type==='cv','cv','볼록 거울',`data-ans="type" data-m="${m}"`)}<label class="fine" for="R${m}">|R| (mm)</label><input type="number" id="R${m}" class="sm" data-m="${m}" value="${an.R!=null?an.R:''}"></div>`;
+  if(A.revealed){const M=TR.M[m],Rt=2*M.f,ok=an.type===M.type,er=an.R!=null&&isFinite(an.R)?(an.R-Math.abs(Rt))/Math.abs(Rt)*100:NaN;
+   h+=`<div class="reveal"><b>거울 ${m}은 ${M.type==='cc'?'오목':'볼록'} 거울, R = ${fx(Rt,1)} mm (f = ${fx(M.f,1)} mm)</b><span>${ok?'종류를 맞혔어요.':'종류가 달라요. 스크린에 상이 맺혔는지부터 다시 확인해 보세요.'}${isFinite(er)?` 내 |R|의 차이 ${er>0?'+':''}${fx(er,1)} %.`:''}</span><span class="fine">거울대 눈금선과 꼭짓점 사이 실제 거리 δ = ${fx(M.dl,1)} mm</span></div>`;}
+  h+='</div>';
+ });
+ h+=`<div class="row end"><button class="btn accent" id="reveal" ${A.revealed?'disabled':''}>두 거울의 실제 값 보기</button></div>
+ <div class="field"><h3>생각해 볼 질문</h3><ol class="qs">${QS.map((q,i)=>`<li><p>${q}</p><textarea data-q="${i}" placeholder="내 생각">${esc(A.ans['q'+i]||'')}</textarea></li>`).join('')}</ol></div>
+ <div class="field"><h3>키트 실험으로 넘어갈 때</h3><ul class="notes">
+  <li>키트 레일은 이 화면의 1.5 m보다 짧을 수 있어요. 고른 a에서 b가 레일 안에 들어오는지 거울 공식으로 먼저 계산해 두세요.</li>
+  <li>광원과 스크린이 같은 쪽에 있으니 거울을 아주 조금 기울이거나 스크린을 광원 옆으로 비켜 세워요. 많이 기울이면 상이 번져요.</li>
+  <li>방을 어둡게 하면 선명한 구간을 더 좁게 읽을 수 있어요. 선명해 보이는 구간의 양 끝을 모두 적고 가운데를 b로 써요.</li>
+  <li class="note">거울 가장자리에 손을 베지 않게 받침에 끼운 채로 다뤄요. 오목 거울로 햇빛을 모으지 않아요.</li>
+ </ul></div></section>`;
+ app.innerHTML=h;
+ app.querySelectorAll('.chip[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k,v=b.dataset.v;if(k==='vtx')A.vtx=!A.vtx;else A[k]=v;log(`분석 방식 변경: ${b.textContent}`);renderAna();renderNotebook();});
+ app.querySelectorAll('.chip[data-ans]').forEach(b=>b.onclick=()=>{const m=b.dataset.m;A.ans[m]=A.ans[m]||{};A.ans[m].type=b.dataset.v;renderAna();});
+ app.querySelectorAll('input[data-m]').forEach(el=>el.oninput=e=>{const m=el.dataset.m;A.ans[m]=A.ans[m]||{};A.ans[m].R=e.target.value===''?null:+e.target.value;});
+ app.querySelectorAll('textarea[data-q]').forEach(t=>t.oninput=e=>{A.ans['q'+t.dataset.q]=e.target.value;});
+ const rv=$('#reveal');if(rv)rv.onclick=()=>{['A','B'].forEach(m=>{const a=A.ans[m]||{};log(`내 결론 · 거울 ${m}: ${a.type?(a.type==='cc'?'오목':'볼록'):'종류 미정'}, |R| = ${a.R!=null?a.R+' mm':'미입력'}`);});A.revealed=true;log('두 거울의 실제 값을 확인함');renderAna();renderNotebook();};
+}
+
+/* ---------- 기록지 ---------- */
+function renderNotebook(){
+ const dt=new Date();
+ $('#nbdate').textContent=`${dt.getFullYear()}. ${dt.getMonth()+1}. ${dt.getDate()} · 두 거울의 곡률 반지름`;
+ const d=S.run?S.run.design:(S.step>=1?S.design:null);
+ let used=null;if(d){used=new Set(NEED);['A','B'].forEach(m=>d.meth[m].forEach(k=>METH[k].req.forEach(x=>used.add(x))));if(d.vtx)used.add('ruler');if(d.farTape)used.add('tape');}
+ const picked=[...S.picked].sort((a,b)=>used?(used.has(b)-used.has(a)):0);
+ let h=`<section><h3>준비물 <span class="fine mono">${picked.length}</span></h3><ul class="kit">${picked.map(id=>`<li class="${used?(used.has(id)?'use':'off'):''}">${ico(id)}<span>${esc(ALL[id].name)}</span></li>`).join('')||'<li>아직 없음</li>'}</ul>${used?'<p class="fine">테두리가 진한 것이 이번 설계에서 쓰는 준비물이에요.</p>':''}</section>`;
+ if(d)h+=`<section><h3>설계 조건</h3><dl class="dl"><dt>거울 A</dt><dd>${d.meth.A.map(k=>METH[k].name).join(', ')||'—'}</dd><dt>거울 B</dt><dd>${d.meth.B.map(k=>METH[k].name).join(', ')||'—'}</dd>
+  <dt>물체 거리 a</dt><dd>${d.aList.map(cm).join(', ')||'—'}</dd><dt>렌즈까지</dt><dd>${P('lens')?cm(d.u):'—'}</dd><dt>꼭짓점 재기</dt><dd>${d.vtx?'함':'안 함'}</dd><dt>반복</dt><dd>${d.rep}번</dd></dl>${d.hyp?`<p class="fine">가설: ${esc(d.hyp)}</p>`:''}</section>`;
+ if(S.run&&S.run.recs.length)h+=`<section><h3>측정 요약</h3><dl class="dl">${S.run.jobs.map(j=>{const n=S.run.recs.filter(q=>q.job===j.id).length;return n?`<dt>${j.m} · ${METH[j.k].name}</dt><dd>${n}회</dd>`:'';}).join('')}</dl></section>`;
+ h+=`<section><h3>기록</h3>${S.log.length?`<ul class="entries">${S.log.slice(-40).map(e=>`<li class="${e.kind}"><time>${e.t}</time><div><span>${esc(e.text)}</span> <small>· ${esc(e.where)}</small></div></li>`).join('')}</ul>`:'<p class="fine">실험하면서 생긴 일과 메모가 시간순으로 남아요.</p>'}</section>`;
+ $('#nbdyn').innerHTML=h;
+ const memos=S.log.filter(e=>e.kind==='memo').length;$('#nbtoggle').textContent=`기록지 열기${memos?` · 메모 ${memos}`:''}`;
+}
+
+$('#memoAdd').onclick=()=>{const v=$('#memo').value.trim();if(!v){$('#memo').focus();return;}log(v,'memo');$('#memo').value='';renderNotebook();const nb=$('#nb');nb.scrollTop=nb.scrollHeight;};
+$('#nbtoggle').onclick=()=>$('#nb').classList.add('open');
+$('#nbclose').onclick=()=>$('#nb').classList.remove('open');
+render();
+})();
+</script>
+</body>
+</html>

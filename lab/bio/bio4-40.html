@@ -1,0 +1,981 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="sdlab-version" content="2026-12-17">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}
+.sdback{display:inline-flex;align-items:center;gap:6px;font-family:var(--f-mono);font-size:12px;letter-spacing:.06em;color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 12px;align-self:flex-start}
+.sdback:hover,.sdback:focus-visible{color:var(--ink);border-color:var(--ink)}
+.sdfoot{display:flex;align-items:center;gap:8px;margin-top:4px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.sdfoot .rev{display:none}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .sdfoot .std{display:none}:root:not([data-theme="light"]) .sdfoot .rev{display:block}}
+:root[data-theme="dark"] .sdfoot .std{display:none}:root[data-theme="dark"] .sdfoot .rev{display:block}
+</style>
+<title>플라스미드 DNA 추출 실험실</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@700;800&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<style>
+/* Layout: lab bench + sticky notebook; 4-step sequence; experiment step splits into tube rig + run grid/stopwatch */
+:root{
+  --bg:#F7F4EE;        /* bench resin, faint green-grey */
+  --surface:#FFFFFF;
+  --surface-2:#FBFAF7;
+  --ink:#0F1A2D;
+  --muted:#565D69;
+  --line:#E4DED3;
+  --accent:#1D6B53;    /* oxygen-bubble green */
+  --accent-soft:#E3F1EB;
+  --potato:#E9D59A;
+  --s2:#B8601A;
+  --s3:#2F5FC0;
+  --ok:#1F7A55;
+  --warn:#A55A00;
+  --warn-soft:#FBEFDD;
+  --glass:#DCE9EE;
+  --glass-edge:#8FA7B1;
+  --liquid:#E9F2F5;
+  --bench:#C9D2CE;
+  --paper:#FFFFFF;
+  --tint:#BCDCE7;
+  --sheet:#FFFFFF;
+  --rule:#A9AEB6;--nbline:#EFE9DE;
+  --f-display:"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --f-body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F1A2D;--surface:#17243B;--surface-2:#202C42;--ink:#F3F0EA;--muted:#A7B0BE;--line:#2B3A55;
+    --accent:#74D1B1;--accent-soft:#284350;--potato:#BFA35E;--s2:#E8A24A;--s3:#82A8F2;--ok:#5CC897;--warn:#E8A24A;--warn-soft:#33270F;
+    --glass:#24343A;--glass-edge:#6F8C97;--liquid:#2A3B42;--bench:#2A3336;--paper:#E9EEEC;--tint:#3A6270;--sheet:#17243B;--rule:#2B3A55;--nbline:#1E2B44;color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F1A2D;--surface:#17243B;--surface-2:#202C42;--ink:#F3F0EA;--muted:#A7B0BE;--line:#2B3A55;
+  --accent:#74D1B1;--accent-soft:#284350;--potato:#BFA35E;--s2:#E8A24A;--s3:#82A8F2;--ok:#5CC897;--warn:#E8A24A;--warn-soft:#33270F;
+  --glass:#24343A;--glass-edge:#6F8C97;--liquid:#2A3B42;--bench:#2A3336;--paper:#E9EEEC;--tint:#3A6270;--sheet:#17243B;--rule:#2B3A55;--nbline:#1E2B44;color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{background:var(--bg);color:var(--ink)}
+body{font-family:var(--f-body);font-size:15px;line-height:1.6;padding-inline:16px;padding-block:20px 48px}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:20px;align-items:start}
+#app{display:flex;flex-direction:column;gap:20px;min-width:0}
+/* notebook */
+.nb{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);max-height:calc(100vh - 24px);overflow:auto;background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:14px;
+  background-image:linear-gradient(var(--nbline) 1px,transparent 1px);background-size:100% 26px;background-position:0 12px}
+.nb-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.nb section{display:flex;flex-direction:column;gap:6px}
+.nb h3{font-size:13px}
+.kit{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.kit li{display:flex;align-items:center;gap:5px;font-size:12px;line-height:1.3;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:3px 6px 3px 3px;min-width:0}
+.kit li .ico{width:26px;height:26px;flex:none}
+.kit li.off{opacity:.45;text-decoration:line-through}
+.kit li.use{border-color:var(--ink)}
+.dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:12.5px;margin:0}
+.dl dt{color:var(--muted)}.dl dd{margin:0;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.nbtable{width:100%;min-width:0;font-size:12px;background:var(--surface);border-radius:6px}
+.nbtable th,.nbtable td{padding:4px 5px}
+.entries{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:12.5px}
+.entries li{display:grid;grid-template-columns:38px 1fr;gap:6px;line-height:1.45}
+.entries time{font-family:var(--f-mono);color:var(--muted);font-size:11px;padding-top:1px}
+.entries li.memo span{color:var(--accent);font-weight:500}
+.entries small{color:var(--muted);font-size:11px}
+.memo-in{display:flex;flex-direction:column;gap:6px}
+.memo-in textarea{min-height:56px;background:var(--surface);font-size:13.5px}
+.nbtoggle{display:none}
+.nbclose{display:none}
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr}
+  .nb{position:fixed;left:0;right:0;bottom:0;top:auto;max-height:78vh;z-index:30;border-radius:14px 14px 0 0;transform:translateY(105%);transition:transform .25s ease;box-shadow:0 -8px 30px rgba(0,0,0,.18);padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+  .nb.open{transform:none}
+  .nbtoggle{display:flex;position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:25;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+  .nbclose{display:inline-flex}
+}
+/* icons */
+svg.ico{fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+svg.ico .f{fill:var(--tint);stroke:none}
+svg.ico .red{fill:#D2524A;stroke:none}
+svg.ico .lab{fill:var(--surface);stroke-width:1}
+svg.ico .lt{fill:var(--ink);stroke:none;font:600 6.5px var(--f-mono)}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.25}
+h1{font-size:clamp(24px,5vw,34px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:20px;font-weight:800}
+h3{font-size:15px;font-weight:700}
+p{margin:0}
+.eyebrow{font-family:var(--f-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.lede{color:var(--muted);max-width:60ch}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+
+header{display:flex;flex-direction:column;gap:8px}
+.brand{display:flex;align-items:center;gap:8px}
+.brand-mark{width:18px;height:14px;border:2px solid var(--ink);border-radius:2px;position:relative}
+.brand-mark::after{content:"";position:absolute;left:5px;right:5px;top:4px;height:2px;background:var(--accent)}
+
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{counter-increment:s;font-size:12px;color:var(--muted);border-top:3px solid var(--line);padding-top:6px;min-width:0}
+.steps li::before{content:counter(s) " ";font-family:var(--f-mono);font-weight:600}
+.steps li.on{color:var(--ink);border-color:var(--accent);font-weight:600}
+.steps li.done{color:var(--ink);border-color:var(--ink)}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.shelf-title{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.item{all:unset;box-sizing:border-box;cursor:pointer;background:var(--surface-2);border:1.5px solid var(--line);border-radius:8px;padding:8px 10px 8px 6px;display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-items:center;min-width:0}
+.item .ico{width:44px;height:44px}
+.item div{display:flex;flex-direction:column;gap:1px;min-width:0}
+.item b{font-weight:600;font-size:14px;line-height:1.35}
+.item span{font-size:12px;color:var(--muted);line-height:1.4}
+.topnav{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.topnav .btn{padding:7px 12px;font-size:13px}
+.item[aria-pressed="true"]{border-color:var(--ink);background:var(--surface);box-shadow:inset 0 0 0 1px var(--ink)}
+.item[aria-pressed="true"] b::before{content:"✓ ";color:var(--accent)}
+.item:focus-visible,.btn:focus-visible,.chip:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.btn{all:unset;box-sizing:border-box;cursor:pointer;font-family:var(--f-body);font-weight:600;font-size:14px;padding:10px 16px;border-radius:8px;background:var(--ink);color:var(--bg);text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.accent{background:var(--accent);color:#fff}
+.btn[disabled]{opacity:.38;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row.end{justify-content:flex-end}
+
+.notes{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.notes li{font-size:13.5px;padding:8px 10px;border-radius:6px;background:var(--surface-2);border-left:3px solid var(--muted)}
+.notes li.block{border-color:var(--accent);background:var(--accent-soft)}
+.notes li.note{border-color:var(--warn);background:var(--warn-soft)}
+
+.field{display:flex;flex-direction:column;gap:8px;padding-block:12px;border-top:1px solid var(--line)}
+.field:first-of-type{border-top:0;padding-top:0}
+.field .help{font-size:12.5px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{all:unset;box-sizing:border-box;cursor:pointer;padding:6px 12px;border-radius:999px;border:1.5px solid var(--line);font-size:13.5px;font-family:var(--f-mono)}
+.chip.txt{font-family:var(--f-body)}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+input[type=text],textarea{font:inherit;color:var(--ink);background:var(--surface-2);border:1.5px solid var(--line);border-radius:6px;padding:8px 10px;width:100%}
+textarea{min-height:72px;resize:vertical}
+.rangeval{font-family:var(--f-mono);font-weight:600}
+
+/* titration */
+.bench{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:640px){.bench{grid-template-columns:1fr}}
+.rig{max-width:400px;display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:10px;align-items:start}
+.rig svg{width:100%;height:auto;display:block}
+.zoom{display:flex;flex-direction:column;gap:4px;align-items:center}
+.zoom svg{border:1px solid var(--line);border-radius:6px;background:var(--surface-2)}
+.zoom small{font-size:11px;color:var(--muted);text-align:center;line-height:1.35}
+.controls{display:flex;flex-direction:column;gap:12px;min-width:0}
+.status{font-size:13.5px;background:var(--surface-2);border-radius:8px;padding:10px 12px;border:1px solid var(--line)}
+.meter{font-family:var(--f-mono);font-size:22px;font-weight:600;background:var(--ink);color:var(--bg);border-radius:6px;padding:6px 12px;display:flex;justify-content:space-between;align-items:baseline}
+.meter small{font-size:11px;opacity:.7}
+.cock{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.cock .btn{padding:10px 6px;font-size:13px;flex-direction:column;gap:0}
+.cock .btn small{font-family:var(--f-mono);font-weight:400;font-size:11px;opacity:.75}
+.readbox{display:flex;gap:6px;align-items:center}
+.readbox input{max-width:120px;font-family:var(--f-mono)}
+.log{font-size:13px;display:flex;flex-direction:column;gap:4px;max-height:160px;overflow:auto}
+.log div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed var(--line);padding-bottom:3px}
+
+/* analysis */
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:440px}
+th,td{text-align:right;padding:7px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+th{font-weight:600;color:var(--muted);font-size:12px}
+td:first-child,th:first-child{text-align:left}
+td.mono{font-family:var(--f-mono)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.stat{background:var(--surface-2);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.stat .k{font-size:12px;color:var(--muted)}
+.stat .v{font-family:var(--f-mono);font-size:19px;font-weight:600;font-variant-numeric:tabular-nums}
+.qs{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px}
+.qs li{padding-left:2px}
+pre.report{white-space:pre-wrap;font-family:var(--f-mono);font-size:12.5px;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:12px;margin:0;max-height:300px;overflow:auto}
+.curve svg{width:100%;height:auto;display:block}
+.fine{font-size:12px;color:var(--muted)}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+/* plasmid extras */
+.ver{font-family:var(--f-mono);font-size:11px;color:var(--muted);letter-spacing:.04em}
+.codeline{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.safety{font-size:13.5px;padding:9px 12px;border-radius:8px;background:var(--warn-soft);border-left:3px solid var(--warn)}
+.safety b{color:var(--warn)}
+.rackwrap{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:10px;overflow-x:auto}
+.rackwrap svg{display:block;width:100%;min-width:300px;height:auto}
+.proto{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;counter-reset:p}
+.proto li{counter-increment:p;font-size:13px;color:var(--muted);display:grid;grid-template-columns:22px 1fr;gap:6px;line-height:1.45}
+.proto li::before{content:counter(p);font-family:var(--f-mono);font-size:11px;text-align:right;padding-top:2px}
+.proto li.now{color:var(--ink);font-weight:600}
+.proto li.ok{color:var(--ink)}
+.proto li.ok::before{content:"✓";color:var(--accent)}
+.s3row{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}
+.s3row .btn{flex-direction:column;gap:0;padding:8px 6px;font-size:13px}
+.s3row .btn small{font-family:var(--f-mono);font-weight:400;font-size:11px;opacity:.8}
+.gelbox{background:#0E1514;border-radius:8px;padding:6px;max-width:520px}
+.gelbox svg{display:block;width:100%;height:auto}
+.spec{width:100%;font-size:13px;min-width:0}
+.spec td,.spec th{padding:5px 6px}
+.calc{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.calc input{max-width:140px;font-family:var(--f-mono)}
+.okmsg{color:var(--ok);font-weight:600;font-size:13.5px}
+.badmsg{color:var(--warn);font-weight:600;font-size:13.5px}
+.kitbox{border:1.5px dashed var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.tag-lab{display:inline-block;font-size:10.5px;font-family:var(--f-mono);color:var(--warn);border:1px solid var(--warn);border-radius:4px;padding:0 4px;margin-left:4px;vertical-align:1px}
+.check{display:flex;gap:8px;align-items:center;font-size:13.5px;cursor:pointer}
+.check input{width:18px;height:18px;accent-color:var(--accent)}
+.btn.nbtoggle,.btn.nbclose{display:none}
+@media (max-width:900px){.btn.nbtoggle{display:flex}.btn.nbclose{display:inline-flex}}
+.gelbox{max-width:420px}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <a class="sdback" href="index.html#BIO4">← SD-Lab · BIO4</a>
+  <header>
+    <div class="brand"><span class="eyebrow">과학자의 서랍 · 온라인 실험실 · 생명과학 · 4F Advanced Research</span></div>
+    <div class="codeline"><span class="eyebrow">BIO4-40</span><span class="ver">v2026-12-17</span></div>
+    <h1>대장균에서 플라스미드 DNA 뽑아내기</h1>
+    <p class="lede">Fellow, 대장균 속에는 염색체 말고도 작은 고리 모양 DNA인 플라스미드가 있어요. 알칼리 용해와 실리카 컬럼으로 플라스미드만 골라 뽑아낸 다음, 얼마나 많이, 얼마나 깨끗하게 얻었는지 직접 재 보세요. 어떤 조작이 양과 순도를 좌우하는지가 이번 질문이에요. 여기서 세운 설계를 들고 실제 실험으로 넘어가면 됩니다.</p>
+  </header>
+  <ol class="steps" id="steps">
+    <li>준비물</li><li>실험 설계</li><li>실험</li><li>결과 분석</li>
+  </ol>
+  <div class="topnav">
+    <button class="btn ghost" id="navBack">← 이전 단계</button>
+    <button class="btn ghost" id="navReset">처음부터 다시</button>
+  </div>
+  <div class="layout">
+    <main id="app"></main>
+    <aside class="nb" id="nb" aria-label="실험 기록지">
+      <div class="nb-head"><div><span class="eyebrow">실험 기록지</span><h3 id="nbdate"></h3></div><button class="btn ghost nbclose" id="nbclose">닫기</button></div>
+      <div id="nbdyn" style="display:flex;flex-direction:column;gap:14px"></div>
+      <section class="memo-in">
+        <label class="fine" for="memo">메모 · 관찰한 것, 고민한 것, 바꾸고 싶은 것</label>
+        <textarea id="memo" placeholder="예: 용액 2를 넣자 탁하던 현탁액이 맑아지고 끈적해졌다"></textarea>
+        <button class="btn" id="memoAdd">메모 남기기</button>
+      </section>
+    </aside>
+  </div>
+  <button class="btn nbtoggle" id="nbtoggle">기록지 열기</button>
+  <footer class="sdfoot"><span class="std"><svg style="height:20px;width:auto;display:block" xmlns="http://www.w3.org/2000/svg" width="16" height="16" aria-label="과학자의 서랍 심볼" role="img" viewBox="0 0 16 16"><title>과학자의 서랍 심볼</title><!--! Science Drawer / 과학자의 서랍 symbol, final 2026-10-27: drawer front + brass cup pull + reagent droplet. 16-unit grid.--><rect width="16" height="16" fill="#0F1A2D" rx="3.5"/><path fill="#FFF" d="M2.35 7h11.3c.33 0 .6.27.6.6v5.3a.6.6 0 0 1-.6.6H2.35a.6.6 0 0 1-.6-.6V7.6c0-.33.27-.6.6-.6"/><path fill="#D4A23A" d="M5.5 9.3h5v.6c0 1.08-1.12 1.95-2.5 1.95s-2.5-.87-2.5-1.95ZM8 .9c.21 2.12 1.15 2.81 1.15 3.85 0 .64-.51 1.15-1.15 1.15s-1.15-.51-1.15-1.15c0-1.04.94-1.73 1.15-3.85"/></svg></span><span class="rev"><svg style="height:20px;width:auto;display:block" xmlns="http://www.w3.org/2000/svg" width="16" height="16" aria-label="과학자의 서랍 심볼 — 반전" role="img" viewBox="0 0 16 16"><title>과학자의 서랍 심볼 — 반전</title><!--! Science Drawer / 과학자의 서랍 symbol, final 2026-10-27: drawer front + brass cup pull + reagent droplet. 16-unit grid.--><path fill="#FFF" d="M2.35 7h11.3c.33 0 .6.27.6.6v5.3a.6.6 0 0 1-.6.6H2.35a.6.6 0 0 1-.6-.6V7.6c0-.33.27-.6.6-.6"/><path fill="#D4A23A" d="M5.5 9.3h5v.6c0 1.08-1.12 1.95-2.5 1.95s-2.5-.87-2.5-1.95ZM8 .9c.21 2.12 1.15 2.81 1.15 3.85 0 .64-.51 1.15-1.15 1.15s-1.15-.51-1.15-1.15c0-1.04.94-1.73 1.15-3.85"/></svg></span><span>과학자의 서랍</span></footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+const $=(s,el=document)=>el.querySelector(s);
+const app=$('#app');
+const rand=(a,b)=>a+Math.random()*(b-a);
+const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fx=(n,d=1)=>Number(n).toFixed(d);
+const num=v=>parseFloat(String(v).replace(',','.').replace(/[^\d.eE-]/g,''));
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+
+/* ---------- 준비물 ---------- */
+const TOOLS=[
+ {id:'centri',name:'마이크로 원심 분리기',spec:'최대 13,000 rpm · 1.5 mL 튜브용'},
+ {id:'pip',name:'마이크로피펫 세트',spec:'P20 · P200 · P1000 + 팁'},
+ {id:'tubes',name:'1.5 mL 튜브와 꽂이',spec:'뚜껑 달린 튜브 · 24구 꽂이'},
+ {id:'vortex',name:'볼텍스 믹서',spec:'튜브를 세게 흔들어 섞음'},
+ {id:'timer',name:'타이머',spec:'초 단위'},
+ {id:'spec',name:'분광광도계와 큐벳',spec:'230 · 260 · 280 nm 흡광도'},
+ {id:'gel',name:'전기 영동 세트',spec:'아가로스 겔 · TAE · 전원 · 블루라이트 관찰기'},
+ {id:'heat',name:'히트 블록',spec:'37 ~ 100 ℃'},
+ {id:'ice',name:'얼음 통',spec:'튜브 차게 두기'},
+ {id:'goggles',name:'보안경과 니트릴 장갑',spec:'실험복 포함'},
+ {id:'waste',name:'생물 폐기물 통과 락스',spec:'LMO 폐기물 불활성화용'},
+ {id:'burner',name:'알코올 램프',spec:'가열 · 화염 멸균'},
+ {id:'micro',name:'광학 현미경',spec:'최대 1000배'},
+ {id:'thermo',name:'온도계',spec:'−10 ~ 110 ℃'}
+];
+const REAGENTS=[
+ {id:'cultA',name:'대장균 배양액 A',spec:'pUC19 보유 · 하룻밤 배양 · 앰피실린 LB'},
+ {id:'cultB',name:'대장균 배양액 B',spec:'pBR322 보유 · 하룻밤 배양 · 앰피실린 LB'},
+ {id:'s1',name:'용액 1 · 재현탁액',spec:'Tris · EDTA · 포도당 · pH 8.0'},
+ {id:'rnase',name:'RNase A',spec:'10 mg/mL · 용액 1에 섞어 씀'},
+ {id:'s2',name:'용액 2 · 용해액',spec:'0.2 M NaOH · 1 % SDS · 부식성'},
+ {id:'s3',name:'용액 3 · 중화·결합액',spec:'아세트산 칼륨 + DNA 결합용 염'},
+ {id:'col',name:'실리카 컬럼',spec:'집합관 포함'},
+ {id:'wash',name:'세척액',spec:'에탄올 함유'},
+ {id:'te',name:'TE 완충 용액',spec:'10 mM Tris · 1 mM EDTA · pH 8.0'},
+ {id:'dw',name:'멸균 증류수',spec:'완충 작용 없음'},
+ {id:'ladder',name:'DNA 래더와 로딩 다이',spec:'1 kb 래더 · 전기 영동용'},
+ {id:'phenol',name:'페놀·클로로폼',spec:'단백질 제거용',lab:true},
+ {id:'ipa',name:'2-프로판올',spec:'DNA 침전용'},
+ {id:'nacl',name:'소금물',spec:'NaCl 0.9 %'}
+];
+const DISTRACT=['heat','ice','burner','micro','thermo','phenol','ipa','nacl'];
+const shuffle=a=>{const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;};
+const TOOL_ORDER=shuffle(TOOLS),REAG_ORDER=shuffle(REAGENTS);
+const ALL={};[...TOOLS,...REAGENTS].forEach(t=>ALL[t.id]=t);
+
+const bottle=(t,c)=>`<path d="M19 3h10v6H19zM17 9h14l4 6v27a2 2 0 0 1-2 2H15a2 2 0 0 1-2-2V15z"/><rect class="lab" x="15.5" y="21" width="17" height="13"/>${c?`<rect x="15.5" y="21" width="17" height="3" fill="${c}" stroke="none"/>`:''}<text x="24" y="31.5" text-anchor="middle" class="lt">${t}</text>`;
+const flask=c=>`<path d="M20 4h8M21 4v12L10 38a3 3 0 0 0 3 4h22a3 3 0 0 0 3-4L27 16V4"/><path stroke="none" fill="${c}" d="M14.5 30h19l3.2 7.2a2 2 0 0 1-1.8 2.8H13.1a2 2 0 0 1-1.8-2.8z"/>`;
+const mtube=(c,t)=>`<path d="M17 6h14M19 6v24l5 12 5-12V6"/><path stroke="none" fill="${c}" d="M19.8 18h8.4v12l-4.2 10.2-4.2-10.2z"/>${t?`<text x="24" y="14" text-anchor="middle" class="lt">${t}</text>`:''}`;
+const ICONS={
+ centri:`<rect x="6" y="18" width="36" height="22" rx="4"/><path d="M10 18c2-8 26-8 28 0"/><circle cx="24" cy="29" r="6"/><circle class="f" cx="24" cy="29" r="2.5"/>`,
+ pip:`<path d="M22 3h6v6h-6zM20 9h10l-1 18h-8zM23 27h4l-1 16h-2z"/><path class="f" d="M21.5 12h7v4h-7z"/>`,
+ tubes:`<path d="M6 30h36M6 40h36M9 30v10M39 30v10"/><path d="M12 8h6M13 8v16l2 5 2-5V8M21 8h6M22 8v16l2 5 2-5V8M30 8h6M31 8v16l2 5 2-5V8"/>`,
+ vortex:`<rect x="10" y="26" width="28" height="16" rx="3"/><path d="M18 26l2-6h8l2 6"/><path d="M15 12c3-3 6 3 9 0s6 3 9 0" />`,
+ timer:`<circle cx="24" cy="27" r="15"/><path d="M21 6h6M24 6v6M24 27v-8M24 27l6 3"/>`,
+ spec:`<rect x="5" y="16" width="38" height="24" rx="3"/><rect class="f" x="9" y="20" width="16" height="8" rx="1"/><path d="M31 21h8M31 26h8M31 31h8"/><text x="17" y="27" text-anchor="middle" class="lt">260</text>`,
+ gel:`<rect x="5" y="14" width="38" height="24" rx="2"/><path d="M5 20h38"/><path d="M12 24h5M12 29h5M22 26h5M22 33h5M32 24h5M32 31h5" stroke-width="2.2"/><path class="red" d="M40 8h4v6h-4z"/><path d="M8 8h4v6H8z"/>`,
+ heat:`<rect x="6" y="22" width="36" height="18" rx="3"/><circle cx="16" cy="22" r="3"/><circle cx="24" cy="22" r="3"/><circle cx="32" cy="22" r="3"/><path class="red" d="M10 33h8v3h-8z"/>`,
+ ice:`<path d="M8 22h32l-3 18H11z"/><path class="f" d="M14 16l6-2 3 5-6 2zM24 15l6-1 2 5-6 2z"/>`,
+ goggles:`<path d="M6 20h36v8a6 6 0 0 1-6 6h-6l-3-4h-6l-3 4h-6a6 6 0 0 1-6-6z"/><path class="f" d="M9 23h12v6H9zM27 23h12v6H27z"/>`,
+ waste:`<path d="M10 14h28l-3 28H13z"/><path d="M8 14h32M19 8h10v6"/><circle cx="24" cy="28" r="4"/><path d="M24 24v-3M27.5 30l2.6 1.5M20.5 30l-2.6 1.5"/>`,
+ burner:`<path class="f" d="M14 32h20l1 10H13z"/><path d="M11 44h26l-2-18H13zM19 26v-5h10v5M24 21v-3"/><path class="red" d="M24 17c-3-3-2-7 0-11 2 4 3 8 0 11z"/>`,
+ micro:`<path d="M10 44h28M16 44v-6h18v6M30 38V22M22 8l8 14M18 14l6-4 4 6-6 4zM20 30h14"/>`,
+ thermo:`<path class="red" d="M23 18h2v18h-2z"/><circle class="red" cx="24" cy="38" r="4.5"/><path d="M21 6a3 3 0 0 1 6 0v26a7 7 0 1 1-6 0z"/>`,
+ cultA:flask('#D9C38A'),cultB:flask('#C9B07A'),
+ s1:bottle('1','#4C9A5B'),s2:bottle('2','#D2524A'),s3:bottle('3','#2E62C9'),
+ rnase:mtube('#B79BE0','R'),wash:bottle('W','#8FA7B1'),te:bottle('TE'),dw:bottle('H₂O'),
+ col:`<path d="M16 4h16v8l-3 2v14H19V14l-3-2z"/><path class="f" d="M19.5 20h9v4h-9z"/><path d="M14 28h20v12a3 3 0 0 1-3 3H17a3 3 0 0 1-3-3z"/>`,
+ ladder:`<path d="M10 6v36M38 6v36"/><path d="M10 10h28M10 16h28M10 21h28M10 26h28M10 31h28M10 36h28" stroke-width="1.4"/>`,
+ phenol:bottle('PCI','#A55A00'),ipa:bottle('IPA'),nacl:bottle('NaCl')
+};
+const ico=id=>`<svg class="ico" viewBox="0 0 48 48" aria-hidden="true">${ICONS[id]||''}</svg>`;
+
+/* ---------- 상태 ---------- */
+let S;
+function newSession(){
+  S={step:0,picked:new Set(),checked:null,design:null,run:null,log:[],
+     sess:{cult:rand(0.9,1.1),copyA:rand(3.4,4.6),copyB:rand(0.45,0.8),gen:rand(9,11),rna:rand(30,40),cap:rand(19,22)},calcOK:false,ySel:'yield'};
+}
+newSession();
+const P=id=>S.picked.has(id);
+
+function setSteps(){
+  [...$('#steps').children].forEach((li,i)=>{li.className=i===S.step?'on':(i<S.step?'done':'');});
+  const b=$('#navBack'); b.disabled=S.step===0;
+  b.textContent=['← 이전 단계','← 준비물로','← 설계로','← 실험으로'][S.step];
+}
+function go(step){stopLoop();S.step=step;setSteps();render();window.scrollTo({top:0,behavior:'smooth'});}
+function render(){[renderPrep,renderDesign,renderRun,renderAnalysis][S.step]();renderNotebook();}
+
+const armed={};
+function twoTap(btn,key,label,armedLabel,fn){
+  if(armed[key]){clearTimeout(armed[key]);armed[key]=null;btn.textContent=label;fn();return;}
+  btn.textContent=armedLabel;
+  armed[key]=setTimeout(()=>{armed[key]=null;btn.textContent=label;},3500);
+}
+$('#navBack').onclick=function(){
+  if(S.step===0) return;
+  if(S.step===2&&S.run&&S.run.results.length){
+    twoTap(this,'back','← 설계로','한 번 더 누르면 이번 실험 기록을 지우고 설계로 가요',()=>{log('실험을 멈추고 설계로 돌아감');S.run=null;go(1);});return;
+  }
+  if(S.step===2) S.run=null;
+  go(S.step===3?2:S.step-1);
+};
+$('#navReset').onclick=function(){twoTap(this,'reset','처음부터 다시','한 번 더 누르면 모든 기록이 지워져요',()=>{newSession();$('#memo').value='';go(0);});};
+
+/* ---------- 기록 ---------- */
+function stamp(){const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
+function where(){return ['준비물','설계','실험','분석'][S.step];}
+function log(text,kind='auto'){S.log.push({t:stamp(),text,kind,where:where()});}
+
+/* ---------- 변인 정의 ---------- */
+const MIXN={g4:'살살 4번 뒤집기',s20:'세게 20번 뒤집기',vx:'볼텍스 10초'};
+const IVS={
+  vol:{name:'배양액 부피',unit:'mL',num:true},
+  lysis:{name:'용해 시간',unit:'분',num:true},
+  mix:{name:'섞는 방법',num:false},
+  wash:{name:'세척 횟수',unit:'회',num:true},
+  elu:{name:'용출 부피',unit:'μL',num:true},
+  strain:{name:'플라스미드 종류',num:false},
+  rnase:{name:'RNase A',num:false},
+  eluent:{name:'용출액',num:false}
+};
+function ivAvail(){
+  return {vol:true,lysis:P('timer'),mix:true,wash:true,elu:true,strain:P('cultA')&&P('cultB'),rnase:P('rnase'),eluent:P('te')&&P('dw')};
+}
+function levelOpts(iv){
+  if(iv==='vol') return [0.5,1,1.5,3,5];
+  if(iv==='lysis') return [1,2,3,5,10,15];
+  if(iv==='mix') return P('vortex')?['g4','s20','vx']:['g4','s20'];
+  if(iv==='wash') return [0,1,2,3];
+  if(iv==='elu') return [20,30,50,100,200];
+  if(iv==='strain') return ['A','B'];
+  if(iv==='rnase') return [true,false];
+  if(iv==='eluent') return ['te','dw'];
+}
+const FIXED_IV=['strain','rnase','eluent'];
+function lvLabel(iv,v){
+  if(iv==='vol') return v+' mL';
+  if(iv==='lysis') return v===null?'타이머 없이':v+'분';
+  if(iv==='mix') return MIXN[v];
+  if(iv==='wash') return v+'회';
+  if(iv==='elu') return v+' μL';
+  if(iv==='strain') return v==='A'?'A · pUC19':'B · pBR322';
+  if(iv==='rnase') return v?'RNase 넣음':'RNase 안 넣음';
+  if(iv==='eluent') return v==='te'?'TE':'증류수';
+}
+
+/* ---------- 1. 준비물 ---------- */
+function itemBtn(t){return `<button class="item" data-id="${t.id}" aria-pressed="${P(t.id)}">${ico(t.id)}<div><b>${esc(t.name)}${t.lab?'<span class="tag-lab">실험실 전용·키트 미포함</span>':''}</b><span>${esc(t.spec)}</span></div></button>`;}
+function checkPrep(){
+  const blocks=[],notes=[];
+  if(!P('cultA')&&!P('cultB')) blocks.push('플라스미드를 어디에서 얻을지 정해야 해요.');
+  if(!P('centri')) blocks.push('세균을 바닥에 모으고, 찌꺼기를 가라앉힐 장비가 필요해요.');
+  if(!P('pip')) blocks.push('수십~수백 μL를 정확하게 덜어 낼 도구가 없어요.');
+  if(!P('tubes')) blocks.push('반응이 일어날 작은 용기가 필요해요.');
+  if(!P('s1')) blocks.push('바닥에 뭉친 세균을 고르게 풀어 줄 용액이 없어요.');
+  if(!P('s2')) blocks.push('세포막을 녹이고 DNA 두 가닥을 떼어 놓을 용액이 없어요.');
+  if(!P('s3')) blocks.push('용해를 멈추고 pH를 되돌려 줄 용액이 없어요.');
+  if(!P('col')) blocks.push('녹아 있는 플라스미드만 붙잡아 걸러 낼 것이 필요해요.');
+  if(!P('wash')) blocks.push('붙잡은 DNA에서 염과 불순물을 씻어 낼 것이 없어요.');
+  if(!P('te')&&!P('dw')) blocks.push('붙잡은 DNA를 다시 떼어 내 녹일 용액이 없어요.');
+  if(!P('goggles')) blocks.push('용액 2는 NaOH가 들어 있어 눈과 피부를 다치게 할 수 있어요. 보호 장비가 빠졌어요.');
+  if(!P('waste')) blocks.push('이 대장균은 유전자 변형 생물체(LMO)예요. 쓰고 난 배양액·튜브·팁을 그냥 버리면 안 돼요.');
+  if(!P('spec')&&!P('gel')) blocks.push('얻은 DNA가 얼마나 많고 깨끗한지 확인할 방법이 없어요.');
+  if(P('gel')&&!P('ladder')) notes.push('전기 영동을 하면 띠가 보여요. 그런데 그 띠의 크기는 무엇과 비교해서 알 수 있을까요?');
+  if(!P('timer')) notes.push('용액 2를 넣은 뒤 얼마나 기다릴지 어떻게 잴까요?');
+  if(!P('rnase')) notes.push('세균 속에는 DNA만 있는 게 아니에요. 함께 딸려 나올 수 있는 핵산이 무엇일지 생각해 보세요.');
+  if(P('spec')&&!P('gel')) notes.push('흡광도만으로 플라스미드와 염색체 DNA를 구별할 수 있을까요?');
+  if(P('gel')&&!P('spec')) notes.push('띠의 밝기만으로 DNA 양을 얼마나 정확하게 알 수 있을까요?');
+  if(P('phenol')) notes.push('페놀·클로로폼은 실험실 전용 시약이에요. 이번 방법(실리카 컬럼)에서 꼭 필요한지 생각해 보세요.');
+  const d=DISTRACT.filter(P).length;
+  if(d) notes.push(`고른 것 중 ${d}개는 이번 실험에서 쓰이지 않아요. 왜 골랐는지 기록지에 적어 두면 좋은 기록이 돼요.`);
+  return {blocks,notes};
+}
+function renderPrep(){
+  const c=S.checked;
+  app.innerHTML=`
+  <section class="panel">
+    <div><span class="eyebrow">1단계</span><h2>실험대에 올릴 준비물 고르기</h2></div>
+    <p class="lede">세균을 터뜨리고, 플라스미드만 골라 붙잡고, 다시 떼어 내서 재려면 무엇이 필요할까요? 필요 없는 것도 섞여 있어요.</p>
+    <div class="shelf-title"><h3>기구 선반</h3><span class="fine mono">${TOOLS.length}종</span></div>
+    <div class="items">${TOOL_ORDER.map(itemBtn).join('')}</div>
+    <div class="shelf-title"><h3>시약장</h3><span class="fine mono">${REAGENTS.length}종</span></div>
+    <div class="items">${REAG_ORDER.map(itemBtn).join('')}</div>
+    ${c?`<ul class="notes">${c.blocks.map(b=>`<li class="block">${esc(b)}</li>`).join('')}${c.notes.map(n=>`<li class="note">${esc(n)}</li>`).join('')}${!c.blocks.length?'<li>실험을 시작할 수 있어요. 노트는 참고만 하세요.</li>':''}</ul>`:''}
+    <div class="row end">
+      <span class="fine">고른 준비물 <span class="mono">${S.picked.size}</span>개</span>
+      <button class="btn ghost" id="check">준비물 점검</button>
+      <button class="btn" id="next" ${c&&!c.blocks.length?'':'disabled'}>실험 설계로</button>
+    </div>
+  </section>`;
+  app.querySelectorAll('.item').forEach(b=>b.onclick=()=>{
+    const id=b.dataset.id; if(P(id)) S.picked.delete(id); else S.picked.add(id);
+    S.checked=null; render();
+  });
+  $('#check').onclick=()=>{S.checked=checkPrep(); log(`준비물 점검: ${S.checked.blocks.length?'빠진 것 '+S.checked.blocks.length+'가지':'통과'}`); render();};
+  $('#next').onclick=()=>{log(`준비물 ${S.picked.size}개로 설계 시작`); if(!S.design) S.design=newDesign(); fixDesign(S.design); go(1);};
+}
+
+/* ---------- 2. 설계 ---------- */
+function newDesign(){
+  return {iv:null,levels:[],ctrl:{vol:1.5,lysis:null,mix:'g4',wash:2,elu:50,strain:null,rnase:null,eluent:null},
+    spec:false,dil:null,gel:false,load:5,trials:2,hyp:'',why:''};
+}
+function fixDesign(d){
+  const a=ivAvail();
+  if(d.iv&&!a[d.iv]){d.iv=null;d.levels=[];}
+  if(d.iv){const o=levelOpts(d.iv);d.levels=d.levels.filter(v=>o.includes(v));}
+  const c=d.ctrl;
+  if(!P('timer')) c.lysis=null;
+  if(c.mix==='vx'&&!P('vortex')) c.mix='g4';
+  if(!c.strain||(c.strain==='A'&&!P('cultA'))||(c.strain==='B'&&!P('cultB'))) c.strain=P('cultA')?'A':'B';
+  if(!P('rnase')) c.rnase=false; else if(c.rnase===false&&d._rnaseAuto) c.rnase=null;
+  d._rnaseAuto=!P('rnase');
+  if(!c.eluent||(c.eluent==='te'&&!P('te'))||(c.eluent==='dw'&&!P('dw'))) c.eluent=P('te')?'te':'dw';
+  if(!P('spec')){d.spec=false;d.dil=null;}
+  if(!P('gel')) d.gel=false;
+}
+function chips(f,opts,cur,fmt=v=>v,cls='',multi=false){
+  return `<div class="chips">${opts.map(v=>`<button class="chip ${cls}" data-f="${f}" data-v="${esc(JSON.stringify(v))}" aria-pressed="${multi?cur.includes(v):cur===v}">${esc(fmt(v))}</button>`).join('')}</div>`;
+}
+function designProblems(d){
+  const p=[];
+  if(!d.iv) p.push('무엇을 바꿔 볼지(조작 변인) 골라 주세요.');
+  else if(d.levels.length<2) p.push('비교하려면 조작 변인의 값을 2개 이상 골라야 해요.');
+  const c=d.ctrl;
+  if(P('timer')&&d.iv!=='lysis'&&c.lysis===null) p.push('용해 시간을 정해 주세요.');
+  if(P('rnase')&&d.iv!=='rnase'&&c.rnase===null) p.push('RNase A를 넣을지 정해 주세요.');
+  if(!d.spec&&!d.gel) p.push('측정 방법을 하나 이상 골라 주세요.');
+  if(d.spec&&!d.dil) p.push('분광광도계로 잴 때 몇 배로 희석할지 정해 주세요.');
+  if(!d.hyp.trim()) p.push('가설을 적어 주세요.');
+  return p;
+}
+function renderDesign(){
+  const d=S.design,a=ivAvail(),c=d.ctrl;
+  const ivBtns=Object.keys(IVS).map(k=>`<button class="chip txt" data-iv="${k}" aria-pressed="${d.iv===k}" ${a[k]?'':'disabled style="opacity:.4"'}>${IVS[k].name}</button>`).join('');
+  const why={lysis:'타이머가 있어야 시간을 바꿔 볼 수 있어요.',strain:'배양액 A와 B를 모두 골라야 비교할 수 있어요.',rnase:'RNase A를 골라야 넣고 안 넣고를 비교할 수 있어요.',eluent:'TE와 증류수를 모두 골라야 비교할 수 있어요.'};
+  const off=Object.keys(why).filter(k=>!a[k]).map(k=>`${IVS[k].name}: ${why[k]}`);
+  const ctrlField=(k,html)=>d.iv===k?'':`<div><span class="fine">${IVS[k].name}</span>${html}</div>`;
+  const p=designProblems(d);
+  app.innerHTML=`
+  <section class="panel">
+    <div><span class="eyebrow">2단계</span><h2>실험 설계</h2></div>
+    <p class="lede">튜브 하나가 조건 하나예요. 한 번에 최대 6개 튜브를 나란히 처리해요. 잘못된 설계도 막지 않아요. 결과에서 드러날 거예요.</p>
+    <div class="field">
+      <h3>무엇을 바꿔 볼까요? (조작 변인)</h3>
+      <div class="chips">${ivBtns}</div>
+      ${off.length?`<p class="help">${off.map(esc).join('<br>')}</p>`:''}
+      ${d.iv?(FIXED_IV.includes(d.iv)?`<p class="help">두 조건(${levelOpts(d.iv).map(v=>esc(lvLabel(d.iv,v))).join(' / ')})을 나란히 비교해요.</p>`:`<p class="help">비교할 값을 2~6개 고르세요.</p>${chips('lv',levelOpts(d.iv),d.levels,v=>lvLabel(d.iv,v),'',true)}`):''}
+    </div>
+    <div class="field">
+      <h3>나머지 조건은 어떻게 둘까요? (통제 변인)</h3>
+      ${ctrlField('vol',chips('c.vol',levelOpts('vol'),c.vol,v=>v+' mL'))}
+      ${ctrlField('lysis',P('timer')?chips('c.lysis',levelOpts('lysis'),c.lysis,v=>v+'분'):`<p class="help">타이머가 없어요. 실험할 때 감으로 용액 3을 넣어야 해요.</p>`)}
+      ${ctrlField('mix',chips('c.mix',levelOpts('mix'),c.mix,v=>MIXN[v],'txt'))}
+      ${ctrlField('wash',chips('c.wash',levelOpts('wash'),c.wash,v=>v+'회'))}
+      ${ctrlField('elu',chips('c.elu',levelOpts('elu'),c.elu,v=>v+' μL'))}
+      ${ctrlField('strain',chips('c.strain',['A','B'].filter(x=>P('cult'+x)),c.strain,v=>lvLabel('strain',v),'txt'))}
+      ${ctrlField('rnase',P('rnase')?chips('c.rnase',[true,false],c.rnase,v=>v?'넣음':'안 넣음','txt'):`<p class="help">RNase A를 고르지 않아서 넣을 수 없어요.</p>`)}
+      ${ctrlField('eluent',chips('c.eluent',['te','dw'].filter(P),c.eluent,v=>lvLabel('eluent',v),'txt'))}
+      <p class="help">섞는 방법은 용액 2와 용액 3을 넣을 때 똑같이 적용돼요.</p>
+    </div>
+    <div class="field">
+      <h3>어떻게 잴까요? (측정 방법)</h3>
+      ${P('spec')?`<label class="check"><input type="checkbox" id="useSpec" ${d.spec?'checked':''}> 분광광도계로 흡광도 재기 (230 · 260 · 280 nm)</label>
+        ${d.spec?`<div><span class="fine">용출액을 몇 배로 희석해서 큐벳에 넣을까요? 이 기기는 흡광도 0.1~1.5 사이에서 가장 믿을 만해요.</span>${chips('dil',[1,10,20,50,100],d.dil,v=>v===1?'원액':v+'배')}</div>`:''}`:'<p class="help">분광광도계를 고르지 않았어요.</p>'}
+      ${P('gel')?`<label class="check"><input type="checkbox" id="useGel" ${d.gel?'checked':''}> 아가로스 겔 전기 영동으로 확인하기</label>
+        ${d.gel?`<div><span class="fine">튜브마다 용출액을 몇 μL 넣을까요?</span>${chips('load',[2,5,10],d.load,v=>v+' μL')}</div>`:''}`:'<p class="help">전기 영동 세트를 고르지 않았어요.</p>'}
+    </div>
+    <div class="field">
+      <h3>조건마다 몇 번 반복할까요?</h3>
+      ${chips('trials',[1,2,3],d.trials,v=>v+'회')}
+      <p class="help">반복 1회는 튜브 한 세트를 처음부터 끝까지 처리하는 거예요.</p>
+    </div>
+    <div class="field">
+      <h3>가설과 설계 이유</h3>
+      <label class="fine" for="hyp">가설 · 조작 변인을 바꾸면 양이나 순도가 어떻게 달라질까요?</label>
+      <textarea id="hyp" placeholder="예: 용해 시간이 길수록 세포가 더 많이 터져서 플라스미드를 더 많이 얻을 것이다">${esc(d.hyp)}</textarea>
+      <label class="fine" for="why">설계 이유 · 왜 이 값들과 이 측정 방법을 골랐나요?</label>
+      <textarea id="why" placeholder="예: 5분보다 길 때 어떻게 되는지 보려고 10분과 15분도 넣었다">${esc(d.why)}</textarea>
+    </div>
+    <ul class="notes" id="probs">${p.map(x=>`<li class="block">${esc(x)}</li>`).join('')}</ul>
+    <div class="row end"><button class="btn" id="start" ${p.length?'disabled':''}>실험 시작</button></div>
+  </section>`;
+  app.querySelectorAll('[data-iv]').forEach(b=>b.onclick=()=>{
+    if(b.disabled) return; const k=b.dataset.iv; if(d.iv===k) return;
+    d.iv=k; d.levels=FIXED_IV.includes(k)?levelOpts(k).slice():[]; render();
+  });
+  app.querySelectorAll('.chip[data-f]').forEach(b=>b.onclick=()=>{
+    const f=b.dataset.f,v=JSON.parse(b.dataset.v);
+    if(f==='lv'){const i=d.levels.indexOf(v); if(i>=0) d.levels.splice(i,1); else if(d.levels.length<6) d.levels.push(v); const o=levelOpts(d.iv); d.levels.sort((x,y)=>o.indexOf(x)-o.indexOf(y));}
+    else if(f.startsWith('c.')) d.ctrl[f.slice(2)]=v;
+    else d[f]=v;
+    render();
+  });
+  const us=$('#useSpec'); if(us) us.onchange=()=>{d.spec=us.checked; render();};
+  const ug=$('#useGel'); if(ug) ug.onchange=()=>{d.gel=ug.checked; render();};
+  $('#hyp').oninput=e=>{d.hyp=e.target.value; const p2=designProblems(d); $('#start').disabled=!!p2.length; $('#probs').innerHTML=p2.map(x=>`<li class="block">${esc(x)}</li>`).join('');};
+  $('#why').oninput=e=>{d.why=e.target.value;};
+  $('#start').onclick=()=>{ if(designProblems(d).length) return; startRun(); };
+}
+
+/* ---------- 모델 ---------- */
+/* 질량 단위 μg, 농도 ng/μL. 근거는 검수 요청문 참고 */
+function prepModel(cond,tLys){
+  const ss=S.sess,V=cond.vol;
+  const copy=cond.strain==='A'?ss.copyA:ss.copyB;          // 배양액 1 mL당 플라스미드 μg
+  const cells=V*ss.cult*(1+0.06*gauss());                    // 펠릿 회수 흔들림
+  const ov=Math.max(0,V-3)/3;                                // 용액 250 μL에 비해 세균이 너무 많음
+  const t=Math.max(0.05,tLys);
+  const L=(1-Math.exp(-t/(1+ov)))/(1+0.6*ov*ov);             // 용해 효율
+  const den=t>5?Math.min(0.6,(t-5)*0.05):0;                  // 오래 알칼리에 두면 되돌릴 수 없이 변성
+  const nick=Math.min(0.5,0.05+0.008*t+(cond.mix==='vx'?0.08:cond.mix==='s20'?0.03:0));
+  const gf={g4:0.004,s20:0.015,vx:0.06}[cond.mix]*(1+2*ov);  // 끊어진 염색체 DNA가 상층액에 남는 비율
+  let pl=cells*copy*L, g=cells*ss.gen*L*gf, rn=cells*ss.rna*L*(cond.rnase?0.002:0.08);
+  let prot=0.1*cells*(1+3*ov)*(cond.mix==='vx'?2:1);
+  const N=pl+g+rn,cap=ss.cap;
+  const bound=N<=0.6*cap?N:cap-0.4*cap*Math.exp(-(N-0.6*cap)/(0.4*cap));
+  const k=0.92*(N>0?bound/N:0)*Math.pow(0.98,cond.wash)*(1-Math.exp(-cond.elu/32))*(cond.eluent==='dw'?0.9:1)*(1+0.03*gauss());
+  pl*=k;g*=k;rn*=k;prot*=0.5;
+  const salt={0:1,1:0.08,2:0.01,3:0.005}[cond.wash];
+  return {pl,sc:pl*(1-nick-den),oc:pl*nick,den:pl*den,g,rn,prot,salt,Vel:cond.elu,eluent:cond.eluent,strain:cond.strain,t};
+}
+function trueAbs(m){
+  const dna=(m.pl+m.g)*1000/m.Vel,rna=m.rn*1000/m.Vel,pr=m.prot*1000/m.Vel/1000; // pr: mg/mL
+  const sa=m.salt*3.0*(50/m.Vel);
+  let A260=dna/50+rna/40+pr*0.57+sa*0.02;
+  let A280=dna/50/1.87+rna/40/2.07+pr*1.0;
+  if(m.eluent==='dw') A280*=1.09;                             // 완충되지 않은 물: 260/280이 낮게 읽힘
+  const A230=dna/50/2.25+rna/40/2.25+pr*3+sa;
+  return {A260,A280,A230};
+}
+function readSpec(m,dil){
+  const T=trueAbs(m),dA=dil===1?1:dil*(1+0.02*gauss());
+  const rd=a=>{let x=a/dA; if(x>1.5) x=1.5+(x-1.5)*0.6; return Math.max(-0.005,x+0.003*gauss());};
+  return {A260:rd(T.A260),A280:rd(T.A280),A230:rd(T.A230),dil};
+}
+
+/* ---------- 3. 실험 ---------- */
+const STAGES=[
+ {k:'pellet',t:'배양액을 튜브에 담아 원심 분리해 세균을 모아요'},
+ {k:'s1',t:'용액 1을 250 μL 넣어 침전물을 풀어요'},
+ {k:'s2',t:'용액 2를 250 μL 넣고 섞어요 · 용해 시작'},
+ {k:'s3',t:'시간이 되면 튜브마다 용액 3을 350 μL 넣고 섞어요'},
+ {k:'spin',t:'원심 분리해 흰 찌꺼기를 가라앉혀요'},
+ {k:'bind',t:'상층액을 실리카 컬럼에 옮겨 원심 분리해요'},
+ {k:'wash',t:'세척액으로 컬럼을 씻어요'},
+ {k:'dry',t:'빈 컬럼을 한 번 더 돌려 남은 에탄올을 날려요'},
+ {k:'elute',t:'새 튜브에서 용출액으로 DNA를 떼어 내요'},
+ {k:'measure',t:'얻은 DNA를 재요'}
+];
+function conds(d){return d.levels.map(lv=>Object.assign({},d.ctrl,{[d.iv]:lv}));}
+function startRun(){
+  const d=JSON.parse(JSON.stringify(S.design));
+  const cs=conds(d);
+  S.run={design:d,conds:cs,rep:0,results:[],gels:[],usedSpeed:false,noBalance:0};
+  newRep();
+  log(`실험 시작: ${IVS[d.iv].name} ${d.levels.map(v=>lvLabel(d.iv,v)).join(', ')} · 반복 ${d.trials}회`);
+  go(2);
+}
+function newRep(){
+  const r=S.run;
+  r.stage=0;r.balance=false;r.clock=0;r.speed=r.speed||10;r.s3t=r.conds.map(()=>null);r.look=r.conds.map(()=>'culture');r.cur=null;r.specDone=false;r.gelDone=false;r.msg='';
+}
+let raf=null,lastTs=0;
+function stopLoop(){if(raf)cancelAnimationFrame(raf);raf=null;}
+function loop(ts){
+  const r=S.run; if(!r||r.stage!==3){raf=null;return;}
+  const dt=Math.min(0.2,(ts-lastTs)/1000); lastTs=ts;
+  r.clock+=dt*r.speed/60;
+  drawClock();
+  raf=requestAnimationFrame(loop);
+}
+function startLoop(){if(!raf){lastTs=performance.now();raf=requestAnimationFrame(loop);}}
+function clockText(m){const s=m*60,mm=Math.floor(s/60),ss=s-mm*60;return String(mm).padStart(2,'0')+':'+ss.toFixed(0).padStart(2,'0');}
+function drawClock(){const el=$('#clk'); if(el) el.textContent=P('timer')?clockText(S.run.clock):'타이머 없음';}
+
+const LOOK={culture:'#D9C38A',pellet:'#F4F1E8',resus:'#E3D3A6',lysed:'#C9DCE6',floc:'#E7EEF1',column:'#E7EEF1',eluate:'#EAF3F6'};
+function rackSVG(){
+  const r=S.run,n=r.conds.length,W=Math.max(320,n*72+20),H=170;
+  let g='';
+  r.conds.forEach((c,i)=>{
+    const x=14+i*72,lk=r.look[i];
+    const fillTop=lk==='pellet'||lk==='wpellet'?118:lk==='eluate'?126:lk==='column'?126:lk==='culture'?40:lk==='resus'?96:72;
+    if(lk==='column'||lk==='eluate'){
+      g+=`<path d="M${x+14} 14h22v20l-4 3v22h-14V37l-4-3z" fill="var(--surface)" stroke="var(--glass-edge)" stroke-width="1.5"/>`;
+      if(lk==='column') g+=`<rect x="${x+19}" y="44" width="12" height="6" fill="var(--tint)"/>`;
+    }
+    g+=`<path d="M${x+10} 30h30v80l-15 26-15-26z" fill="var(--glass)" stroke="var(--glass-edge)" stroke-width="1.5" opacity="${lk==='column'||lk==='eluate'?0.55:1}"/>`;
+    if(lk!=='pellet'&&lk!=='wpellet') g+=`<path d="M${x+11} ${fillTop}h28v${Math.max(0,110-fillTop)}l-14 25-14-25z" fill="${LOOK[lk]}" ${lk==='culture'||lk==='resus'?'':'opacity=".85"'}/>`;
+    else g+=`<path d="M${x+11} 118h28v-8h-28z" fill="none"/><ellipse cx="${x+25}" cy="131" rx="6" ry="3.5" fill="${lk==='wpellet'?'#FFFFFF':'#CDBB86'}" stroke="${lk==='wpellet'?'var(--glass-edge)':'none'}"/>`;
+    if(lk==='floc'){for(let k=0;k<9;k++){const cx=x+15+((k*7)%20),cy=78+((k*13)%34);g+=`<circle cx="${cx}" cy="${cy}" r="${2+(k%3)}" fill="#fff" opacity=".95"/>`;}}
+    if(lk==='lysed') g+=`<path d="M${x+15} 80q10 6 20 0M${x+15} 92q10 6 20 0" stroke="#fff" stroke-width="1.2" fill="none" opacity=".7"/>`;
+    const lab=lvLabel(S.run.design.iv,c[S.run.design.iv]);
+    g+=`<text x="${x+25}" y="152" text-anchor="middle" font-size="11" font-family="IBM Plex Mono,monospace" fill="var(--ink)">${i+1}</text>`;
+    g+=`<text x="${x+25}" y="165" text-anchor="middle" font-size="9" fill="var(--muted)">${esc(lab.length>8?lab.slice(0,7)+'…':lab)}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="튜브 ${n}개의 현재 상태">${g}</svg>`;
+}
+function safetyFor(k){
+  if(k==='s2'||k==='s3') return '<p class="safety"><b>안전</b> 용액 2에는 수산화 나트륨이 들어 있어요. 보안경과 장갑을 끼고, 피부에 닿으면 바로 흐르는 물로 15분 이상 씻어요.</p>';
+  if(k==='pellet'||k==='spin') return '<p class="safety"><b>안전</b> 원심 분리기는 맞은편 무게가 같아야 해요. 뚜껑을 닫고, 완전히 멈춘 뒤에 열어요.</p>';
+  if(k==='measure') return '<p class="safety"><b>안전</b> DNA 염색약이 든 겔은 장갑을 끼고 다루고, 관찰기의 빛을 맨눈으로 오래 보지 않아요. 다 쓴 튜브·팁·배양액은 락스로 불활성화한 뒤 생물 폐기물 통에 버려요(LMO).</p>';
+  return '';
+}
+function renderRun(){
+  const r=S.run,d=r.design,st=STAGES[r.stage]||{k:'end'},n=r.conds.length;
+  let ctl='';
+  if(st.k==='pellet'){
+    ctl=`${n%2?`<label class="check"><input type="checkbox" id="bal" ${r.balance?'checked':''}> 맞은편에 물을 같은 양 채운 균형 튜브 넣기</label>`:''}
+      ${r.conds.some(c=>c.vol>1.5)?'<p class="fine">1.5 mL가 넘는 배양액은 같은 튜브에 나눠 담아 원심 분리를 되풀이해요.</p>':''}
+      <button class="btn" id="act">원심 분리 · 13,000 rpm 1분</button>`;
+  } else if(st.k==='s1'){
+    ctl=`<p class="fine">${r.conds.map((c,i)=>`${i+1}번 ${c.rnase?'RNase 넣은 용액 1':'용액 1만'}`).join(' · ')}</p><button class="btn" id="act">용액 1 넣고 피펫으로 풀기</button>`;
+  } else if(st.k==='s2'){
+    ctl=`<p class="fine">섞는 방법: ${r.conds.map((c,i)=>`${i+1}번 ${MIXN[c.mix]}`).join(' · ')}</p><button class="btn" id="act">용액 2 넣고 섞기 · 시간 재기 시작</button>`;
+  } else if(st.k==='s3'){
+    ctl=`<div class="sw"><span id="clk">${P('timer')?clockText(r.clock):'타이머 없음'}</span><small>${P('timer')?'용액 2를 넣은 뒤':'감으로 기다리는 중'}</small></div>
+      <div class="speed"><span class="fine">시간 흐름</span>${[10,30].map(v=>`<button class="chip sm" data-sp="${v}" aria-pressed="${r.speed===v}">×${v}</button>`).join('')}</div>
+      <div class="s3row">${r.conds.map((c,i)=>`<button class="btn ${r.s3t[i]!==null?'ghost':''}" data-s3="${i}" ${r.s3t[i]!==null?'disabled':''}>${i+1}번 용액 3<small>${r.s3t[i]!==null?(P('timer')?clockText(r.s3t[i])+'에 넣음':'넣음'):(c.lysis!==null&&c.lysis!==undefined?'목표 '+c.lysis+'분':'목표 없음')}</small></button>`).join('')}</div>
+      <p class="fine">용액 3도 설계한 방법(${[...new Set(r.conds.map(c=>MIXN[c.mix]))].join(', ')})으로 섞어요.</p>`;
+  } else if(st.k==='spin'){
+    ctl=`<button class="btn" id="act">원심 분리 · 13,000 rpm 10분</button>`;
+  } else if(st.k==='bind'){
+    ctl=`<p class="fine">바닥의 흰 덩어리가 딸려 들어가지 않게 맑은 상층액만 옮겨요.</p><button class="btn" id="act">상층액을 컬럼에 옮기고 원심 1분</button>`;
+  } else if(st.k==='wash'){
+    ctl=`<p class="fine">${r.conds.map((c,i)=>`${i+1}번 ${c.wash}회`).join(' · ')}</p><button class="btn" id="act">세척액 500 μL로 씻기 · 원심 1분씩</button>`;
+  } else if(st.k==='dry'){
+    ctl=`<button class="btn" id="act">빈 컬럼 원심 1분</button>`;
+  } else if(st.k==='elute'){
+    ctl=`<p class="fine">${r.conds.map((c,i)=>`${i+1}번 ${lvLabel('eluent',c.eluent)} ${c.elu} μL`).join(' · ')}</p><button class="btn" id="act">용출액을 컬럼 가운데에 떨어뜨리고 1분 뒤 원심</button>`;
+  } else if(st.k==='measure'){
+    ctl=`<div class="row">${d.spec?`<button class="btn ${r.specDone?'ghost':''}" id="mSpec" ${r.specDone?'disabled':''}>분광광도계로 재기 · ${d.dil===1?'원액':d.dil+'배 희석'}</button>`:''}
+      ${d.gel?`<button class="btn ${r.gelDone?'ghost':''}" id="mGel" ${r.gelDone?'disabled':''}>전기 영동 · 튜브마다 ${d.load} μL</button>`:''}</div>
+      ${r.specDone?specTable(r.results.filter(x=>x.rep===r.rep)):''}
+      ${r.gelDone?`<div class="gelbox">${gelSVG(r.gels[r.rep])}</div><p class="fine">겔 사진 · 맨 왼쪽은 ${P('ladder')?'1 kb 래더':'(래더 없음)'}, 그다음부터 튜브 1번부터 차례로예요. DNA는 (−)극 쪽 웰에서 (+)극 쪽 아래로 이동해요.</p>`:''}
+      ${(!d.spec||r.specDone)&&(!d.gel||r.gelDone)?`<div class="row end">${r.rep+1<d.trials?`<button class="btn" id="nextRep">다음 반복 (${r.rep+2}/${d.trials})</button>`:''}<button class="btn ${r.rep+1<d.trials?'ghost':''}" id="toAna">결과 분석으로</button></div>`:''}`;
+  }
+  app.innerHTML=`
+  <section class="panel">
+    <div class="topnav"><div><span class="eyebrow">3단계 · 반복 ${r.rep+1}/${d.trials}</span><h2>실험</h2></div></div>
+    <div class="bench">
+      <div class="controls">
+        <div class="rackwrap" id="rack">${rackSVG()}</div>
+        <ol class="proto">${STAGES.map((s,i)=>`<li class="${i<r.stage?'ok':i===r.stage?'now':''}">${esc(s.t)}</li>`).join('')}</ol>
+      </div>
+      <div class="controls">
+        ${safetyFor(st.k)}
+        ${r.msg?`<p class="status">${r.msg}</p>`:''}
+        ${ctl}
+      </div>
+    </div>
+  </section>`;
+  bindRun();
+}
+function adv(look,msg){const r=S.run; if(look) r.look=r.look.map(()=>look); r.msg=msg||''; r.stage++; render();}
+function bindRun(){
+  const r=S.run,d=r.design,k=(STAGES[r.stage]||{}).k;
+  const bal=$('#bal'); if(bal) bal.onchange=()=>{r.balance=bal.checked;};
+  const act=$('#act');
+  if(act) act.onclick=()=>{
+    if(k==='pellet'){
+      if(r.conds.length%2&&!r.balance){r.noBalance++; r.msg='원심 분리기가 덜컹거리며 멈췄어요. 튜브 수와 놓은 위치를 다시 확인하세요.'; log('원심 분리기가 균형이 맞지 않아 멈춤'); render(); return;}
+      log(`반복 ${r.rep+1}: 세균 모으기`); adv('pellet','튜브 바닥에 연한 갈색 세균 덩어리가 생겼어요. 위의 배양액은 따라 버렸어요.');
+    }
+    else if(k==='s1') adv('resus','덩어리가 고르게 풀려 다시 탁해졌어요.');
+    else if(k==='s2'){r.clock=0; log(`반복 ${r.rep+1}: 용액 2 넣음`); adv('lysed',`탁하던 현탁액이 맑아지고 끈적해졌어요.${r.conds.some(c=>c.mix==='vx')?' 볼텍스한 튜브는 거품이 많이 일었어요.':''}`); startLoop();}
+    else if(k==='spin') adv('wpellet','바닥에 흰 덩어리가 단단하게 가라앉고, 위는 맑아졌어요.');
+    else if(k==='bind') adv('column','상층액이 컬럼을 통과해 집합관으로 빠졌어요. 집합관 액은 버렸어요.');
+    else if(k==='wash'){log(`반복 ${r.rep+1}: 세척 ${r.conds.map(c=>c.wash).join('/')}회`); adv('column','');}
+    else if(k==='dry') adv('column','');
+    else if(k==='elute'){
+      r.cur=r.conds.map((c,i)=>prepModel(c,r.s3t[i]));
+      log(`반복 ${r.rep+1}: 용출 끝`);
+      adv('eluate','새 튜브 바닥에 맑은 용출액이 모였어요. 겉보기로는 튜브마다 차이가 없어요.');
+    }
+  };
+  app.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{r.speed=+b.dataset.sp; if(r.speed>10) r.usedSpeed=true; app.querySelectorAll('[data-sp]').forEach(x=>x.setAttribute('aria-pressed',x===b));});
+  app.querySelectorAll('[data-s3]').forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.s3; r.s3t[i]=r.clock; r.look[i]='floc';
+    log(`${i+1}번 용액 3: ${P('timer')?clockText(r.clock):'감으로'}`);
+    if(r.s3t.every(x=>x!==null)){stopLoop(); r.msg='흰 덩어리가 엉겨 생겼어요. 세포 찌꺼기와 염색체 DNA, 단백질이 SDS와 함께 뭉친 거예요.'; r.stage++;}
+    render(); if(r.stage===3) startLoop();
+  });
+  const ms=$('#mSpec'); if(ms) ms.onclick=()=>{
+    r.cur.forEach((m,i)=>r.results.push({rep:r.rep,ci:i,m,spec:readSpec(m,d.dil)}));
+    r.specDone=true; log(`반복 ${r.rep+1}: 흡광도 측정`); render();
+  };
+  if(!d.spec&&r.stage===9&&!r.results.some(x=>x.rep===r.rep)) r.cur.forEach((m,i)=>r.results.push({rep:r.rep,ci:i,m,spec:null}));
+  const mg=$('#mGel'); if(mg) mg.onclick=()=>{
+    if(!r.results.some(x=>x.rep===r.rep)) r.cur.forEach((m,i)=>r.results.push({rep:r.rep,ci:i,m,spec:null}));
+    r.gels[r.rep]=r.cur.map(m=>({m,load:d.load}));
+    r.gelDone=true; log(`반복 ${r.rep+1}: 전기 영동`); render();
+  };
+  const nr=$('#nextRep'); if(nr) nr.onclick=()=>{r.rep++; newRep(); log(`반복 ${r.rep+1} 시작`); render(); window.scrollTo({top:0,behavior:'smooth'});};
+  const ta=$('#toAna'); if(ta) ta.onclick=()=>{log('결과 분석 시작'); go(3);};
+}
+function specTable(rows){
+  return `<div class="tablewrap"><table class="spec"><thead><tr><th>튜브</th><th>A260</th><th>A280</th><th>A230</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${x.ci+1}번</td><td class="mono">${fx(x.spec.A260,3)}</td><td class="mono">${fx(x.spec.A280,3)}</td><td class="mono">${fx(x.spec.A230,3)}</td></tr>`).join('')}</tbody></table></div>
+  <p class="fine">큐벳에 넣은 ${rows[0].spec.dil===1?'원액':rows[0].spec.dil+'배 희석액'}의 흡광도예요. 바탕 용액으로 영점을 맞췄어요.</p>`;
+}
+
+/* ---------- 겔 ---------- */
+const LADDER=[[10000,40],[8000,40],[6000,48],[5000,40],[4000,40],[3000,110],[2000,40],[1500,48],[1000,48],[500,40]];
+const APP={A:{sc:1750,oc:3900,den:1450},B:{sc:2900,oc:6700,den:2400}};
+function gelY(bp){const top=24,bot=196,a=Math.log10(15000),b=Math.log10(150);return clamp(top+(a-Math.log10(bp))/(a-b)*(bot-top),top,bot+8);}
+function band(x,w,y,ng,h=3.2){
+  if(ng<4) return '';
+  const op=clamp(Math.pow(ng/120,0.6),0.14,1),hh=h*(ng>350?1.9:1);
+  let s=`<rect x="${x}" y="${(y-hh/2).toFixed(1)}" width="${w}" height="${hh.toFixed(1)}" rx="1.5" fill="#A6FFCF" opacity="${op.toFixed(2)}" filter="url(#gb)"/>`;
+  if(ng>350) s+=`<rect x="${x+2}" y="${(y+hh/2).toFixed(1)}" width="${w-4}" height="${Math.min(22,(ng-350)/25+6).toFixed(1)}" fill="url(#gsm)" opacity="${clamp((ng-350)/600,0.15,0.6).toFixed(2)}"/>`;
+  return s;
+}
+function gelSVG(lanes){
+  const withL=P('ladder'),n=lanes.length+(withL?1:0),lw=26,gap=10,W=Math.max(220,n*(lw+gap)+20),H=210;
+  let g=`<defs><filter id="gb" x="-10%" y="-80%" width="120%" height="260%"><feGaussianBlur stdDeviation="0.9"/></filter>
+    <linearGradient id="gsm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A6FFCF" stop-opacity=".9"/><stop offset="1" stop-color="#A6FFCF" stop-opacity="0"/></linearGradient>
+    <linearGradient id="grna" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A6FFCF" stop-opacity=".2"/><stop offset=".6" stop-color="#A6FFCF" stop-opacity=".9"/><stop offset="1" stop-color="#A6FFCF" stop-opacity=".3"/></linearGradient></defs>
+    <rect x="0" y="0" width="${W}" height="${H}" fill="#172221" rx="4"/>`;
+  let li=0;
+  const xOf=i=>14+i*(lw+gap);
+  for(let i=0;i<n;i++) g+=`<rect x="${xOf(i)}" y="12" width="${lw}" height="5" fill="#0A0F0E" rx="1"/>`;
+  if(withL){
+    LADDER.forEach(([bp,ng])=>{g+=band(xOf(0),lw,gelY(bp),ng*0.5,2.6);});
+    li=1;
+  }
+  lanes.forEach((ln,i)=>{
+    const m=ln.m,x=xOf(i+li),k=ln.load*1000/m.Vel,a=APP[m.strain];   // μg → ng in lane
+    g+=band(x,lw,gelY(a.oc),m.oc*k);
+    g+=band(x,lw,gelY(a.sc),m.sc*k);
+    if(m.den*k>=4) g+=band(x,lw,gelY(a.den),m.den*k,4.5);
+    const gn=m.g*k; if(gn>=4) g+=`<rect x="${x+1}" y="18" width="${lw-2}" height="${(gelY(12000)-18).toFixed(1)}" fill="url(#gsm)" opacity="${clamp(Math.pow(gn/80,0.6),0.12,0.95).toFixed(2)}" filter="url(#gb)"/>`;
+    const rn=m.rn*k; if(rn>=4){const y0=gelY(300);g+=`<rect x="${x}" y="${y0.toFixed(1)}" width="${lw}" height="${(H-8-y0).toFixed(1)}" fill="url(#grna)" opacity="${clamp(Math.pow(rn/150,0.6),0.12,0.9).toFixed(2)}" filter="url(#gb)"/>`;}
+  });
+  for(let i=0;i<n;i++) g+=`<text x="${xOf(i)+lw/2}" y="9" text-anchor="middle" font-size="8.5" fill="#8FB3A8" font-family="IBM Plex Mono,monospace">${withL&&i===0?'L':(i-li+1)}</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="아가로스 겔 전기 영동 사진">${g}</svg>`;
+}
+
+/* ---------- 기록지 ---------- */
+function usedIds(){
+  const d=S.design; if(!d||S.step<1) return null;
+  const u=new Set(['centri','pip','tubes','s1','s2','s3','col','wash','goggles','waste']);
+  const cs=conds(d);
+  cs.forEach(c=>{u.add('cult'+c.strain); u.add(c.eluent); if(c.rnase) u.add('rnase'); if(c.mix==='vx') u.add('vortex');});
+  if(P('timer')) u.add('timer');
+  if(d.spec) u.add('spec');
+  if(d.gel){u.add('gel'); if(P('ladder')) u.add('ladder');}
+  return u;
+}
+function renderNotebook(){
+  const dt=new Date();
+  $('#nbdate').textContent=`${dt.getFullYear()}. ${dt.getMonth()+1}. ${dt.getDate()} · 플라스미드 추출`;
+  const used=usedIds();
+  const picked=[...S.picked].sort((a,b)=>used?(used.has(b)-used.has(a)):0);
+  let h=`<section><h3>준비물 <span class="fine mono">${picked.length}</span></h3>`;
+  h+=picked.length?`<ul class="kit">${picked.map(id=>`<li class="${used?(used.has(id)?'use':'off'):''}">${ico(id)}<span>${esc(ALL[id].name)}</span></li>`).join('')}</ul>`:`<p class="fine">고르는 대로 여기에 쌓여요.</p>`;
+  if(used) h+=`<p class="fine">테두리가 진한 것이 이번 설계에서 쓰는 준비물이에요.</p>`;
+  h+=`</section>`;
+  const d=S.run?S.run.design:(S.step>=1?S.design:null);
+  if(d){
+    const c=d.ctrl,row=(k,v)=>d.iv===k?'':`<dt>${IVS[k].name}</dt><dd>${esc(v)}</dd>`;
+    h+=`<section><h3>설계 조건</h3><dl class="dl">
+      <dt>조작 변인</dt><dd>${d.iv?esc(IVS[d.iv].name):'고르는 중'}</dd>
+      <dt>값</dt><dd>${d.levels.length?esc(d.levels.map(v=>lvLabel(d.iv,v)).join(', ')):'고르는 중'}</dd>
+      ${row('vol',c.vol+' mL')}${row('lysis',P('timer')?(c.lysis===null?'고르는 중':c.lysis+'분'):'타이머 없이')}${row('mix',MIXN[c.mix])}${row('wash',c.wash+'회')}${row('elu',c.elu+' μL')}${row('strain',lvLabel('strain',c.strain))}${row('rnase',c.rnase===null?'고르는 중':c.rnase?'넣음':'안 넣음')}${row('eluent',lvLabel('eluent',c.eluent))}
+      <dt>측정</dt><dd>${[d.spec?'흡광도'+(d.dil?(d.dil===1?' · 원액':' · '+d.dil+'배 희석'):''):'',d.gel?'전기 영동 · '+d.load+' μL':''].filter(Boolean).join(' / ')||'고르는 중'}</dd>
+      <dt>반복</dt><dd>${d.trials}회</dd>
+    </dl>${d.hyp.trim()?`<p class="fine">가설: ${esc(d.hyp)}</p>`:''}</section>`;
+  }
+  if(S.run&&S.run.results.length){
+    const r=S.run;
+    h+=`<section><h3>측정값</h3><table class="nbtable"><thead><tr><th>튜브</th><th>반복</th><th>용해</th>${r.design.spec?'<th>A260</th><th>A280</th><th>A230</th>':''}</tr></thead><tbody>${r.results.map(x=>`<tr><td>${x.ci+1}</td><td class="mono">${x.rep+1}</td><td class="mono">${P('timer')?clockText(x.m.t):'?'}</td>${x.spec?`<td class="mono">${fx(x.spec.A260,3)}</td><td class="mono">${fx(x.spec.A280,3)}</td><td class="mono">${fx(x.spec.A230,3)}</td>`:''}</tr>`).join('')}</tbody></table></section>`;
+  }
+  h+=`<section><h3>기록</h3>${S.log.length?`<ul class="entries">${S.log.map(e=>`<li class="${e.kind}"><time>${e.t}</time><div><span>${esc(e.text)}</span> <small>· ${esc(e.where)}</small></div></li>`).join('')}</ul>`:`<p class="fine">실험하면서 생긴 일과 메모가 시간순으로 남아요.</p>`}</section>`;
+  $('#nbdyn').innerHTML=h;
+  const memos=S.log.filter(e=>e.kind==='memo').length;
+  $('#nbtoggle').textContent=`기록지 열기${memos?` · 메모 ${memos}`:''}`;
+}
+$('#memoAdd').onclick=()=>{const v=$('#memo').value.trim(); if(!v){$('#memo').focus();return;} log(v,'memo'); $('#memo').value=''; renderNotebook(); const nb=$('#nb'); nb.scrollTop=nb.scrollHeight;};
+$('#nbtoggle').onclick=()=>$('#nb').classList.add('open');
+$('#nbclose').onclick=()=>$('#nb').classList.remove('open');
+
+/* ---------- 4. 분석 ---------- */
+function derived(x){
+  if(!x.spec) return null;
+  const s=x.spec,conc=s.A260*50*s.dil;
+  return {conc,yield:conc*x.m.Vel/1000,r1:s.A280>0.002?s.A260/s.A280:NaN,r2:s.A230>0.002?s.A260/s.A230:NaN,over:s.A260>1.5,low:s.A260<0.05};
+}
+const YOPT={yield:{n:'총량 (μg)',f:v=>fx(v,2)},conc:{n:'농도 (ng/μL)',f:v=>fx(v,0)},r1:{n:'A260/A280',f:v=>fx(v,2)},r2:{n:'A260/A230',f:v=>fx(v,2)}};
+function catPlot(d,rows,key){
+  const iv=d.iv,num=IVS[iv].num,W=360,H=240,pl=46,pr=14,pt=14,pb=44;
+  const xs=d.levels,pts=[];
+  rows.forEach(x=>{const dv=derived(x);if(!dv||!isFinite(dv[key]))return;const lv=S.run.conds[x.ci][iv];pts.push({x:num?lv:xs.indexOf(lv),y:dv[key]});});
+  if(!pts.length) return '<p class="fine">그릴 값이 없어요.</p>';
+  const xv=num?xs:xs.map((_,i)=>i);
+  let x0=num?Math.min(0,...xv):-0.5,x1=num?Math.max(...xv)*1.08:xs.length-0.5;
+  let y0=0,y1=Math.max(...pts.map(p=>p.y))*1.15||1;
+  if(key==='r1'){y0=Math.min(1.5,...pts.map(p=>p.y))-0.05;y1=Math.max(2.2,...pts.map(p=>p.y))+0.05;}
+  if(key==='r2'){y1=Math.max(2.6,...pts.map(p=>p.y))*1.05;}
+  const X=x=>pl+(x-x0)/(x1-x0)*(W-pl-pr),Y=y=>pt+(1-(y-y0)/(y1-y0))*(H-pt-pb);
+  const step=(rg)=>{const raw=rg/4,p=Math.pow(10,Math.floor(Math.log10(raw))),m=raw/p;return (m<1.5?1:m<3?2:m<7?5:10)*p;};
+  let g='';const sy=step(y1-y0);
+  for(let v=Math.ceil(y0/sy)*sy;v<=y1+1e-9;v+=sy) g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="var(--line)"/><text x="${pl-5}" y="${(Y(v)+3.5).toFixed(1)}" font-size="10" text-anchor="end" fill="var(--muted)" font-family="IBM Plex Mono,monospace">${+v.toFixed(2)}</text>`;
+  if(key==='r1') [1.8,2.0].forEach(v=>{if(v>y0&&v<y1) g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--accent)" stroke-dasharray="4 4" opacity=".6"/>`;});
+  if(key==='r2') [2.0].forEach(v=>{if(v<y1) g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--accent)" stroke-dasharray="4 4" opacity=".6"/>`;});
+  xs.forEach((lv,i)=>{const xx=num?lv:i;g+=`<text x="${X(xx).toFixed(1)}" y="${H-28}" font-size="${num?10:9.5}" text-anchor="middle" fill="var(--muted)" font-family="${num?'IBM Plex Mono,monospace':'inherit'}">${esc(num?String(lv):lvLabel(iv,lv))}</text>`;});
+  g+=`<line x1="${pl}" x2="${W-pr}" y1="${H-pb}" y2="${H-pb}" stroke="var(--muted)"/>`;
+  g+=`<text x="${(pl+W-pr)/2}" y="${H-8}" font-size="10.5" text-anchor="middle" fill="var(--muted)">${esc(IVS[iv].name+(IVS[iv].unit?' ('+IVS[iv].unit+')':''))}</text>`;
+  g+=`<text x="12" y="${(pt+H-pb)/2}" font-size="10.5" text-anchor="middle" fill="var(--muted)" transform="rotate(-90 12 ${(pt+H-pb)/2})">${esc(YOPT[key].n)}</text>`;
+  const means=xv.map(xx=>{const p=pts.filter(q=>q.x===xx);return p.length?{x:xx,y:p.reduce((a,b)=>a+b.y,0)/p.length}:null;}).filter(Boolean);
+  if(num&&means.length>1) g+=`<polyline points="${means.map(p=>X(p.x).toFixed(1)+','+Y(p.y).toFixed(1)).join(' ')}" fill="none" stroke="var(--accent)" stroke-width="1.6" opacity=".7"/>`;
+  means.forEach(p=>{g+=`<line x1="${X(p.x)-9}" x2="${X(p.x)+9}" y1="${Y(p.y)}" y2="${Y(p.y)}" stroke="var(--ink)" stroke-width="2"/>`;});
+  pts.forEach(p=>{g+=`<circle cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="3.6" fill="var(--accent)" opacity=".85"/>`;});
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:480px;height:auto;display:block" role="img" aria-label="${esc(YOPT[key].n)} 대 ${esc(IVS[iv].name)}">${g}</svg><p class="fine">점은 튜브 하나, 가로 막대는 평균이에요.${key==='r1'?' 점선은 1.8과 2.0이에요.':key==='r2'?' 점선은 2.0이에요.':''}</p>`;
+}
+function questions(r){
+  const d=r.design,q=[],rows=r.results,dv=rows.map(derived).filter(Boolean);
+  const iv=d.iv;
+  if(iv==='vol') q.push('배양액을 늘린 만큼 얻은 플라스미드도 같은 비율로 늘었나요? 덜 늘었다면 용액 1·2·3의 부피와 컬럼이 붙잡을 수 있는 양으로 이유를 설명해 보세요.');
+  if(iv==='lysis'){q.push('용해 시간이 짧을 때와 길 때 각각 무엇을 잃었나요? 양과 순도, 겔의 띠를 함께 보고 가장 알맞은 시간을 정해 보세요.'); if(d.gel) q.push('오래 용해한 튜브의 겔에서 초나선 띠보다 아래쪽에 새 띠가 생겼나요? 강한 염기에 오래 두면 고리 모양 DNA에 무슨 일이 생길지 추론해 보세요.');}
+  if(iv==='mix'||r.conds.some(c=>c.mix!=='g4')) q.push(d.gel?'세게 섞거나 볼텍스한 튜브의 겔에서 웰 바로 아래에 번진 띠가 보였나요? 무엇이고, 왜 상층액에 남았을지 설명해 보세요.':'세게 섞은 튜브는 흡광도가 더 컸는데, 그것이 플라스미드가 더 많다는 뜻일까요? 확인하려면 어떤 측정이 더 필요할까요?');
+  if(iv==='wash'||r.conds.some(c=>c.wash<2)) q.push('세척 횟수에 따라 A260/A230이 어떻게 달랐나요? 230 nm에서 빛을 흡수한 것은 무엇이었을지, 그것이 다음 실험(제한 효소 처리 등)에 어떤 문제를 줄지 생각해 보세요.');
+  if(iv==='elu') q.push('용출 부피를 줄이면 농도와 총량이 각각 어떻게 달라졌나요? 다음 실험에서 진한 DNA가 필요할 때와 많은 DNA가 필요할 때 각각 몇 μL로 용출할지 정해 보세요.');
+  if(iv==='strain') q.push('같은 부피의 배양액에서 A와 B의 수율이 크게 달랐나요? 세포 하나에 들어 있는 플라스미드 개수(복제 수)와 관련지어 설명해 보세요.');
+  if(iv==='rnase'||r.conds.some(c=>!c.rnase)) q.push('RNase를 넣지 않은 튜브는 A260이 더 컸어요. 그 값으로 계산한 "플라스미드 양"은 믿을 수 있나요?'+(d.gel?' 겔 아래쪽의 번진 띠는 무엇일까요?':' 흡광도만으로 RNA가 섞였는지 알 수 있을까요?'));
+  if(iv==='eluent') q.push('증류수로 용출한 튜브의 A260/A280이 TE보다 낮게 나왔나요? DNA가 오염된 걸까요, 아니면 용액의 pH가 흡광도 비율에 영향을 준 걸까요? 확인할 실험을 설계해 보세요.');
+  if(!P('timer')) q.push('타이머 없이 용해 시간을 맞췄어요. 기록지의 실제 시간을 볼 수 없다면, 튜브마다 시간이 같았다고 어떻게 말할 수 있을까요?');
+  else if(iv==='lysis'){const off=rows.filter(x=>x.rep>=0).map(x=>Math.abs(x.m.t-r.conds[x.ci].lysis)).filter(isFinite);if(off.length&&Math.max(...off)>0.5) q.push('목표 시간보다 늦거나 빠르게 용액 3을 넣은 튜브가 있었어요. 그 차이가 결과에 보였나요?');}
+  if(d.spec){
+    if(dv.some(x=>x.over)) q.push('A260이 1.5를 넘은 측정이 있었어요. 이 기기에서 흡광도가 너무 크면 농도가 실제보다 크게 나올까요, 작게 나올까요? 희석 배수를 어떻게 바꾸면 좋을까요?');
+    if(dv.some(x=>x.low)) q.push('A260이 0.05보다 작은 측정이 있었어요. 영점의 작은 흔들림이 농도 계산에 얼마나 큰 영향을 줄까요?');
+  }
+  if(!d.gel) q.push('흡광도만 쟀어요. 얻은 DNA가 플라스미드인지 염색체 DNA인지, RNA인지 구별하려면 무엇을 더 해야 할까요?');
+  if(!d.spec) q.push('전기 영동만 했어요. 래더 띠의 밝기와 비교해서 튜브의 DNA 양을 대략 어떻게 어림할 수 있을까요? 그 방법의 한계는 무엇일까요?');
+  if(d.gel) q.push('플라스미드는 한 종류인데 겔에는 띠가 둘 이상 보여요. 같은 DNA가 왜 서로 다른 거리만큼 이동했을지, 모양(초나선·고리·선형)으로 설명해 보세요.');
+  if(d.trials===1) q.push('조건마다 한 번씩만 했어요. 튜브 사이의 차이가 조건 때문인지 우연인지 어떻게 판단할 수 있을까요?');
+  if(r.noBalance) q.push('원심 분리기가 멈춘 적이 있었어요. 튜브가 홀수일 때 균형을 맞추는 방법을 정리해 두세요.');
+  if(r.usedSpeed) q.push('시간을 ×30으로 흐르게 하면, 용액 3을 넣는 손의 반응 시간이 결과에 주는 영향은 커질까요, 작아질까요?');
+  q.push('용액 2의 NaOH와 SDS, 용액 3이 각각 무슨 일을 했기에 염색체 DNA는 흰 덩어리로 가라앉고 플라스미드는 상층액에 남았을까요? DNA의 크기와 모양으로 설명해 보세요.');
+  return q;
+}
+const CONCEPTS=[
+  '용액 2의 SDS는 세포막을 녹이고 단백질을 풀어 놓아요. NaOH는 DNA 두 가닥 사이의 수소 결합을 끊어요.',
+  '플라스미드는 작고 끊긴 데 없이 닫힌 고리라서, 두 가닥이 떨어져도 서로 얽혀 있어요. 염색체 DNA는 아주 길어서 그렇지 못해요.',
+  '실리카는 염이 많은 조건에서 DNA를 붙잡고, 에탄올로 씻은 뒤 염이 적은 용액에서 DNA를 놓아줘요.',
+  '이중 가닥 DNA는 A260 = 1일 때 약 50 ng/μL예요. 희석해서 쟀다면 희석 배수를 곱해요. 총량은 농도에 용출 부피를 곱해요.',
+  '깨끗한 DNA의 A260/A280은 약 1.8, A260/A230은 약 2.0~2.2예요. 단백질·RNA·염이 섞이면 값이 어느 쪽으로 움직일지 생각해 보세요.'
+];
+function renderAnalysis(){
+  const r=S.run,d=r.design,rows=r.results;
+  const specRows=rows.filter(x=>x.spec);
+  const first=specRows[0],fv=first?derived(first):null;
+  const tbl=`<div class="tablewrap"><table><thead><tr><th>튜브 · 조건</th><th>반복</th><th>용해</th>${d.spec?'<th>A260</th><th>A260/280</th><th>A260/230</th>':''}${d.spec&&S.calcOK?'<th>농도 ng/μL</th><th>총량 μg</th>':''}</tr></thead><tbody>${rows.map(x=>{const v=derived(x);return `<tr><td>${x.ci+1}번 · ${esc(lvLabel(d.iv,r.conds[x.ci][d.iv]))}</td><td class="mono">${x.rep+1}</td><td class="mono">${P('timer')?fx(x.m.t,1)+'분':'?'}</td>${v?`<td class="mono">${fx(x.spec.A260,3)}${v.over?' ↑':v.low?' ↓':''}</td><td class="mono">${fx(v.r1,2)}</td><td class="mono">${fx(v.r2,2)}</td>`:''}${v&&S.calcOK?`<td class="mono">${fx(v.conc,0)}</td><td class="mono">${fx(v.yield,2)}</td>`:''}</tr>`;}).join('')}</tbody></table></div>${d.spec?'<p class="fine">↑ A260 1.5 초과 · ↓ 0.05 미만. 이 범위 밖의 값은 믿기 어려워요.</p>':''}`;
+  const qs=questions(r);
+  app.innerHTML=`
+  <section class="panel">
+    <div><span class="eyebrow">4단계</span><h2>결과 분석</h2></div>
+    <p class="lede">가설: ${esc(d.hyp)}</p>
+    <ul class="notes">${CONCEPTS.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>
+  </section>
+  <section class="panel">
+    <h3>측정 결과</h3>
+    ${tbl}
+    ${d.spec?(S.calcOK?'<p class="okmsg">계산이 맞았어요. 나머지 튜브의 농도와 총량은 같은 식으로 채웠어요.</p>':`
+    <div class="field"><h3>먼저 직접 계산해 보세요</h3>
+      <p class="help">${first.ci+1}번 튜브(반복 ${first.rep+1})의 A260은 <span class="mono">${fx(first.spec.A260,3)}</span>, ${first.spec.dil===1?'원액으로':first.spec.dil+'배 희석해서'} 쟀어요. 용출액의 DNA 농도는 몇 ng/μL일까요?</p>
+      <div class="calc"><input type="text" id="cIn" inputmode="decimal" placeholder="ng/μL"><button class="btn" id="cBtn">확인</button><span id="cMsg"></span></div></div>`):''}
+  </section>
+  ${d.spec&&S.calcOK?`<section class="panel"><h3>그래프</h3>
+    <div class="chips">${Object.keys(YOPT).map(k=>`<button class="chip txt" data-y="${k}" aria-pressed="${S.ySel===k}">${YOPT[k].n}</button>`).join('')}</div>
+    <div class="curve">${catPlot(d,rows,S.ySel)}</div></section>`:''}
+  ${d.gel?`<section class="panel"><h3>겔 사진</h3>${r.gels.map((gl,i)=>gl?`<p class="fine">반복 ${i+1}</p><div class="gelbox">${gelSVG(gl)}</div>`:'').join('')}
+    ${P('ladder')?`<p class="fine">래더(L) 띠는 위에서부터 10 · 8 · 6 · 5 · 4 · 3(가장 밝음) · 2 · 1.5 · 1 · 0.5 kb예요. pUC19는 2,686 bp, pBR322는 4,361 bp예요. 띠의 겉보기 크기와 실제 크기가 같은지 비교해 보세요.</p>`:'<p class="fine">래더가 없어서 띠의 크기를 비교할 기준이 없어요.</p>'}</section>`:''}
+  <section class="panel"><h3>생각해 볼 질문</h3><ol class="qs">${qs.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></section>
+  <section class="panel"><div class="kitbox">
+    <span class="eyebrow">실제 실험으로 넘어갈 때</span>
+    <p>이 실험은 유전자 변형 생물체(LMO) 대장균을 써서, 신고된 실험실에서만 할 수 있어요. 키트 구성은 원장 검토 후 확정됩니다.</p>
+    <p class="fine">여기서 정한 조작 변인, 통제 조건, 측정 방법, 희석 배수를 기록지에 남겨 두세요. 실제 실험에서는 용해 시간을 지키는 사람과 튜브를 다루는 사람을 나누면 좋아요.</p>
+  </div></section>
+  <section class="panel"><h3>보고서 초안</h3><pre class="report" id="rep">${esc(reportText(r))}</pre><div class="row end"><button class="btn ghost" id="copy">복사</button></div></section>`;
+  const cb=$('#cBtn'); if(cb) cb.onclick=()=>{
+    const v=num($('#cIn').value);
+    if(!isFinite(v)){$('#cMsg').innerHTML='<span class="badmsg">숫자를 넣어 주세요.</span>';return;}
+    if(Math.abs(v-fv.conc)/fv.conc<=0.03){S.calcOK=true;log(`농도 계산 성공: ${fx(v,0)} ng/μL`);render();}
+    else{const hint=Math.abs(v-fv.conc/first.spec.dil)/(fv.conc/first.spec.dil)<0.03?'희석 배수를 잊지 않았나요?':Math.abs(v-first.spec.A260*first.spec.dil)<0.05*first.spec.dil?'A260 = 1일 때 몇 ng/μL인지 곱했나요?':'A260 × 50 ng/μL × 희석 배수예요.';$('#cMsg').innerHTML=`<span class="badmsg">다시 해 보세요. ${hint}</span>`;log(`농도 계산 다시: ${v}`);renderNotebook();}
+  };
+  app.querySelectorAll('[data-y]').forEach(b=>b.onclick=()=>{S.ySel=b.dataset.y;render();});
+  $('#copy').onclick=()=>{const t=$('#rep').textContent;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{$('#copy').textContent='복사했어요';},()=>{const sel=window.getSelection(),rg=document.createRange();rg.selectNodeContents($('#rep'));sel.removeAllRanges();sel.addRange(rg);$('#copy').textContent='선택했어요 · 복사하세요';});};
+}
+function reportText(r){
+  const d=r.design,L=[];
+  L.push('[플라스미드 DNA 추출 · BIO4-40]');
+  L.push('탐구 질문: 어떤 조작이 플라스미드의 양과 순도를 결정할까?');
+  L.push('조작 변인: '+IVS[d.iv].name+' — '+d.levels.map(v=>lvLabel(d.iv,v)).join(', '));
+  const c=d.ctrl;
+  L.push('통제 변인: '+Object.keys(IVS).filter(k=>k!==d.iv).map(k=>IVS[k].name+' '+(k==='lysis'?(P('timer')?c.lysis+'분':'타이머 없이'):lvLabel(k,c[k]))).join(' · '));
+  L.push('측정: '+[d.spec?'흡광도('+(d.dil===1?'원액':d.dil+'배 희석')+')':'',d.gel?'전기 영동('+d.load+' μL)':''].filter(Boolean).join(', ')+' · 반복 '+d.trials+'회');
+  L.push('가설: '+d.hyp);
+  if(d.why.trim()) L.push('설계 이유: '+d.why);
+  L.push('');
+  r.results.forEach(x=>{const v=derived(x);L.push(`튜브 ${x.ci+1}(${lvLabel(d.iv,r.conds[x.ci][d.iv])}) 반복 ${x.rep+1}: 용해 ${P('timer')?fx(x.m.t,1)+'분':'?'}${v?` · A260 ${fx(x.spec.A260,3)} · 260/280 ${fx(v.r1,2)} · 260/230 ${fx(v.r2,2)}${S.calcOK?` · ${fx(v.conc,0)} ng/μL · ${fx(v.yield,2)} μg`:''}`:''}`);});
+  L.push('');
+  L.push('결론:');
+  L.push('오차와 개선점:');
+  const memos=S.log.filter(e=>e.kind==='memo');
+  if(memos.length){L.push('');L.push('메모');memos.forEach(m=>L.push('- '+m.text));}
+  return L.join('\n');
+}
+
+setSteps();render();
+})();
+</script>
+</body>
+</html>

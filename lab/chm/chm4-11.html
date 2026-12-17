@@ -1,0 +1,850 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="sdlab-version" content="2026-12-17">
+<title>CHM4-11 · 라벨 없는 두 병, 분석 기기 8시간으로 정체 밝히기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@700;800&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<style>
+:root{
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#F7F4EE;--surface:#FFFFFF;--surface-2:#FBFAF7;--ink:#0F1A2D;--muted:#565D69;--line:#E4DED3;
+  --accent:#A51E5E;--accent-soft:#F7E7EF;--ok:#1F7A55;--warn:#A55A00;--warn-soft:#FBEFDD;
+  --glass:#DCE9EE;--glass-edge:#8FA7B1;--liquid:#E9F2F5;--bench:#C9D2CE;--paper:#FFFFFF;--tint:#BCDCE7;
+  --sheet:#FFFFFF;--rule:#A9AEB6;--nbline:#EFE9DE;--plate:#E4EAE7;--plate-edge:#9AAAA3;
+  --lcd:#C9D8B6;--lcd-ink:#1E2A14;--soln:#9CCBDD;
+  --s-a:#B8146A;--s-b:#1F6FA8;--s-c:#A55A00;--s-d:#1F7A55;
+  --f-display:"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --f-body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F1A2D;--surface:#17243B;--surface-2:#202C42;--ink:#F3F0EA;--muted:#A7B0BE;--line:#2B3A55;
+    --accent:#F290BC;--accent-soft:#3E3752;--ok:#5CC897;--warn:#E8A24A;--warn-soft:#33270F;
+    --glass:#24343A;--glass-edge:#6F8C97;--liquid:#2A3B42;--bench:#2A3336;--paper:#E9EEEC;--tint:#3A6270;
+    --sheet:#17243B;--rule:#2B3A55;--nbline:#1E2B44;--plate:#273236;--plate-edge:#5E7179;
+    --lcd:#3B4A2E;--lcd-ink:#E3F0CF;--soln:#3F7F96;
+    --s-a:#F0609F;--s-b:#6FB4E8;--s-c:#E8A24A;--s-d:#5CC897;color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F1A2D;--surface:#17243B;--surface-2:#202C42;--ink:#F3F0EA;--muted:#A7B0BE;--line:#2B3A55;
+  --accent:#F290BC;--accent-soft:#3E3752;--ok:#5CC897;--warn:#E8A24A;--warn-soft:#33270F;
+  --glass:#24343A;--glass-edge:#6F8C97;--liquid:#2A3B42;--bench:#2A3336;--paper:#E9EEEC;--tint:#3A6270;
+  --sheet:#17243B;--rule:#2B3A55;--nbline:#1E2B44;--plate:#273236;--plate-edge:#5E7179;
+  --lcd:#3B4A2E;--lcd-ink:#E3F0CF;--soln:#3F7F96;
+  --s-a:#F0609F;--s-b:#6FB4E8;--s-c:#E8A24A;--s-d:#5CC897;color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{background:var(--bg);color:var(--ink)}
+body{margin:0;font-family:var(--f-body);font-size:15px;line-height:1.6;padding-inline:16px;padding-block:20px 48px}
+[hidden]{display:none!important}
+.sdback{display:inline-flex;align-items:center;gap:6px;font-family:var(--f-mono);font-size:12px;letter-spacing:.06em;color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 12px;align-self:flex-start}
+.sdback:hover,.sdback:focus-visible{color:var(--ink);border-color:var(--ink)}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:20px;align-items:start}
+#app{display:flex;flex-direction:column;gap:20px;min-width:0}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.25}
+h1{font-size:clamp(24px,5vw,34px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:20px;font-weight:800}h3{font-size:15px;font-weight:700}
+p{margin:0}
+.eyebrow{font-family:var(--f-mono);font-size:11px;letter-spacing:.12em;color:var(--muted)}
+.lede{color:var(--muted);max-width:62ch}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.fine{font-size:12px;color:var(--muted)}
+header{display:flex;flex-direction:column;gap:8px}
+.brand{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ver{font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{counter-increment:s;font-size:12px;color:var(--muted);border-top:3px solid var(--line);padding-top:6px;min-width:0}
+.steps li::before{content:counter(s) " ";font-family:var(--f-mono);font-weight:600}
+.steps li.on{color:var(--ink);border-color:var(--accent);font-weight:600}
+.steps li.done{color:var(--ink);border-color:var(--ink)}
+.topnav{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.topnav .btn{padding:7px 12px;font-size:13px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.shelf-title{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:8px}
+.item{all:unset;box-sizing:border-box;cursor:pointer;background:var(--surface-2);border:1.5px solid var(--line);border-radius:8px;padding:8px 10px 8px 6px;display:grid;grid-template-columns:40px minmax(0,1fr);gap:8px;align-items:center;min-width:0}
+.item .ico{width:40px;height:40px}
+.item div{display:flex;flex-direction:column;gap:1px;min-width:0}
+.item b{font-weight:600;font-size:14px;line-height:1.35}
+.item span{font-size:12px;color:var(--muted);line-height:1.4}
+.item .tag{display:inline-block;margin-top:2px;font-size:11px;color:var(--warn);font-weight:600}
+.item[aria-pressed="true"]{border-color:var(--ink);background:var(--surface);box-shadow:inset 0 0 0 1px var(--ink)}
+.item[aria-pressed="true"] b::before{content:"✓ ";color:var(--accent)}
+.item:focus-visible,.btn:focus-visible,.chip:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{all:unset;box-sizing:border-box;cursor:pointer;font-family:var(--f-body);font-weight:600;font-size:14px;padding:10px 16px;border-radius:8px;background:var(--ink);color:var(--bg);text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.accent{background:var(--accent);color:#fff}
+.btn.small{padding:6px 10px;font-size:13px}
+.btn[disabled]{opacity:.38;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row.end{justify-content:flex-end}
+.notes{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.notes li{font-size:13.5px;padding:8px 10px;border-radius:6px;background:var(--surface-2);border-left:3px solid var(--muted)}
+.notes li.block{border-color:var(--accent);background:var(--accent-soft)}
+.notes li.note,.notes li.safe{border-color:var(--warn);background:var(--warn-soft)}
+.notes li.good{border-color:var(--ok)}
+.field{display:flex;flex-direction:column;gap:8px;padding-block:12px;border-top:1px solid var(--line)}
+.field:first-of-type{border-top:0;padding-top:0}
+.field .help{font-size:12.5px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{all:unset;box-sizing:border-box;cursor:pointer;padding:6px 12px;border-radius:999px;border:1.5px solid var(--line);font-size:13.5px}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip[disabled]{opacity:.35;cursor:not-allowed}
+input[type=text],textarea{font:inherit;color:var(--ink);background:var(--surface-2);border:1.5px solid var(--line);border-radius:6px;padding:8px 10px;width:100%}
+textarea{min-height:72px;resize:vertical}
+input.ok{border-color:var(--ok)}input.bad{border-color:var(--warn)}
+.eq{font-family:var(--f-mono);font-size:13.5px;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow-x:auto;white-space:nowrap}
+.status{font-size:13.5px;background:var(--surface-2);border-radius:8px;padding:10px 12px;border:1px solid var(--line)}
+.lcd{font-family:var(--f-mono);font-variant-numeric:tabular-nums;background:var(--lcd);color:var(--lcd-ink);border-radius:6px;padding:10px 14px;font-size:26px;letter-spacing:.04em;text-align:right;border:2px solid var(--plate-edge);display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.lcd small{font-size:13px;letter-spacing:0}
+.lcd .t{font-size:12px;opacity:.75}
+.queue{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px;font-size:12.5px;max-height:220px;overflow:auto}
+.queue li{display:flex;justify-content:space-between;gap:8px;padding:3px 6px;border-radius:4px}
+.queue li.cur{background:var(--accent-soft);font-weight:600}
+.queue li.done{color:var(--muted)}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:520px}
+th,td{text-align:right;padding:7px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:12px}
+td:first-child,th:first-child{text-align:left}
+td input[type=text]{max-width:96px;margin-left:auto;display:block;font-family:var(--f-mono);text-align:right;padding:5px 8px}
+.chart svg{width:100%;height:auto;display:block}
+.qs{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px}
+.fb{font-size:13px;padding:6px 8px;border-radius:6px;background:var(--surface-2)}
+pre.report{white-space:pre-wrap;font-family:var(--f-mono);font-size:12.5px;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:12px;margin:0;max-height:300px;overflow:auto}
+.nb{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);max-height:calc(100vh - 24px);overflow:auto;background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:14px;
+  background-image:linear-gradient(var(--nbline) 1px,transparent 1px);background-size:100% 26px;background-position:0 12px}
+.nb-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.nb section{display:flex;flex-direction:column;gap:6px}
+.nb h3{font-size:13px}
+.kit{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.kit li{display:flex;align-items:center;gap:5px;font-size:12px;line-height:1.3;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:3px 6px 3px 3px;min-width:0}
+.kit li .ico{width:24px;height:24px;flex:none}
+.dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:12.5px;margin:0}
+.dl dt{color:var(--muted)}.dl dd{margin:0}
+.entries{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:12.5px}
+.entries li{display:grid;grid-template-columns:38px 1fr;gap:6px;line-height:1.45}
+.entries time{font-family:var(--f-mono);color:var(--muted);font-size:11px;padding-top:1px}
+.entries li.memo span{color:var(--accent);font-weight:500}
+.memo-in{display:flex;flex-direction:column;gap:6px}
+.memo-in textarea{min-height:56px;background:var(--surface);font-size:13.5px}
+.nbtoggle,.nbclose{display:none}
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr}
+  .nb{position:fixed;left:0;right:0;bottom:0;top:auto;max-height:78vh;z-index:30;border-radius:14px 14px 0 0;transform:translateY(105%);transition:transform .25s ease;box-shadow:0 -8px 30px rgba(0,0,0,.18);padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+  .nb.open{transform:none}
+  .nbtoggle{display:flex;position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:25;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+  .nbclose{display:inline-flex}
+}
+svg.ico{fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+svg.ico .f{fill:var(--tint);stroke:none}
+svg.ico .lab{fill:var(--surface);stroke-width:1}
+svg.ico .lt{fill:var(--ink);stroke:none;font:600 7px var(--f-mono)}
+.sdfoot{display:flex;align-items:center;gap:8px;margin-top:4px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.sdfoot .rev{display:none}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .sdfoot .std{display:none}:root:not([data-theme="light"]) .sdfoot .rev{display:block}}
+:root[data-theme="dark"] .sdfoot .std{display:none}:root[data-theme="dark"] .sdfoot .rev{display:block}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.grid2 label{display:flex;flex-direction:column;gap:4px;font-size:13px}
+details summary{cursor:pointer}
+.cands{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
+.cand{background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;display:flex;flex-direction:column;gap:2px}
+.cand b{font-size:14px}
+.cand .mono{font-size:12.5px}
+.icard{border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px;background:var(--surface-2)}
+.icard-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.setrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px}
+.setrow > span{color:var(--muted);min-width:76px}
+.budget{height:12px;border-radius:999px;background:var(--plate);overflow:hidden;border:1px solid var(--line)}
+.budget i{display:block;height:100%;background:var(--ok)}
+.budget.over i{background:var(--accent)}
+.res{border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.res-h{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}
+.imgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.imgbox{display:flex;flex-direction:column;gap:6px;min-width:0}
+.imgbox svg{width:100%;height:auto;display:block;border-radius:6px;touch-action:manipulation;cursor:crosshair}
+.mlist{font-size:12px;color:var(--muted);font-family:var(--f-mono)}
+.fail{font-size:13.5px;padding:10px 12px;border-radius:8px;background:var(--accent-soft);border-left:3px solid var(--accent)}
+.spin{animation:sdspin .45s ease-in-out infinite}@keyframes sdspin{50%{opacity:.55}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="sdback" href="index.html#CHM4">← SD-Lab · CHM4</a>
+  <header>
+    <div class="brand"><span class="eyebrow">과학자의 서랍 · 온라인 실험실</span><span class="ver">CHM4-11 · v2026-12-17</span></div>
+    <h1>라벨 없는 두 병, 분석 기기 8시간으로 정체 밝히기</h1>
+    <p class="lede">시약장 정리 중에 라벨이 떨어진 병 두 개가 나왔어요. 하나는 무색 액체, 하나는 검은 가루예요. 공동 기기실을 8시간 예약할 수 있어요. 어떤 기기를 어떤 조건으로, 어떤 순서로 쓸지 직접 정하고, 나온 스펙트럼과 사진만으로 정체를 밝혀 보세요. 여기서 세운 분석 계획을 들고 키트 실험과 실제 기기 체험으로 넘어가면 됩니다.</p>
+  </header>
+  <ol class="steps" id="steps"><li>준비물</li><li>실험 설계</li><li>실험</li><li>결과 분석</li></ol>
+  <div class="topnav">
+    <button class="btn ghost" id="navBack">← 이전 단계</button>
+    <button class="btn ghost" id="navReset">처음부터 다시</button>
+  </div>
+  <div class="layout">
+    <main id="app"></main>
+    <aside class="nb" id="nb" aria-label="실험 기록지">
+      <div class="nb-head"><div><span class="eyebrow">실험 기록지</span><h3 id="nbdate"></h3></div><button class="btn ghost nbclose" id="nbclose">닫기</button></div>
+      <div id="nbdyn" style="display:flex;flex-direction:column;gap:14px"></div>
+      <section class="memo-in">
+        <label class="fine" for="memo">메모 · 관찰한 것, 고민한 것, 바꾸고 싶은 것</label>
+        <textarea id="memo" placeholder="예: 3300 근처가 넓게 패였다. 알코올일까, 물일까?"></textarea>
+        <button class="btn" id="memoAdd">메모 남기기</button>
+      </section>
+    </aside>
+  </div>
+  <button class="btn nbtoggle" id="nbtoggle">기록지 열기</button>
+  <footer class="sdfoot"><span class="std"><svg style="height:20px;width:auto;display:block" xmlns="http://www.w3.org/2000/svg" width="16" height="16" aria-label="과학자의 서랍 심볼" role="img" viewBox="0 0 16 16"><title>과학자의 서랍 심볼</title><!--! Science Drawer / 과학자의 서랍 symbol, final 2026-10-27: drawer front + brass cup pull + reagent droplet. 16-unit grid.--><rect width="16" height="16" fill="#0F1A2D" rx="3.5"/><path fill="#FFF" d="M2.35 7h11.3c.33 0 .6.27.6.6v5.3a.6.6 0 0 1-.6.6H2.35a.6.6 0 0 1-.6-.6V7.6c0-.33.27-.6.6-.6"/><path fill="#D4A23A" d="M5.5 9.3h5v.6c0 1.08-1.12 1.95-2.5 1.95s-2.5-.87-2.5-1.95ZM8 .9c.21 2.12 1.15 2.81 1.15 3.85 0 .64-.51 1.15-1.15 1.15s-1.15-.51-1.15-1.15c0-1.04.94-1.73 1.15-3.85"/></svg></span><span class="rev"><svg style="height:20px;width:auto;display:block" xmlns="http://www.w3.org/2000/svg" width="16" height="16" aria-label="과학자의 서랍 심볼 — 반전" role="img" viewBox="0 0 16 16"><title>과학자의 서랍 심볼 — 반전</title><!--! Science Drawer / 과학자의 서랍 symbol, final 2026-10-27: drawer front + brass cup pull + reagent droplet. 16-unit grid.--><path fill="#FFF" d="M2.35 7h11.3c.33 0 .6.27.6.6v5.3a.6.6 0 0 1-.6.6H2.35a.6.6 0 0 1-.6-.6V7.6c0-.33.27-.6.6-.6"/><path fill="#D4A23A" d="M5.5 9.3h5v.6c0 1.08-1.12 1.95-2.5 1.95s-2.5-.87-2.5-1.95ZM8 .9c.21 2.12 1.15 2.81 1.15 3.85 0 .64-.51 1.15-1.15 1.15s-1.15-.51-1.15-1.15c0-1.04.94-1.73 1.15-3.85"/></svg></span><span>과학자의 서랍</span></footer>
+</div>
+<script>
+(function(){
+"use strict";
+const $=(s,el=document)=>el.querySelector(s);
+const app=$('#app');
+const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
+const U=(a,b)=>a+Math.random()*(b-a);
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fx=(n,d=2)=>Number(n).toFixed(d).replace(/^-/,'−');
+const numIn=v=>parseFloat(String(v).replace(/[−–]/g,'-').replace(',','.').replace(/[^\d.\-eE+]/g,''));
+const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- 과학 모델 (근거·자료 외 값은 검수 요청문에 정리) ----------
+ 질량 스펙트럼(EI 70 eV) 상대 세기: 공개 표준 스펙트럼을 어림한 값(자료 외 값 · 확인 필요).
+   15 eV: 분자 이온 ×4, M−1 ×2, 조각 이온 ×(m/M)² 로 줄임 (낮은 에너지일수록 덜 쪼개짐을 나타낸 어림 모형)
+   동위 원소 M+1 = M × 0.011 × 탄소 수
+ IR: 흡수대 위치는 일반 분광 표 값(자료 외 값). 투과도 T% = 100·10^(−ΣA), 각 흡수대 로런츠 모양.
+   교재 기준: 4000~2500 X–H, 2500~2000 삼중 결합, 2000~1500 이중 결합, 1500 이하 지문 영역.
+ UV-Vis: 교재 표 — C=C 1개 162 nm, 2개 217 nm, 3개 251 nm, 4개 304 nm.
+   후보는 모두 콘쥬게이션이 없어 200 nm 위에서 봉우리가 없음. 순수 액체의 끝 흡수 시작 파장은 자료 외 값.
+ 전자 파장(교재 식): λ = h / √(2·mₑ·e·V) → λ(nm) = 1.226/√V(V)
+ 현미경 해상도: 광학 약 250 nm(교재: 수 μm 수준까지), SEM 15~30 nm(교재: 수십 nm), TEM 2~3 nm(교재: 수 nm)
+ 금 코팅 두께 5 nm, AFM 탐침 반지름 10 nm → 겉보기 폭 증가 2√(2Rh) (최대 60 nm)
+ 흑연 표면 격자 간격 0.246 nm. 병 X에는 병을 헹군 에탄올이 8 % 섞임. 기기 사용 시간은 이 실험의 예약 규칙(자료 외 값). */
+const ALK=[[2958,.9,12],[2927,1.0,14],[2872,.6,10],[2858,.6,10],[1467,.45,10],[1379,.3,7],[725,.15,8]];
+const XC=[
+ {id:'hex',name:'헥세인',st:'CH₃CH₂CH₂CH₂CH₂CH₃',C:6,H:14,O:0,M:86,dou:0,bp:69,rt:2.30,uvc:200,
+  ms:[[27,30],[29,40],[39,15],[41,45],[42,20],[43,80],[56,40],[57,100],[71,8],[86,15]],ir:ALK,
+  key:'m/z 86 분자 이온, 사슬이 쪼개진 m/z 57·43, IR에는 sp³ C–H(2960~2850 cm⁻¹)와 CH₃ 굽힘(1380 cm⁻¹)만 있어요.'},
+ {id:'hxe',name:'1-헥센',st:'CH₂=CHCH₂CH₂CH₂CH₃',C:6,H:12,O:0,M:84,dou:1,bp:63,rt:2.15,uvc:222,
+  ms:[[27,30],[29,25],[39,35],[41,100],[42,75],[43,25],[55,55],[56,85],[69,20],[84,20]],ir:[...ALK,[3079,.3,8],[1642,.35,6],[993,.4,6],[910,.7,6]],
+  key:'m/z 84 분자 이온, 3000 cm⁻¹ 위의 =C–H(3080), C=C 신축(1640), 비닐기 굽힘(990·910 cm⁻¹)이 함께 나와요.'},
+ {id:'chx',name:'사이클로헥세인',st:'고리 모양 (CH₂)₆',C:6,H:12,O:0,M:84,dou:1,bp:81,rt:2.85,uvc:205,
+  ms:[[27,20],[39,20],[41,60],[42,25],[55,30],[56,100],[69,25],[84,70]],ir:[[2927,1.1,14],[2853,.9,10],[1449,.6,8],[1258,.1,6],[903,.25,6]],
+  key:'1-헥센과 분자량·불포화도가 같지만 IR에 3000 cm⁻¹ 위 흡수와 1640 cm⁻¹ 흡수가 없고, CH₃가 없어 1380 cm⁻¹도 없어요. 분자 이온(m/z 84)이 커요.'},
+ {id:'hxy',name:'1-헥사인',st:'HC≡CCH₂CH₂CH₂CH₃',C:6,H:10,O:0,M:82,dou:2,bp:71,rt:2.40,uvc:222,
+  ms:[[27,35],[39,50],[41,100],[43,30],[53,25],[54,45],[67,75],[81,15],[82,4]],ir:[...ALK,[3312,.85,10],[2119,.25,6],[630,.6,15]],
+  key:'m/z 82(작음)와 81, IR의 날카로운 ≡C–H(3310 cm⁻¹)와 약한 C≡C(2120 cm⁻¹)가 열쇠예요.'},
+ {id:'hol1',name:'1-헥산올',st:'HOCH₂CH₂CH₂CH₂CH₂CH₃',C:6,H:14,O:1,M:102,dou:0,bp:157,rt:5.40,uvc:208,
+  ms:[[27,30],[29,25],[31,45],[41,55],[42,50],[43,65],[55,50],[56,100],[69,25],[84,8],[102,.5]],ir:[...ALK,[3330,.9,140],[1058,.7,15]],
+  key:'IR의 넓은 O–H(3330 cm⁻¹)와 C–O(1060 cm⁻¹), 질량 스펙트럼의 m/z 31(일차 알코올의 α-쪼개짐). 분자 이온 m/z 102는 거의 보이지 않아요.'},
+ {id:'hol2',name:'2-헥산올',st:'CH₃CH(OH)CH₂CH₂CH₂CH₃',C:6,H:14,O:1,M:102,dou:0,bp:140,rt:4.60,uvc:208,
+  ms:[[27,20],[29,15],[41,15],[43,15],[45,100],[55,8],[69,8],[84,3],[87,3],[102,.3]],ir:[...ALK,[3350,.85,140],[1113,.5,12]],
+  key:'넓은 O–H(3350 cm⁻¹)와 C–O(1110 cm⁻¹), 기준 피크 m/z 45(이차 알코올의 α-쪼개짐 CH₃CH=OH⁺).'}
+];
+const ETH={name:'에탄올',M:46,C:2,rt:1.40,ms:[[27,20],[29,25],[31,100],[45,50],[46,20]],ir:[[3330,.9,140],[2972,.7,14],[1088,.4,10],[1048,.8,12],[880,.3,8]]};
+const W_ETH=0.08;
+const YC=[
+ {id:'gra',name:'흑연 가루',desc:'층이 쌓인 판 모양 조각 · 폭 수 μm · 전기가 잘 통함',cond:true},
+ {id:'cb',name:'카본 블랙',desc:'지름 수십 nm 공 모양 입자가 사슬처럼 이어져 뭉침 · 전기가 통함',cond:true},
+ {id:'cnt',name:'다중벽 탄소 나노튜브',desc:'지름 10~20 nm · 속이 빈 관 · 길이 수 μm · 전기가 잘 통함',cond:true},
+ {id:'cuo',name:'산화 구리(Ⅱ) 가루',desc:'수백 nm~1 μm 모난 알갱이 · 전기가 잘 통하지 않음',cond:false}
+];
+const BUDGET=8;
+const INST={
+ ms:{name:'질량 분석기',spec:'EI · 직접 주입 · 1 h',t:1,lab:'MS'},
+ gcms:{name:'GC-MS',spec:'분리 후 질량 분석 · 1.5 h',t:1.5,lab:'GC'},
+ maldi:{name:'MALDI-TOF',spec:'큰 분자 질량 · 1.5 h',t:1.5,lab:'TOF'},
+ ir:{name:'FT-IR 분광기',spec:'ATR 내장 · 0.5 h',t:.5,lab:'IR'},
+ uv:{name:'자외-가시 분광 광도계',spec:'190~800 nm · 0.5 h',t:.5,lab:'UV'},
+ bp:{name:'끓는점 측정 장치',spec:'고전 분석 · 0.5 h',t:.5,lab:'bp'},
+ om:{name:'광학 현미경',spec:'최대 ×1000 · 0.25 h',t:.25,lab:'OM'},
+ sem:{name:'주사 전자 현미경 SEM',spec:'표면 모양 · 1.5 h',t:1.5,lab:'SEM'},
+ tem:{name:'투과 전자 현미경 TEM',spec:'내부 구조 · 2.5 h',t:2.5,lab:'TEM'},
+ afm:{name:'원자간 힘 현미경 AFM',spec:'표면 높이 · 1.5 h',t:1.5,lab:'AFM'},
+ stm:{name:'주사 터널링 현미경 STM',spec:'원자 배열 · 1.5 h',t:1.5,lab:'STM'}
+};
+const IORDER=['bp','ms','gcms','maldi','ir','uv','om','sem','tem','afm','stm'];
+const TOOLS=[
+ {id:'syr',name:'마이크로 주사기',spec:'액체 시료 주입'},
+ {id:'qcuv',name:'석영 큐벳',spec:'1 cm · 190 nm부터 투명'},
+ {id:'pcuv',name:'플라스틱 큐벳',spec:'1 cm · 일회용'},
+ {id:'nacl',name:'NaCl 판',spec:'액체 얇은 막 IR'},
+ {id:'kbr',name:'KBr · 펠릿 프레스',spec:'가루 IR 원판'},
+ {id:'tape',name:'탄소 테이프 · 시료대',spec:'SEM 시료 고정'},
+ {id:'coater',name:'금 스퍼터 코터',spec:'코팅 두께 5 nm'},
+ {id:'grid',name:'TEM 구리 그리드',spec:'탄소 막 · 지름 3 mm'},
+ {id:'etoh',name:'에탄올',spec:'가루 분산용'},
+ {id:'sonic',name:'초음파 세척기',spec:'뭉친 가루 풀기'},
+ {id:'sub',name:'기판',spec:'운모 · 금 박막'},
+ {id:'goggles',name:'보안경',spec:'눈 보호'},
+ {id:'gloves',name:'실험용 장갑',spec:'니트릴'},
+ {id:'mask',name:'방진 마스크',spec:'나노 가루 흡입 방지'},
+ {id:'phm',name:'pH 미터',spec:'수용액 산성도'},
+ {id:'bur',name:'뷰렛',spec:'50 mL · 적정'},
+ {id:'cent',name:'원심분리기',spec:'침전 가라앉히기'}
+];
+const DISTRACT=['phm','bur','cent','maldi'];
+const ICON_PATH={
+ syr:'<path d="M8 40l6-6M14 34l18-18 4 4-18 18zM30 18l6-6M34 10l6 6M36 12l-4 4"/>',
+ qcuv:'<path d="M17 6h14v36H17z"/><path class="f" d="M18 20h12v21H18z"/>',
+ pcuv:'<path d="M17 6h14v36H17z"/><path d="M17 12h14"/>',
+ nacl:'<rect x="8" y="16" width="32" height="16" rx="2"/><path d="M8 24h32"/>',
+ kbr:'<path d="M14 6h20v8H14zM24 14v8M12 22h24v8H12zM10 36h28v6H10z"/>',
+ tape:'<circle cx="24" cy="24" r="14"/><circle cx="24" cy="24" r="6"/><path d="M38 24h6"/>',
+ coater:'<rect x="8" y="22" width="32" height="20" rx="2"/><path d="M14 22c0-10 20-10 20 0"/><path class="f" d="M18 16h12v6H18z"/>',
+ grid:'<circle cx="24" cy="24" r="14"/><path d="M14 20h20M14 28h20M20 14v20M28 14v20"/>',
+ sonic:'<rect x="8" y="18" width="32" height="22" rx="2"/><path class="f" d="M10 26h28v12H10z"/><path d="M18 12c2 2 2 4 0 6M24 10c2 2 2 5 0 8M30 12c2 2 2 4 0 6"/>',
+ sub:'<path d="M6 30l14-10h22L28 30z"/><path d="M6 30v4h22l14-10v-4"/>',
+ goggles:'<path d="M5 20h38v10a4 4 0 0 1-4 4h-9l-3-4h-6l-3 4H9a4 4 0 0 1-4-4z"/>',
+ gloves:'<path d="M16 42V22l-4-8 3-2 5 7V8h3v12-14h3v14-12h3v14-9h3v20l-3 9z"/>',
+ mask:'<path d="M8 20c8-6 24-6 32 0v8c-8 8-24 8-32 0z"/><path d="M8 22H4M40 22h4M16 24h16"/>',
+ phm:'<rect x="10" y="6" width="16" height="22" rx="2"/><path d="M18 28v14M14 12h8"/>',
+ bur:'<path d="M22 4h4v30h-4zM20 34h8l-2 6h-4z"/><path d="M22 10h2M22 16h2M22 22h2"/>',
+ cent:'<rect x="6" y="20" width="36" height="20" rx="3"/><circle cx="24" cy="18" r="10"/><path d="M24 8v20M14 18h20"/>'
+};
+const bottle=(t,c)=>`<path d="M20 3h8v6h-8zM18 9h12l4 6v27a2 2 0 0 1-2 2H16a2 2 0 0 1-2-2V15z"/><rect class="lab" x="16" y="21" width="16" height="12"/>${c?`<rect x="16" y="21" width="16" height="3" fill="${c}" stroke="none"/>`:''}<text class="lt" x="24" y="31" text-anchor="middle">${t}</text>`;
+const device=t=>`<rect x="5" y="10" width="38" height="28" rx="3"/><rect class="lab" x="9" y="14" width="30" height="13"/><text class="lt" x="24" y="23.5" text-anchor="middle">${t}</text><path d="M12 33h8M28 33h8"/>`;
+const icon=id=>`<svg class="ico" viewBox="0 0 48 48" aria-hidden="true">${INST[id]?device(INST[id].lab):(ICON_PATH[id]||bottle(id==='etoh'?'EtOH':'',id==='etoh'?'#1F6FA8':''))}</svg>`;
+
+/* ---------- 상태 ---------- */
+const fresh=()=>({step:0,kit:new Set(),cfg:{},hyp:'',why:'',results:[],memos:[],meas:{},
+  truth:{x:pick(XC).id,y:pick(YC).id},
+  calc:{m:{},d:{},ok:false,lam:'',lamOk:false},
+  concl:{x:null,y:null,xEv:'',yEv:'',xDone:false,yDone:false},answers:{}});
+let S=fresh();
+const has=id=>S.kit.has(id);
+const insts=()=>IORDER.filter(has);
+const X=()=>XC.find(c=>c.id===S.truth.x),Y=()=>YC.find(c=>c.id===S.truth.y);
+
+/* ---------- 공통 ---------- */
+function setSteps(){[...document.querySelectorAll('#steps li')].forEach((li,i)=>{li.className=i===S.step?'on':(i<S.step?'done':'');});$('#navBack').disabled=S.step===0;}
+function go(step){S.step=step;setSteps();render();renderNb();window.scrollTo({top:0,behavior:reduced?'auto':'smooth'});}
+function render(){[renderPrep,renderDesign,renderRun,renderAnalysis][S.step]();}
+const note=(cls,html)=>`<li class="${cls}">${html}</li>`;
+const candHTML=()=>`<h3>의뢰서 · 병 X (무색 액체) 후보</h3><div class="cands">${XC.map(c=>`<div class="cand"><b>${c.name}</b><span class="mono">${c.st}</span><span class="fine">끓는점 약 ${c.bp} °C</span></div>`).join('')}</div>
+ <h3>의뢰서 · 병 Y (검은 가루) 후보</h3><div class="cands">${YC.map(c=>`<div class="cand"><b>${c.name}</b><span class="fine">${c.desc}</span></div>`).join('')}</div>
+ <p class="fine">병 X는 비우기 전에 에탄올로 헹궜던 병이라는 메모가 붙어 있어요.</p>`;
+
+/* ---------- 1. 준비물 ---------- */
+function prepChecks(){
+  const out=[];const I=insts();
+  if(!I.length)out.push(['block','기기실에서 쓸 분석 기기를 하나 이상 예약해 주세요.']);
+  if(!has('goggles')||!has('gloves'))out.push(['block','정체를 모르는 시료는 위험한 물질이라 가정하고 다뤄요. 보안경과 장갑 없이는 시작하지 않아요.']);
+  if((has('ms')||has('gcms'))&&!has('syr'))out.push(['block','질량 분석기와 GC-MS에 액체를 넣을 <b>마이크로 주사기</b>가 필요해요.']);
+  if(has('sem')&&!has('tape'))out.push(['block','SEM 시료대에 가루를 붙일 <b>탄소 테이프</b>가 필요해요.']);
+  if(has('tem')&&!has('grid'))out.push(['block','TEM 시료를 올릴 <b>구리 그리드</b>가 필요해요.']);
+  if((has('afm')||has('stm'))&&!has('sub'))out.push(['block','AFM·STM으로 잴 시료를 올릴 <b>기판</b>이 필요해요.']);
+  if(has('uv')&&!has('qcuv')&&!has('pcuv'))out.push(['block','분광 광도계에 시료를 담을 큐벳이 필요해요.']);
+  if(!has('mask'))out.push(['safe','나노 크기 가루는 공기 중에 날려 폐로 들어갈 수 있어요. 병 Y를 덜 때는 방진 마스크를 쓰고 흄후드 안에서 다뤄요.']);
+  if(has('pcuv')&&has('uv'))out.push(['note','플라스틱 큐벳은 일회용이라 편하지만 짧은 파장의 빛을 흡수해요. 어디까지 투명한지 생각해 보세요.']);
+  if(has('tem')&&!(has('etoh')&&has('sonic')))out.push(['note','에탄올과 초음파 세척기가 없으면 가루를 얇게 펴 올릴 수 없어 그대로 그리드에 올려야 해요.']);
+  if(has('maldi'))out.push(['note','MALDI-TOF는 단백질·고분자처럼 큰 분자를 쪼개지 않고 재는 기기예요(교재 39쪽). 작은 분자에도 쓸모 있을지 생각해 보세요.']);
+  if(has('phm')||has('bur'))out.push(['note','pH 미터·뷰렛은 수용액의 산·염기를 다룰 때 쓰는 도구예요. 물에 녹지 않는 시료에 쓸모가 있을까요?']);
+  if(has('cent'))out.push(['note','원심분리기는 이번 분석 계획에 꼭 필요할까요? 쓰지 않을 것은 실험대에서 내려도 돼요.']);
+  out.push(['safe','병 X의 후보는 모두 인화성 액체예요. 끓는점을 잴 때는 불꽃 대신 가열 블록을 쓰고, 흄후드 안에서 다뤄요.']);
+  return out;
+}
+function renderPrep(){
+  const card=x=>`<button class="item" data-id="${x.id}" aria-pressed="${has(x.id)}">${icon(x.id)}<div><b>${esc(x.name)}</b><span>${esc(x.spec)}</span>${x.tag?`<span class="tag">${esc(x.tag)}</span>`:''}</div></button>`;
+  const checks=prepChecks();const blocked=checks.some(c=>c[0]==='block');
+  app.innerHTML=`<section class="panel">
+    <div class="shelf-title"><h2>1. 준비물 고르기</h2><span class="fine">Fellow, 기기실 예약과 시료 준비물을 골라요. 필요 없는 물건도 섞여 있어요.</span></div>
+    ${candHTML()}
+    <h3>기기실 예약</h3><div class="items">${IORDER.map(k=>card({id:k,name:INST[k].name,spec:INST[k].spec})).join('')}</div>
+    <h3>시료 준비물 · 보호구</h3><div class="items">${TOOLS.map(card).join('')}</div>
+    <ul class="notes">${checks.map(c=>note(c[0],c[1])).join('')}</ul>
+    <div class="row end"><button class="btn accent" id="toDesign" ${blocked?'disabled':''}>실험 설계로 →</button></div>
+  </section>`;
+  app.querySelectorAll('.item').forEach(b=>b.onclick=()=>{const id=b.dataset.id;S.kit.has(id)?S.kit.delete(id):S.kit.add(id);renderPrep();renderNb();});
+  $('#toDesign').onclick=()=>{syncCfg();go(1);};
+}
+const LIQ=['bp','ms','gcms','maldi','ir','uv'];
+function syncCfg(){
+  insts().forEach(k=>{
+    if(!S.cfg[k])S.cfg[k]={x:LIQ.includes(k),y:!LIQ.includes(k),ev:70,bg:true,dry:true,method:'atr',cuv:has('qcuv')?'q':'p',kv:15,coat:false,kvt:200,prep:'disp'};
+    const c=S.cfg[k];
+    if(c.cuv==='q'&&!has('qcuv'))c.cuv='p';if(c.cuv==='p'&&!has('pcuv'))c.cuv='q';
+    if(c.method==='nacl'&&!has('nacl'))c.method='atr';if(c.method==='kbr'&&!has('kbr'))c.method='atr';
+    if(!has('coater'))c.coat=false;
+    if(!(has('etoh')&&has('sonic')))c.prep='raw';
+  });
+}
+
+/* ---------- 2. 실험 설계 ---------- */
+function instTime(k){const c=S.cfg[k];if(!c)return 0;const n=(c.x?1:0)+(c.y?1:0);let t=INST[k].t*n;if(k==='sem'&&c.coat&&c.y)t+=.5;if(k==='tem'&&c.prep==='disp'&&c.y)t+=.5;return t;}
+const totalTime=()=>insts().reduce((s,k)=>s+instTime(k),0);
+function designIssues(){
+  const out=[];const I=insts();
+  const n=I.reduce((s,k)=>s+(S.cfg[k].x?1:0)+(S.cfg[k].y?1:0),0);
+  if(!n)out.push('측정할 시료를 하나 이상 골라 주세요.');
+  if(totalTime()>BUDGET)out.push(`예약 시간이 ${fx(totalTime(),2)} h예요. ${BUDGET} h 안으로 줄여 주세요.`);
+  if(S.hyp.trim().length<6)out.push('가설을 한 문장 이상 써 주세요.');
+  if(S.why.trim().length<6)out.push('설계 이유를 써 주세요.');
+  return out;
+}
+function designWarns(){
+  const I=insts();const w=[];
+  if(!I.some(k=>S.cfg[k].x))w.push('병 X를 재는 기기가 없어요. 그래도 진행할 수 있지만 X의 정체는 근거 없이 정하게 돼요.');
+  if(!I.some(k=>S.cfg[k].y))w.push('병 Y를 재는 기기가 없어요.');
+  return w;
+}
+function renderDesign(){
+  const chip=(k,g,v,label,on,dis)=>`<button class="chip" data-k="${k}" data-g="${g}" data-v="${v}" aria-pressed="${on}" ${dis?'disabled':''}>${label}</button>`;
+  const cards=insts().map(k=>{
+    const c=S.cfg[k];let set='';
+    if(k==='ms')set=`<div class="setrow"><span>전자 에너지</span>${chip(k,'ev',70,'70 eV (표준)',c.ev===70)}${chip(k,'ev',15,'15 eV (약하게)',c.ev===15)}</div>`;
+    if(k==='ir')set=`<div class="setrow"><span>시료 방식</span>${chip(k,'method','atr','ATR 결정에 올리기',c.method==='atr')}${chip(k,'method','nacl','NaCl 판 사이 얇은 막',c.method==='nacl',!has('nacl'))}${chip(k,'method','kbr','KBr 펠릿으로 눌러 만들기',c.method==='kbr',!has('kbr'))}</div>
+      <div class="setrow"><span>바탕 측정</span>${chip(k,'bg',1,'시료 없이 먼저 측정',c.bg)}${chip(k,'bg',0,'생략',!c.bg)}</div>
+      <div class="setrow"><span>결정 세척 뒤</span>${chip(k,'dry',1,'완전히 말리고 측정',c.dry)}${chip(k,'dry',0,'닦고 바로 측정',!c.dry)}</div>`;
+    if(k==='uv')set=`<div class="setrow"><span>큐벳</span>${chip(k,'cuv','q','석영',c.cuv==='q',!has('qcuv'))}${chip(k,'cuv','p','플라스틱',c.cuv==='p',!has('pcuv'))}</div><p class="help fine">병 Y는 ${has('etoh')?'에탄올에 흩어 넣어요':'에탄올이 없어 가루를 그대로 넣게 돼요'}.</p>`;
+    if(k==='sem')set=`<div class="setrow"><span>가속 전압</span>${[5,15,30].map(v=>chip(k,'kv',v,v+' kV',c.kv===v)).join('')}</div><div class="setrow"><span>금 코팅</span>${chip(k,'coat',1,'5 nm 코팅 (+0.5 h)',c.coat,!has('coater'))}${chip(k,'coat',0,'코팅 안 함',!c.coat)}</div>`;
+    if(k==='tem')set=`<div class="setrow"><span>가속 전압</span>${[100,200].map(v=>chip(k,'kvt',v,v+' kV',c.kvt===v)).join('')}</div><div class="setrow"><span>시료 준비</span>${chip(k,'prep','disp','에탄올에 흩어 얇게 (+0.5 h)',c.prep==='disp',!(has('etoh')&&has('sonic')))}${chip(k,'prep','raw','가루를 그대로 그리드에',c.prep==='raw')}</div>`;
+    return `<div class="icard"><div class="icard-h"><h3>${INST[k].name}</h3><span class="fine mono">${fx(instTime(k),2)} h</span></div>
+      <div class="setrow"><span>잴 시료</span>${chip(k,'x',1,'병 X',c.x)}${chip(k,'y',1,'병 Y',c.y)}</div>${set}</div>`;
+  }).join('');
+  const tt=totalTime(),issues=designIssues(),warns=designWarns();
+  app.innerHTML=`<section class="panel">
+    <h2>2. 실험 설계</h2>
+    <p class="fine">고정한 조건(통제 변인): 기기실 예약 ${BUDGET} h, 시료 양(X 약 2 mL, Y 약 50 mg), 같은 날 같은 기기실. 기기마다 잴 시료와 조건을 정해요. 잘못 고른 조건도 그대로 측정돼요.</p>
+    <div class="field"><h3>예약 시간</h3><div class="budget ${tt>BUDGET?'over':''}"><i style="width:${Math.min(100,tt/BUDGET*100)}%"></i></div><p class="mono fine">${fx(tt,2)} / ${BUDGET} h 사용</p></div>
+    <div class="field"><h3>기기별 측정 계획</h3><div class="grid2">${cards}</div></div>
+    <div class="field"><h3>가설</h3><input type="text" id="hyp" value="${esc(S.hyp)}" placeholder="예: X는 넓은 O–H 흡수가 보이면 알코올이고, Y는 TEM에서 속이 빈 관이 보이면 탄소 나노튜브일 것이다."></div>
+    <div class="field"><h3>설계 이유</h3><textarea id="why" placeholder="왜 이 기기들을 이 순서로 골랐나요? 각 기기에서 무엇을 확인하려 하나요?">${esc(S.why)}</textarea></div>
+    <ul class="notes">${warns.map(t=>note('note',t)).join('')}${issues.map(t=>note('block',t)).join('')}</ul>
+    <div class="row end"><button class="btn accent" id="toRun" ${issues.length?'disabled':''}>실험 시작 →</button></div>
+  </section>`;
+  app.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{
+    const c=S.cfg[b.dataset.k],g=b.dataset.g,v=b.dataset.v;
+    if(g==='x'||g==='y')c[g]=!c[g];
+    else if(g==='bg'||g==='dry'||g==='coat')c[g]=v==='1';
+    else if(g==='ev'||g==='kv'||g==='kvt')c[g]=Number(v);
+    else c[g]=v;
+    renderDesign();renderNb();
+  });
+  $('#hyp').oninput=e=>{S.hyp=e.target.value;refreshDesignBtn();};
+  $('#why').oninput=e=>{S.why=e.target.value;refreshDesignBtn();};
+  $('#hyp').onchange=$('#why').onchange=()=>renderNb();
+  $('#toRun').onclick=()=>{buildQueue();go(2);};
+}
+function refreshDesignBtn(){const iss=designIssues();const b=$('#toRun');if(b)b.disabled=iss.length>0;const ul=app.querySelector('.panel > ul.notes');if(ul)ul.innerHTML=designWarns().map(t=>note('note',t)).join('')+iss.map(t=>note('block',t)).join('');}
+
+/* ---------- 3. 실험 (시뮬레이션) ---------- */
+let QUEUE=[];
+function buildQueue(){QUEUE=[];S.results=[];S.meas={};insts().forEach(k=>{['x','y'].forEach(s=>{if(S.cfg[k][s])QUEUE.push({k,s});});});}
+const norm=p=>{const mx=Math.max(...p.map(q=>q[1]));return p.map(q=>[q[0],q[1]/mx*100]);};
+function specOf(c,ev){
+  let p=c.ms.map(q=>[q[0],q[1]]);
+  const mi=p.find(q=>q[0]===c.M);
+  if(mi)p.push([c.M+1,mi[1]*0.011*c.C]);
+  if(ev===15)p=p.map(([m,r])=>[m,m===c.M||m===c.M+1?r*4:(m===c.M-1?r*2:r*Math.pow(m/c.M,2))]);
+  return norm(p);
+}
+function msNoise(p,maxm){
+  const out=p.map(([m,r])=>[m,Math.max(0,r*(1+0.05*gauss()))]);
+  for(let i=0;i<5;i++)out.push([Math.round(U(14,maxm)),U(.3,1.5)]);
+  const mp=new Map();out.forEach(([m,r])=>mp.set(m,(mp.get(m)||0)+r));
+  return norm([...mp.entries()]).filter(q=>q[1]>=0.2).sort((a,b)=>a[0]-b[0]);
+}
+function mixSpec(c,ev){
+  const a=specOf(c,ev),b=specOf(ETH,ev);
+  const sa=a.reduce((s,q)=>s+q[1],0),sb=b.reduce((s,q)=>s+q[1],0);
+  const mp=new Map();
+  a.forEach(([m,r])=>mp.set(m,(mp.get(m)||0)+r/sa*(1-W_ETH)));
+  b.forEach(([m,r])=>mp.set(m,(mp.get(m)||0)+r/sb*W_ETH));
+  return norm([...mp.entries()]);
+}
+function irSpec(bands,opt){
+  const lo=opt.lo,pts=[];
+  const vapor=[];for(let i=0;i<34;i++){vapor.push([3900-i*10+U(-3,3),U(.03,.12),1.6]);vapor.push([1850-i*14+U(-3,3),U(.03,.1),1.6]);}
+  for(let nu=4000;nu>=lo;nu-=4){
+    let A=opt.base?opt.base(nu):0;
+    const f=opt.atr?(0.75+0.5*(4000-nu)/3400):1;
+    bands.forEach(([n0,a,w])=>{A+=a*opt.scale*f/(1+((nu-n0)/w)**2);});
+    if(opt.wet){A+=0.5/(1+((nu-3400)/180)**2)+0.25/(1+((nu-1640)/30)**2);}
+    if(opt.kbrw){A+=0.3/(1+((nu-3430)/150)**2)+0.12/(1+((nu-1635)/30)**2);}
+    if(opt.nobg){A+=0.35/(1+((nu-2360)/6)**2)+0.3/(1+((nu-2340)/6)**2)+0.2/(1+((nu-667)/4)**2);vapor.forEach(([n0,a,w])=>{A+=a/(1+((nu-n0)/w)**2);});}
+    pts.push([nu,clamp(100*Math.pow(10,-A)+0.3*gauss(),0,100)]);
+  }
+  return pts;
+}
+function uvSpec(f){const pts=[];for(let l=190;l<=800;l+=2){let A=f(l)+0.004*gauss();if(A>2.6)A+=0.15*gauss();pts.push([l,clamp(A,-0.02,3.2)]);}return pts;}
+
+/* --- 현미경 이미지 --- */
+let FID=0;
+function polyPts(cx,cy,r,n){const a=[];const off=Math.random()*6.28;for(let i=0;i<n;i++){const t=off+i*2*Math.PI/n+U(-.2,.2);const rr=r*U(.7,1.1);a.push([cx+rr*Math.cos(t),cy+rr*Math.sin(t)]);}return a;}
+function genObjs(y,F){
+  const O=[];const R=()=>U(-.05*F,1.05*F);const ctr=i=>i===0?[F*U(.35,.65),F*U(.35,.65)]:[R(),R()];
+  const n=(v,cap)=>Math.max(1,Math.min(cap,Math.round(v)));
+  if(F>=20000&&(y==='cb'||y==='cnt')){
+    const N=n(F*F*0.25/(Math.PI*3500*3500),70);
+    for(let i=0;i<N;i++){const [x,yy]=ctr(i);O.push({k:'poly',pts:polyPts(x,yy,U(1500,6000),14),h:U(500,2000)});}
+    return O;
+  }
+  if(y==='gra'){
+    const N=n(F*F*0.2/(Math.PI*4500*4500),60);
+    for(let i=0;i<N;i++){const [x,yy]=ctr(i);O.push({k:'poly',pts:polyPts(x,yy,U(1500,8000),Math.round(U(6,9))),h:U(50,400)});}
+  }else if(y==='cuo'){
+    if(F>=20000){const N=n(F*F*0.12/(Math.PI*5000*5000),40);for(let i=0;i<N;i++){const [x,yy]=ctr(i);O.push({k:'poly',pts:polyPts(x,yy,U(2000,8000),12),h:U(1000,3000)});}}
+    const N=n(F*F*0.25/(Math.PI*380*380),140);
+    for(let i=0;i<N;i++){const [x,yy]=ctr(F>=20000?1:i);const r=U(150,600);O.push({k:'poly',pts:polyPts(x,yy,r,Math.round(U(5,8))),h:r*U(.8,1.4)});}
+  }else if(y==='cb'){
+    const N=n(F*F*0.2/10600,110);
+    for(let i=0;i<N;i++){let [x,yy]=ctr(i);let ang=U(0,6.28);const ns=Math.round(U(8,25));
+      for(let j=0;j<ns;j++){const d=clamp(30+4*gauss(),20,42);O.push({k:'sph',x,y:yy,r:d/2});ang+=U(-.9,.9);x+=d*.85*Math.cos(ang);yy+=d*.85*Math.sin(ang);}}
+  }else if(y==='cnt'){
+    const N=n(F*0.008,60);
+    for(let i=0;i<N;i++){const ro=clamp(6.5+1.2*gauss(),4,10);const L=U(800,3000);let ang=U(0,6.28);
+      const [x0,y0]=ctr(i);const st=Math.min(40,Math.max(2,F/40));
+      const walk=(a0,len)=>{let x=x0,yy=y0,a=a0;const q=[];for(let j=0;j<Math.round(len/st);j++){a+=U(-.25,.25)*st/40;x+=st*Math.cos(a);yy+=st*Math.sin(a);q.push([x,yy]);}return q;};
+      const pts=[...walk(ang+Math.PI,L/2).reverse(),[x0,y0],...walk(ang,L/2)];
+      O.push({k:'tube',pts,ro,ri:ro*.4});}
+  }
+  return O;
+}
+function inPoly(p,pts){let c=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const [xi,yi]=pts[i],[xj,yj]=pts[j];if(((yi>p[1])!==(yj>p[1]))&&(p[0]<(xj-xi)*(p[1]-yi)/(yj-yi)+xi))c=!c;}return c;}
+function segDist(p,a,b){const dx=b[0]-a[0],dy=b[1]-a[1];const t=clamp(((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy||1),0,1);return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy);}
+function heightAt(O,p){let h=0;O.forEach(o=>{
+  if(o.k==='sph'){const d=Math.hypot(p[0]-o.x,p[1]-o.y);if(d<o.r)h=Math.max(h,o.r+Math.sqrt(o.r*o.r-d*d));}
+  else if(o.k==='tube'){let d=1e9;for(let i=1;i<o.pts.length;i++)d=Math.min(d,segDist(p,o.pts[i-1],o.pts[i]));if(d<o.ro)h=Math.max(h,o.ro+Math.sqrt(o.ro*o.ro-d*d));}
+  else if(o.k==='poly'&&inPoly(p,o.pts))h=Math.max(h,o.h);});return h;}
+function scaleBar(F){const t=F/4;const k=Math.pow(10,Math.floor(Math.log10(t)));const v=[5,2,1].map(m=>m*k).find(x=>x<=t)||k;return {v,label:v>=1000?`${v/1000} μm`:(v<1?`${v} nm`:`${v} nm`)};}
+const fmtF=F=>F>=1000?`${F/1000} μm`:`${F} nm`;
+function makeImage(mode,y,F,o){
+  const fx=(n,d=2)=>Number(n).toFixed(d); /* SVG 좌표는 ASCII 빼기 기호 */
+  const W=480,s=W/F,id='b'+(FID++);
+  const sig=o.res?Math.max(0,o.res/2.355*s):0;
+  const filt=sig>.3?`<filter id="${id}" filterUnits="userSpaceOnUse" x="-20" y="-20" width="520" height="520"><feGaussianBlur stdDeviation="${fx(Math.min(sig,20),2)}"/></filter>`:'';
+  const fa=sig>.3?`filter="url(#${id})"`:'';
+  let objs=[],body='',bg='#000',txt='#fff';
+  if(mode==='stm'){
+    bg='#2a1405';
+    if(y==='gra'){const a=0.246,rot=U(0,1.05);const c=Math.cos(rot),sn=Math.sin(rot);let dots='';
+      for(let i=-20;i<=20;i++)for(let j=-20;j<=20;j++){const u=i*a+j*a/2,v=j*a*Math.sqrt(3)/2;const x=F/2+u*c-v*sn,yy=F/2+u*sn+v*c;if(x<-.2||x>F+.2||yy<-.2||yy>F+.2)continue;dots+=`<circle cx="${fx(x*s,1)}" cy="${fx(yy*s,1)}" r="${fx(.07*s,1)}" fill="#ffd27a" opacity="${fx(U(.75,1),2)}"/>`;}
+      body=`<g ${fa}>${dots}</g>`;
+    }else{let st='';for(let i=0;i<60;i++){const yy=U(0,W);st+=`<rect x="0" y="${fx(yy,1)}" width="${W}" height="${fx(U(2,9),1)}" fill="#ffd27a" opacity="${fx(U(.05,.5),2)}"/>`;}body=`<g ${fa}>${st}</g>`;}
+    for(let i=0;i<300;i++)body+=`<rect x="${fx(U(0,W),0)}" y="${fx(U(0,W),0)}" width="2" height="1" fill="#fff" opacity="${fx(U(0,.25),2)}"/>`;
+  }else{
+    objs=genObjs(y,F);
+    const coat=o.coat?5:0;
+    let fill='#1c1c1c',stroke='none',sw=0;
+    if(mode==='om'){bg='#e9e6dc';txt='#111';fill=y==='gra'?'#2e2e2e':'#1c1c1c';}
+    if(mode==='sem'){bg='#141414';fill='#7d7d7d';stroke='#e6e6e6';sw=1.2;}
+    if(mode==='tem'){bg='#d9d9d9';txt='#111';}
+    if(mode==='afm'){bg='#24150b';}
+    const hmax=Math.max(1,...objs.map(ob=>ob.k==='poly'?ob.h:(ob.k==='sph'?2*ob.r:2*ob.ro)));
+    const hcol=h=>{const t=clamp(h/hmax,0,1);const r=Math.round(80+175*Math.min(1,t*1.6)),g=Math.round(30+200*t),b=Math.round(10+120*Math.max(0,t-.6)*2.5);return `rgb(${r},${g},${b})`;};
+    const br=h=>Math.min(60,2*Math.sqrt(2*10*h));
+    objs.forEach(ob=>{
+      if(ob.k==='poly'){const d='M'+ob.pts.map(p=>`${fx(p[0]*s,1)} ${fx(p[1]*s,1)}`).join('L')+'Z';
+        if(mode==='afm')body+=`<path d="${d}" fill="${hcol(ob.h)}" stroke="${hcol(ob.h)}" stroke-width="${fx(br(ob.h)*s,2)}" stroke-linejoin="round"/>`;
+        else if(mode==='tem')body+=`<path d="${d}" fill="#1e1e1e" opacity=".92"/>`;
+        else body+=`<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${sw+coat*s}" stroke-linejoin="round"/>`;}
+      else if(ob.k==='sph'){const r=(ob.r+coat)*s;
+        if(mode==='afm')body+=`<circle cx="${fx(ob.x*s,1)}" cy="${fx(ob.y*s,1)}" r="${fx((ob.r+br(2*ob.r)/2)*s,2)}" fill="${hcol(2*ob.r)}"/>`;
+        else if(mode==='tem')body+=`<circle cx="${fx(ob.x*s,1)}" cy="${fx(ob.y*s,1)}" r="${fx(r,2)}" fill="#4a4a4a" opacity=".75"/>`;
+        else body+=`<circle cx="${fx(ob.x*s,1)}" cy="${fx(ob.y*s,1)}" r="${fx(r,2)}" fill="${mode==='sem'?'#9a9a9a':fill}" stroke="${mode==='sem'?'#e2e2e2':'none'}" stroke-width="${mode==='sem'?.8:0}"/>`;}
+      else if(ob.k==='tube'){const d='M'+ob.pts.map(p=>`${fx(p[0]*s,1)} ${fx(p[1]*s,1)}`).join('L');
+        if(mode==='afm')body+=`<path d="${d}" fill="none" stroke="${hcol(2*ob.ro)}" stroke-width="${fx((2*ob.ro+br(2*ob.ro))*s,2)}" stroke-linecap="round"/>`;
+        else if(mode==='tem')body+=`<path d="${d}" fill="none" stroke="#2a2a2a" stroke-width="${fx(2*ob.ro*s,2)}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#c4c4c4" stroke-width="${fx(2*ob.ri*s,2)}" stroke-linecap="round"/>`;
+        else if(mode==='sem')body+=`<path d="${d}" fill="none" stroke="#d4d4d4" stroke-width="${fx(Math.max(.6,2*(ob.ro+coat)*s),2)}" stroke-linecap="round"/>`;
+        else body+=`<path d="${d}" fill="none" stroke="${fill}" stroke-width="${fx(Math.max(.6,2*ob.ro*s),2)}"/>`;}
+    });
+    body=`<g ${fa}>${body}</g>`;
+    if(mode==='tem'&&o.raw){let bl='';for(let i=0;i<9;i++)bl+=`<path d="M${polyPts(U(0,W),U(0,W),U(.15,.35)*W,12).map(p=>`${fx(p[0],1)} ${fx(p[1],1)}`).join('L')}Z" fill="#161616" opacity=".9"/>`;body+=`<g filter="url(#${id}r)">${bl}</g>`;body=`<filter id="${id}r" filterUnits="userSpaceOnUse" x="-20" y="-20" width="520" height="520"><feGaussianBlur stdDeviation="6"/></filter>`+body;}
+    if(o.charge){let g='';for(let i=0;i<6;i++)g+=`<circle cx="${fx(U(0,W),0)}" cy="${fx(U(0,W),0)}" r="${fx(U(30,90),0)}" fill="#fff" opacity="${fx(U(.25,.55),2)}"/>`;for(let i=0;i<4;i++)g+=`<rect x="0" y="${fx(U(0,W),0)}" width="${W}" height="${fx(U(3,10),0)}" fill="#fff" opacity="${fx(U(.25,.5),2)}"/>`;body+=`<g filter="url(#${id}c)">${g}</g>`;body=`<filter id="${id}c" filterUnits="userSpaceOnUse" x="-20" y="-20" width="520" height="520"><feGaussianBlur stdDeviation="10"/></filter>`+body;}
+  }
+  const sb=scaleBar(F);const L=sb.v*s;
+  const svg=`<svg viewBox="0 0 ${W} ${W}" role="img" aria-label="${INST[mode].name} 사진, 시야 ${fmtF(F)}"><defs>${filt}</defs><rect width="${W}" height="${W}" fill="${bg}"/>${body}<rect x="14" y="${W-34}" width="${fx(L+16,1)}" height="24" fill="${bg}" opacity=".75"/><rect x="22" y="${W-20}" width="${fx(L,1)}" height="4" fill="${txt}"/><text x="22" y="${W-24}" fill="${txt}" font-size="12" font-family="IBM Plex Mono,monospace">${sb.label}</text>`;
+  return {svg,F,objs:mode==='afm'?objs:null};
+}
+
+function simulate(job){
+  const {k,s}=job,c=S.cfg[k],x=X(),y=Y();
+  const r={k,s,t:INST[k].t,kind:'fail',msg:'',notes:[]};
+  if(k==='bp'){
+    if(s==='y'){r.msg='가루는 가열 블록 온도(최고 300 °C)에서 녹지도 끓지도 않아요.';return r;}
+    const alc=x.O>0;const start=alc?78+U(0,6):x.bp-U(5,9);
+    r.kind='bp';r.start=Math.round(start+gauss()*0.7);r.main=Math.round(x.bp+gauss()*0.8);
+    r.notes.push(alc?'처음 몇 방울이 낮은 온도에서 끓고, 온도가 한참 올라간 뒤 대부분이 끓었어요.':'끓기 시작한 온도와 대부분이 끓는 온도가 몇 도 차이 났어요.');return r;}
+  if(k==='ms'){
+    if(s==='y'){r.kind='ms';r.peaks=msNoise([[18,100],[28,70],[32,18],[44,8]],60);r.maxm=110;r.title='병 Y · 직접 주입';r.notes.push('고체 가루가 기화하지 않아 시료 신호가 없어요. 진공 속 남은 공기와 수분 이온만 보여요.');return r;}
+    r.kind='ms';r.peaks=msNoise(mixSpec(x,c.ev),x.M+15);r.maxm=Math.max(110,x.M+20);r.title=`병 X · 직접 주입 · ${c.ev} eV`;return r;}
+  if(k==='gcms'){
+    if(s==='y'){r.kind='gc';r.trace=gcTrace([]);r.notes.push('가루가 주입구에서 기화하지 않아 봉우리가 나오지 않았어요. 주입구 라이너에 검은 가루가 남았어요.');return r;}
+    const e=ETH.rt+0.02*gauss(),m=x.rt+0.02*gauss();
+    r.kind='gc';r.trace=gcTrace([[e,W_ETH*1.6],[m,1-W_ETH]]);
+    r.peaks2=[{rt:e,peaks:msNoise(specOf(ETH,70),60),maxm:110},{rt:m,peaks:msNoise(specOf(x,70),x.M+15),maxm:Math.max(110,x.M+20)}];return r;}
+  if(k==='maldi'){
+    r.kind='ms';r.maxm=500;r.title=`병 ${s.toUpperCase()} · MALDI (CHCA 매트릭스)`;
+    r.peaks=msNoise([[172,45],[190,100],[212,30],[228,12],[335,10],[379,40],[401,12]],480);
+    r.notes.push(s==='x'?'작고 휘발성인 분자는 진공 시료판에서 날아가 버렸어요. m/z 500 아래는 매트릭스 이온이 차지해요.':'가루는 이온이 되지 않았어요. 매트릭스 이온만 보여요.');return r;}
+  if(k==='ir'){
+    const lo=c.method==='kbr'?400:(c.method==='nacl'?650:600);
+    let bands,o={lo,atr:c.method==='atr',scale:1,wet:c.method==='atr'&&!c.dry,nobg:!c.bg,kbrw:c.method==='kbr'};
+    if(s==='x'){bands=[...x.ir,...ETH.ir.map(b=>[b[0],b[1]*W_ETH*2,b[2]])];if(c.method==='kbr'){o.scale=.15;r.notes.push('액체가 펠릿을 누르는 동안 거의 날아가 흡수가 약해요.');}}
+    else{
+      const carbon=y.id!=='cuo';
+      bands=carbon?(y.id==='gra'?[[1580,.08,20]]:(y.id==='cnt'?[[1580,.06,25]]:[])):[[590,.6,35],[530,.5,30],[485,.5,30]];
+      o.base=carbon?(nu=>.25+.12*nu/4000):(nu=>.08);
+      if(c.method==='atr'){o.scale=.3;o.base=carbon?(nu=>.08):(nu=>.03);r.notes.push('가루가 결정에 고르게 닿지 않아 신호가 약해요.');}
+      if(c.method==='nacl'){o.base=nu=>.5+.2*nu/4000;r.notes.push('가루가 판 사이에서 빛을 흩어 바탕선이 낮게 깔렸어요.');}
+    }
+    r.kind='ir';r.pts=irSpec(bands,o);r.lo=lo;return r;}
+  if(k==='uv'){
+    const cu=c.cuv==='p'?(l=>3.5/(1+Math.exp((l-300)/6))):(l=>0.03);
+    if(s==='x'){r.kind='uv';r.pts=uvSpec(l=>3.5/(1+Math.exp((l-x.uvc)/4))+cu(l));return r;}
+    if(!has('etoh')){r.msg='가루를 그대로 큐벳에 넣었더니 빛이 거의 통과하지 않아 측정 범위를 벗어났어요. 액체에 흩어 넣어야 해요.';return r;}
+    const amp=U(.9,1.1);
+    r.kind='uv';r.pts=uvSpec(l=>3.5/(1+Math.exp((l-210)/4))+cu(l)+(y.id==='cuo'?amp*(0.5*(400/l)+0.3*Math.exp(-(((l-700)/160)**2))):amp*0.8*Math.pow(400/l,1.2)));
+    r.notes.push('흩어진 입자가 빛을 산란해 전체 흡광도가 올라가요.');return r;}
+  /* 현미경 */
+  if(s==='x'){r.msg={om:'투명한 액체 한 방울이라 크기를 잴 모양이 보이지 않아요.',sem:'액체가 진공 속에서 끓어 날아가 시료실 진공이 나빠졌어요. 측정이 중단됐어요.',tem:'액체가 진공 속에서 끓어 날아가 시료실 진공이 나빠졌어요. 측정이 중단됐어요.',afm:'액체가 기판 위에서 퍼지고 증발해 표면을 잴 수 없었어요.',stm:'액체가 기판 위에서 퍼지고 증발해 표면을 잴 수 없었어요.'}[k];return r;}
+  r.kind='img';r.imgs=[];
+  if(k==='om')[200000,50000].forEach(F=>r.imgs.push(makeImage('om',y.id,F,{res:250})));
+  if(k==='sem'){
+    let res={5:30,15:20,30:15}[c.kv];const charge=!y.cond&&!c.coat;
+    if(charge){res*=3;r.notes.push(`전기가 잘 통하지 않는 시료에 전자가 쌓여(대전) 하얗게 번지고 줄무늬가 생겼어요${c.kv>=15?'. 전압이 높을수록 심해요':''}.`);}
+    if(c.coat)r.notes.push('금 5 nm로 덮어 모든 입자가 그만큼 두꺼워졌어요.');
+    [50000,5000,1000].forEach(F=>r.imgs.push(makeImage('sem',y.id,F,{res,coat:c.coat,charge})));r.kv=c.kv;}
+  if(k==='tem'){
+    const raw=c.prep==='raw';if(raw)r.notes.push('가루가 두껍게 쌓여 전자가 거의 투과하지 못한 곳이 많아요.');
+    if(y.id==='gra')r.notes.push('조각이 커서 시야 대부분이 어둡게 덮였어요.');
+    [2000,500,100].forEach(F=>r.imgs.push(makeImage('tem',y.id,F,{res:c.kvt===200?2:3,raw})));r.kv=c.kvt;}
+  if(k==='afm'){[5000,1000].forEach(F=>r.imgs.push(makeImage('afm',y.id,F,{res:3})));r.notes.push('색이 밝을수록 높아요. 두 점을 찍으면 그 선 위의 가장 높은 높이도 함께 기록돼요.');}
+  if(k==='stm'){
+    if(!y.cond){r.kind='fail';r.msg='전류가 흐르지 않아 탐침이 시료에 부딪혔어요. 측정 실패. STM은 전기가 통하는 시료만 잴 수 있어요.';return r;}
+    if(y.id!=='gra')r.notes.push('표면이 울퉁불퉁하고 가루가 탐침에 끌려와 줄무늬 잡음만 남았어요.');
+    else r.notes.push('평평한 면에서 원자 배열이 보였어요. 이웃한 밝은 점 사이 거리를 재 보세요.');
+    r.imgs.push(makeImage('stm',y.id,3,{res:.08}));}
+  return r;
+}
+function gcTrace(pk){const pts=[];for(let t=0;t<=7;t+=0.01){let v=0.004*Math.abs(gauss());pk.forEach(([t0,a])=>{v+=a*Math.exp(-(((t-t0)/0.035)**2)/2);});pts.push([t,v]);}return pts;}
+
+/* --- 그래프 --- */
+function ticks(a,b,n){const st=Math.pow(10,Math.floor(Math.log10((b-a)/n)));const m=[1,2,5,10].find(k=>(b-a)/(st*k)<=n)*st;const out=[];for(let v=Math.ceil(a/m)*m;v<=b+1e-9;v+=m)out.push(+v.toFixed(6));return out;}
+function frame(o,inner){
+  const W=520,H=260,L=52,R=14,T=14,B=42;
+  const sx=x=>o.rev?L+(o.x1-x)/(o.x1-o.x0)*(W-L-R):L+(x-o.x0)/(o.x1-o.x0)*(W-L-R),sy=y=>H-B-(y-o.y0)/(o.y1-o.y0)*(H-T-B);
+  const gx=ticks(o.x0,o.x1,o.nx||6),gy=ticks(o.y0,o.y1,4);
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.title||'')}">
+   ${gy.map(v=>`<line x1="${L}" x2="${W-R}" y1="${sy(v)}" y2="${sy(v)}" stroke="var(--line)"/><text x="${L-6}" y="${sy(v)+4}" text-anchor="end" font-size="11" fill="var(--muted)" font-family="var(--f-mono)">${v}</text>`).join('')}
+   ${gx.map(v=>`<text x="${sx(v)}" y="${H-B+15}" text-anchor="middle" font-size="11" fill="var(--muted)" font-family="var(--f-mono)">${v}</text>`).join('')}
+   <line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" stroke="var(--ink)"/><line x1="${L}" x2="${L}" y1="${T}" y2="${H-B}" stroke="var(--ink)"/>
+   <text x="${(L+W-R)/2}" y="${H-6}" text-anchor="middle" font-size="12" fill="var(--ink)" font-family="var(--f-body)">${o.xl}</text>
+   <text x="13" y="${(T+H-B)/2}" text-anchor="middle" font-size="12" fill="var(--ink)" font-family="var(--f-body)" transform="rotate(-90 13 ${(T+H-B)/2})">${o.yl}</text>
+   ${inner(sx,sy)}</svg>`;
+}
+const lineChart=(pts,o)=>frame(o,(sx,sy)=>`<path d="M${pts.map(p=>`${sx(p[0]).toFixed(1)} ${sy(p[1]).toFixed(1)}`).join('L')}" fill="none" stroke="var(--accent)" stroke-width="1.4"/>`);
+function stickChart(peaks,maxm,title){
+  const o={x0:0,x1:maxm,y0:0,y1:110,xl:'m/z',yl:'상대 세기 (%)',title};
+  const lab=peaks.filter(p=>p[1]>=8).map(p=>p[0]);
+  return frame(o,(sx,sy)=>peaks.map(([m,r])=>`<line x1="${fx(sx(m),1)}" x2="${fx(sx(m),1)}" y1="${fx(sy(0),1)}" y2="${fx(sy(r),1)}" stroke="var(--s-b)" stroke-width="2"/>${lab.includes(m)?`<text x="${fx(sx(m),1)}" y="${fx(sy(r)-4,1)}" text-anchor="middle" font-size="10" fill="var(--ink)" font-family="var(--f-mono)">${m}</text>`:''}`).join(''));
+}
+function resultHTML(r,i){
+  const head=`<div class="res-h"><h3>${INST[r.k].name} · 병 ${r.s.toUpperCase()}</h3><span class="fine mono">${fx(INST[r.k].t,2)} h</span></div>`;
+  let b='';
+  if(r.kind==='fail')b=`<div class="fail">${r.msg}</div>`;
+  if(r.kind==='bp')b=`<div class="lcd"><span class="t">끓기 시작 / 대부분</span><span>${r.start} / ${r.main} <small>°C</small></span></div>`;
+  if(r.kind==='ms')b=`<div class="chart">${stickChart(r.peaks,r.maxm,r.title)}</div><p class="fine">${r.title}. 숫자는 상대 세기 8 % 이상인 봉우리의 m/z예요.</p>`;
+  if(r.kind==='gc'){b=`<div class="chart">${lineChart(r.trace,{x0:0,x1:7,y0:0,y1:1.1,xl:'머무름 시간 (min)',yl:'이온 세기 (상대)',title:'GC 크로마토그램'})}</div>`;
+    if(r.peaks2)b+=r.peaks2.map((p,j)=>`<div class="chart">${stickChart(p.peaks,p.maxm,`봉우리 ${j+1} · ${fx(p.rt,2)} min`)}</div><p class="fine">봉우리 ${j+1} (머무름 시간 ${fx(p.rt,2)} min)의 질량 스펙트럼 · 70 eV</p>`).join('');}
+  if(r.kind==='ir')b=`<div class="chart">${lineChart(r.pts,{x0:r.lo,x1:4000,rev:true,y0:0,y1:100,xl:'파수 (cm⁻¹)',yl:'투과도 (%)',title:'IR 스펙트럼',nx:7})}</div>`;
+  if(r.kind==='uv')b=`<div class="chart">${lineChart(r.pts,{x0:190,x1:800,y0:0,y1:3.4,xl:'파장 (nm)',yl:'흡광도',title:'자외-가시 흡수 스펙트럼'})}</div><p class="fine">흡광도 3 위는 검출기 한계라 값이 흔들려요.</p>`;
+  if(r.kind==='img'){
+    b=`<p class="fine">사진 위를 두 번 눌러 두 점 사이 길이를 재요. 입자 지름, 관 굵기, 원자 사이 거리처럼 알고 싶은 것을 재 보세요.</p><div class="imgs">${r.imgs.map((im,j)=>{const key=i+'-'+j;const m=S.meas[key]||{pts:[],lines:[]};
+      return `<div class="imgbox"><div data-key="${key}" class="imgwrap">${im.svg.replace('</svg>','')}<g class="ov">${ovHTML(m,im)}</g><rect class="hit" width="480" height="480" fill="transparent"/></svg></div>
+      <div class="row"><span class="fine">시야 ${fmtF(im.F)} · 잰 것 ${m.lines.length}개</span><button class="btn ghost small" data-undo="${key}">마지막 지우기</button></div>
+      <div class="mlist">${m.lines.map((l,q)=>`${q+1}) ${fmtLen(l.len)}${l.h!=null?` · 최고 높이 ${fx(l.h,1)} nm`:''}`).join('<br>')}</div></div>`;}).join('')}</div>`;}
+  return `<div class="res">${head}${b}${r.notes.length?`<ul class="notes">${r.notes.map(t=>note('note',t)).join('')}</ul>`:''}</div>`;
+}
+const fmtLen=v=>v>=1000?`${fx(v/1000,2)} μm`:(v<1?`${fx(v,3)} nm`:`${fx(v,1)} nm`);
+function ovHTML(m,im){const s=480/im.F;let h='';
+  m.lines.forEach((l,q)=>{h+=`<line x1="${l.a[0]*s}" y1="${l.a[1]*s}" x2="${l.b[0]*s}" y2="${l.b[1]*s}" stroke="#ff3d9a" stroke-width="2"/><circle cx="${l.a[0]*s}" cy="${l.a[1]*s}" r="3" fill="#ff3d9a"/><circle cx="${l.b[0]*s}" cy="${l.b[1]*s}" r="3" fill="#ff3d9a"/><text x="${(l.a[0]+l.b[0])/2*s+5}" y="${(l.a[1]+l.b[1])/2*s-5}" fill="#ff3d9a" font-size="13" font-family="IBM Plex Mono,monospace" stroke="#000" stroke-width=".4">${q+1}</text>`;});
+  m.pts.forEach(p=>{h+=`<circle cx="${p[0]*s}" cy="${p[1]*s}" r="4" fill="none" stroke="#ff3d9a" stroke-width="2"/>`;});return h;}
+function bindImages(){
+  app.querySelectorAll('.imgwrap').forEach(w=>{
+    const key=w.dataset.key;const [ri,ii]=key.split('-').map(Number);const im=S.results[ri].imgs[ii];const svg=w.querySelector('svg');
+    svg.querySelector('.hit').onclick=e=>{
+      const bx=svg.getBoundingClientRect();const px=(e.clientX-bx.left)/bx.width*480,py=(e.clientY-bx.top)/bx.height*480;
+      const p=[px/480*im.F,py/480*im.F];
+      const m=S.meas[key]||(S.meas[key]={pts:[],lines:[]});
+      m.pts.push(p);
+      if(m.pts.length===2){const [a,b]=m.pts;const len=Math.hypot(b[0]-a[0],b[1]-a[1]);let h=null;
+        if(im.objs){h=0;for(let t=0;t<=40;t++){const q=[a[0]+(b[0]-a[0])*t/40,a[1]+(b[1]-a[1])*t/40];h=Math.max(h,heightAt(im.objs,q));}h=h*(1+0.03*gauss())+0.3*gauss();}
+        m.lines.push({a,b,len,h});m.pts=[];}
+      rerenderKeep();
+    };
+  });
+  app.querySelectorAll('[data-undo]').forEach(bt=>bt.onclick=()=>{const m=S.meas[bt.dataset.undo];if(m){if(m.pts.length)m.pts=[];else m.lines.pop();}rerenderKeep();});
+}
+function rerenderKeep(){const y=window.scrollY;render();renderNb();window.scrollTo(0,y);}
+const usedTime=()=>S.results.reduce((s,r)=>s+INST[r.k].t,0)+S.results.reduce((s,r)=>s+((r.k==='sem'&&S.cfg.sem.coat&&r.s==='y')||(r.k==='tem'&&S.cfg.tem.prep==='disp'&&r.s==='y')?.5:0),0);
+function renderRun(){
+  const total=QUEUE.length,done=S.results.length,next=QUEUE[done];
+  app.innerHTML=`<section class="panel">
+    <h2>3. 실험</h2>
+    <ul class="notes">${note('safe','병 X는 인화성 액체예요. 흄후드 안에서 마이크로 주사기로 조금씩 덜고, 쓰고 남은 시료는 유기 폐액통에 모아요. 병 Y는 마스크를 쓰고 날리지 않게 덜어요.')}${note('safe','전자 현미경·질량 분석기는 고전압과 진공을 쓰는 장비예요. 실제 기기실에서는 담당 연구원의 교육을 받은 뒤 함께 측정해요.')}</ul>
+    <div class="grid2">
+      <div class="status">${next?`다음 측정 <b class="mono">${done+1}/${total}</b> · ${INST[next.k].name} · 병 ${next.s.toUpperCase()}`:'예약한 측정을 모두 마쳤어요.'}</div>
+      <div class="lcd"><span class="t">기기실 사용</span><span>${fx(usedTime(),2)} <small>/ ${BUDGET} h</small></span></div>
+    </div>
+    <div class="row">${next?`<button class="btn accent" id="doRun">측정하기</button><button class="btn ghost" id="doAll">남은 측정 모두</button>`:`<button class="btn accent" id="toAna">결과 분석으로 →</button>`}</div>
+    <ol class="queue">${QUEUE.map((q,i)=>`<li class="${i<done?'done':(i===done?'cur':'')}"><span>${i+1}. ${INST[q.k].name} · 병 ${q.s.toUpperCase()}</span><span class="mono">${i<done?(S.results[i].kind==='fail'?'실패':'완료'):''}</span></li>`).join('')}</ol>
+    ${S.results.map((r,i)=>resultHTML(r,i)).reverse().join('')}
+  </section>`;
+  const one=()=>{S.results.push(simulate(QUEUE[S.results.length]));};
+  if(next){
+    $('#doRun').onclick=()=>{$('#doRun').disabled=true;$('#doRun').classList.add('spin');setTimeout(()=>{one();renderRun();renderNb();},reduced?0:700);};
+    $('#doAll').onclick=()=>{while(S.results.length<QUEUE.length)one();renderRun();renderNb();};
+  }else $('#toAna').onclick=()=>go(3);
+  bindImages();
+}
+
+/* ---------- 4. 결과 분석 ---------- */
+function measSummary(){
+  const rows=[];
+  S.results.forEach((r,i)=>{if(r.kind!=='img')return;r.imgs.forEach((im,j)=>{const m=S.meas[i+'-'+j];if(!m||!m.lines.length)return;
+    const v=m.lines.map(l=>l.len);const mean=v.reduce((a,b)=>a+b,0)/v.length;const sd=v.length>1?Math.sqrt(v.reduce((a,b)=>a+(b-mean)**2,0)/(v.length-1)):0;
+    const hs=m.lines.filter(l=>l.h!=null).map(l=>l.h);const hm=hs.length?hs.reduce((a,b)=>a+b,0)/hs.length:null;
+    rows.push({name:INST[r.k].name,F:im.F,n:v.length,mean,sd,hm,k:r.k});});});
+  return rows;
+}
+const QS=[
+ {id:'q1',q:'직접 주입한 질량 스펙트럼과 GC-MS(또는 끓는점)에서 병 X가 순물질이 아니라는 증거를 찾았나요? m/z 31 봉우리를 곧바로 일차 알코올의 증거로 써도 될까요?',a:'병 X에는 헹굼에 쓴 에탄올이 조금 섞여 있었어요. 에탄올의 기준 피크가 m/z 31이고 45·46도 나오므로, 직접 주입한 스펙트럼의 작은 m/z 31은 시료가 아니라 불순물에서 왔을 수 있어요. GC-MS는 머무름 시간이 다른 두 봉우리로 나누어 각각의 스펙트럼을 보여 주므로 섞인 물질을 가려낼 수 있어요. 끓는점에서도 처음 몇 방울이 낮은 온도에서 끓은 것이 같은 단서예요.'},
+ {id:'q2',q:'IR 스펙트럼에서 2350 cm⁻¹ 근처나 1640 cm⁻¹ 근처의 흡수를 작용기로 해석하기 전에 무엇을 먼저 확인해야 할까요?',a:'2350 cm⁻¹ 근처의 쌍봉우리는 공기 중 CO₂, 3900~3500·1900~1300 cm⁻¹의 가는 톱니는 수증기예요. 시료 없이 바탕을 먼저 재서 빼 주지 않으면 삼중 결합 영역(2500~2000 cm⁻¹)에 가짜 흡수가 생겨요. ATR 결정에 물기가 남으면 3400 cm⁻¹의 넓은 O–H와 1640 cm⁻¹의 H–O–H 굽힘이 나타나 알코올이나 C=C로 오해할 수 있어요. 그래서 바탕 측정과 결정 건조를 먼저 확인해야 해요.'},
+ {id:'q3',q:'자외-가시 흡수 스펙트럼으로 병 X의 후보를 가려내기 어려웠던 까닭을 교재의 콘쥬게이트 분자 표(C=C 1개 162 nm)와 연결해 설명해 보세요.',a:'콘쥬게이션이 없는 C=C 한 개는 약 162 nm, C≡C도 200 nm보다 짧은 파장에서 흡수해서 측정 범위(190~800 nm) 위쪽에는 봉우리가 없어요. 후보 모두 200 nm 근처의 끝 흡수만 보여 구별하기 어려워요. 플라스틱 큐벳은 300 nm 아래를 큐벳 자체가 흡수해 그 끝 흡수마저 가려요. 자외-가시 분광법은 콘쥬게이션이 있는 분자나 색이 있는 물질, 그리고 농도를 재는 데 강한 방법이에요.'},
+ {id:'q4',q:'같은 가루를 서로 다른 현미경으로 쟀을 때 크기가 다르게 나왔다면 그 까닭은 무엇일까요? 잰 크기가 해상도의 몇 배는 되어야 믿을 만할까요?',a:'광학 현미경은 약 250 nm보다 작은 것을 구분하지 못해 나노 입자가 뭉친 덩어리만 보여요. SEM은 금 코팅 두께(양쪽 5 nm씩)만큼 굵게 보이고, 해상도(수십 nm)가 입자 크기와 비슷하면 가장자리가 번져 실제보다 크게 재져요. AFM은 높이는 정확하지만 탐침 끝의 둥근 모양 때문에 폭이 넓게 보여요. 크기가 해상도보다 몇 배 이상 클 때 믿을 만하고, 한 입자만이 아니라 여러 개를 재서 평균과 표준편차로 나타내야 해요.'},
+ {id:'q5',q:'8시간을 다시 쓴다면 어떤 기기를 어떤 순서로 쓰겠어요? 가장 적은 시간으로 확실한 결론을 내는 계획을 세워 보세요.',a:'예: 병 X는 끓는점(0.5 h)·IR(0.5 h, 바탕 측정·결정 건조)으로 작용기 범위를 좁히고, GC-MS(1.5 h)로 불순물을 떼어 낸 분자량과 조각 이온을 확인해요. 병 Y는 STM 대신 전도성과 관계없는 SEM(코팅) 또는 TEM(분산 시료)으로 모양과 크기를 보고, 필요하면 AFM으로 높이를 확인해요. 실패할 수 있는 측정(액체를 진공 기기에, 절연체를 STM에)은 처음부터 빼요.'}
+];
+function renderAnalysis(){
+  const c=S.calc,x=X(),y=Y(),cl=S.concl;
+  let html=`<section class="panel"><h2>4. 결과 분석</h2>
+   <div class="field"><h3>① 후보의 분자량과 불포화도</h3>
+    <p class="help">원자량 C 12, H 1, O 16으로 정수 분자량을 구해요. 불포화도 = (2 × C 수 + 2 − H 수) ÷ 2. 고리 하나, 이중 결합 하나가 각각 1이에요.</p>
+    <div class="tablewrap"><table><thead><tr><th>후보</th><th>구조</th><th>분자량</th><th>불포화도</th></tr></thead><tbody>
+    ${XC.map(q=>`<tr><td>${q.name}</td><td style="text-align:left" class="mono">${q.st}</td><td><input type="text" data-cm="${q.id}" value="${esc(c.m[q.id]||'')}" inputmode="decimal"></td><td><input type="text" data-cd="${q.id}" value="${esc(c.d[q.id]||'')}" inputmode="decimal"></td></tr>`).join('')}
+    </tbody></table></div>
+    <div class="row"><button class="btn" id="cChk">확인</button><span class="fine" id="cFb">${c.ok?'맞아요. 1-헥센과 사이클로헥세인, 1-헥산올과 2-헥산올은 분자량이 같아 질량 분석만으로는 가르기 어려워요.':''}</span></div></div>`;
+  if(c.ok){
+    const xr=S.results.filter(r=>r.s==='x'&&r.kind!=='fail');
+    html+=`<div class="field"><h3>② 병 X의 정체</h3>
+     <p class="help">${xr.length?`병 X를 잰 결과 ${xr.length}개가 있어요. 3단계로 돌아가 다시 볼 수 있어요.`:'병 X는 쓸 만한 측정 결과가 없어요. 근거 없이 고르게 돼요.'}</p>
+     <div class="chips">${XC.map(q=>`<button class="chip" data-cx="${q.id}" aria-pressed="${cl.x===q.id}" ${cl.xDone?'disabled':''}>${q.name}</button>`).join('')}</div>
+     <textarea id="xEv" placeholder="근거: 어떤 결과의 어떤 봉우리(값)가 무엇을 뜻하는지 써요." ${cl.xDone?'readonly':''}>${esc(cl.xEv)}</textarea>
+     ${cl.xDone?revealX():`<div class="row"><button class="btn" id="xGo" ${cl.x&&cl.xEv.trim().length>=10?'':'disabled'}>판정 제출</button><span class="fine">후보를 고르고 근거를 10자 이상 쓰면 제출할 수 있어요.</span></div>`}</div>`;
+    const ms=measSummary();
+    html+=`<div class="field"><h3>③ 병 Y의 정체</h3>
+     ${ms.length?`<div class="tablewrap"><table><thead><tr><th>기기 · 시야</th><th>잰 개수</th><th>평균 길이</th><th>표준편차</th><th>평균 최고 높이</th></tr></thead><tbody>${ms.map(m=>`<tr><td>${m.name} · ${fmtF(m.F)}</td><td>${m.n}</td><td>${fmtLen(m.mean)}</td><td>${m.n>1?fmtLen(m.sd):'—'}</td><td>${m.hm!=null?fx(m.hm,1)+' nm':'—'}</td></tr>`).join('')}</tbody></table></div>`:'<p class="help">사진 위에서 잰 값이 없어요. 3단계로 돌아가 사진에서 크기를 재면 여기 정리돼요.</p>'}
+     <div class="chips">${YC.map(q=>`<button class="chip" data-cy="${q.id}" aria-pressed="${cl.y===q.id}" ${cl.yDone?'disabled':''}>${q.name}</button>`).join('')}</div>
+     <textarea id="yEv" placeholder="근거: 어떤 사진에서 무엇을 보고 몇 nm로 쟀는지, 왜 그 후보인지 써요." ${cl.yDone?'readonly':''}>${esc(cl.yEv)}</textarea>
+     ${cl.yDone?revealY():`<div class="row"><button class="btn" id="yGo" ${cl.y&&cl.yEv.trim().length>=10?'':'disabled'}>판정 제출</button></div>`}</div>`;
+    const em=S.results.find(r=>(r.k==='sem'||r.k==='tem')&&r.kind==='img');
+    if(em){const V=em.kv*1000,lam=1.226/Math.sqrt(V)*1000;
+      html+=`<div class="field"><h3>④ 전자의 파장과 해상도</h3>
+       <p class="help">교재 46쪽의 식 λ = h ÷ √(2·mₑ·e·V)에 h = 6.626×10⁻³⁴ J·s, mₑ = 9.109×10⁻³¹ kg, e = 1.602×10⁻¹⁹ C를 넣어, 이번 ${INST[em.k].name} 측정의 가속 전압 ${em.kv} kV에서 전자의 파장을 pm(10⁻¹² m) 단위로 구해요.</p>
+       <div class="grid2"><label>λ (pm)<input type="text" id="lam" value="${esc(c.lam)}" inputmode="decimal"></label></div>
+       <div class="row"><button class="btn" id="lChk">확인</button><span class="fine" id="lFb">${c.lamOk?`맞아요. λ ≈ ${fx(lam,2)} pm = ${fx(lam/1000,4)} nm.`:''}</span></div>
+       ${c.lamOk?`<ul class="notes">${note('good',`전자의 파장(${fx(lam/1000,4)} nm)은 이 시뮬레이션의 해상도(${em.k==='sem'?'15~30 nm':'2~3 nm'})보다 수백~수천 배 작아요. 실제 해상도는 파장이 아니라 전자 렌즈의 수차, 빔을 모은 점의 크기, 시료 두께가 정해요.`)}${em.kv>=100?note('note',`${em.kv} kV에서는 전자가 빛의 속력의 절반 이상으로 빨라져 이 식(상대론 무시)이 실제보다 약간 큰 값을 줘요. 200 kV의 실제 파장은 약 2.51 pm이에요.`):''}</ul>`:''}</div>`;}
+    const tt=usedTime();
+    html+=`<div class="field"><h3>${em?'⑤':'④'} 기기실 시간 사용</h3><div class="budget"><i style="width:${Math.min(100,tt/BUDGET*100)}%"></i></div>
+      <p class="fine mono">${fx(tt,2)} / ${BUDGET} h · 실패한 측정 ${S.results.filter(r=>r.kind==='fail').length}개 (${fx(S.results.filter(r=>r.kind==='fail').reduce((s,r)=>s+INST[r.k].t,0),2)} h)</p></div>
+     <div class="field"><h3>생각해 보기</h3><ol class="qs">${QS.map(q=>`<li><p>${q.q}</p><textarea data-q="${q.id}" placeholder="내 생각">${esc(S.answers[q.id]||'')}</textarea>${(S.answers[q.id]||'').trim().length>=10?`<details><summary class="fine">예시 설명 보기</summary><p class="fb">${q.a}</p></details>`:'<p class="fine">10자 이상 쓰면 예시 설명을 볼 수 있어요.</p>'}</li>`).join('')}</ol></div>
+     <div class="field"><h3>키트 실험으로 넘어갈 때</h3><ul class="notes">
+      ${note('note','분석 기기는 키트에 넣을 수 없어요. <b>키트 연계 방식(실측 스펙트럼 카드 판독, 대학·연구소 공동 기기실 체험 등)은 원장 검토 후 확정</b>이에요.')}
+      ${note('good','여기서 세운 분석 계획표(기기 · 시료 · 조건 · 순서 · 확인하려는 것)를 그대로 옮겨 두세요. 실제 기기실에 의뢰할 때 그 표가 의뢰서가 돼요.')}
+      ${note('good','스펙트럼을 읽을 때는 먼저 바탕·용매·공기에서 온 봉우리를 지우고, 남은 봉우리로 후보를 하나씩 지우는 순서를 지켜요.')}
+     </ul></div>
+     <div class="field"><h3>보고서 초안</h3><pre class="report">${esc(reportText())}</pre></div>`;
+  }
+  html+='</section>';
+  app.innerHTML=html;
+  $('#cChk').onclick=()=>{
+    app.querySelectorAll('[data-cm]').forEach(i=>c.m[i.dataset.cm]=i.value);app.querySelectorAll('[data-cd]').forEach(i=>c.d[i.dataset.cd]=i.value);
+    let bad=[];XC.forEach(q=>{const okm=Math.abs(numIn(c.m[q.id])-q.M)<=0.6,okd=numIn(c.d[q.id])===q.dou;
+      app.querySelector(`[data-cm="${q.id}"]`).className=okm?'ok':'bad';app.querySelector(`[data-cd="${q.id}"]`).className=okd?'ok':'bad';if(!okm||!okd)bad.push(q.name);});
+    c.ok=!bad.length;if(c.ok){renderAnalysis();renderNb();return;}
+    $('#cFb').textContent=`다시 확인: ${bad.join(', ')} · 사이클로헥세인은 고리가 하나 있어요.`;
+  };
+  if(!c.ok)return;
+  app.querySelectorAll('[data-cx]').forEach(b=>b.onclick=()=>{cl.x=b.dataset.cx;rerenderKeep();});
+  app.querySelectorAll('[data-cy]').forEach(b=>b.onclick=()=>{cl.y=b.dataset.cy;rerenderKeep();});
+  const xe=$('#xEv'),ye=$('#yEv');
+  xe.oninput=e=>{cl.xEv=e.target.value;const g=$('#xGo');if(g)g.disabled=!(cl.x&&cl.xEv.trim().length>=10);};
+  ye.oninput=e=>{cl.yEv=e.target.value;const g=$('#yGo');if(g)g.disabled=!(cl.y&&cl.yEv.trim().length>=10);};
+  if($('#xGo'))$('#xGo').onclick=()=>{cl.xDone=true;rerenderKeep();};
+  if($('#yGo'))$('#yGo').onclick=()=>{cl.yDone=true;rerenderKeep();};
+  if($('#lChk'))$('#lChk').onclick=()=>{const em=S.results.find(r=>(r.k==='sem'||r.k==='tem')&&r.kind==='img');const lam=1.226/Math.sqrt(em.kv*1000)*1000;c.lam=$('#lam').value;c.lamOk=Math.abs(numIn(c.lam)-lam)/lam<=0.03;
+    if(c.lamOk){rerenderKeep();return;}$('#lam').className='bad';$('#lFb').textContent='V는 볼트 단위(kV × 1000)로, 결과 m을 pm으로 바꿀 때 × 10¹²예요.';};
+  app.querySelectorAll('textarea[data-q]').forEach(t=>{t.oninput=e=>{S.answers[t.dataset.q]=e.target.value;};t.onblur=()=>rerenderKeep();});
+}
+function revealX(){
+  const x=X(),cl=S.concl,R=S.results.filter(r=>r.s==='x');const tips=[];
+  if(R.some(r=>r.k==='ms'&&r.kind==='ms'))tips.push('직접 주입한 질량 스펙트럼에는 에탄올(m/z 31·45·46)이 섞여 있었어요.');
+  if(R.some(r=>r.k==='gcms'&&r.kind==='gc'))tips.push(`GC-MS의 첫 봉우리(약 ${fx(ETH.rt,1)} min)가 에탄올, 큰 봉우리가 병 X의 본래 물질이에요.`);
+  if(R.some(r=>r.k==='ir')&&!S.cfg.ir.bg)tips.push('바탕을 재지 않아 2350 cm⁻¹ 근처의 CO₂ 쌍봉우리와 수증기 톱니가 섞여 있었어요. 삼중 결합으로 읽으면 안 돼요.');
+  if(R.some(r=>r.k==='ir')&&S.cfg.ir.method==='atr'&&!S.cfg.ir.dry)tips.push('결정에 남은 물이 3400 cm⁻¹(넓음)과 1640 cm⁻¹에 흡수를 더했어요.');
+  if(R.some(r=>r.k==='ir'&&r.kind==='ir'))tips.push('에탄올 8 %도 3330 cm⁻¹에 약한 O–H 흡수를 만들어요. 알코올이면 이 띠가 아주 깊고 넓어요.');
+  if(R.some(r=>r.k==='uv')&&S.cfg.uv.cuv==='p')tips.push('플라스틱 큐벳이 300 nm 아래를 가려 끝 흡수가 큐벳의 것이었어요.');
+  return `<ul class="notes">${note(cl.x===x.id?'good':'block',`정답은 <b>${x.name}</b>이에요. ${cl.x===x.id?'근거를 들어 맞혔어요.':`고른 답은 ${XC.find(q=>q.id===cl.x).name}이었어요.`}`)}${note('good',x.key)}${tips.map(t=>note('note',t)).join('')}</ul>`;
+}
+function revealY(){
+  const y=Y(),cl=S.concl,R=S.results.filter(r=>r.s==='y');const tips=[];
+  const sizes={gra:'판 폭 3~16 μm, 두께 50~400 nm',cb:'공 모양 입자 지름 약 30 nm(20~42 nm), 사슬로 이어짐',cnt:'바깥 지름 약 13 nm(8~20 nm), 안쪽 빈 곳 약 5 nm',cuo:'알갱이 300~1200 nm'};
+  if(R.some(r=>r.k==='om'&&r.kind==='img')&&y.id!=='gra')tips.push('광학 현미경에 보인 것은 나노 입자가 뭉친 μm 크기 덩어리예요. 낱개 입자 크기가 아니에요.');
+  if(R.some(r=>r.k==='sem'&&r.kind==='img')&&S.cfg.sem.coat)tips.push('SEM 사진의 입자는 금 코팅 때문에 지름이 약 10 nm 더 크게 재져요.');
+  if(R.some(r=>r.k==='sem'&&r.kind==='img')&&!y.cond&&!S.cfg.sem.coat)tips.push('코팅하지 않은 산화 구리(Ⅱ)는 대전되어 사진이 번졌어요. 전기가 통하지 않는다는 단서이기도 해요.');
+  if(R.some(r=>r.k==='afm'&&r.kind==='img'))tips.push('AFM 사진의 폭은 탐침 끝 모양 때문에 넓게 보이고, 높이 값이 더 믿을 만해요.');
+  if(R.some(r=>r.k==='stm'&&r.kind==='fail'))tips.push('STM이 실패한 것은 시료가 전기를 잘 통하지 않는다는 증거예요.');
+  if(R.some(r=>r.k==='stm'&&r.kind==='img')&&y.id==='gra')tips.push('STM의 밝은 점 사이 거리 약 0.25 nm는 흑연 표면의 탄소 육각 격자 간격이에요.');
+  if(R.some(r=>r.k==='tem'&&r.kind==='img')&&y.id==='cnt')tips.push('TEM에서 가운데가 밝고 양쪽 벽이 어두운 관이 보이면 속이 빈 나노튜브예요.');
+  return `<ul class="notes">${note(cl.y===y.id?'good':'block',`정답은 <b>${y.name}</b>이에요. ${cl.y===y.id?'근거를 들어 맞혔어요.':`고른 답은 ${YC.find(q=>q.id===cl.y).name}이었어요.`}`)}${note('good',`이 시뮬레이션에서 ${y.name}의 실제 크기: ${sizes[y.id]}.`)}${tips.map(t=>note('note',t)).join('')}</ul>`;
+}
+function reportText(){
+  const L=[`[CHM4-11] 라벨 없는 두 병의 기기 분석`,`가설: ${S.hyp}`,`설계 이유: ${S.why}`,`예약: ${insts().map(k=>`${INST[k].name}(${['x','y'].filter(s=>S.cfg[k][s]).map(s=>s.toUpperCase()).join('·')||'—'})`).join(', ')} / 사용 ${fx(usedTime(),2)} h`];
+  if(S.cfg.ir)L.push(`IR 조건: ${({atr:'ATR',nacl:'NaCl 판',kbr:'KBr 펠릿'})[S.cfg.ir.method]}, 바탕 ${S.cfg.ir.bg?'측정':'생략'}, 결정 ${S.cfg.ir.dry?'건조':'바로'}`);
+  if(S.cfg.sem)L.push(`SEM 조건: ${S.cfg.sem.kv} kV, 금 코팅 ${S.cfg.sem.coat?'5 nm':'없음'}`);
+  if(S.cfg.tem)L.push(`TEM 조건: ${S.cfg.tem.kvt} kV, ${S.cfg.tem.prep==='disp'?'에탄올 분산':'가루 그대로'}`);
+  S.results.forEach(r=>{if(r.kind==='bp')L.push(`끓는점(병 X): 시작 ${r.start} °C, 대부분 ${r.main} °C`);if(r.kind==='fail')L.push(`실패: ${INST[r.k].name} · 병 ${r.s.toUpperCase()}`);});
+  measSummary().forEach(m=>L.push(`${m.name} ${fmtF(m.F)}: n=${m.n}, 평균 ${fmtLen(m.mean)}${m.n>1?` ± ${fmtLen(m.sd)}`:''}${m.hm!=null?`, 평균 높이 ${fx(m.hm,1)} nm`:''}`));
+  const cl=S.concl;
+  if(cl.xDone)L.push(`병 X 판정: ${XC.find(q=>q.id===cl.x).name} (정답 ${X().name}) · 근거: ${cl.xEv}`);
+  if(cl.yDone)L.push(`병 Y 판정: ${YC.find(q=>q.id===cl.y).name} (정답 ${Y().name}) · 근거: ${cl.yEv}`);
+  S.memos.forEach(m=>L.push(`메모 ${m.t}: ${m.text}`));
+  return L.join('\n');
+}
+
+/* ---------- 기록지 ---------- */
+function renderNb(){
+  const all=[...IORDER.map(k=>({id:k,name:INST[k].name})),...TOOLS];const kit=[...S.kit];
+  $('#nbdyn').innerHTML=`<section><h3>고른 준비물 (${kit.length})</h3>${kit.length?`<ul class="kit">${kit.map(id=>`<li>${icon(id)}<span>${esc(all.find(a=>a.id===id).name)}</span></li>`).join('')}</ul>`:'<p class="fine">아직 고르지 않았어요.</p>'}</section>
+   ${S.step>=1?`<section><h3>설계 · ${fx(totalTime(),2)} h</h3><dl class="dl">${insts().map(k=>`<dt>${INST[k].lab}</dt><dd>${['x','y'].filter(s=>S.cfg[k][s]).map(s=>s.toUpperCase()).join(' · ')||'—'}${k==='ir'?` · ${({atr:'ATR',nacl:'NaCl',kbr:'KBr'})[S.cfg.ir.method]}${S.cfg.ir.bg?'':' · 바탕 생략'}${S.cfg.ir.dry?'':' · 덜 말림'}`:''}${k==='ms'?` · ${S.cfg.ms.ev} eV`:''}${k==='uv'?` · ${S.cfg.uv.cuv==='q'?'석영':'플라스틱'}`:''}${k==='sem'?` · ${S.cfg.sem.kv} kV${S.cfg.sem.coat?' · 코팅':''}`:''}${k==='tem'?` · ${S.cfg.tem.kvt} kV · ${S.cfg.tem.prep==='disp'?'분산':'그대로'}`:''}</dd>`).join('')}<dt>가설</dt><dd>${esc(S.hyp)||'—'}</dd></dl></section>`:''}
+   ${S.step>=2&&S.results.length?`<section><h3>측정</h3><ul class="entries">${S.results.map((r,i)=>`<li><time>${i+1}</time><span>${INST[r.k].lab} · ${r.s.toUpperCase()} · ${r.kind==='fail'?'실패':(r.kind==='bp'?`${r.start}/${r.main} °C`:(r.kind==='img'?`사진 ${r.imgs.length}장`:'스펙트럼'))}</span></li>`).join('')}</ul></section>`:''}
+   ${measSummary().length?`<section><h3>잰 크기</h3><ul class="entries">${measSummary().map(m=>`<li><time>${m.k.toUpperCase()}</time><span>${fmtF(m.F)} · ${fmtLen(m.mean)} (n=${m.n})</span></li>`).join('')}</ul></section>`:''}
+   ${S.memos.length?`<section><h3>메모</h3><ul class="entries">${S.memos.map(m=>`<li class="memo"><time>${m.t}</time><span>${esc(m.text)}</span></li>`).join('')}</ul></section>`:''}`;
+}
+$('#memoAdd').onclick=()=>{const t=$('#memo').value.trim();if(!t)return;const n=new Date();S.memos.push({t:`${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}`,text:t});$('#memo').value='';renderNb();};
+$('#nbtoggle').onclick=()=>$('#nb').classList.add('open');
+$('#nbclose').onclick=()=>$('#nb').classList.remove('open');
+$('#navBack').onclick=()=>{if(S.step>0)go(S.step-1);};
+$('#navReset').onclick=()=>{if(confirm('처음부터 다시 할까요? 기록지 내용도 지워지고 두 병의 정체도 새로 정해져요.')){S=fresh();QUEUE=[];go(0);}};
+DISTRACT.length;
+const dd=new Date();$('#nbdate').textContent=`${dd.getFullYear()}. ${dd.getMonth()+1}. ${dd.getDate()} · 기기 분석 의뢰`;
+setSteps();render();renderNb();
+})();
+</script>
+</body>
+</html>

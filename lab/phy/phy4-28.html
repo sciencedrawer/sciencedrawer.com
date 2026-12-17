@@ -1,0 +1,803 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="sdlab-version" content="2026-12-17">
+<title>라벨이 지워진 다이오드 셋, 어느 것으로 정류할까 · PHY4-28</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@700;800&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<style>
+/* 레이아웃: 실험대 + 기록지, 4단계. 토큰은 기존 PHY 실험(PHY4-22)과 같은 이름 */
+:root{
+ box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+ color-scheme:light;
+ --bg:#F7F4EE;--surface:#FFFFFF;--surface-2:#FBFAF7;--ink:#0F1A2D;--muted:#565D69;--line:#E4DED3;
+ --accent:#2F4AA0;--accent-soft:#E7EBF7;--ok:#1F7A55;--warn:#A55A00;--warn-soft:#FBEFDD;
+ --tint:#BCDCE7;--sheet:#FFFFFF;--rule:#A9AEB6;--nbline:#EFE9DE;
+ --lcd:#1E2B22;--lcd-ink:#9BE7B5;--metal:#B9C0C4;--metal-2:#8E979C;
+ --pos:#B23A2A;--neg:#2F5FC0;--paper:#D9DAD5;--glow:#F2B33D;
+ --f-display:"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+ --f-body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+ --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+ :root:not([data-theme="light"]){
+ --bg:#0F1A2D;--surface:#17243B;--surface-2:#202C42;--ink:#F3F0EA;--muted:#A7B0BE;--line:#2B3A55;
+ --accent:#93A9F2;--accent-soft:#2D3C5C;--ok:#5CC897;--warn:#E8A24A;--warn-soft:#33270F;
+ --tint:#3A6270;--sheet:#17243B;--rule:#2B3A55;--nbline:#1E2B44;--lcd:#0C130F;--lcd-ink:#8BE0A8;--metal:#6E777C;--metal-2:#9AA3A8;
+ --pos:#F08A72;--neg:#82A8F2;--paper:#3A3F3D;--glow:#F5C25C;color-scheme:dark;
+ }
+}
+:root[data-theme="dark"]{
+ --bg:#0F1A2D;--surface:#17243B;--surface-2:#202C42;--ink:#F3F0EA;--muted:#A7B0BE;--line:#2B3A55;
+ --accent:#93A9F2;--accent-soft:#2D3C5C;--ok:#5CC897;--warn:#E8A24A;--warn-soft:#33270F;
+ --tint:#3A6270;--sheet:#17243B;--rule:#2B3A55;--nbline:#1E2B44;--lcd:#0C130F;--lcd-ink:#8BE0A8;--metal:#6E777C;--metal-2:#9AA3A8;
+ --pos:#F08A72;--neg:#82A8F2;--paper:#3A3F3D;--glow:#F5C25C;color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+html,body{background:var(--bg);color:var(--ink)}
+body{margin:0;font-family:var(--f-body);font-size:15px;line-height:1.6;padding-inline:16px;padding-block:20px 48px}
+[hidden]{display:none!important}
+.sdback{display:inline-flex;align-items:center;gap:6px;font-family:var(--f-mono);font-size:12px;letter-spacing:.06em;color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 12px;align-self:flex-start}
+.sdback:hover,.sdback:focus-visible{color:var(--ink);border-color:var(--ink)}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:20px;align-items:start}
+#app{display:flex;flex-direction:column;gap:20px;min-width:0}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.25}
+h1{font-size:clamp(24px,5vw,34px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:20px;font-weight:800}
+h3{font-size:15px;font-weight:700}
+p{margin:0}
+.eyebrow{font-family:var(--f-mono);font-size:11px;letter-spacing:.08em;color:var(--muted)}
+.lede{color:var(--muted);max-width:64ch}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.fine{font-size:12px;color:var(--muted)}
+header{display:flex;flex-direction:column;gap:8px}
+.brand{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ver{font-family:var(--f-mono);font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 6px}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{counter-increment:s;font-size:12px;color:var(--muted);border-top:3px solid var(--line);padding-top:6px;min-width:0}
+.steps li::before{content:counter(s) " ";font-family:var(--f-mono);font-weight:600}
+.steps li.on{color:var(--ink);border-color:var(--accent);font-weight:600}
+.steps li.done{color:var(--ink);border-color:var(--ink)}
+.topnav{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.shelf-title{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.shelf{display:flex;flex-direction:column;gap:8px}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:8px}
+.item{all:unset;box-sizing:border-box;cursor:pointer;background:var(--surface-2);border:1.5px solid var(--line);border-radius:8px;padding:8px 10px 8px 6px;display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-items:center;min-width:0}
+.item .ico{width:44px;height:44px}
+.item div{display:flex;flex-direction:column;gap:1px;min-width:0}
+.item b{font-weight:600;font-size:14px;line-height:1.35}
+.item span{font-size:12px;color:var(--muted);line-height:1.4}
+.item[aria-pressed="true"]{border-color:var(--ink);background:var(--surface);box-shadow:inset 0 0 0 1px var(--ink)}
+.item[aria-pressed="true"] b::before{content:"✓ ";color:var(--accent)}
+.item:focus-visible,.btn:focus-visible,.chip:focus-visible,textarea:focus-visible,.tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{all:unset;box-sizing:border-box;cursor:pointer;font-family:var(--f-body);font-weight:600;font-size:14px;padding:10px 16px;border-radius:8px;background:var(--ink);color:var(--bg);text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.accent{background:var(--accent);color:#fff}
+.btn.sm{padding:6px 10px;font-size:13px}
+.btn[disabled]{opacity:.38;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row.end{justify-content:flex-end}
+.notes{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.notes li{font-size:13.5px;padding:8px 10px;border-radius:6px;background:var(--surface-2);border-left:3px solid var(--muted)}
+.notes li.block{border-color:var(--accent);background:var(--accent-soft)}
+.notes li.note{border-color:var(--warn);background:var(--warn-soft)}
+.field{display:flex;flex-direction:column;gap:8px;padding-block:12px;border-top:1px solid var(--line)}
+.field:first-of-type{border-top:0;padding-top:0}
+.help{font-size:12.5px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{all:unset;box-sizing:border-box;cursor:pointer;padding:6px 12px;border-radius:999px;border:1.5px solid var(--line);font-size:13.5px;font-family:var(--f-mono)}
+.chip.txt{font-family:var(--f-body)}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip[disabled]{opacity:.4;cursor:not-allowed}
+.sweep{display:grid;grid-template-columns:120px minmax(0,1fr);gap:6px 12px;align-items:center}
+@media (max-width:560px){.sweep{grid-template-columns:1fr}}
+textarea{font:inherit;color:var(--ink);background:var(--surface-2);border:1.5px solid var(--line);border-radius:6px;padding:8px 10px;width:100%;min-height:72px;resize:vertical}
+.safety{font-size:13px;border:1.5px solid var(--warn);background:var(--warn-soft);border-radius:8px;padding:8px 12px}
+.safety b{color:var(--warn)}
+.bench{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:760px){.bench{grid-template-columns:1fr}}
+.tray{border:1px solid var(--line);border-radius:8px;background:var(--surface-2);overflow:hidden}
+.tray svg{width:100%;height:auto;display:block}
+.controls{display:flex;flex-direction:column;gap:10px;min-width:0}
+.status{font-size:13.5px;background:var(--surface-2);border-radius:8px;padding:10px 12px;border:1px solid var(--line)}
+.status.go{border-color:var(--accent);background:var(--accent-soft)}
+.status.bad{border-color:var(--warn);background:var(--warn-soft)}
+.lcd{background:var(--lcd);color:var(--lcd-ink);font-family:var(--f-mono);font-variant-numeric:tabular-nums;border-radius:8px;padding:12px 14px;display:grid;grid-template-columns:1fr 1fr;gap:6px 12px}
+.lcd .big{font-size:clamp(20px,4.6vw,26px);font-weight:600;letter-spacing:.02em;line-height:1.15}
+.lcd .small{font-size:11px;opacity:.8}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid var(--line);padding-bottom:8px}
+.tab{all:unset;box-sizing:border-box;cursor:pointer;padding:6px 12px;border-radius:6px 6px 0 0;font-size:13.5px;font-weight:600;color:var(--muted);border-bottom:3px solid transparent}
+.tab[aria-selected="true"]{color:var(--ink);border-color:var(--accent)}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:520px}
+th,td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:12px}
+td:first-child,th:first-child{text-align:left}
+td.ev{text-align:left;color:var(--warn);font-size:12px}
+.plotwrap svg{width:100%;height:auto;display:block}
+.plots{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:760px){.plots{grid-template-columns:1fr}}
+.qs{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:10px}
+.qs li p{margin-bottom:6px}
+.verdict{font-size:13.5px;border-radius:8px;padding:10px 12px;border:1.5px solid var(--warn);background:var(--warn-soft);display:flex;flex-direction:column;gap:6px}
+.readout{font-size:13.5px;border:1.5px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--surface-2);display:flex;flex-direction:column;gap:4px}
+.crit{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;font-size:13px;align-items:baseline}
+.crit .y{color:var(--ok);font-weight:600}.crit .n{color:var(--warn);font-weight:600}
+.crit .mine{font-weight:700}
+.nb{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);max-height:calc(100vh - 24px);overflow:auto;background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:14px;
+ background-image:linear-gradient(var(--nbline) 1px,transparent 1px);background-size:100% 26px;background-position:0 12px}
+.nb-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.nb section{display:flex;flex-direction:column;gap:6px}
+.nb h3{font-size:13px}
+.kit{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.kit li{display:flex;align-items:center;gap:5px;font-size:12px;line-height:1.3;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:3px 6px 3px 3px;min-width:0}
+.kit li .ico{width:26px;height:26px;flex:none}
+.kit li.off{opacity:.45;text-decoration:line-through}
+.kit li.use{border-color:var(--ink)}
+.dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:12.5px;margin:0}
+.dl dt{color:var(--muted)}.dl dd{margin:0;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.entries{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:12.5px}
+.entries li{display:grid;grid-template-columns:38px 1fr;gap:6px;line-height:1.45}
+.entries time{font-family:var(--f-mono);color:var(--muted);font-size:11px;padding-top:1px}
+.entries li.memo span{color:var(--accent);font-weight:500}
+.entries small{color:var(--muted);font-size:11px}
+.memo-in{display:flex;flex-direction:column;gap:6px}
+.memo-in textarea{min-height:56px;background:var(--surface);font-size:13.5px}
+.nbtoggle{display:none}.nbclose{display:none}
+@media (max-width:900px){
+ .layout{grid-template-columns:1fr}
+ .nb{position:fixed;left:0;right:0;bottom:0;top:auto;max-height:78vh;z-index:30;border-radius:14px 14px 0 0;transform:translateY(105%);transition:transform .25s ease;box-shadow:0 -8px 30px rgba(0,0,0,.18);padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+ .nb.open{transform:none}
+ .nbtoggle{display:flex;position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:25;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+ .nbclose{display:inline-flex}
+}
+svg.ico{fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+svg.ico .f{fill:var(--tint);stroke:none}
+svg.ico .m{fill:var(--metal);stroke:none}
+svg.ico .p{fill:var(--pos);stroke:none}
+svg.ico .n{fill:var(--neg);stroke:none}
+svg.ico .g{fill:var(--glow);stroke:none}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+
+.sdfoot{display:flex;align-items:center;gap:8px;margin-top:4px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.sdfoot .rev{display:none}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .sdfoot .std{display:none}:root:not([data-theme="light"]) .sdfoot .rev{display:block}}
+:root[data-theme="dark"] .sdfoot .std{display:none}:root[data-theme="dark"] .sdfoot .rev{display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <a class="sdback" href="index.html#PHY4">← SD-Lab · PHY4</a>
+ <header>
+ <div class="brand"><span class="eyebrow">PHY4-28 · 4F Advanced Research · 물리</span><span class="ver">v2026-12-17</span></div>
+ <h1>라벨이 지워진 다이오드 셋, 어느 것으로 정류할까</h1>
+ <p class="lede">Fellow, 검은 튜브로 감싸 겉모습으로는 구별할 수 없는 부품 X·Y·Z가 있어요. 셋 다 한쪽으로만 전류를 잘 흘리는 다이오드지만 종류가 서로 달라요. 전압과 전류를 재서 어떤 다이오드인지 가려내고, 그중 하나로 교류를 직류로 바꾸는 정류 회로를 꾸며 보세요. 무엇으로 재느냐, 전압계를 어디에 대느냐에 따라 그래프가 달라져요. 여기서 세운 설계를 들고 키트 실험으로 넘어가면 됩니다.</p>
+ </header>
+ <ol class="steps" id="steps"><li>준비물</li><li>실험 설계</li><li>실험</li><li>결과 분석</li></ol>
+ <div class="topnav">
+ <button class="btn ghost" id="navBack">← 이전 단계</button>
+ <button class="btn ghost" id="navReset">처음부터 다시</button>
+ </div>
+ <div class="layout">
+ <main id="app"></main>
+ <aside class="nb" id="nb" aria-label="실험 기록지">
+ <div class="nb-head"><div><span class="eyebrow">실험 기록지</span><h3 id="nbdate"></h3></div><button class="btn ghost sm nbclose" id="nbclose">닫기</button></div>
+ <div id="nbdyn" style="display:flex;flex-direction:column;gap:14px"></div>
+ <section class="memo-in">
+ <label class="fine" for="memo">메모 · 관찰한 것, 고민한 것, 바꾸고 싶은 것</label>
+ <textarea id="memo" placeholder="예: Y는 0.1 V도 안 돼서 전류가 흐른다. 역방향에서도 수십 µA가 흐른다."></textarea>
+ <button class="btn" id="memoAdd">메모 남기기</button>
+ </section>
+ </aside>
+ </div>
+ <button class="btn nbtoggle" id="nbtoggle">기록지 열기</button>
+ <footer class="sdfoot"><span class="std"><svg style="height:20px;width:auto;display:block" xmlns="http://www.w3.org/2000/svg" width="16" height="16" aria-label="과학자의 서랍 심볼" role="img" viewBox="0 0 16 16"><title>과학자의 서랍 심볼</title><!--! Science Drawer / 과학자의 서랍 symbol, final 2026-10-27: drawer front + brass cup pull + reagent droplet. 16-unit grid.--><rect width="16" height="16" fill="#0F1A2D" rx="3.5"/><path fill="#FFF" d="M2.35 7h11.3c.33 0 .6.27.6.6v5.3a.6.6 0 0 1-.6.6H2.35a.6.6 0 0 1-.6-.6V7.6c0-.33.27-.6.6-.6"/><path fill="#D4A23A" d="M5.5 9.3h5v.6c0 1.08-1.12 1.95-2.5 1.95s-2.5-.87-2.5-1.95ZM8 .9c.21 2.12 1.15 2.81 1.15 3.85 0 .64-.51 1.15-1.15 1.15s-1.15-.51-1.15-1.15c0-1.04.94-1.73 1.15-3.85"/></svg></span><span class="rev"><!--SYMBOL-REV--></span><span>과학자의 서랍</span></footer>
+</div>
+<script>
+(function(){
+"use strict";
+/* ---------- 모형 (식·상수와 근거는 검수 요청문. 교재를 읽지 못해 아래 소자 값은 모두 '자료 외 값') ----------
+ 다이오드(쇼클리 식): I = Iₛ[exp(Vj/(n·V_T)) − 1] + Vj/R_sh, 단자 전압 V = Vj + I·R_s, V_T = kT/q = 25.69 mV(25 °C).
+ 온도: 같은 전류에서 Vj가 tc(mV/K)만큼 내려감. 소자 온도 상승 ΔT = R_th·P·(1 − e^(−t/τ)).
+  규소 정류(1N4001급): Iₛ 14 nA, n 1.98, R_s 0.034 Ω, tc −2.0 mV/K → 1 mA에서 약 0.57 V
+  쇼트키(1N5817급): Iₛ 31.7 µA, n 1.37, R_s 0.05 Ω, 누설 R_sh 2 MΩ, tc −1.5 mV/K → 1 mA에서 약 0.12 V
+  빨간 LED: Iₛ 3.2×10⁻¹⁷ A, n 2.0, R_s 10 Ω, tc −1.8 mV/K → 1 mA 1.61 V, 20 mA 1.95 V. 역전압 정격 5 V, 60 mA 넘으면 끊어짐
+ 직류 측정 회로: 전원(0–15 V, 전류 제한 1 A) → 보호 저항 → 전류계 → 부품. 전압계(10 MΩ)는 부품에만 또는 부품+전류계에.
+  전류계 자동 범위: 400 µA 미만 분로 100 Ω·분해능 0.1 µA, 40 mA 미만 1.5 Ω·0.01 mA, 그 위 1.5 Ω·0.1 mA, 퓨즈 0.44 A.
+  전압계 자동 범위: 0.4 V 미만 0.1 mV, 4 V 미만 1 mV, 그 위 10 mV. 이득 오차 ±0.3 %, 마지막 자리 ±1.
+ XY 측정: 함수 발생기(출력 저항 50 Ω) → 감지 저항 → 부품, 오실로스코프 8비트(한 눈금 25단계).
+ 정류: C·dV/dt = i − V/R_L, i는 u − i·R_src − m·V_d(i) = V 를 이분법으로 풂(m = 1 반파, 2 브리지). 오일러, 주기당 400걸음. */
+const VT=0.025693;
+const DEV={
+ SI:{name:'규소 정류 다이오드',Is:14e-9,n:1.98,Rs:0.034,Rsh:1e10,tc:-0.0020,Rth:100,tau:8,imax:1.0,vrr:50},
+ SCH:{name:'쇼트키 다이오드',Is:31.7e-6,n:1.37,Rs:0.05,Rsh:2e6,tc:-0.0015,Rth:100,tau:8,imax:1.0,vrr:20},
+ LED:{name:'발광 다이오드(빨강)',Is:3.2e-17,n:2.0,Rs:10,Rsh:1e11,tc:-0.0018,Rth:300,tau:5,imax:0.06,vrr:5}
+};
+/* 소자 좌표의 전류(접합 전압 vj, 온도 상승 dT) */
+function devI(d,vj,dT){const x=(vj-d.tc*dT)/(d.n*VT);return d.Is*(Math.exp(Math.min(x,200))-1)+vj/d.Rsh;}
+/* 순방향 전류 i(≥0)에서 단자 전압 */
+function devV(d,i){return d.n*VT*Math.log(i/d.Is+1)+i*d.Rs;}
+
+/* 직류 회로 풀기. s=+1 순방향으로 꽂음, −1 거꾸로. vm: 'part' | 'both'. 반환은 회로 기준(전원 + 쪽에서 본 값) */
+function solveDC(d,s,Vset,Rext,RA,vm,dT,ilimit){
+ const Rv=1e7;
+ const f=vjc=>{
+  const Ic=s*devI(d,s*vjc,dT);
+  const Vd=vjc+Ic*d.Rs;
+  const Iam=Ic+(vm==='part'?Vd/Rv:0);
+  const Vam=Vd+Iam*RA;
+  const Itot=Iam+(vm==='both'?Vam/Rv:0);
+  return {Ic,Vd,Iam,Vam,Itot,tot:Vam+Itot*Rext};
+ };
+ let lo=-Vset-1,hi=Vset+1,r;
+ for(let k=0;k<90;k++){const m=(lo+hi)/2;r=f(m);if(r.tot>Vset)hi=m;else lo=m;}
+ r=f((lo+hi)/2);r.cc=false;r.Vout=Vset;
+ if(r.Itot>ilimit){
+  lo=-Vset-1;hi=Vset+1;
+  for(let k=0;k<90;k++){const m=(lo+hi)/2;const q=f(m);if(q.Itot>ilimit)hi=m;else lo=m;}
+  r=f((lo+hi)/2);r.cc=true;r.Vout=r.tot;
+ }
+ return r;
+}
+
+/* 정류 회로 시뮬레이션 */
+function simRect(d,cfg){
+ const {A,f,C,RL,topo,s,capRev,gndFault}=cfg;
+ const Rsrc=50, w=2*Math.PI*f, N=400, dt=1/(f*N), P=16, keep=3;
+ const m=(topo==='bridge'&&!gndFault)?2:1;
+ const solveI=(u,Vo,Rload)=>{ // u − i·Rsrc − m·Vd(i) − Vo − i·Rload = 0, i ≥ 0
+  if(u-Vo<=0)return 0;
+  let lo=0,hi=(u-Vo)/(Rsrc+(Rload||0));
+  if(u-Vo-m*devV(d,1e-12)<=0)return 0;
+  for(let k=0;k<60;k++){const i=(lo+hi)/2;const g=u-i*Rsrc-m*devV(d,i)-Vo-i*(Rload||0);if(g>0)lo=i;else hi=i;}
+  return (lo+hi)/2;
+ };
+ const Rleak=capRev&&C>0?25:Infinity;
+ // 시작값: 봉우리에서 출력 근사
+ let Vo=0;
+ if(C>0){const ip=Math.max(0,(A-m*0.4))/(RL+Rsrc);Vo=Math.max(0,A-m*devV(d,Math.max(ip,1e-9))-ip*Rsrc);if(capRev)Vo=0;}
+ const T=[],VIN=[],VOUT=[],ID=[];
+ let ipk=0,maxRev=0,clampI=0,ilsum=0,cnt=0;
+ for(let k=0;k<P*N;k++){
+  const t=k*dt, vs=A*Math.sin(w*t);
+  let u, vin;
+  if(topo==='half'||gndFault)u=Math.max(vs,0);else u=Math.abs(vs);
+  let i;
+  if(C>0){i=solveI(u,Vo,0);}
+  else{i=solveI(u,0,RL);Vo=i*RL;}
+  if(topo==='half'||gndFault){
+   if(vs>=0)vin=vs-i*Rsrc;
+   else if(gndFault){ // 발생기 접지와 부하 −가 이어져 아래 다이오드 하나가 발생기 음의 반주기를 단락
+    let lo=0,hi=-vs/Rsrc;for(let q=0;q<60;q++){const ii=(lo+hi)/2;if(-vs-ii*Rsrc-devV(d,ii)>0)lo=ii;else hi=ii;}
+    const ic=(lo+hi)/2;vin=-(devV(d,ic));if(k>=(P-keep)*N)clampI=Math.max(clampI,ic);
+   } else vin=vs;
+  } else vin=vs-Math.sign(vs)*i*Rsrc;
+  if(C>0){Vo+=dt*(i-Vo/RL-Vo/Rleak)/C;}
+  if(k>=(P-keep)*N){
+   T.push(t);VIN.push(s*vin);VOUT.push(s*Vo);ID.push(i);
+   ipk=Math.max(ipk,i);ilsum+=i;cnt++;
+   const rev=(topo==='half'||gndFault)?(Vo-vs):Vo;
+   maxRev=Math.max(maxRev,rev);
+  }
+ }
+ const mean=VOUT.reduce((a,b)=>a+b,0)/VOUT.length;
+ const vmax=Math.max(...VOUT),vmin=Math.min(...VOUT);
+ const acr=Math.sqrt(VOUT.reduce((a,b)=>a+(b-mean)**2,0)/VOUT.length);
+ return {T,VIN,VOUT,ID,mean,vmax,vmin,pp:vmax-vmin,acr,ipk,maxRev,clampI,iavgD:ilsum/cnt};
+}
+
+const $=(s,el=document)=>el.querySelector(s);
+const $$=(s,el=document)=>[...el.querySelectorAll(s)];
+const app=$('#app');
+const rnd=Math.random;
+const gauss=()=>{let u=0,v=0;while(!u)u=rnd();while(!v)v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
+const uni=(a,b)=>a+(b-a)*rnd();
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fx=(n,d=1)=>Number(n).toFixed(d);
+const shuffle=a=>{const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;};
+const sig=(v,n=3)=>{if(!isFinite(v))return '—';if(v===0)return '0';const d=Math.max(0,n-1-Math.floor(Math.log10(Math.abs(v))));return v.toFixed(Math.min(d,7));};
+const fmtI=i=>{const a=Math.abs(i);if(a<1e-3)return `${fx(i*1e6,1)} µA`;return `${sig(i*1e3,4)} mA`;};
+const fmtSci=v=>{if(!isFinite(v)||v<=0)return '—';const e=Math.floor(Math.log10(v));const m=v/10**e;return `${fx(m,2)}×10<sup>${e}</sup>`;};
+const nice125=x=>{const e=Math.floor(Math.log10(x));const f=x/10**e;const n=f<=1?1:f<=2?2:f<=5?5:10;return n*10**e;};
+
+/* ---------- 준비물 ---------- */
+const TOOLS=[
+ {id:'psu',name:'직류 전원 장치',spec:'0–15 V · 전류 제한 1 A',sh:'bench'},
+ {id:'fg',name:'함수 발생기',spec:'사인파 · 진폭 10 V까지 · 출력 저항 50 Ω',sh:'bench'},
+ {id:'dmm1',name:'디지털 멀티미터 ①',spec:'전압 · 전류 · AC/DC',sh:'bench'},
+ {id:'dmm2',name:'디지털 멀티미터 ②',spec:'전압 · 전류 · AC/DC',sh:'bench'},
+ {id:'osc',name:'2채널 오실로스코프',spec:'8비트 · XY 모드',sh:'bench'},
+ {id:'galv',name:'검류계',spec:'가운데 0 · 눈금 값 없음',sh:'bench'},
+ {id:'tap',name:'220 V 멀티탭',spec:'가정용 콘센트',sh:'bench'},
+ {id:'parts',name:'부품 X · Y · Z',spec:'검은 튜브로 감싼 2단자 · 각 4개',sh:'drawer'},
+ {id:'prot',name:'보호·감지 저항 세트',spec:'100 Ω · 470 Ω · 1 kΩ · 10 kΩ',sh:'drawer'},
+ {id:'load',name:'부하 저항 세트',spec:'220 Ω · 470 Ω · 1 kΩ (1 W)',sh:'drawer'},
+ {id:'caps',name:'전해 축전기 세트',spec:'10 · 100 · 470 · 1000 µF · 25 V',sh:'drawer'},
+ {id:'board',name:'브레드보드와 집게 전선',spec:'부품 잇기',sh:'drawer'},
+ {id:'coil',name:'에나멜선 코일',spec:'200회 감음',sh:'drawer'},
+ {id:'bulb',name:'꼬마전구와 소켓',spec:'2.5 V 0.3 A',sh:'drawer'},
+ {id:'bat9',name:'9 V 건전지',spec:'스냅 단자',sh:'drawer'}
+];
+const ICONS={
+ psu:'<rect x="6" y="12" width="36" height="26" rx="3" class="m"/><rect x="10" y="16" width="16" height="9" rx="1" fill="var(--lcd)" stroke="none"/><circle cx="34" cy="20" r="3.5"/><circle cx="14" cy="32" r="2" class="p"/><circle cx="24" cy="32" r="2" class="n"/><rect x="6" y="12" width="36" height="26" rx="3"/>',
+ fg:'<rect x="5" y="12" width="38" height="24" rx="3" class="m"/><rect x="5" y="12" width="38" height="24" rx="3"/><path d="M10 24c3-8 6-8 9 0s6 8 9 0"/><circle cx="36" cy="24" r="3.5"/>',
+ dmm1:'<rect x="13" y="5" width="22" height="38" rx="4" class="f"/><rect x="13" y="5" width="22" height="38" rx="4"/><rect x="17" y="9" width="14" height="8" rx="1" fill="var(--lcd)" stroke="none"/><circle cx="24" cy="27" r="5"/><circle cx="18" cy="38" r="1.6" class="p"/><circle cx="30" cy="38" r="1.6" class="n"/>',
+ osc:'<rect x="5" y="9" width="38" height="30" rx="3" class="m"/><rect x="5" y="9" width="38" height="30" rx="3"/><rect x="9" y="13" width="22" height="18" rx="1" fill="var(--lcd)" stroke="none"/><path d="M10 25l4-6 4 9 4-8 4 5 4-3" stroke="var(--lcd-ink)"/><circle cx="37" cy="17" r="2"/><circle cx="37" cy="25" r="2"/>',
+ galv:'<rect x="7" y="12" width="34" height="26" rx="3" class="f"/><rect x="7" y="12" width="34" height="26" rx="3"/><path d="M12 30a12 12 0 0 1 24 0"/><path d="M24 31l5-9"/>',
+ tap:'<rect x="5" y="18" width="34" height="13" rx="3" class="m"/><rect x="5" y="18" width="34" height="13" rx="3"/><circle cx="14" cy="24.5" r="3"/><circle cx="28" cy="24.5" r="3"/><path d="M39 24.5h5"/>',
+ parts:'<rect x="9" y="10" width="7" height="22" rx="3" fill="var(--ink)" stroke="none"/><rect x="21" y="10" width="7" height="22" rx="3" fill="var(--ink)" stroke="none"/><rect x="33" y="10" width="7" height="22" rx="3" fill="var(--ink)" stroke="none"/><path d="M12.5 32v8M24.5 32v8M36.5 32v8M12.5 10V5M24.5 10V5M36.5 10V5"/>',
+ prot:'<path d="M4 24h8"/><rect x="12" y="19" width="24" height="10" rx="4" class="f"/><rect x="12" y="19" width="24" height="10" rx="4"/><path d="M36 24h8"/><path d="M18 19v10M24 19v10" stroke="var(--pos)"/><path d="M30 19v10" stroke="var(--glow)"/>',
+ load:'<path d="M4 24h7"/><rect x="11" y="17" width="26" height="14" rx="2" class="m"/><rect x="11" y="17" width="26" height="14" rx="2"/><path d="M37 24h7"/>',
+ caps:'<rect x="16" y="8" width="16" height="26" rx="4" class="f"/><rect x="16" y="8" width="16" height="26" rx="4"/><path d="M27 10v22" stroke="var(--ink)" stroke-width="3"/><path d="M21 34v8M27 34v5"/>',
+ board:'<rect x="6" y="12" width="36" height="24" rx="2" class="f"/><rect x="6" y="12" width="36" height="24" rx="2"/><path d="M11 18h26M11 30h26" stroke-dasharray="1 3"/><path d="M9 40c8 6 18-4 30 2" stroke="var(--pos)"/>',
+ coil:'<path d="M8 24c0-6 4-6 4 0s4 6 4 0 4-6 4 0 4 6 4 0 4-6 4 0 4 6 4 0 4-6 4 0"/>',
+ bulb:'<circle cx="24" cy="19" r="10" class="g"/><circle cx="24" cy="19" r="10"/><rect x="19" y="29" width="10" height="9" rx="1" class="m"/><path d="M19 32h10M19 35h10"/>',
+ bat9:'<rect x="12" y="12" width="24" height="30" rx="2" class="m"/><rect x="12" y="12" width="24" height="30" rx="2"/><rect x="16" y="7" width="5" height="5"/><rect x="27" y="7" width="5" height="5"/>'
+};
+ICONS.dmm2=ICONS.dmm1;
+const ico=(id,cls='ico')=>`<svg class="${cls}" viewBox="0 0 48 48" aria-hidden="true">${ICONS[id]||''}</svg>`;
+
+/* ---------- 상태 ---------- */
+const PARTS=['X','Y','Z'];
+const RES_OPTS=[100,470,1000,10000];
+let S;
+function fresh(){
+ const types=shuffle(['SI','SCH','LED']);
+ const parts={};PARTS.forEach((k,i)=>parts[k]={type:types[i],fwd:rnd()<.5?'A':'B',burned:false,spare:3});
+ S={step:0,tools:new Set(),checked:false,checkNotes:[],
+  design:{method:null,prot:470,vm:'part',wait:'now',plan:'lin',rev:'yes',rep:1,hyp:'',why:'',rectPick:''},
+  parts,fuse:true,gV:uni(-.003,.003),gI:uni(-.003,.003),
+  rec:[],rect:[],tab:'dc',
+  dc:{part:'X',pol:'A',vset:0},
+  xy:{part:'X',pol:'A',A:5,ydiv:.5,inv:false,last:null},
+  rc:{part:'X',ori:'A',topo:'half',C:0,capPol:'ok',RL:470,A:8,f:60,gnd:'diff',cpl:'DC',last:null},
+  an:{fwd:{X:'A',Y:'A',Z:'A'},lo:1e-5,hi:1e-2,sel:'X',guess:{X:'',Y:'',Z:''},revealed:false,rsel:null},
+  ans:['','','','',''],memos:[],t0:Date.now(),log:[]};
+}
+fresh();
+const has=id=>S.tools.has(id);
+const canDC=()=>has('psu')&&has('dmm1')&&has('dmm2');
+const canXY=()=>has('fg')&&has('osc')&&has('prot');
+const canRect=()=>has('fg')&&has('load')&&(has('dmm1')||has('dmm2')||has('osc'));
+const nDMM=()=>(has('dmm1')?1:0)+(has('dmm2')?1:0);
+const now=()=>{const s=Math.round((Date.now()-S.t0)/1000);return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;};
+function logE(t){S.log.push({t:now(),txt:t});}
+const protR=()=>has('prot')?S.design.prot:0;
+const ohm=r=>r===0?'없음':r>=1000?`${r/1000} kΩ`:`${r} Ω`;
+
+/* ---------- 측정 ---------- */
+const OPEN={Is:0,n:1,Rs:0,Rsh:1e14,tc:0};
+function devOf(k){const p=S.parts[k];return p.burned?OPEN:DEV[p.type];}
+function sOf(k,pol){return pol===S.parts[k].fwd?1:-1;}
+function trueDC(k,pol,V,tRead){
+ const d=devOf(k),s=sOf(k,pol),Rext=protR()+0.1,vm=S.design.vm;
+ const RAopen=1e12;
+ const run=(RA,dT)=>solveDC(d,s,V,Rext,RA,vm,dT,1.0);
+ let dT=0,r,rng;
+ for(let it=0;it<4;it++){
+  if(!S.fuse){r=run(RAopen,dT);rng='mA';}
+  else{
+   r=run(1.5,dT);rng=Math.abs(r.Iam)<4e-4?'uA':'mA';
+   if(rng==='uA'){const r2=run(100,dT);if(Math.abs(r2.Iam)<4e-4)r=r2;else rng='mA';}
+  }
+  const D=DEV[S.parts[k].type];
+  dT=D.Rth*Math.abs(r.Ic*r.Vd)*(1-Math.exp(-tRead/D.tau));
+ }
+ r.rng=rng;r.dT=dT;r.s=s;return r;
+}
+function qnt(v,res){return Math.round(v/res)*res;}
+function measureDC(k,pol,V){
+ const tRead=S.design.wait==='now'?1:10;
+ const Vn=Math.max(0,V+gauss()*0.0005);
+ let r=trueDC(k,pol,Vn,tRead);
+ const ev=[];
+ if(S.fuse&&Math.abs(r.Iam)>0.44){S.fuse=false;ev.push('전류계 퓨즈가 끊어졌어요(0.44 A 넘음). 멀티미터 ②의 퓨즈를 갈아야 해요.');r=trueDC(k,pol,Vn,tRead);}
+ const p=S.parts[k],D=DEV[p.type];
+ if(!p.burned&&p.type==='LED'&&r.s*r.Ic>D.imax){p.burned=true;ev.push(`부품 ${k}에서 탁 소리가 나고 전류가 끊겼어요. 정격보다 큰 전류가 흘러 망가졌어요.`);r=trueDC(k,pol,Vn,tRead);}
+ if(!p.burned&&p.type==='LED'&&r.s<0&&Math.abs(r.Vd)>D.vrr)ev.push(`부품 ${k}의 양 끝에 역방향으로 ${fx(Math.abs(r.Vd),1)} V가 걸렸어요. 이 부품이 견디는 역전압을 넘었을 수 있어요.`);
+ if(r.cc)ev.push('전원 장치가 전류 제한(1 A)에 걸려 CC 표시가 켜졌어요. 설정한 전압이 그대로 나가지 않아요.');
+ if(r.dT>15)ev.push(`부품 ${k}가 손으로 만지기 힘들 만큼 뜨거워졌어요(약 ${fx(25+r.dT,0)} °C).`);
+ const Vt=S.design.vm==='part'?r.Vd:r.Vam;
+ const av=Math.abs(Vt),vres=av<0.4?1e-4:av<4?1e-3:1e-2;
+ const Vread=qnt(Vt*(1+S.gV)+uni(-1,1)*vres*0.8,vres);
+ const ai=Math.abs(r.Iam),ires=r.rng==='uA'?1e-7:ai<0.04?1e-5:1e-4;
+ const Iread=S.fuse?qnt(r.Iam*(1+S.gI)+uni(-1,1)*ires*0.8,ires):0;
+ return {Vread,Iread,rng:r.rng,cc:r.cc,Vout:r.Vout,ev};
+}
+function vsetFor(k,pol,target){ // 전류계를 보며 맞추는 조작을 흉내: 목표 전류가 되는 전원 전압
+ let lo=0,hi=15;
+ for(let i=0;i<40;i++){const m=(lo+hi)/2;const r=trueDC(k,pol,m,1);if(Math.abs(r.Iam)<target)lo=m;else hi=m;}
+ return Math.round(((lo+hi)/2)*100)/100;
+}
+
+/* ---------- SVG 그래프 ---------- */
+function ticks(a,b,n=5){const st=nice125((b-a)/n||1);const t=[];for(let v=Math.ceil(a/st)*st;v<=b+st*1e-9;v+=st)t.push(+v.toFixed(10));return {t,st};}
+function plot(opt){
+ const W=560,H=330,ml=58,mr=14,mt=14,mb=44;
+ let {xs,ys,series,xlab,ylab,lines=[],xr,yr,hlines=[]}=opt;
+ const allx=[],ally=[];series.forEach(s=>s.pts.forEach(p=>{allx.push(p[0]);ally.push(p[1]);}));
+ if(!xr){let a=Math.min(...allx),b=Math.max(...allx);if(!isFinite(a)){a=0;b=1;}if(a===b){a-=1;b+=1;}const pd=(b-a)*.06;xr=[a-pd,b+pd];}
+ if(!yr){let a=Math.min(...ally),b=Math.max(...ally);if(!isFinite(a)){a=0;b=1;}if(a===b){a-=1;b+=1;}const pd=(b-a)*.08;yr=[a-pd,b+pd];}
+ const X=v=>ml+(v-xr[0])/(xr[1]-xr[0])*(W-ml-mr),Y=v=>H-mb-(v-yr[0])/(yr[1]-yr[0])*(H-mt-mb);
+ const tx=ticks(xr[0],xr[1],6),ty=ticks(yr[0],yr[1],5);
+ const fmt=(v,st)=>{const d=Math.max(0,-Math.floor(Math.log10(st)));return v.toFixed(Math.min(d,4));};
+ let g=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(ylab)} 그래프"><rect x="${ml}" y="${mt}" width="${W-ml-mr}" height="${H-mt-mb}" fill="var(--surface-2)" stroke="var(--line)"/>`;
+ tx.t.forEach(v=>{g+=`<line x1="${X(v)}" x2="${X(v)}" y1="${mt}" y2="${H-mb}" stroke="var(--rule)"/><text x="${X(v)}" y="${H-mb+16}" font-size="11" text-anchor="middle" fill="var(--muted)" font-family="var(--f-mono)">${fmt(v,tx.st)}</text>`;});
+ ty.t.forEach(v=>{g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${ml-6}" y="${Y(v)+4}" font-size="11" text-anchor="end" fill="var(--muted)" font-family="var(--f-mono)">${fmt(v,ty.st)}</text>`;});
+ if(xr[0]<0&&xr[1]>0)g+=`<line x1="${X(0)}" x2="${X(0)}" y1="${mt}" y2="${H-mb}" stroke="var(--muted)"/>`;
+ if(yr[0]<0&&yr[1]>0)g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--muted)"/>`;
+ hlines.forEach(h=>{g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(h.y)}" y2="${Y(h.y)}" stroke="${h.c}" stroke-dasharray="5 4"/><text x="${W-mr-4}" y="${Y(h.y)-5}" font-size="11" text-anchor="end" fill="${h.c}">${esc(h.label)}</text>`;});
+ g+=`<clipPath id="cp${opt.id}"><rect x="${ml}" y="${mt}" width="${W-ml-mr}" height="${H-mt-mb}"/></clipPath><g clip-path="url(#cp${opt.id})">`;
+ lines.forEach(l=>{g+=`<line x1="${X(l.x1)}" y1="${Y(l.y1)}" x2="${X(l.x2)}" y2="${Y(l.y2)}" stroke="${l.c}" stroke-width="2"${l.dash?' stroke-dasharray="6 4"':''}/>`;});
+ series.forEach(s=>{
+  if(s.path){g+=`<polyline fill="none" stroke="${s.c}" stroke-width="1.6" points="${s.pts.map(p=>`${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(' ')}"/>`;}
+  else s.pts.forEach((p,i)=>{const dim=s.dim&&s.dim[i];g+=s.shape==='sq'?`<rect x="${X(p[0])-3.5}" y="${Y(p[1])-3.5}" width="7" height="7" fill="${dim?'none':s.c}" stroke="${s.c}"/>`:`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="3.6" fill="${dim?'none':s.c}" stroke="${s.c}"/>`;});
+ });
+ g+=`</g><text x="${(ml+W-mr)/2}" y="${H-8}" font-size="12" text-anchor="middle" fill="var(--ink)">${xlab}</text><text transform="translate(14 ${(mt+H-mb)/2}) rotate(-90)" font-size="12" text-anchor="middle" fill="var(--ink)">${ylab}</text></svg>`;
+ return g;
+}
+const PC={X:'var(--accent)',Y:'var(--pos)',Z:'var(--ok)'};
+
+/* ---------- 공통 렌더 ---------- */
+function chips(name,opts,cur,dis={}){return `<div class="chips" role="group">${opts.map(o=>`<button class="chip${o.t?' txt':''}" data-k="${name}" data-v="${esc(o.v)}" aria-pressed="${String(o.v)===String(cur)}"${dis[o.v]?' disabled':''}>${esc(o.l)}</button>`).join('')}</div>`;}
+function bindChips(root,fn){$$('.chip[data-k]',root).forEach(b=>b.onclick=()=>{fn(b.dataset.k,b.dataset.v);});}
+const STEPN=['준비물','실험 설계','실험','결과 분석'];
+function renderSteps(){$$('#steps li').forEach((li,i)=>{li.className=i===S.step?'on':i<S.step?'done':'';li.setAttribute('aria-current',i===S.step?'step':'false');});$('#navBack').disabled=S.step===0;}
+function go(n){S.step=n;render();window.scrollTo({top:0,behavior:'smooth'});}
+function render(){renderSteps();[step1,step2,step3,step4][S.step]();renderNB();}
+
+/* ---------- 1. 준비물 ---------- */
+function step1(){
+ const shelf=(sh,title,sub)=>`<div class="shelf"><div class="shelf-title"><h3>${title}</h3><span class="fine">${sub}</span></div><div class="items">${TOOLS.filter(t=>t.sh===sh).map(t=>`<button class="item" data-id="${t.id}" aria-pressed="${has(t.id)}">${ico(t.id)}<div><b>${t.name}</b><span>${t.spec}</span></div></button>`).join('')}</div></div>`;
+ app.innerHTML=`<section class="panel"><h2>실험대에 올릴 것을 고르세요</h2>
+ <p class="help">부품 X·Y·Z는 모두 다이오드예요. 하지만 종류가 서로 달라요. 셋을 가려내는 측정과 정류 회로 실험에 필요한 것만 골라 보세요. 필요 없는 물품도 섞여 있어요.</p>
+ ${shelf('bench','기구 선반','전원·계기')}${shelf('drawer','부품 서랍','소자·재료')}
+ <div class="row"><button class="btn ghost" id="chk">준비물 점검</button><span class="fine">${S.tools.size}개 골랐어요</span></div>
+ <ul class="notes" id="cnotes">${S.checked?S.checkNotes.map(n=>`<li class="${n.c}">${n.t}</li>`).join(''):''}</ul>
+ <div class="row end"><button class="btn" id="next"${S.checked&&!S.checkNotes.some(n=>n.c==='block')?'':' disabled'}>실험 설계로</button></div></section>`;
+ $$('.item',app).forEach(b=>b.onclick=()=>{const id=b.dataset.id;S.tools.has(id)?S.tools.delete(id):S.tools.add(id);S.checked=false;render();});
+ $('#chk').onclick=()=>{S.checkNotes=checkTools();S.checked=true;logE(`준비물 점검: ${[...S.tools].map(id=>TOOLS.find(t=>t.id===id).name).join(', ')||'없음'}`);render();};
+ $('#next').onclick=()=>{fixDesign();go(1);};
+}
+function checkTools(){
+ const n=[];
+ if(has('tap'))n.push({c:'block',t:'220 V 멀티탭은 내려놓으세요. 가정용 전원을 다이오드 회로에 바로 이으면 감전·화재 위험이 있어요. 이 실험의 교류는 함수 발생기로만 만들어요.'});
+ if(!has('parts'))n.push({c:'block',t:'가려낼 부품 X·Y·Z가 없어요.'});
+ if(!has('board'))n.push({c:'block',t:'부품을 이을 브레드보드와 집게 전선이 없어요.'});
+ if(!canDC()&&!canXY())n.push({c:'block',t:'부품의 전압–전류 관계를 잴 방법이 없어요. (직류 전원 + 멀티미터 두 대) 또는 (함수 발생기 + 오실로스코프 + 저항 세트)가 필요해요.'});
+ if(has('psu')&&nDMM()===1)n.push({c:'note',t:'멀티미터가 한 대뿐이라 전압과 전류를 동시에 읽을 수 없어요. 직류 점 측정은 두 대가 있어야 해요.'});
+ if(!has('prot'))n.push({c:'note',t:'보호 저항 없이 부품에 전원을 대면 전류를 막아 줄 것이 없어요. 그래도 진행할 수는 있어요.'});
+ if(!has('fg'))n.push({c:'note',t:'함수 발생기가 없으면 교류를 만들 수 없어 정류 회로 실험을 못 해요.'});
+ else if(!has('load'))n.push({c:'note',t:'부하 저항이 없으면 정류 회로의 출력을 받을 곳이 없어요. 정류 실험을 못 해요.'});
+ if(has('fg')&&!has('caps'))n.push({c:'note',t:'축전기가 없으면 정류한 출력을 고르게 만들 수 없어요.'});
+ if(has('fg')&&!has('osc'))n.push({c:'note',t:'오실로스코프가 없으면 파형을 볼 수 없어요. 맥동은 멀티미터의 AC 전압(실효값)으로만 어림해요.'});
+ ['galv','coil','bulb','bat9'].filter(has).forEach(id=>n.push({c:'',t:`${TOOLS.find(t=>t.id===id).name}은(는) 이번 실험에 쓰지 않아도 돼요.`}));
+ if(!n.some(x=>x.c==='block'))n.push({c:'',t:'점검 끝. 실험 설계로 넘어갈 수 있어요.'});
+ return n;
+}
+function fixDesign(){
+ const d=S.design;
+ const ms=[];if(canDC())ms.push('dc');if(canXY())ms.push('xy');
+ if(!d.method||(d.method==='dc'&&!canDC())||(d.method==='xy'&&!canXY())||(d.method==='both'&&!(canDC()&&canXY())))d.method=ms[0];
+ if(!has('prot'))d.prot=0;else if(d.prot===0&&d.method!=='dc')d.prot=470;
+}
+
+/* ---------- 2. 설계 ---------- */
+function step2(){
+ const d=S.design;
+ const mOpts=[{v:'dc',l:'직류 점 측정 (멀티미터 두 대)',t:1},{v:'xy',l:'XY 모드 (함수 발생기 + 오실로스코프)',t:1},{v:'both',l:'둘 다',t:1}];
+ const dis={dc:!canDC(),xy:!canXY(),both:!(canDC()&&canXY())};
+ const pOpts=(has('prot')?RES_OPTS:[]).map(r=>({v:r,l:ohm(r)}));pOpts.push({v:0,l:'없음',t:1});
+ const usesDC=d.method!=='xy';
+ app.innerHTML=`<section class="panel"><h2>실험을 설계하세요</h2>
+ <p class="help">조작 변인은 부품 양 끝의 전압(전원 전압으로 조절), 종속 변인은 전류예요. 정류 회로의 조건은 실험 단계에서 바꿔 가며 정해요. 잘못된 설계도 막지 않아요. 결과에서 드러나요.</p>
+ <div class="field"><h3>측정 방법</h3><p class="help">점 측정은 느리지만 아주 작은 전류(µA)까지 읽어요. XY 모드는 곡선 전체를 한 번에 보지만 오실로스코프는 한 눈금을 25단계로만 나눠요.</p>${chips('method',mOpts,d.method,dis)}</div>
+ <div class="field"><h3>보호 저항${d.method!=='dc'?' (XY 모드에서는 감지 저항)':''}</h3><p class="help">전원과 부품 사이에 직렬로 넣어요. 클수록 큰 전류까지 가기 어렵고, 작을수록 전류가 금방 커져요.</p>${chips('prot',pOpts,d.prot,d.method!=='dc'?{0:true}:{})}</div>
+ ${usesDC?`<div class="field"><h3>전압계를 어디에 댈까요</h3><p class="help">전류계(멀티미터 ②)는 부품과 직렬로 들어가요. 전압계(멀티미터 ①)의 두 집게를 어디에 물릴지 정하세요.</p>${chips('vm',[{v:'part',l:'부품 양 끝에만',t:1},{v:'both',l:'부품과 전류계를 함께 묶은 양 끝에',t:1}],d.vm)}</div>
+ <div class="field"><h3>전원 전압을 어떻게 올릴까요</h3>${chips('plan',[{v:'lin',l:'전원 전압을 0.25 V씩 일정하게',t:1},{v:'log',l:'전류가 두 배씩 늘도록 맞춰 가며',t:1}],d.plan)}<p class="help">실험 중에 직접 값을 넣어 바꿀 수도 있어요.</p></div>
+ <div class="field"><h3>언제 읽을까요</h3>${chips('wait',[{v:'now',l:'전압을 바꾸자마자',t:1},{v:'10',l:'10초 기다렸다가',t:1}],d.wait)}</div>
+ <div class="field"><h3>반복</h3>${chips('rep',[1,2,3].map(v=>({v,l:`한 점에 ${v}번`,t:1})),d.rep)}</div>
+ <div class="field"><h3>역방향도 잴까요</h3>${chips('rev',[{v:'yes',l:'예, 부품을 뒤집어서도 잰다',t:1},{v:'no',l:'아니요, 전류가 잘 흐르는 쪽만',t:1}],d.rev)}</div>`:''}
+ <div class="field"><h3>가설</h3><label class="help" for="hyp">세 부품의 차이가 전압–전류 그래프의 어디에서 드러날지, 정류기로는 어떤 부품이 나을지 써 보세요.</label><textarea id="hyp" placeholder="예: 전류가 흐르기 시작하는 전압이 가장 낮은 부품이 정류기로 좋다. 출력 전압을 덜 깎아 먹기 때문이다.">${esc(d.hyp)}</textarea></div>
+ <div class="field"><h3>설계 이유</h3><label class="help" for="why">위에서 고른 측정 방법·보호 저항·전압계 위치를 고른 까닭을 적어요.</label><textarea id="why" placeholder="예: µA 영역까지 보고 싶어서 점 측정을 골랐다. 전압계는 부품에만 댔다.">${esc(d.why)}</textarea></div>
+ <div class="row end"><button class="btn" id="next"${d.hyp.trim()&&d.why.trim()?'':' disabled'}>설계 확정하고 실험으로</button></div>
+ <p class="fine" id="nmsg">${d.hyp.trim()&&d.why.trim()?'':'가설과 설계 이유를 적으면 넘어갈 수 있어요.'}</p></section>`;
+ bindChips(app,(k,v)=>{d[k]=(k==='prot'||k==='rep')?+v:v;if(k==='method')fixDesign();render();});
+ const upd=()=>{d.hyp=$('#hyp').value;d.why=$('#why').value;const ok=d.hyp.trim()&&d.why.trim();$('#next').disabled=!ok;$('#nmsg').textContent=ok?'':'가설과 설계 이유를 적으면 넘어갈 수 있어요.';};
+ $('#hyp').oninput=upd;$('#why').oninput=upd;
+ $('#next').onclick=()=>{logE(`설계 확정: ${({dc:'점 측정',xy:'XY 모드',both:'점 측정 + XY'})[d.method]}, 보호 저항 ${ohm(protR())}`);go(2);};
+}
+
+/* ---------- 3. 실험 ---------- */
+function step3(){
+ const tabs=[];
+ if(S.design.method!=='xy')tabs.push({v:'dc',l:'① 직류 점 측정'});
+ if(S.design.method!=='dc')tabs.push({v:'xy',l:'① XY 모드'});
+ tabs.push({v:'rc',l:'② 정류 회로'});
+ if(!tabs.some(t=>t.v===S.tab))S.tab=tabs[0].v;
+ app.innerHTML=`<section class="panel">
+ <div class="safety"><b>안전</b> 가정용 220 V 콘센트에는 회로를 잇지 않아요. 보호 저항 없이 다이오드에 전원을 바로 대지 않아요. 전해 축전기는 + 다리(긴 다리)를 높은 전위 쪽에 꽂아요. 거꾸로 꽂으면 뜨거워지고 터질 수 있어요.</div>
+ <div class="tabs" role="tablist">${tabs.map(t=>`<button class="tab" role="tab" data-t="${t.v}" aria-selected="${S.tab===t.v}">${t.l}</button>`).join('')}</div>
+ <div id="tabbody"></div>
+ <div class="row end"><button class="btn" id="next">결과 분석으로</button></div></section>`;
+ $$('.tab',app).forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;render();});
+ ({dc:tabDC,xy:tabXY,rc:tabRC})[S.tab]($('#tabbody'));
+ $('#next').onclick=()=>{logE(`실험 마침: 점 ${S.rec.length}개, 정류 ${S.rect.length}회`);go(3);};
+}
+function partChips(cur){return chips('part',PARTS.map(k=>({v:k,l:`부품 ${k}${S.parts[k].burned?' (망가짐)':''}`,t:1})),cur);}
+function benchSVG(k,pol){
+ const both=S.design.vm==='both';
+ const lead=pol==='A'?['A','B']:['B','A'];
+ return `<svg viewBox="0 0 420 190" role="img" aria-label="측정 회로: 전원, 보호 저항, 전류계, 부품 ${k}, 전압계 위치 ${both?'부품과 전류계 함께':'부품에만'}"><g fill="none" stroke="var(--ink)" stroke-width="2">
+ <path d="M50 160V40h70M170 40h43M257 40h53v40M310 130v30H50"/>
+ <rect x="120" y="30" width="50" height="20" rx="3" fill="var(--tint)"/>
+ <circle cx="235" cy="40" r="22" fill="var(--surface)"/>
+ <rect x="296" y="80" width="28" height="50" rx="5" fill="var(--ink)"/>
+ <path d="${both?'M195 40V14H372V145H310':'M310 66H372V145H310'}" stroke="var(--accent)" stroke-dasharray="5 4"/>
+ <circle cx="372" cy="${both?80:105}" r="15" fill="var(--surface)" stroke="var(--accent)"/>
+ </g>
+ <g font-family="var(--f-mono)" font-size="13" fill="var(--ink)">
+ <circle cx="50" cy="100" r="18" fill="var(--surface)" stroke="var(--ink)" stroke-width="2"/><text x="50" y="96" text-anchor="middle">+</text><text x="50" y="112" text-anchor="middle">−</text>
+ <text x="145" y="66" text-anchor="middle" font-size="11">${ohm(protR())}</text>
+ <text x="235" y="45" text-anchor="middle">A</text>
+ <text x="282" y="92" font-size="12">${lead[0]}</text><text x="282" y="128" font-size="12">${lead[1]}</text>
+ <text x="310" y="110" text-anchor="middle" fill="var(--bg)">${k}</text>
+ <text x="372" y="${both?85:110}" text-anchor="middle" fill="var(--accent)">V</text>
+ </g></svg>`;
+}
+function tabDC(el){
+ const c=S.dc;
+ const m=c.vset!=null?measureDC(c.part,c.pol,c.vset):null;
+ c.lastM=m;
+ const recs=S.rec.filter(r=>r.part===c.part&&r.m==='DMM');
+ const p=S.parts[c.part];
+ el.innerHTML=`<div class="bench"><div class="tray">${benchSVG(c.part,c.pol)}</div>
+ <div class="controls">
+  <div><h3>부품</h3>${partChips(c.part)}</div>
+  <div><h3>방향</h3>${chips('pol',[{v:'A',l:'A 다리를 전원 + 쪽에',t:1},{v:'B',l:'B 다리를 전원 + 쪽에',t:1}],c.pol)}${S.design.rev==='no'?'<p class="fine">설계에서 역방향은 재지 않기로 했어요. 그래도 순방향을 찾으려면 두 방향을 모두 대 볼 수 있어요.</p>':''}</div>
+  <div><h3>전원 전압</h3><div class="row"><button class="btn ghost sm" id="vdn">−</button><input id="vset" type="number" min="0" max="15" step="0.01" value="${c.vset}" style="width:96px;font:inherit;font-family:var(--f-mono);padding:6px 8px;border:1.5px solid var(--line);border-radius:6px;background:var(--surface-2);color:var(--ink)"> V<button class="btn ghost sm" id="vup">+</button></div>
+  <p class="fine">${S.design.plan==='lin'?'+/− 버튼은 0.25 V씩 바꿔요.':'+/− 버튼은 전류계를 보며 전류가 두 배(또는 절반)가 되도록 맞춰요.'}</p></div>
+ </div></div>
+ <div class="lcd" aria-live="polite"><div><div class="small">전원 장치${m&&m.cc?' · CC':''}</div><div class="big">${fx(m?m.Vout:0,2)} V</div></div><div><div class="small">멀티미터 ① 전압</div><div class="big">${m?sig(m.Vread,4):'—'} V</div></div>
+ <div><div class="small">멀티미터 ② 전류 (${m?(m.rng==='uA'?'µA 범위':'mA 범위'):''})${S.fuse?'':' · 퓨즈 끊어짐'}</div><div class="big">${m?(m.rng==='uA'?`${fx(m.Iread*1e6,1)} µA`:`${fx(m.Iread*1e3,Math.abs(m.Iread)<0.04?2:1)} mA`):'—'}</div></div><div><div class="small">읽는 시점</div><div class="big" style="font-size:16px">${S.design.wait==='now'?'바로':'10초 뒤'}</div></div></div>
+ ${m&&m.ev.length?`<ul class="notes">${m.ev.map(t=>`<li class="note">${t}</li>`).join('')}</ul>`:''}
+ <div class="row"><button class="btn accent" id="rec">값 기록 (${S.design.rep}번)</button>
+ ${!S.fuse?'<button class="btn ghost" id="fuse">퓨즈 갈기</button>':''}${p.burned&&p.spare>0?`<button class="btn ghost" id="spare">부품 ${c.part} 새것으로 (남은 ${p.spare}개)</button>`:''}
+ <button class="btn ghost" id="undo"${recs.length?'':' disabled'}>마지막 기록 지우기</button></div>
+ <div class="tablewrap"><table><thead><tr><th>#</th><th>방향</th><th>전원 V</th><th>V 읽음</th><th>I 읽음</th><th>메모</th></tr></thead><tbody>
+ ${recs.map((r,i)=>`<tr><td>${i+1}</td><td>${r.pol}+</td><td>${fx(r.vset,2)}</td><td>${sig(r.Vr,4)}</td><td>${fmtI(r.Ir)}</td><td class="ev">${r.note||''}</td></tr>`).join('')||'<tr><td colspan="6" style="text-align:left">아직 기록이 없어요. 전원 전압을 정하고 기록하세요.</td></tr>'}</tbody></table></div>`;
+ bindChips(el,(k,v)=>{c[k]=v;render();});
+ const setV=v=>{c.vset=Math.max(0,Math.min(15,Math.round(v*100)/100));render();};
+ $('#vset',el).onchange=e=>{const v=+e.target.value||0;setTimeout(()=>setV(v),0);};
+ const stepI=dir=>{
+  if(S.design.plan==='lin'){setV(c.vset+0.25*dir);return;}
+  const cur=Math.abs(trueDC(c.part,c.pol,c.vset,1).Iam);
+  const tgt=cur<1e-6?(dir>0?1e-6:0):cur*(dir>0?2:.5);
+  setV(tgt?vsetFor(c.part,c.pol,tgt):0);
+ };
+ $('#vup',el).onclick=()=>stepI(1);$('#vdn',el).onclick=()=>stepI(-1);
+ $('#rec',el).onclick=()=>{
+  for(let i=0;i<S.design.rep;i++){const q=i===0?m:measureDC(c.part,c.pol,c.vset);
+   const sg=c.pol==='A'?1:-1;
+   S.rec.push({part:c.part,pol:c.pol,vset:c.vset,Vr:q.Vread,Ir:q.Iread,V:sg*q.Vread,I:sg*q.Iread,m:'DMM',rng:q.rng,note:q.cc?'CC':(!S.fuse?'퓨즈':'')});}
+  render();
+ };
+ if($('#fuse',el))$('#fuse',el).onclick=()=>{S.fuse=true;logE('전류계 퓨즈를 갈았어요');render();};
+ if($('#spare',el))$('#spare',el).onclick=()=>{p.burned=false;p.spare--;logE(`부품 ${c.part}를 새것으로 바꿨어요`);render();};
+ $('#undo',el).onclick=()=>{for(let i=S.rec.length-1;i>=0;i--){if(S.rec[i].part===c.part&&S.rec[i].m==='DMM'){S.rec.splice(i,1);break;}}render();};
+}
+/* XY 모드 */
+function xyRun(){
+ const c=S.xy,d=devOf(c.part),s=sOf(c.part,c.pol),R=S.design.prot;
+ const N=240,X=[],Yv=[];let ipk=0;
+ for(let k=0;k<N;k++){const vs=c.A*Math.sin(2*Math.PI*k/N);
+  const sgn=vs>=0?1:-1;const r=solveDC(d,s*sgn,Math.abs(vs),R+50,0,'none',0,1e9);
+  const Vd=sgn*r.Vd,I=sgn*r.Ic;ipk=Math.max(ipk,s*I);X.push(Vd);Yv.push(-I*R);}
+ const xdiv=[0.05,0.1,0.2,0.5,1,2].find(v=>Math.max(...X.map(Math.abs))<=4.6*v)||2;
+ const qx=xdiv/25,qy=c.ydiv/25;
+ const pts=X.map((x,i)=>{let y=Yv[i]*(c.inv?-1:1);y=Math.max(-4*c.ydiv,Math.min(4*c.ydiv,y));return [qnt(x+gauss()*qx*.4,qx),qnt(y+gauss()*qy*.4,qy)];});
+ return {pts,xdiv,ipk};
+}
+function scopeSVG(traces,xdiv,ydiv,opt={}){
+ const W=420,H=336,cx=W/2,cy=H/2,gx=W/10,gy=H/8;
+ let g=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="오실로스코프 화면"><rect width="${W}" height="${H}" fill="var(--lcd)"/>`;
+ for(let i=0;i<=10;i++)g+=`<line x1="${i*gx}" x2="${i*gx}" y1="0" y2="${H}" stroke="var(--lcd-ink)" stroke-opacity="${i===5?.45:.15}"/>`;
+ for(let j=0;j<=8;j++)g+=`<line x1="0" x2="${W}" y1="${j*gy}" y2="${j*gy}" stroke="var(--lcd-ink)" stroke-opacity="${j===4?.45:.15}"/>`;
+ traces.forEach(t=>{g+=`<polyline fill="none" stroke="${t.c}" stroke-width="${t.dots?0:1.8}" points="${t.pts.map(p=>`${(t.xy?cx+p[0]/xdiv*gx:p[0]*W).toFixed(1)},${(cy-(p[1]-(t.off||0))/(t.ydiv||ydiv)*gy).toFixed(1)}`).join(' ')}"/>`;
+  if(t.dots)t.pts.forEach(p=>{g+=`<circle cx="${(cx+p[0]/xdiv*gx).toFixed(1)}" cy="${(cy-p[1]/ydiv*gy).toFixed(1)}" r="1.8" fill="${t.c}"/>`;});});
+ g+=`<text x="8" y="${H-8}" font-family="var(--f-mono)" font-size="12" fill="var(--lcd-ink)">${opt.label||''}</text></svg>`;
+ return g;
+}
+function tabXY(el){
+ const c=S.xy,R=S.design.prot;
+ if(!R){el.innerHTML='<ul class="notes"><li class="block">XY 모드는 전류를 감지 저항의 전압으로 읽어요. 설계에서 감지 저항을 고르세요.</li></ul>';return;}
+ const r=xyRun();c.last=r;
+ const ev=[];
+ if(S.parts[c.part].type==='LED'&&!S.parts[c.part].burned&&r.ipk>DEV.LED.imax){S.parts[c.part].burned=true;ev.push(`부품 ${c.part}에 봉우리 전류 ${fx(r.ipk*1e3,0)} mA가 흘러 망가졌어요.`);}
+ el.innerHTML=`<p class="help">발생기 접지를 부품과 감지 저항(${ohm(R)}) 사이에 물렸어요. CH1(X축)은 부품 양 끝의 전압, CH2(Y축)는 감지 저항의 전압이에요. 접지가 가운데 있어 CH2는 전류와 부호가 반대로 찍혀요.</p>
+ <div class="bench"><div class="tray">${scopeSVG([{pts:r.pts,c:'var(--lcd-ink)',xy:true,dots:true}],r.xdiv,c.ydiv,{label:`X ${r.xdiv} V/눈금 · Y ${c.ydiv} V/눈금${c.inv?' · CH2 반전':''}`})}</div>
+ <div class="controls"><div><h3>부품</h3>${partChips(c.part)}</div>
+ <div><h3>방향</h3>${chips('pol',[{v:'A',l:'A 다리를 CH1 쪽에',t:1},{v:'B',l:'B 다리를 CH1 쪽에',t:1}],c.pol)}</div>
+ <div><h3>발생기 진폭</h3>${chips('A',[2,5,10].map(v=>({v,l:`${v} V`})),c.A)}</div>
+ <div><h3>CH2 눈금</h3>${chips('ydiv',[0.02,0.05,0.1,0.2,0.5,1].map(v=>({v,l:`${v} V`})),c.ydiv)}</div>
+ <div><h3>CH2 반전</h3>${chips('inv',[{v:'false',l:'끔',t:1},{v:'true',l:'켬',t:1}],String(c.inv))}</div></div></div>
+ ${ev.length?`<ul class="notes">${ev.map(t=>`<li class="note">${t}</li>`).join('')}</ul>`:''}
+ <div class="row"><button class="btn accent" id="imp">화면의 점을 자료로 가져오기</button>${S.parts[c.part].burned&&S.parts[c.part].spare>0?`<button class="btn ghost" id="spare">부품 ${c.part} 새것으로 (남은 ${S.parts[c.part].spare}개)</button>`:''}<span class="fine">가져온 점: ${S.rec.filter(q=>q.m==='XY'&&q.part===c.part).length}개</span></div>
+ <p class="fine">가져오면 화면에 찍힌 점 가운데 16개를 골라 V = CH1, I = CH2 ÷ ${ohm(R)}로 바꿔 기록해요. 화면에 보이는 값 그대로라서, 반전을 켜지 않았으면 전류 부호도 그대로 들어가요.</p>`;
+ bindChips(el,(k,v)=>{c[k]=k==='inv'?v==='true':(k==='A'||k==='ydiv')?+v:v;render();});
+ $('#imp',el).onclick=()=>{
+  const half=r.pts.slice(0,120);const uniq=[];const seen=new Set();
+  half.forEach(p=>{const key=p.join(',');if(!seen.has(key)){seen.add(key);uniq.push(p);}});
+  const pick=uniq.filter((_,i)=>i%Math.max(1,Math.floor(uniq.length/16))===0).slice(0,16);
+  const sg=c.pol==='A'?1:-1;
+  pick.forEach(p=>S.rec.push({part:c.part,pol:c.pol,vset:null,Vr:p[0],Ir:p[1]/R,V:sg*p[0],I:sg*p[1]/R,m:'XY',rng:'scope'}));
+  logE(`XY: 부품 ${c.part} 점 ${pick.length}개 가져옴`);render();
+ };
+ if($('#spare',el))$('#spare',el).onclick=()=>{const p=S.parts[c.part];p.burned=false;p.spare--;render();};
+}
+/* 정류 */
+function tabRC(el){
+ if(!canRect()){el.innerHTML=`<ul class="notes"><li class="block">정류 회로에는 함수 발생기, 부하 저항, 그리고 출력을 읽을 계기(멀티미터나 오실로스코프)가 필요해요. 준비물 단계에서 고르지 않았어요.</li></ul>`;return;}
+ const c=S.rc,osc=has('osc'),dmm=nDMM()>0;
+ const Copts=[{v:0,l:'없음',t:1}].concat(has('caps')?[10,100,470,1000].map(v=>({v,l:`${v} µF`})):[]);
+ el.innerHTML=`<p class="help">목표: 부하 저항에 <b>평균 3 V 이상</b>, 맥동(봉우리–골)이 <b>평균의 10 % 이하</b>인 직류를 만드세요. 정류에 쓸 부품을 골라 반파 회로(1개) 또는 브리지 회로(같은 부품 4개)로 꾸며요.</p>
+ <div class="bench"><div class="tray" id="scope">${c.last?rcScope(c.last):'<p class="fine" style="padding:16px">조건을 정하고 측정하면 파형이 나와요.</p>'}</div>
+ <div class="controls">
+ <div><h3>정류 부품</h3>${partChips(c.part)}</div>
+ <div><h3>꽂는 방향</h3>${chips('ori',[{v:'A',l:'A → B로 전류가 흐르게',t:1},{v:'B',l:'B → A로 전류가 흐르게',t:1}],c.ori)}</div>
+ <div><h3>회로</h3>${chips('topo',[{v:'half',l:'반파 (1개)',t:1},{v:'bridge',l:'브리지 (4개)',t:1}],c.topo)}</div>
+ <div><h3>평활 축전기</h3>${chips('C',Copts,c.C)}${c.C>0?chips('capPol',[{v:'ok',l:'+ 다리를 출력 + 쪽에',t:1},{v:'rev',l:'+ 다리를 출력 − 쪽에',t:1}],c.capPol):''}</div>
+ <div><h3>부하 저항</h3>${chips('RL',[220,470,1000].map(v=>({v,l:ohm(v)})),c.RL)}</div>
+ <div><h3>발생기</h3>${chips('A',[3,5,8,10].map(v=>({v,l:`진폭 ${v} V`})),c.A)}${chips('f',[{v:60,l:'60 Hz'},{v:1000,l:'1 kHz'}],c.f)}</div>
+ ${osc?`<div><h3>오실로스코프</h3>${c.topo==='bridge'?chips('gnd',[{v:'diff',l:'CH2: 부하 양 끝을 두 탐침의 차이로',t:1},{v:'load',l:'CH2: 접지 집게를 부하 − 쪽에',t:1}],c.gnd):''}${chips('cpl',[{v:'DC',l:'CH2 DC 결합'},{v:'AC',l:'CH2 AC 결합'}],c.cpl)}</div>`:''}
+ </div></div>
+ <div class="row"><button class="btn accent" id="run">전원 켜고 측정</button><span class="fine">측정 ${S.rect.length}회</span></div>
+ <div id="rcout">${c.last?rcReadout(c.last):''}</div>
+ ${S.rect.length?`<div class="tablewrap"><table><thead><tr><th>#</th><th>부품</th><th>회로</th><th>C</th><th>R<sub>L</sub></th><th>진폭·f</th><th>평균 V</th><th>맥동</th><th>목표</th></tr></thead><tbody>${S.rect.map((r,i)=>`<tr><td>${i+1}</td><td>${r.part}</td><td>${r.topo==='half'?'반파':'브리지'}${r.fault?'*':''}</td><td>${r.C} µF${r.capRev?' 거꾸로':''}</td><td>${ohm(r.RL)}</td><td>${r.A} V · ${r.f} Hz</td><td>${fx(r.Vavg,3)}</td><td>${r.kind==='pp'?`${sig(r.rip,3)} V (pp)`:`${sig(r.rip,3)} V (실효)`}</td><td>${r.goal?'달성':'—'}</td></tr>`).join('')}</tbody></table></div>`:''}`;
+ bindChips(el,(k,v)=>{c[k]=['C','RL','A','f'].includes(k)?+v:v;render();});
+ $('#run',el).onclick=()=>{
+  const p=S.parts[c.part],d=devOf(c.part);
+  const s=(c.ori===p.fwd)?1:-1;
+  const fault=osc&&c.topo==='bridge'&&c.gnd==='load';
+  const capRev=c.C>0&&((c.capPol==='rev')!==(s<0));
+  const q=simRect(d,{A:c.A,f:c.f,C:c.C*1e-6,RL:c.RL,topo:c.topo,s,capRev,gndFault:fault});
+  const ev=[];
+  if(p.burned)ev.push(`부품 ${c.part}는 망가진 상태예요. 직류 측정에서 새것으로 바꾸세요.`);
+  if(s<0)ev.push('출력 전압이 음수로 나와요. 부품을 꽂은 방향을 확인하세요.');
+  if(capRev)ev.push('축전기가 거꾸로 걸렸어요. 축전기가 뜨거워지고 부풀어 올라요. 바로 전원을 끄세요. 실제 실험이면 터질 수 있어요.');
+  if(fault)ev.push('오실로스코프 접지와 발생기 접지가 이어져 브리지의 다이오드 하나가 단락됐어요. 출력이 반파처럼 나오고, 발생기 음의 반주기가 잘려요(봉우리 전류 '+fx(q.clampI*1e3,0)+' mA).');
+  if(!p.burned&&p.type==='LED'&&q.maxRev>5)ev.push(`정류 부품에 역방향으로 최대 ${fx(q.maxRev,1)} V가 걸려요. 이 부품이 견디는 역전압을 넘었을 수 있어요.`);
+  if(!p.burned&&p.type==='LED'&&q.ipk>0.1)ev.push(`봉우리 전류가 ${fx(q.ipk*1e3,0)} mA예요. 이 부품에는 너무 커요.`);
+  const Vavg=dmm?q.mean*(1+S.gV)+uni(-1,1)*0.001:q.mean;
+  let rip,kind;
+  if(osc){
+   if(c.cpl==='AC'){const div=nice125(Math.max(q.pp,1e-3)/5);rip=Math.max(0,qnt(q.pp+uni(-1,1)*div/25,div/25));kind='pp';c.div2=div;}
+   else{const div=nice125(Math.max(Math.abs(q.vmax),Math.abs(q.vmin),0.05)/3.5);rip=Math.max(0,qnt(q.pp+uni(-1,1)*div/25,div/25));kind='pp';c.div2=div;}
+  } else {rip=q.acr*(1+uni(-.03,.03));kind='rms';}
+  const goal=Math.abs(Vavg)>=3&&(kind==='pp'?rip:rip*2*Math.sqrt(3))<=0.1*Math.abs(Vavg);
+  c.last={...q,ev,Vavg,rip,kind,cfg:{...c},fault,capRev,s};
+  S.rect.push({part:c.part,topo:c.topo,C:c.C,capRev,RL:c.RL,A:c.A,f:c.f,Vavg,rip,kind,goal,fault,vmax:Math.max(Math.abs(q.vmax),Math.abs(q.vmin)),type:p.burned?'open':p.type});
+  logE(`정류 ${S.rect.length}: ${c.part} ${c.topo==='half'?'반파':'브리지'} ${c.C} µF → ${fx(Vavg,2)} V${goal?' 목표 달성':''}`);
+  render();
+ };
+}
+function rcScope(L){
+ const c=L.cfg;const n=L.T.length;
+ const vin=L.VIN.map((v,i)=>[i/(n-1),v]),vout=L.VOUT.map((v,i)=>[i/(n-1),v]);
+ const d1=nice125(c.A/3.5);
+ let d2,off=0;
+ if(c.cpl==='AC'){d2=nice125(Math.max(L.pp,1e-3)/5);off=L.mean;}
+ else d2=nice125(Math.max(Math.abs(L.vmax),Math.abs(L.vmin),0.05)/3.5);
+ const tr=[];
+ if(has('osc')){
+  tr.push({pts:vin,c:'var(--glow)',ydiv:d1});
+  tr.push({pts:vout.map(p=>[p[0],Math.max(off-4*d2,Math.min(off+4*d2,p[1]))]),c:'var(--lcd-ink)',ydiv:d2,off});
+  return scopeSVG(tr,1,d1,{label:`CH1 ${d1} V · CH2 ${d2} V/눈금 ${c.cpl} · ${fx(3e3/c.f,c.f>100?1:0)} ms 전체`});
+ }
+ return `<p class="fine" style="padding:16px">오실로스코프가 없어 파형은 볼 수 없어요. 멀티미터 값만 읽어요.</p>`;
+}
+function rcReadout(L){
+ return `<div class="readout"><div class="row"><span>${nDMM()?'멀티미터 DC':'오실로스코프 평균'} <b class="mono">${fx(L.Vavg,3)} V</b></span><span>${L.kind==='pp'?'오실로스코프 맥동(봉우리–골)':'멀티미터 AC(실효)'} <b class="mono">${sig(L.rip,3)} V</b></span>${has('osc')?`<span>출력 봉우리 <b class="mono">${fx(Math.abs(L.vmax)>=Math.abs(L.vmin)?L.vmax:L.vmin,2)} V</b></span>`:''}</div>
+ ${L.ev.length?`<ul class="notes">${L.ev.map(t=>`<li class="note">${t}</li>`).join('')}</ul>`:''}</div>`;
+}
+
+/* ---------- 4. 분석 ---------- */
+function fit(pts){const n=pts.length;if(n<3)return null;let sx=0,sy=0,sxx=0,sxy=0;pts.forEach(([x,y])=>{sx+=x;sy+=y;sxx+=x*x;sxy+=x*y;});const den=n*sxx-sx*sx;if(Math.abs(den)<1e-15)return null;const b=(n*sxy-sx*sy)/den,a=(sy-b*sx)/n;let ss=0;pts.forEach(([x,y])=>{ss+=(y-a-b*x)**2;});const se=Math.sqrt(ss/(n-2)/(sxx-sx*sx/n));return {a,b,se,n};}
+function step4(){
+ const A=S.an;
+ const recs=S.rec;
+ const ivSeries=PARTS.map(k=>({c:PC[k],pts:recs.filter(r=>r.part===k).map(r=>[r.V,r.I*1e3]),shape:k==='Y'?'sq':''})).filter(s=>s.pts.length);
+ const k=A.sel;
+ const sg=A.fwd[k]==='A'?1:-1;
+ const fw=recs.filter(r=>r.part===k).map(r=>({V:sg*r.V,I:sg*r.I,m:r.m}));
+ const pos=fw.filter(r=>r.I>0&&r.V>0);
+ const inR=pos.filter(r=>r.I>=A.lo&&r.I<=A.hi);
+ const F=fit(inR.map(r=>[r.V,Math.log(r.I)]));
+ let nI=null,Is=null,V1=null,nErr=null;
+ if(F&&F.b>3){nI=1/(F.b*VT);nErr=nI*F.se/F.b;Is=Math.exp(F.a);V1=(Math.log(1e-3)-F.a)/F.b;}
+ const lnSeries=[{c:PC[k],pts:pos.map(r=>[r.V,Math.log(r.I)]),dim:pos.map(r=>!(r.I>=A.lo&&r.I<=A.hi))}];
+ const lines=F&&F.b>3?(()=>{const xs=pos.map(r=>r.V);const x1=Math.min(...xs),x2=Math.max(...xs);return [{x1,y1:F.a+F.b*x1,x2,y2:F.a+F.b*x2,c:'var(--warn)',dash:1}];})():[];
+ const typeOpts=[{v:'SI',l:'규소 정류',t:1},{v:'SCH',l:'쇼트키',t:1},{v:'LED',l:'발광',t:1}];
+ const R=S.rect;const rs=A.rsel!=null&&R[A.rsel]?A.rsel:R.length-1;
+ const rr=R[rs];
+ let rpred='';
+ if(rr){
+  const I=Math.abs(rr.Vavg)/rr.RL,kk=(rr.topo==='bridge'&&!rr.fault)?2:1;
+  const pred=rr.C>0?I/(kk*rr.f*rr.C*1e-6):null;
+  const meas=rr.kind==='pp'?rr.rip:rr.rip*2*Math.sqrt(3);
+  rpred=`<dl class="dl"><dt>부하 전류 I = V/R<sub>L</sub></dt><dd>${fx(I*1e3,2)} mA</dd><dt>예측 맥동 I/(${kk===2?'2':''}fC)</dt><dd>${pred?sig(pred,3)+' V':'축전기 없음'}</dd><dt>측정 맥동${rr.kind==='rms'?' (실효×2√3, 톱니파 가정)':''}</dt><dd>${sig(meas,3)} V</dd><dt>측정 ÷ 예측</dt><dd>${pred?fx(meas/pred,2):'—'}</dd><dt>발생기 진폭 − 출력 봉우리</dt><dd>${fx(rr.A-Math.abs(rr.vmax),2)} V</dd></dl>`;
+ }
+ const Q=['부품 X·Y·Z를 각각 무엇이라고 판정했나요? ln I–V 직선에서 얻은 값 두 가지 이상을 근거로 쓰세요.',
+  '큰 전류 쪽에서 점이 직선 아래로 휘거나, 작은 전류 쪽에서 흩어지는 까닭은 무엇일까요? 내 설계(보호 저항, 전압계 위치, 읽는 시점, 측정 방법)와 연결해 설명하세요.',
+  '전압계를 댄 위치 때문에 어느 전류 구간에서 어떤 오차가 생겼을까요? 반대로 댔다면 결과가 어떻게 달라졌을지 예측하세요.',
+  '정류 회로에서 잰 맥동이 I/(fC)(브리지는 I/(2fC))로 예측한 값과 다른 까닭은 무엇일까요? 발생기 진폭과 출력 봉우리의 차이도 함께 설명하세요.',
+  '정류기로 고른 부품과 그 까닭(흐르기 시작하는 전압, 역방향 전류, 견디는 역전압, 전류 정격)을 쓰고, 키트로 같은 실험을 할 때 무엇을 먼저 확인할지 정리하세요.'];
+ app.innerHTML=`<section class="panel"><h2>전압–전류 그래프</h2>
+ <p class="help">모든 점을 부품의 A → B 방향 기준으로 그렸어요(B를 + 쪽에 꽂은 점은 부호를 바꿔 넣음). 동그라미는 X, 네모는 Y, 초록 동그라미는 Z예요.</p>
+ <div class="plotwrap">${ivSeries.length?plot({id:'iv',series:ivSeries,xlab:'V_AB (V)',ylab:'I_AB (mA)'}):'<p class="fine">기록한 점이 없어요. 실험 단계로 돌아가 측정하세요.</p>'}</div></section>
+ <section class="panel"><h2>ln I – V 직선화</h2>
+ <p class="help">쇼클리 식 I ≈ I<sub>s</sub>·e<sup>V/(nV<sub>T</sub>)</sup>에서 ln I = ln I<sub>s</sub> + V/(nV<sub>T</sub>)예요. 직선 구간을 골라 기울기에서 이상 계수 n을, 절편에서 포화 전류 I<sub>s</sub>를 구해요. V<sub>T</sub> = kT/q = 25.7 mV(25 °C).</p>
+ <div class="row"><div><h3>부품</h3>${chips('sel',PARTS.map(p=>({v:p,l:`부품 ${p}`,t:1})),k)}</div><div><h3>잘 흐르는 방향</h3>${chips('fwd',[{v:'A',l:'A → B',t:1},{v:'B',l:'B → A',t:1}],A.fwd[k])}</div></div>
+ <div class="row"><div><h3>맞출 구간 아래 끝</h3>${chips('lo',[[1e-7,'0.1 µA'],[1e-6,'1 µA'],[1e-5,'10 µA'],[1e-4,'100 µA'],[1e-3,'1 mA']].map(([v,l])=>({v,l})),A.lo)}</div><div><h3>위 끝</h3>${chips('hi',[[1e-3,'1 mA'],[1e-2,'10 mA'],[3e-2,'30 mA'],[1e-1,'100 mA']].map(([v,l])=>({v,l})),A.hi)}</div></div>
+ <div class="plotwrap">${pos.length?plot({id:'ln',series:lnSeries,lines,xlab:'V (V)',ylab:'ln(I / 1 A)'}):'<p class="fine">이 방향으로 전류가 양수인 점이 없어요. 잘 흐르는 방향을 바꾸거나 더 측정하세요.</p>'}</div>
+ <div class="readout">${F&&F.b>3?`<dl class="dl"><dt>맞춘 점</dt><dd>${F.n}개 (빈 점은 구간 밖)</dd><dt>기울기</dt><dd>${fx(F.b,2)} ± ${fx(F.se,2)} /V</dd><dt>이상 계수 n</dt><dd>${fx(nI,2)} ± ${fx(nErr,2)}</dd><dt>포화 전류 I<sub>s</sub></dt><dd>${fmtSci(Is)} A</dd><dt>1 mA일 때 전압</dt><dd>${fx(V1,3)} V</dd></dl>`:(F?`<p class="fine">구간 안의 점 ${inR.length}개가 전압이 올라도 전류가 거의 그대로예요(기울기 ${fx(F.b,2)} /V). 잘 흐르는 방향이 맞는지 확인하세요.</p>`:`<p class="fine">구간 안의 점이 ${inR.length}개예요. 직선을 맞추려면 전류가 양수인 점이 3개 이상 필요해요.</p>`)}</div>
+ <h3>판정</h3><p class="help">세 부품에 규소 정류 다이오드, 쇼트키 다이오드, 발광 다이오드가 하나씩 있어요.</p>
+ ${PARTS.map(p=>`<div class="row"><span class="mono" style="width:64px">부품 ${p}</span>${chips('g_'+p,typeOpts,A.guess[p],A.revealed?{SI:1,SCH:1,LED:1}:{})}</div>`).join('')}
+ <div class="row"><button class="btn" id="reveal"${PARTS.every(p=>A.guess[p])&&!A.revealed?'':' disabled'}>판정 확인</button></div>
+ ${A.revealed?revealHTML():''}</section>
+ <section class="panel"><h2>정류 회로</h2>
+ ${R.length?`<div><h3>살펴볼 측정</h3>${chips('rsel',R.map((r,i)=>({v:i,l:`${i+1}. ${r.part} ${r.topo==='half'?'반파':'브리지'} ${r.C} µF`,t:1})),rs)}</div>${rpred}
+ <p class="help">맥동 어림식은 축전기가 한 주기(브리지는 반주기) 내내 일정한 전류로 방전한다고 보고 얻어요. ΔV ≈ I·Δt/C, Δt ≈ 1/f.</p>`:'<p class="fine">정류 회로 측정이 없어요.</p>'}
+ </section>
+ <section class="panel"><h2>생각해 볼 질문</h2><ol class="qs">${Q.map((q,i)=>`<li><p>${q}</p><textarea data-q="${i}">${esc(S.ans[i])}</textarea></li>`).join('')}</ol></section>
+ <section class="panel"><h2>키트 실험으로 넘어갈 때</h2>
+ <ul class="notes"><li>교류는 함수 발생기나 완성품 저전압 교류 어댑터로만 만들어요. 220 V 콘센트에 직접 잇는 회로는 만들지 않아요.</li>
+ <li>멀티미터의 다이오드 시험 모드로 먼저 각 부품의 잘 흐르는 방향을 찾아 두면 거꾸로 꽂는 실수를 줄일 수 있어요.</li>
+ <li>여기서 정한 보호 저항, 전압계 위치, 읽는 시점, 측정 간격을 그대로 실험 계획서에 옮기고, 작은 전류 쪽(µA)부터 재세요.</li>
+ <li>전해 축전기는 + 다리를 출력 + 쪽에 꽂고, 전원을 켜기 전에 한 번 더 확인해요. 부하 저항은 손으로 만져 보지 말고 열이 나는지 가까이에서 살펴요.</li></ul></section>`;
+ bindChips(app,(key,v)=>{
+  if(key==='sel')A.sel=v;else if(key==='fwd')A.fwd[k]=v;else if(key==='lo')A.lo=+v;else if(key==='hi')A.hi=+v;else if(key==='rsel')A.rsel=+v;
+  else if(key.startsWith('g_'))A.guess[key.slice(2)]=v;
+  render();});
+ $$('textarea[data-q]',app).forEach(t=>t.oninput=()=>{S.ans[+t.dataset.q]=t.value;});
+ $('#reveal').onclick=()=>{A.revealed=true;logE(`판정: X ${A.guess.X}, Y ${A.guess.Y}, Z ${A.guess.Z}`);render();};
+}
+function revealHTML(){
+ const vm=S.design.vm==='part'?'전압계를 부품에만 대서, 전류계에는 전압계로 새는 전류(V ÷ 10 MΩ, 1 V에서 0.1 µA)가 함께 읽혔어요. 역방향 전류가 아주 작은 부품은 이 값이 실제 누설보다 커요.':'전압계를 부품과 전류계에 함께 대서, 전압에 전류계 분로 저항의 전압(µA 범위 100 Ω, mA 범위 1.5 Ω × 전류)이 더해졌어요. µA 범위 끝(약 0.4 mA)에서 40 mV까지 커지고, 범위가 바뀌는 곳에서 점이 어긋나요.';
+ return `<div class="verdict"><b>판정 결과</b>
+ <div class="crit">${PARTS.map(p=>{const t=S.parts[p].type,g=S.an.guess[p],D=DEV[t];return `<span class="mine">부품 ${p}</span><span>${D.name} · 잘 흐르는 방향 ${S.parts[p].fwd==='A'?'A → B':'B → A'} · 모형 n ${D.n}, I<sub>s</sub> ${fmtSci(D.Is)} A, 1 mA에서 ${fx(devV(D,1e-3),3)} V</span><span class="${g===t?'y':'n'}">${g===t?'맞음':'다름'}</span>`;}).join('')}</div>
+ <p class="fine">${vm}</p>
+ <p class="fine">큰 전류에서는 소자 안의 직렬 저항(LED 10 Ω)이 전압을 더 올리고, 소자가 데워지면 같은 전류에서 전압이 1.5–2 mV/K 내려가요. ${S.design.wait==='10'?'10초 기다려 읽어서 가열 효과가 더 커졌어요.':'바로 읽어서 가열 효과는 작았어요.'}</p></div>`;
+}
+
+/* ---------- 기록지 ---------- */
+function renderNB(){
+ const d=S.design;
+ const dt=new Date(S.t0);
+ $('#nbdate').textContent=`${dt.getFullYear()}. ${dt.getMonth()+1}. ${dt.getDate()} · 다이오드와 정류`;
+ const cnt=PARTS.map(k=>`${k} ${S.rec.filter(r=>r.part===k).length}`).join(' · ');
+ const best=S.rect.filter(r=>r.goal);
+ $('#nbdyn').innerHTML=`<section><h3>고른 준비물</h3>${S.tools.size?`<ul class="kit">${TOOLS.filter(t=>has(t.id)).map(t=>`<li class="use">${ico(t.id)}<span>${t.name}</span></li>`).join('')}</ul>`:'<p class="fine">아직 없어요.</p>'}</section>
+ ${S.step>=1?`<section><h3>설계</h3><dl class="dl"><dt>방법</dt><dd>${({dc:'점 측정',xy:'XY 모드',both:'점 + XY'})[d.method]||'—'}</dd><dt>보호 저항</dt><dd>${ohm(protR())}</dd>${d.method!=='xy'?`<dt>전압계</dt><dd>${d.vm==='part'?'부품에만':'부품+전류계'}</dd><dt>간격</dt><dd>${d.plan==='lin'?'0.25 V':'전류 ×2'}</dd><dt>읽기</dt><dd>${d.wait==='now'?'바로':'10초 뒤'} · ${d.rep}번</dd>`:''}</dl>${d.hyp?`<p class="fine">가설: ${esc(d.hyp)}</p>`:''}</section>`:''}
+ ${S.step>=2?`<section><h3>측정</h3><dl class="dl"><dt>점</dt><dd>${cnt}</dd><dt>정류</dt><dd>${S.rect.length}회${best.length?` · 목표 달성 ${best.length}회`:''}</dd></dl></section>`:''}
+ <section><h3>기록</h3><ul class="entries">${S.log.concat(S.memos).sort((a,b)=>a.t<b.t?-1:1).slice(-14).map(e=>`<li class="${e.memo?'memo':''}"><time>${e.t}</time><span>${esc(e.txt)}</span></li>`).join('')||'<li><time></time><small>단계를 진행하면 여기에 쌓여요.</small></li>'}</ul></section>`;
+}
+
+/* ---------- 이벤트 ---------- */
+$('#navBack').onclick=()=>{if(S.step>0)go(S.step-1);};
+$('#navReset').onclick=()=>{if(confirm('처음부터 다시 할까요? 기록이 모두 지워지고 부품 X·Y·Z도 새로 섞여요.')){fresh();render();}};
+$('#memoAdd').onclick=()=>{const v=$('#memo').value.trim();if(!v)return;S.memos.push({t:now(),txt:v,memo:1});$('#memo').value='';renderNB();};
+$('#nbtoggle').onclick=()=>$('#nb').classList.add('open');
+$('#nbclose').onclick=()=>$('#nb').classList.remove('open');
+render();
+
+})();
+</script>
+</body>
+</html>
