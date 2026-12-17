@@ -426,15 +426,15 @@ function renderDesign(){
  const d=S.design;
  const cntUse=v=>d.vals.slice(0,d.n).filter(x=>x===v).length;
  const Rn=connsOf(d).map(c=>reqNomC(d,c));
- const Vmax=Math.max(...d.sets.map(s=>setNom(d,s)));
+ const Vmax=d.sets.length?Math.max(...d.sets.map(s=>setNom(d,s))):0;
  const Imax=Vmax/Math.min(...Rn);
  const Pmax=Math.max(...connsOf(d).map(c=>Math.max(...d.vals.slice(0,d.n).map(R=>{if(c==='parallel')return Vmax*Vmax/R;const Rt=d.vals.slice(0,d.n).reduce((a,b)=>a+b,0);return (Vmax/Rt)**2*R;}))));
  const pre=[];
  if(d.range==='mA'&&d.methA==='in'&&Imax>0.2)pre.push(`어림해 보면 전체 전류가 최대 약 ${fx(Imax*1000,0)} mA까지 커져요. mA 단자 범위(200 mA)를 넘어요. 미리 계산해 보세요: I ≈ V ÷ R합성.`);
- if(d.range==='10A'&&Imax<0.1)pre.push(`10 A 단자는 0.01 A(10 mA) 단위로만 읽혀요. 최대 전류가 약 ${fx(Imax*1000,0)} mA라면 숫자가 한두 자리밖에 안 나와요.`);
+ if(d.range==='10A'&&Imax>0&&Imax<0.1)pre.push(`10 A 단자는 0.01 A(10 mA) 단위로만 읽혀요. 최대 전류가 약 ${fx(Imax*1000,0)} mA라면 숫자가 한두 자리밖에 안 나와요.`);
  if(Pmax>0.25)pre.push(`어떤 저항에는 약 ${sig(Pmax,2)} W가 걸릴 수 있어요. 이 저항들은 1/4 W(0.25 W)짜리예요. P = V²/R 또는 I²R로 확인해 보세요.`);
  if(d.rangeV==='2V'&&Vmax>1.9)pre.push('2 V 범위는 1.999 V까지만 표시돼요. 더 큰 전압은 OL(범위 넘음)로 나와요.');
- if(d.sets.length<3)pre.push('전원 전압이 2단계 이하면 그래프가 직선인지 확인하기 어려워요.');
+ if(!d.sets.length)pre.push('전원 전압 단계를 하나 이상 골라야 실험할 수 있어요.');else if(d.sets.length<3)pre.push('전원 전압이 2단계 이하면 그래프가 직선인지 확인하기 어려워요.');
  const NREAD=connsOf(d).reduce((s,c)=>s+probesFor(c,d.n).filter(p=>probeOn(d,c,p)).length,0)*d.sets.length*d.reps;
  app.innerHTML=`<section class="panel">
  <h2>실험 설계</h2>
