@@ -700,7 +700,9 @@ function bx(n,side,bag){ /* 설탕 기준 °Bx 근사 = 굴절 환산 g / 용액
   else{mass=0.998*VO+n.starch.o*STARCH_RHO*1000;for(const k of ['suc','glu','nacl'])mass+=n[k].o*(SOL[k].mw-0.998*SOL[k].vbar);}
   return Math.max(0,100*g/mass);
 }
-function kappa(cM){if(cM<=0)return 2;const L=126.4-89.9*Math.sqrt(cM);return 2+L*cM*1000;} /* NaCl, 25 ℃ 콜라우시 근사, μS/cm (자료 외 값) */
+/* NaCl, 25 ℃ 전도도(μS/cm). 몰 전도도 표 [농도 M, S·cm²/mol]를 √농도에 대해 곧게 이어 씀. 콜라우시 식은 0.1 M 위에서 맞지 않음 (자료 외 값) */
+const LAMBDA=[[0,126.4],[0.01,118.5],[0.05,111.1],[0.1,106.7],[0.2,101.7],[0.5,93.6],[1,85.8]];
+function kappa(cM){if(cM<=0)return 2;let i=1;while(i<LAMBDA.length-1&&cM>LAMBDA[i][0])i++;const [c0,l0]=LAMBDA[i-1],[c1,l1]=LAMBDA[i],r0=Math.sqrt(c0);return 2+(l0+(l1-l0)*(Math.sqrt(cM)-r0)/(Math.sqrt(c1)-r0))*cM*1000;}
 function doCheck(k){
   const c=R.checks;
   if(k==='refr'){c.refr=R.bags.map(b=>{const n0={suc:{o:0},glu:{o:0},nacl:{o:0},starch:{o:0}};if(b.r.sout!=='w')n0[b.r.sout].o=b.r.cout*VO/1000;

@@ -572,8 +572,10 @@ function checkAnswer(bs,us,calc){
  const tol=0.6*Math.pow(10,-decOf(bs));
  if(Math.abs(b-calc.rho)<=Math.max(tol,calc.drho*0.15))out.push(['good','대푯값이 계산값과 맞아요.']);
  else out.push(['note',`대푯값 ${bs}이 계산한 ρ = ${fx(calc.rho,4)}와 달라요. 단위 환산(1 cm³ = 1000 mm³)이나 제외한 값을 다시 확인해 보세요.`]);
- if(u>=calc.drho*0.6&&u<=calc.drho*1.7)out.push(['good','불확도의 크기가 오차의 전파로 구한 값과 맞아요.']);
- else out.push(['note',`불확도 ${us}이 전파로 구한 Δρ = ${fx(calc.drho,4)}와 많이 달라요.`]);
+ /* 계산값을 적은 유효 숫자까지 반올림한 값(보이는 값으로 계산할 때 생기는 3 % 차이까지)이나, 계산값과 5 % 안인 값만 받음 */
+ const nd=Math.max(1,Math.min(6,sd)),rd=k=>Number((calc.drho*k).toPrecision(nd));
+ if(Math.abs(u-calc.drho)<=calc.drho*0.05||(u>=rd(0.97)*(1-1e-9)&&u<=rd(1.03)*(1+1e-9)))out.push(['good','불확도의 크기가 오차의 전파로 구한 값과 맞아요.']);
+ else out.push(['note',`불확도 ${us}이 전파로 구한 Δρ = ${fx(calc.drho,4)}를 반올림한 값과 달라요.`]);
  }
  return out;
 }
@@ -705,7 +707,7 @@ function revealHTML(C){
  let msg='';
  const right=(an.concl===s.sample&&inInt&&!both)||(an.concl==='both'&&both);
  if(an.concl===s.sample&&both)msg='정체는 맞혔지만, 내 구간 안에 아연과 주석이 둘 다 들어 있었어요. 이 측정만으로 하나를 고른 것은 근거가 부족한 판단이에요.';
- else if(an.concl==='both'&&!both)msg='내 구간에는 후보가 하나만 들어 있었어요. 측정이 충분히 정밀했는데 판단을 미뤘어요.';
+ else if(an.concl==='both'&&!both&&inInt)msg='내 구간에는 후보가 하나만 들어 있었어요. 측정이 충분히 정밀했는데 판단을 미뤘어요.';
  else if(!inInt)msg='참값이 내 불확도 구간 바깥에 있어요. 정밀해 보였지만 정확하지 않았던 거예요. 보정하지 않은 계통 오차(영점), 빼지 않은 잘못 읽은 값, 실제보다 작게 잡은 읽기 불확도 가운데 무엇이 원인이었을지 찾아보세요.';
  else if(right)msg='측정의 정밀도와 판단이 서로 맞아요.';
  else if((an.concl==='zn'||an.concl==='sn')&&Math.abs((an.concl==='zn'?7.13:7.29)-C.rho)>C.drho)msg='고른 금속의 밀도가 내 구간 밖에 있어요. 구간 안에 든 후보가 무엇이었는지 다시 견주어 보세요.';

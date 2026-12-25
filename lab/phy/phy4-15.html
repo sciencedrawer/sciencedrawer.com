@@ -585,18 +585,20 @@ function chart(o){
  return `<div class="plotwrap"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.yl)} – ${esc(o.xl)} 그래프"><defs><clipPath id="pc"><rect x="${L}" y="${T}" width="${W-L-R}" height="${H-B-T}"/></clipPath></defs><line x1="${L}" y1="${H-B}" x2="${W-R}" y2="${H-B}" stroke="var(--ink)"/><line x1="${L}" y1="${T}" x2="${L}" y2="${H-B}" stroke="var(--ink)"/>${g}<text x="${(L+W)/2}" y="${H-6}" font-size="12" text-anchor="middle" fill="var(--ink)">${esc(o.xl)}</text><text x="14" y="${(T+H-B)/2}" font-size="12" text-anchor="middle" fill="var(--ink)" transform="rotate(-90 14 ${(T+H-B)/2})">${esc(o.yl)}</text></svg></div>`;
 }
 function graph(){
- const a=S.ana,gs=groups().filter(g=>g.T!=null&&g.F!=null&&g.F>0),ax=AX[a.ax];
+ const a=S.ana,all=groups().filter(g=>g.T!=null&&g.F!=null),ax=AX[a.ax];
+ // 센서 영점이 어긋나 0 이하로 나온 힘도 그대로 그림. 1/F 축에서만 뺌
+ const gs=a.ax==='T2iF'?all.filter(g=>g.F>0):all;
  const pts=gs.map(g=>[ax.fx(g),ax.fy(g)]);
  const f=ax.lin?fit(pts,a.origin):null;
- return {gs,pts,f,ax};
+ return {gs,pts,f,ax,drop:all.length-gs.length};
 }
 // 구심력 F가 (거의) 모두 같은지. 이때 F – 4π²L/T² 는 가로로 늘어서서 기울기로 m을 못 구함
-const sameF=gs=>{const Fs=gs.map(g=>g.F);return Fs.length>1&&(Math.max(...Fs)-Math.min(...Fs))/mean(Fs)<=0.02;};
+const sameF=gs=>{const Fs=gs.map(g=>g.F);return Fs.length>1&&Math.max(...Fs)-Math.min(...Fs)<=0.02*Math.abs(mean(Fs));};
 function mFrom(gr){ // 학생이 고른 그래프의 기울기로 계산한 m (kg)
  const a=S.ana,f=gr.f;if(!f)return null;const P=4*Math.PI*Math.PI;
  if(a.ax==='Fw')return !a.origin&&sameF(gr.gs)?null:f.a;
  if(a.ax==='T2iF'){const Ls=gr.gs.map(g=>g.L);if(Math.max(...Ls)-Math.min(...Ls)>1e-9)return null;return f.a/(P*Ls[0]);}
- if(a.ax==='T2L'){const Fs=gr.gs.map(g=>g.F);if((Math.max(...Fs)-Math.min(...Fs))/mean(Fs)>0.02)return null;return f.a*mean(Fs)/P;}
+ if(a.ax==='T2L'){const Fs=gr.gs.map(g=>g.F);if(!(mean(Fs)>0)||(Math.max(...Fs)-Math.min(...Fs))/mean(Fs)>0.02)return null;return f.a*mean(Fs)/P;}
  return null;
 }
 const HOW={TF:'곡선이에요. 직선이 되도록 축을 바꿔 보세요.',T2iF:'반경 L이 고정일 때: T² = (4π²·m·L)·(1/F) → m = 기울기 ÷ (4π²·L)',T2L:'구심력 F가 고정일 때: T² = (4π²·m/F)·L → m = 기울기 × F ÷ 4π²',Fw:'F = m·(4π²L/T²) → m = 기울기'};
@@ -607,7 +609,8 @@ function viewAna(){
  let ch='<p class="fine">측정된 조건이 두 가지 이상이어야 그래프를 그릴 수 있어요.</p>';
  if(gr.pts.length>=2){
   const xs=gr.pts.map(p=>p[0]),ys=gr.pts.map(p=>p[1]);
-  const o={pts:gr.pts,xl:gr.ax.x,yl:gr.ax.y,xmin:0,xmax:Math.max(...xs)*1.12,ymin:0,ymax:Math.max(...ys)*1.15};
+  const o={pts:gr.pts,xl:gr.ax.x,yl:gr.ax.y,xmin:0,xmax:Math.max(0,...xs)*1.12||(Math.min(...xs)<0?0:1),ymin:0,ymax:Math.max(0,...ys)*1.15||(Math.min(...ys)<0?0:1)};
+  if(Math.min(...xs)<0)o.xmin=Math.min(...xs)*1.2;
   if(Math.min(...ys)<0)o.ymin=Math.min(...ys)*1.2;
   if(gr.f)o.line=[[o.xmin,gr.f.a*o.xmin+gr.f.b],[o.xmax,gr.f.a*o.xmax+gr.f.b]];
   ch=chart(o)+(gr.f?`<div class="stats"><div class="stat"><span class="k">기울기</span><span class="v">${fx(gr.f.a,4)}</span></div><div class="stat"><span class="k">y절편</span><span class="v">${fx(gr.f.b,4)}</span></div><div class="stat"><span class="k">R²</span><span class="v">${fx(gr.f.r2,4)}</span></div></div>`:'');
@@ -626,6 +629,7 @@ function viewAna(){
  ${AX[a.ax].lin?`<div class="chips">${chip('origin','0','추세선 y = ax + b',!a.origin)}${chip('origin','1','원점을 지나게 y = ax',a.origin)}</div>`:''}
  ${ch}
  <p class="fine">${HOW[a.ax]}</p>
+ ${gr.drop?`<ul class="notes"><li class="note">힘이 0 이하로 나온 조건은 1/F 로 나타낼 수 없어 이 그래프에서 점 ${gr.drop}개가 빠졌어요. 힘 센서의 영점이 어긋나지 않았는지 F – 4π²L/T² 그래프의 y절편으로 확인해 보세요.</li></ul>`:''}
  ${a.ax==='Fw'&&!a.origin&&sameF(gr.gs)?'<ul class="notes"><li class="note">이 설계는 구심력 F를 고정해서 점들이 가로로 늘어서요. 이 추세선의 기울기로는 m을 구할 수 없어요. T² – L 그래프로 바꾸거나, 원점을 지나는 직선으로 바꿔 보세요.</li></ul>':''}
  <div class="field"><h3>기울기로 계산한 고무마개 X의 질량</h3>
  <div class="answer">m = <input type="text" class="num" id="mIn" inputmode="decimal" value="${esc(a.mIn)}" aria-label="질량 (g)"> g <button class="btn sm" id="mChk">확인</button></div>${okMsg}</div>
@@ -676,7 +680,7 @@ function reveal(mc){
  } else {
   items.push(d.zero?'힘 센서의 영점을 맞춰서 치우침이 거의 없었어요.':`힘 센서의 영점을 맞추지 않아 모든 힘 값에 ${fx(ses.off,2)} N이 더해졌어요. F – 4π²L/T² 그래프의 y절편으로 나타나요.`);
  }
- if(d.timer!=='gate')items.push(slips?`바퀴 수를 잘못 센 측정이 ${slips}번 있었어요. 같은 조건의 다른 기록과 ${d.N}분의 1 바퀴 정도 차이 나는 값을 찾아보세요.`:'바퀴 수를 잘못 센 측정은 없었어요.');
+ if(d.timer!=='gate')items.push(slips?`바퀴 수를 잘못 센 측정이 ${slips}번 있었어요. 같은 조건의 다른 기록보다 한 바퀴 시간(기록의 약 ${d.N}분의 1)만큼 길거나 짧은 값을 찾아보세요.`:'바퀴 수를 잘못 센 측정은 없었어요.');
  if(fails)items.push(`돌릴 수 없었던 측정이 ${fails}번 있었어요. 받침쇠 무게가 마개 무게(${fx(mt,1)} g중)에 가깝거나 작으면 실의 수직 성분으로 마개를 받칠 수 없어요.`);
  return `<div class="reveal"><div class="stats"><div class="stat"><span class="k">저울에 올린 고무마개 X</span><span class="v">${fx(mt,1)} g</span></div><div class="stat"><span class="k">내 계산값</span><span class="v">${est==null?'–':fx(est,1)+' g'}</span></div><div class="stat"><span class="k">상대 오차</span><span class="v">${err==null?'–':(err>=0?'+':'')+fx(err,1)+' %'}</span></div></div>
  <div class="verdict ${err!=null&&Math.abs(err)<=5?'good':'off'}">${err==null?'계산값을 적으면 비교할 수 있어요.':Math.abs(err)<=5?'5 % 안으로 맞혔어요. 어떤 설계 선택이 정확도를 지켜 줬는지 아래에서 확인해 보세요.':'5 % 넘게 벗어났어요. 아래의 숨은 원인 중 어떤 것이 크게 작용했는지 찾아보세요.'}</div>
