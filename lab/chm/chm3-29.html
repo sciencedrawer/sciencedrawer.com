@@ -554,14 +554,17 @@ function bindRun(){
 
 /* ── 4. 분석 ── */
 function linfit(p){const n=p.length;if(n<2)return null;const mx=mean(p.map(q=>q[0])),my=mean(p.map(q=>q[1]));let sxx=0,sxy=0,syy=0;p.forEach(q=>{sxx+=(q[0]-mx)**2;sxy+=(q[0]-mx)*(q[1]-my);syy+=(q[1]-my)**2;});if(sxx===0)return null;const m=sxy/sxx;return {m,b:my-m*mx,r2:syy>0?sxy*sxy/(sxx*syy):1};}
+const VMIN=0.002;
 function cellData(cid){
  const runs=S.r.runs.filter(x=>x.cid===cid),by={};
  runs.forEach(x=>{(by[x.R]=by[x.R]||[]).push(Math.abs(x.read));});
  const pts=Object.keys(by).map(k=>{const R=+k,vs=by[k],V=mean(vs),sd=vs.length>1?Math.sqrt(vs.reduce((s,v)=>s+(v-V)**2,0)/(vs.length-1)):null;return {R,V,sd,I:R===Infinity?0:V/R*1000};}).sort((a,b)=>a.I-b.I);
- const f=pts.length>=2?linfit(pts.map(p=>[p.I,p.V])):null;
- const dead=pts.every(p=>p.V<0.005);const ok=f&&f.m<0&&!dead;
+ /* 멀티미터 오차가 약 0.2 mV라 2 mV보다 작은 전압은 전류 계산이 크게 빗나감 → 직선에서 뺌 */
+ const dead=pts.every(p=>p.V<0.005);pts.forEach(p=>p.low=!dead&&p.V<VMIN);const used=pts.filter(p=>!p.low);
+ const f=used.length>=2?linfit(used.map(p=>[p.I,p.V])):null;
+ const ok=f&&f.m<0&&!dead;
  const op=pts.find(p=>p.R===Infinity);
- return {cid,pts,f:dead?null:f,dead,E:f&&!dead?f.b:null,r:ok?-f.m*1000:null,P:ok?f.b*f.b/(4*(-f.m*1000))*1000:null,Isc:ok?f.b/(-f.m):null,Eopen:op?op.V:null,neg:runs.some(x=>x.read<0)};
+ return {cid,pts,used,low:pts.length-used.length,f:dead?null:f,dead,E:f&&!dead?f.b:null,r:ok?-f.m*1000:null,P:ok?f.b*f.b/(4*(-f.m*1000))*1000:null,Isc:ok?f.b/(-f.m):null,Eopen:op?op.V:null,neg:runs.some(x=>x.read<0)};
 }
 const e0Of=cid=>{const [a,b]=cid.split('|');return Math.abs(MET[b].E0-MET[a].E0);};
 const caOf=cid=>{const [a,b]=cid.split('|');return MET[a].E0>MET[b].E0?a:b;};
@@ -581,17 +584,17 @@ function chart(o){
  <text x="${(L+W)/2}" y="${H-6}" font-size="12" text-anchor="middle" fill="var(--ink)">${esc(o.xl)}</text><text x="14" y="${(T+H-B)/2}" font-size="12" text-anchor="middle" fill="var(--ink)" transform="rotate(-90 14 ${(T+H-B)/2})">${esc(o.yl)}</text></svg>`;
 }
 function graphBlock(cds){
- const all=cds.flatMap(c=>c.pts);if(all.length<2)return '<p class="fine">점이 2개 이상 있어야 그래프를 그릴 수 있어요.</p>';
+ const all=cds.flatMap(c=>c.used);if(all.length<2)return '<p class="fine">점이 2개 이상 있어야 그래프를 그릴 수 있어요.</p>';
  const xmax=Math.max(...all.map(p=>p.I))*1.12||1;
  const ymax=Math.max(...all.map(p=>p.V+(p.sd||0)),...cds.map(c=>c.E&&c.E<3?c.E:0))*1.1||1;
- const series=cds.map((c,i)=>{const xe=c.Isc?Math.min(c.Isc,xmax):xmax;return {c:SCOL[i%4],pts:c.pts.map(p=>[p.I,p.V,p.sd]),fit:c.f?[[0,c.f.b],[xe,c.f.m*xe+c.f.b]]:null};});
+ const series=cds.map((c,i)=>{const xe=c.Isc?Math.min(c.Isc,xmax):xmax;return {c:SCOL[i%4],pts:c.used.map(p=>[p.I,p.V,p.sd]),fit:c.f?[[0,c.f.b],[xe,c.f.m*xe+c.f.b]]:null};});
  return `<div class="chart">${chart({series,xmin:0,xmax,ymin:0,ymax,yl:'단자 전압 V (V)',xl:'전류 I = V ÷ R (mA)'})}</div><div class="legend">${cds.map((c,i)=>`<span><i style="background:${SCOL[i%4]}"></i>${cName(c.cid)}${c.f?` · 절편 ${fx(c.E,3)} V, 기울기 ${fx(c.f.m,3)} V/mA`:''}</span>`).join('')}</div>`;
 }
 function viewAna(){
  const a=S.a,d=S.d,cds=d.cells.map(cellData);
  const fin=d.loads.some(R=>R!==Infinity);
  const tbl=`<div class="tablewrap"><table><tr><th class="l">전지</th><th>개방 전압</th><th>절편 E</th><th>내부 저항 r</th><th>최대 출력</th><th>R²</th><th class="l">메모</th></tr>
-  ${cds.map(c=>`<tr><td class="l">${cName(c.cid)}</td><td class="mono">${c.Eopen!=null?fx(c.Eopen,3)+' V':'–'}</td><td class="mono">${c.E!=null?fx(c.E,3)+' V':'–'}</td><td class="mono">${c.r!=null?Math.round(c.r)+' Ω':'–'}</td><td class="mono">${pTxt(c.P)}</td><td class="mono">${c.f?fx(c.f.r2,3):'–'}</td><td class="l fine">${[c.neg?'음수 값은 부호를 바꿔 계산함':'',c.dead?'전압이 거의 0이라 직선을 그을 수 없음':''].filter(Boolean).join(' · ')}</td></tr>`).join('')}</table></div>
+  ${cds.map(c=>`<tr><td class="l">${cName(c.cid)}</td><td class="mono">${c.Eopen!=null?fx(c.Eopen,3)+' V':'–'}</td><td class="mono">${c.E!=null?fx(c.E,3)+' V':'–'}</td><td class="mono">${c.r!=null?Math.round(c.r)+' Ω':'–'}</td><td class="mono">${pTxt(c.P)}</td><td class="mono">${c.f?fx(c.f.r2,3):'–'}</td><td class="l fine">${[c.neg?'음수 값은 부호를 바꿔 계산함':'',c.dead?'전압이 거의 0이라 직선을 그을 수 없음':'',c.low?`2 mV보다 작은 점 ${c.low}개는 멀티미터 오차가 커서 직선과 그래프에서 뺌`:''].filter(Boolean).join(' · ')}</td></tr>`).join('')}</table></div>
   <p class="fine">같은 저항에서 잰 값은 평균을 냈고, 전류는 '전압 ÷ 저항 표시값'으로 계산했어요. 절편·내부 저항·최대 출력(E²÷4r)은 아래 그래프의 직선에서 나온 값이에요.</p>`;
  const sel=cds.find(c=>c.cid===a.sel)||cds.find(c=>c.r!=null)||cds[0];
  const ca=sel?caOf(sel.cid):null;
@@ -654,7 +657,7 @@ function report(cds){
   `측정: 저항 ${d.loads.slice().sort((x,y)=>y-x).map(lTxt).join(', ')} · ${WAIT[d.wait]} · ${d.order==='down'?'큰 저항부터':'작은 저항부터'} · 반복 ${d.reps}번`,
   `설계 이유: ${d.why||'(비어 있음)'}`,''];
  cds.forEach(c=>{L.push(`${cName(c.cid)}  개방 전압 ${c.Eopen!=null?fx(c.Eopen,3)+' V':'–'} · 절편 ${c.E!=null?fx(c.E,3)+' V':'–'} · r ${c.r!=null?Math.round(c.r)+' Ω':'–'} · 최대 출력 ${pTxt(c.P)}`);
-  c.pts.forEach(p=>L.push(`   ${lTxt(p.R)}  ${fx(p.V,4)} V  ${fx(p.I,4)} mA`));});
+  c.pts.forEach(p=>L.push(`   ${lTxt(p.R)}  ${fx(p.V,4)} V  ${fx(p.I,4)} mA${p.low?' (직선에서 뺌)':''}`));});
  const led=Object.entries(S.r.led);if(led.length)L.push('',...led.map(([c,t])=>`LED · ${cName(c)} · ${t}`));
  L.push('',`전압의 순서: ${a.q1||''}`,`절편과 기울기: ${a.q2||''}`,`내부 저항: ${a.q3||''}`,`농도와 용량: ${a.q4||''}`,`효율적인 전지: ${a.q5||''}`,`오차: ${a.q6||''}`);
  return L.join('\n');

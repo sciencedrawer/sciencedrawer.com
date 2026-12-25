@@ -812,14 +812,14 @@ function renderAnalysis(){
  }
  }
  h+=`</section>`;
- const cb=calcB();
+ const cb=calcB(),splash=d.trap?0:B.bumps.reduce((s,x)=>s+x.jump,0); /* 트랩 없이 튀어 넘어간 용액 */
  h+=`<section class="panel"><div><span class="eyebrow">4단계 · B</span><h2>농축 속도와 카페인 회수율</h2></div>
  <div class="chart">${B.recs.length?chartXY({pts:B.recs.map(x=>({x:x.t/60,y:x.V,c:'var(--s2)'})),line:cb.rate!=null?fit(cb.seg):null,x0:0,y0:0,xl:'시간 (분)',yl:'회수 플라스크 눈금 (mL)',xf:v=>fx(v,0),yf:v=>fx(v,0),aria:'시간에 따라 모인 용매 부피'}):'<p class="fine">1분이 지나기 전에 멈춰서 눈금 기록이 없어요.</p>'}</div>
  ${cb.rate!=null?`<div class="field"><h3>① 가장 빠르게 모인 구간의 속도</h3><p class="fine">점선은 모인 양이 최대의 10–80 %인 구간의 직선이에요. 기울기를 그래프에서 읽어 보세요.</p>${fieldIn('rin','속도 (mL/분)',Ans.r,Ans.rOk)}<div class="row"><button class="btn ghost" id="chkR">확인</button></div>${Ans.rFb?`<p class="fb">${esc(Ans.rFb)}</p>`:''}</div>`:''}
  <div class="field"><h3>② 카페인 회수율과 용매 회수율</h3>
  <div class="eq">남은 고체 = ${fx(B.W2,bl.dec)} − ${fx(B.W1,bl.dec)} g · 넣은 카페인(표시) ${fx(CAF_LABEL,3)} g · 처음 용액 ${V0} mL · 마지막 눈금 ${cb.last} mL</div>
  ${fieldIn('cin','카페인 회수율 (%)',Ans.c,Ans.cOk)}${fieldIn('sin','용매 회수율 (%)',Ans.s,Ans.sOk)}
- <div class="row"><button class="btn ghost" id="chkC">확인</button></div>${Ans.cFb?`<p class="fb">${esc(Ans.cFb)}</p>`:''}</div>`;
+ <div class="row"><button class="btn ghost" id="chkC">확인</button></div>${Ans.cFb?`<p class="fb">${esc(Ans.cFb)}</p>`:''}${splash&&Ans.sOk?`<ul class="notes"><li class="note">회수 플라스크에는 돌비로 튀어 넘어온 용액 약 ${fx(splash,0)} mL가 섞여 있어요. 그래서 마지막 눈금으로 구한 값은 진짜 용매 회수율이 아니에요. 증기가 액체로 돌아온 용매만 세면 이보다 작아요.</li></ul>`:''}</div>`;
  if(Ans.cOk&&Ans.sOk){
  h+=`<div class="field"><h3>③ 회수율이 100 %에서 벗어난 가장 큰 까닭은?</h3>${chips('cause',Object.keys(FNAME),v=>Ans.cause===v,v=>FNAME[v])}</div>`;
  }
@@ -887,10 +887,10 @@ function renderAnalysis(){
  Ans.hFb=Ans.hOk?`맞아요. ΔH = −(${fx(fitA.m,0)} K) × 8.314 J/(mol·K) = ${fx(dHs,1)} kJ/mol.`:(isFinite(x)&&Math.abs(x+dHs)<=Math.abs(dHs)*0.02?'부호를 확인해 보세요. 기울기가 −ΔH/R이에요.':(isFinite(x)&&Math.abs(x-dHs*1000)<=Math.abs(dHs)*20?'단위를 보세요. J/mol을 kJ/mol로 바꿔요.':'다시 해 보세요. ΔH = −기울기 × R이고, R = 8.314 J/(mol·K)예요.'));
  log('증발 엔탈피 계산 확인');renderAnalysis();});
  on('chkT',()=>{keep();const x=numIn(Ans.tp),t=fitA.m/(Math.log(d.P)-fitA.b)-273.15;Ans.tpOk=isFinite(x)&&Math.abs(x-t)<=0.7;
- Ans.tpFb=Ans.tpOk?`맞아요. 내 직선으로는 ${fx(t,1)} °C예요. 수조 ${d.bath} °C와 ${fx(d.bath-t,1)} °C 차이가 나요. 이 차이가 B에서 끓게 만든 힘이에요.`:'ln P에서 C를 빼고 기울기로 나누면 1/T(K⁻¹)가 나와요. 역수를 취한 뒤 273.15를 빼요.';
+ Ans.tpFb=Ans.tpOk?`맞아요. 내 직선으로는 ${fx(t,1)} °C예요. ${d.bath-t>=0.05?`수조 ${d.bath} °C와 ${fx(d.bath-t,1)} °C 차이가 나요. 이 차이가 B에서 끓게 만든 힘이에요.`:`수조 ${d.bath} °C보다 낮지 않으니, 내 직선대로라면 B에서 끓지 않아야 해요.${B.everBoil?' 그런데 B에서는 끓었어요. A에서 잰 압력이 그 온도의 증기압보다 낮게 나온 까닭을 생각해 보세요.':''}`}`:'ln P에서 C를 빼고 기울기로 나누면 1/T(K⁻¹)가 나와요. 역수를 취한 뒤 273.15를 빼요.';
  log('B 압력에서 끓는 온도 예측');renderAnalysis();});
  on('chkR',()=>{keep();const x=numIn(Ans.r);Ans.rOk=isFinite(x)&&Math.abs(x-cb.rate)<=Math.max(0.15*cb.rate,0.05);
- Ans.rFb=Ans.rOk?`좋아요. 직선의 기울기는 ${fx(cb.rate,2)} mL/분이에요. 60 mL를 다 날리려면 이 빠르기로 약 ${fx(V0/cb.rate,0)}분이 걸려요.`:'그래프에서 점선 위의 두 점을 골라 (부피 차) ÷ (시간 차)를 구해 보세요.';
+ Ans.rFb=Ans.rOk?`좋아요. 직선의 기울기는 ${fx(cb.rate,2)} mL/분이에요. 60 mL를 다 날리려면 이 빠르기로 약 ${fx(V0/cb.rate,0)}분이 걸려요.${splash?' 다만 돌비로 넘어온 용액도 눈금에 들어 있어서, 용매가 날아간 실제 빠르기는 이보다 느릴 수 있어요.':''}`:'그래프에서 점선 위의 두 점을 골라 (부피 차) ÷ (시간 차)를 구해 보세요.';
  log('농축 속도 계산 확인');renderAnalysis();});
  on('chkC',()=>{keep();const x=numIn(Ans.c),y=numIn(Ans.s),sv=cb.last/V0*100;
  Ans.cOk=isFinite(x)&&Math.abs(x-cb.rec)<=0.6;Ans.sOk=isFinite(y)&&Math.abs(y-sv)<=1.5;

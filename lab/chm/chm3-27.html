@@ -568,7 +568,7 @@ function viewAna(){
  const rul=isN&&c01.length?`<div class="ruler">${rulerSVG(c01.map(g=>({v:g.mean,c:SCOL[g.sid],l:SL[g.sid].fm})))}</div><p class="fine">0.1 M 용액의 평균 pH</p>`:'';
  const chip=(g,v,l)=>`<button class="chip" data-a="${g}" data-v="${v}" aria-pressed="${a[g]===v}">${l}</button>`;
  const calcOpts=gs.filter(g=>g.mean!=null&&d.meth==='meter');
- const sel=calcOpts.find(g=>`${g.sid}|${g.C}`===a.calcSel)||calcOpts.find(g=>g.sid==='naac'&&g.C===0.1)||calcOpts.find(g=>g.C===0.1)||calcOpts[0];
+ const sel=kPick(calcOpts,a.calcSel);
  const selKind=sel?(sel.mean>7?'b':'a'):null;
  return `<section class="panel"><h2>결과 분석</h2>
  <p>먼저 예상과 결과를 맞춰 보고, 농도를 바꿨을 때 pH가 움직인 폭을 그래프로 읽어요.</p>
@@ -582,9 +582,9 @@ function viewAna(){
  </section>
  <section class="panel"><h3>측정값으로 상수 구해 보기</h3>
  ${sel?`<div class="row"><span class="fine">고를 조건</span><div class="chips">${calcOpts.map(g=>`<button class="chip" data-calc="${g.sid}|${g.C}" aria-pressed="${g===sel}">${SL[g.sid].fm} ${cTxt(g.C)}</button>`).join('')}</div></div>
-  <p>${SL[sel.sid].fm} ${cTxt(sel.C)}의 평균 pH는 <span class="mono">${fx(sel.mean,2)}</span>이에요. ${selKind==='b'?'[OH⁻]를 구한 뒤 K = [OH⁻]² ÷ C로 음이온의 이온화 상수(K_b)를 어림해 보세요.':'[H₃O⁺]를 구한 뒤 K = [H₃O⁺]² ÷ C로 양이온의 이온화 상수(K_a)를 어림해 보세요.'} 가수 분해되는 이온이 하나뿐이고 아주 조금만 반응한다고 가정한 식이에요.</p>
+  ${kUsable(sel)?`<p>${SL[sel.sid].fm} ${cTxt(sel.C)}의 평균 pH는 <span class="mono">${fx(sel.mean,2)}</span>이에요. ${selKind==='b'?'[OH⁻]를 구한 뒤 K = [OH⁻]² ÷ C로 음이온의 이온화 상수(K_b)를 어림해 보세요.':'[H₃O⁺]를 구한 뒤 K = [H₃O⁺]² ÷ C로 양이온의 이온화 상수(K_a)를 어림해 보세요.'} 가수 분해되는 이온이 하나뿐이고 아주 조금만 반응한다고 가정한 식이에요.</p>
   <div class="row calc"><label for="cK">${selKind==='b'?'K_b':'K_a'}</label><input type="text" id="cK" inputmode="text" placeholder="예: 5.6e-10" value="${esc(a.cK)}" class="${a.cOk===true?'good':a.cOk===false?'bad':''}"><button class="btn sm" id="bCK">확인</button></div>
-  <p class="msg ${a.cOk?'good':a.cOk===false?'bad':''}">${a.cOk===true?`맞아요. 여러분의 측정값으로 구한 값은 ${sci(kFrom(sel),2)}이에요. 이론 값(K_w ÷ 짝산 또는 짝염기의 이온화 상수)과 비교해 보세요.`:a.cOk===false?'다시 계산해 봐요. pH에서 [H₃O⁺]나 [OH⁻]로 바꿀 때 지수를 확인해요. 5.6e-10처럼 적어도 돼요.':''}</p>`
+  <p class="msg ${a.cOk?'good':a.cOk===false?'bad':''}">${a.cOk===true?`맞아요. 여러분의 측정값으로 구한 값은 ${sci(kFrom(sel),2)}이에요. 이론 값(K_w ÷ 짝산 또는 짝염기의 이온화 상수)과 비교해 보세요.`:a.cOk===false?'다시 계산해 봐요. pH에서 [H₃O⁺]나 [OH⁻]로 바꿀 때 지수를 확인해요. 5.6e-10처럼 적어도 돼요.':''}</p>`:`<p>${SL[sel.sid].fm} ${cTxt(sel.C)}의 평균 pH는 <span class="mono">${fx(sel.mean,2)}</span>이에요. ${KKIND[sel.sid]?'이 염은 한 이온만 물과 반응하지만, 잰 pH가 그 이온이 만드는 쪽과 반대로 나왔어요. 묽은 용액에서는 물에 녹은 이산화 탄소나 미터 보정의 영향이 더 클 수 있어요. 더 진한 조건을 골라 봐요.':'이 염에는 K = x² ÷ C 식을 쓸 수 없어요. 이 식은 한 이온만 물과 조금 반응할 때 맞아요. 이 염의 이온은 물과 반응하지 않는지, 아니면 두 가지 반응이 함께 일어나는지 생각해 봐요. 다른 염을 고르면 상수를 구할 수 있어요.'}</p>`}`
   :'<p class="fine">pH 미터로 잰 값이 있어야 계산할 수 있어요.</p>'}
  </section>
  <section class="panel"><h3>질문</h3><ol class="qs">
@@ -608,6 +608,10 @@ function viewAna(){
  </ul></section>
  <section class="panel"><h3>실험 보고서 요약</h3><pre class="report">${esc(report())}</pre><div class="row end"><button class="btn ghost" id="bCopy">복사하기</button></div></section>`;
 }
+/* K = x² ÷ C 를 쓸 수 있는 염: 한 이온만 물과 조금 반응함 (a: 양이온이 산, b: 음이온이 염기) */
+const KKIND={nh4cl:'a',naac:'b',na2co3:'b'};
+const kUsable=g=>KKIND[g.sid]===(g.mean>7?'b':'a');
+const kPick=(gs,key)=>gs.find(g=>`${g.sid}|${g.C}`===key)||gs.find(g=>g.sid==='naac'&&g.C===0.1&&kUsable(g))||gs.find(g=>g.C===0.1&&kUsable(g))||gs.find(kUsable)||gs[0];
 function kFrom(g){const x=g.mean>7?Math.pow(10,g.mean-14):Math.pow(10,-g.mean);return x*x/g.C;}
 function parseSci(s){s=String(s||'').trim().replace(/\s/g,'').replace(/[×xX\*]10\^?/,'e').replace(/⁻/g,'-').replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g,c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)).replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.');const v=parseFloat(s);return isFinite(v)?v:NaN;}
 function reveal(){
@@ -638,7 +642,7 @@ function bindAna(){
  document.querySelectorAll('[data-c]').forEach(c=>c.onchange=()=>{a.c[c.dataset.c]=c.checked;});
  const ck=$('#cK');if(ck)ck.oninput=()=>{a.cK=ck.value;if(a.cOk!==null){a.cOk=null;ck.className='';const m=ck.closest('section').querySelector('.msg');m.className='msg';m.textContent='';}};
  const b=$('#bCK');if(b)b.onclick=()=>{
-  const gs=groups().filter(g=>g.mean!=null);const sel=gs.find(g=>`${g.sid}|${g.C}`===a.calcSel)||gs.find(g=>g.sid==='naac'&&g.C===0.1)||gs.find(g=>g.C===0.1)||gs[0];
+  const gs=groups().filter(g=>g.mean!=null);const sel=kPick(gs,a.calcSel);
   a.cK=$('#cK').value;const v=parseSci(a.cK),k=kFrom(sel);a.cOk=isFinite(v)&&Math.abs(v-k)<=k*0.15;
   log(`${SL[sel.sid].fm} ${cTxt(sel.C)} 상수 계산 ${a.cOk?'맞음':'다시'} · ${a.cK}`);render();renderNotebook();};
  $('#bReveal').onclick=()=>{a.rev=!a.rev;if(a.rev)log('숨겨진 값 확인');render();renderNotebook();};

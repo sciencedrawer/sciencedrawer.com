@@ -815,7 +815,7 @@ function renderAnalysis(){
     ${cs.map(c=>`<tr><td>${esc(SOLUTE[c.su].short)} → ${esc(SOLV[c.sv].short)}<span class="cell-class">${c.cls}</span></td><td class="mono">${c.recs.map(x=>x.cap?CAP+'+':x.n).join(', ')}</td><td class="mono">${fx(c.mean,1)}</td><td class="mono">${c.cap?'≥ ':''}${fx(c.s,2)}</td><td>${esc(c.color)}</td></tr>`).join('')}
   </tbody></table></div>`:'<p class="fine">고체 용해 측정 기록이 없어요.</p>';
   const calcBlock=target?`<div class="field"><h3>계산해 보기</h3>
-    <p class="fine">${esc(SOLUTE[target.su].short)} → ${esc(SOLV[target.sv].short)}: 평균 ${fx(target.mean,1)}회 녹았어요. 한 번에 ${NOMINAL} g, 용매 5 mL였다면 용매 100 mL에는 몇 g까지 녹는다고 추정할 수 있을까요?</p>
+    <p class="fine">${esc(SOLUTE[target.su].short)} → ${esc(SOLV[target.sv].short)}: ${target.cap?`${CAP}회를 다 넣어도 모두 녹은 시험관이 있어요. 아직 한계까지 넣지 않은 거예요. 평균 ${fx(target.mean,1)}회, 한 번에 ${NOMINAL} g, 용매 5 mL였다면 용매 100 mL에는 적어도 몇 g이 녹는다고 할 수 있을까요?`:`평균 ${fx(target.mean,1)}회 녹았어요. 한 번에 ${NOMINAL} g, 용매 5 mL였다면 용매 100 mL에는 몇 g까지 녹는다고 추정할 수 있을까요?`}</p>
     <div class="row"><input id="sIn" type="text" inputmode="decimal" style="max-width:120px" value="${esc(k.s||'')}" class="${k.sOk===undefined?'':k.sOk?'ok':'bad'}" aria-label="녹은 양 추정값"><span class="mono">g / 100 mL</span><button class="btn ghost" id="chkS">확인</button></div>
     <p class="fine">${esc(k.sFb||'')}</p></div>`:'';
   const sols=d.solutes.filter(su=>cs.some(c=>c.su===su));
@@ -885,7 +885,7 @@ function renderAnalysis(){
   const cS=$('#chkS'); if(cS) cS.onclick=()=>{
     const ans=target.mean*NOMINAL/5*100, v=numIn(k.s);
     k.sOk=isFinite(v)&&Math.abs(v-ans)<=Math.max(0.01,ans*0.03);
-    k.sFb=k.sOk?`맞아요. ${fx(target.mean,1)} × ${NOMINAL} g = ${fx(target.mean*NOMINAL,3)} g이 5 mL에 녹았으니, 100 mL로 바꾸면 ×20 해서 약 ${fx(ans,2)} g이에요.`:`다시 해 보세요. 먼저 5 mL에 녹은 질량(횟수 × ${NOMINAL} g)을 구하고, 용매 100 mL 기준으로 바꿔요.`;
+    k.sFb=k.sOk?`맞아요. ${fx(target.mean,1)} × ${NOMINAL} g = ${fx(target.mean*NOMINAL,3)} g이 5 mL에 녹았으니, 100 mL로 바꾸면 ×20 해서 ${target.cap?`적어도 ${fx(ans,2)} g이에요. 더 넣어 보지 않았으니 실제로 녹을 수 있는 양은 이보다 많아요.`:`약 ${fx(ans,2)} g이에요.`}`:`다시 해 보세요. 먼저 5 mL에 녹은 질량(횟수 × ${NOMINAL} g)을 구하고, 용매 100 mL 기준으로 바꿔요.`;
     log('녹은 양 계산 확인'); renderAnalysis();
   };
   app.querySelectorAll('.chip[data-f^="c"]').forEach(b=>b.onclick=()=>{if(S.revealed)return;const su=b.dataset.f.slice(1);S.cls[su].c=b.dataset.v;renderAnalysis();});

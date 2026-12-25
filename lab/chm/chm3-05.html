@@ -622,7 +622,9 @@ function bindRun(run){
   if(b("mB")) b("mB").onclick=()=>{run.measB=readT(run.tb);renderRun();};
   if(b("eq")) b("eq").onclick=()=>{run.tb=run.ta+gauss()*0.04; run.equalized=true; run.measB=readT(run.tb); log(`시행 ${run.ti+1}: 섞기 전 두 용액 온도를 맞춤`); renderRun();};
   if(b("mix")) b("mix").onclick=()=>startMix(run);
-  if(b("weigh")) b("weigh").onclick=()=>{const rho=1+0.04*(conc(t.acid)*run.va+conc(t.base)*run.vb)/run.V/1; run.mass=run.V*rho+gauss()*0.01; renderRun();};
+  /* 혼합 용액의 밀도(20 °C, g/mL): 물 0.998에 1 M마다 NaCl 0.040, 남은 HCl 0.018, 남은 NaOH 0.042를 더함 (농도별 밀도 표에서 셈) */
+  const rhoOf=(t,r)=>{const a=conc(t.acid)*r.va/r.V,o=conc(t.base)*r.vb/r.V,s=Math.min(a,o); return 0.998+0.040*s+0.018*(a-s)+0.042*(o-s);};
+  if(b("weigh")) b("weigh").onclick=()=>{run.mass=run.V*rhoOf(t,run)+gauss()*0.01; renderRun();};
   if(b("drop")) b("drop").onclick=()=>{const ph=phOf(run); const c=indColor(d.ind,ph); run.color=c[0]; run.colorHex=c[1]; renderRun();};
   app.querySelectorAll("[data-judge]").forEach(x=>x.onclick=()=>{run.judge=x.dataset.judge;renderRun();});
   if(b("next")) b("next").onclick=()=>{

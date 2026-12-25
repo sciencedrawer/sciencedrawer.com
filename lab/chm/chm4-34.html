@@ -582,8 +582,9 @@ function rows(){return S.r.done.map((run,i)=>({i,run,p:run.p,rate:runRate(run),i
 function seriesArr(){ // 같은 촉매·양·H₂O₂ 부피에서 온도만 다른 묶음
  const m={};rows().forEach(r=>{if(!r.inc||r.T===null)return;const k=`${r.p.cat}|${r.p.am}|${r.p.vol}`;(m[k]=m[k]||[]).push(r);});
  return Object.entries(m).map(([k,rs])=>{const [cat,am,vol]=k.split('|');const ok=rs.filter(r=>r.rate!==null&&r.rate>0.003);
-  const pts=ok.map(r=>[1/(r.T+273.15),Math.log(r.rate)]);const temps=new Set(ok.map(r=>r.T));
-  const f=temps.size>=2?fit(pts):null;return {k,cat,am:Number(am),vol:Number(vol),rs,ok,pts,f,Ea:f?-f.m*R/1000:null,nT:temps.size,drop:rs.length-ok.length};});}
+  const pts=ok.map(r=>[1/(r.T+273.15),Math.log(r.rate)]);/* 온도 가짓수는 수조 설정값으로 셈. 잰 온도끼리의 차이가 5 °C보다 작으면 직선을 긋지 않음 */
+  const temps=new Set(ok.map(r=>r.p.T)),Ts=ok.map(r=>r.T),span=Ts.length?Math.max(...Ts)-Math.min(...Ts):0,narrow=temps.size>=2&&span<5;
+  const f=temps.size>=2&&!narrow?fit(pts):null;return {k,cat,am:Number(am),vol:Number(vol),rs,ok,pts,f,Ea:f?-f.m*R/1000:null,nT:temps.size,span,narrow,drop:rs.length-ok.length};});}
 function orderArr(){
  const out=[];const m={};rows().forEach(r=>{if(!r.inc||r.rate===null||r.rate<=0.003)return;const k=`${r.p.cat}|${r.p.am}|${r.p.T}`;(m[k]=m[k]||[]).push(r);});
  Object.entries(m).forEach(([k,rs])=>{const vs=new Set(rs.map(r=>r.p.vol));if(vs.size>=2){const f=fit(rs.map(r=>[Math.log(r.p.vol*CHP/VTOT),Math.log(r.rate)]));const [c,a,T]=k.split('|');out.push({what:'H₂O₂',lab:`${CAT[c].short} ${amLabel(c,Number(a))} · ${T==='rt'?'실온':T+' °C'}`,f});}});
@@ -606,7 +607,7 @@ function plot(ser,o){
 function bent(run){const r=run.reads.filter(x=>x.t>=10&&!(run.over&&x.v>=COLL[S.d.coll].cap));if(r.length<6)return false;const h=Math.floor(r.length/2);const a=fit(r.slice(0,h).map(x=>[x.t,x.v])),b=fit(r.slice(h).map(x=>[x.t,x.v]));return a&&b&&a.m>0.02&&b.m<0.75*a.m;}
 function flags(){
  const d=S.d,f=[],ss=seriesArr();
- if(!ss.some(s=>s.f))f.push('같은 촉매·양·과산화 수소수 부피에서 온도가 다른 점이 둘 이상인 묶음이 없어요. 활성화 에너지를 구하려면 무엇을 고정하고 온도만 바꿔야 할까요?');
+ if(!ss.some(s=>s.f||s.narrow))f.push('같은 촉매·양·과산화 수소수 부피에서 온도가 다른 점이 둘 이상인 묶음이 없어요. 활성화 에너지를 구하려면 무엇을 고정하고 온도만 바꿔야 할까요?');
  if(ss.some(s=>s.drop))f.push('속도가 0에 가까워 ln을 취할 수 없는 시행은 그래프에서 빠졌어요. 그 촉매의 활성화 에너지는 어떻게 비교할 수 있을까요?');
  if(has('bath')&&d.wait<180)f.push(`수조에 ${d.wait/60}분만 담갔어요. 용액 온도가 수조 온도에 못 미쳤다면 1/T 값이 어떻게 틀어졌을까요?`);
  if(d.coll==='plastic')f.push('플라스틱 주사기 피스톤이 걸렸다가 한꺼번에 밀리는 일이 있었어요. 읽은 값의 계단 모양을 보세요.');
@@ -632,7 +633,7 @@ function viewAna(){
  const chart=fitted.length?`<div class="chart">${plot(fitted.map((s,j)=>({pts:s.pts,f:s.f,col:CAT[s.cat].col,dash:j%2?'5 3':''})),{xl:'1/T (×10⁻³ K⁻¹)',yl:'ln 초기 속도 (mL/s)',xf:v=>(v*1000).toFixed(2),yf:v=>v.toFixed(1)})}</div>
   <div class="legend">${fitted.map((s,j)=>`<span><span class="dot" style="background:${CAT[s.cat].col}"></span>${esc(CAT[s.cat].short)} ${amLabel(s.cat,s.am)} · H₂O₂ ${s.vol} mL${j%2?' (점선)':''}</span>`).join('')}</div>`:'<p class="fine">온도가 기록된 시행이 없어서 아레니우스 그래프를 그릴 수 없어요.</p>';
  const serBoxes=ss.map((s,j)=>`<div class="ser"><b>${esc(CAT[s.cat].short)} ${amLabel(s.cat,s.am)} · H₂O₂ ${s.vol} mL</b>${s.f?`<div class="row"><span class="mono">기울기 ${fx(s.f.m,0)} K</span><span class="mono">절편 ${fx(s.f.b,2)}</span><span class="mono">R² ${fx(s.f.r2,3)}</span><span class="fine">점 ${s.f.n}개 · 온도 ${s.nT}가지</span></div>
-  <div class="calc"><span class="fine">Eₐ = −기울기 × R. R = 8.314 J/(mol·K)로 계산해 kJ/mol로 적어 보세요.</span><div class="row"><label for="ea${j}">Eₐ</label><input type="text" id="ea${j}" data-ea="${j}" value="${esc(S.a.ans['ea'+s.k]||'')}"><span class="fine">kJ/mol</span></div><p class="msg" id="eam${j}"></p></div>${s.ok.some(r=>lowV(r.run))?`<p class="fine"><b>모인 산소가 ${LOWV} mL보다 적은 시행(${s.ok.filter(r=>lowV(r.run)).map(r=>'#'+(r.i+1)).join(', ')})이 있어서 Eₐ가 실제보다 크게 나오기 쉬워요.</b> 처음 생긴 산소 약 1 mL는 용액에 녹아 눈금에 나타나지 않아, 느린 시행일수록 속도가 더 작게 나와요. 촉매나 과산화 수소수의 양을 늘리거나 더 오래 재 보세요.</p>`:''}`:`<p class="fine">${s.nT<2?'온도가 한 가지뿐이라 직선을 그릴 수 없어요.':'ln을 취할 수 있는 점이 부족해요.'}${s.drop?` 속도가 0에 가까운 시행 ${s.drop}개가 빠졌어요.`:''}</p>`}</div>`).join('');
+  <div class="calc"><span class="fine">Eₐ = −기울기 × R. R = 8.314 J/(mol·K)로 계산해 kJ/mol로 적어 보세요.</span><div class="row"><label for="ea${j}">Eₐ</label><input type="text" id="ea${j}" data-ea="${j}" value="${esc(S.a.ans['ea'+s.k]||'')}"><span class="fine">kJ/mol</span></div><p class="msg" id="eam${j}"></p></div>${s.ok.some(r=>lowV(r.run))?`<p class="fine"><b>모인 산소가 ${LOWV} mL보다 적은 시행(${s.ok.filter(r=>lowV(r.run)).map(r=>'#'+(r.i+1)).join(', ')})이 있어서 Eₐ가 실제보다 크게 나오기 쉬워요.</b> 처음 생긴 산소 약 1 mL는 용액에 녹아 눈금에 나타나지 않아, 느린 시행일수록 속도가 더 작게 나와요. 촉매나 과산화 수소수의 양을 늘리거나 더 오래 재 보세요.</p>`:''}`:`<p class="fine">${s.nT<2?'온도가 한 가지뿐이라 직선을 그릴 수 없어요.':s.narrow?`잰 온도의 차이가 ${fx(s.span,1)} °C뿐이에요. 온도 차이가 너무 작으면 작은 오차에도 기울기가 크게 흔들려서 직선을 긋지 않았어요.`:'ln을 취할 수 있는 점이 부족해요.'}${s.drop?` 속도가 0에 가까운 시행 ${s.drop}개가 빠졌어요.`:''}</p>`}</div>`).join('');
  const ord=os.length?`<div class="field"><h3>농도에 대한 차수</h3><p class="help">같은 온도에서 농도만 다른 시행으로 ln(속도)–ln(처음 농도) 기울기를 구했어요. 이 기울기가 그 물질에 대한 반응 차수예요.</p>${os.map(o=>`<p class="mono">${esc(o.what)} 차수 ≈ ${o.f?fx(o.f.m,2):'—'} <span class="fine">(${esc(o.lab)} · 점 ${o.f?o.f.n:0}개)</span></p>`).join('')}</div>`:'';
  const fl=flags();
  const rev=S.a.rev?`<div class="hidden-box"><h3>모형 속 값</h3><p class="fine">이 화면이 쓴 값이에요. 실제 실험값과는 다를 수 있어요.</p>
@@ -669,7 +670,7 @@ function bindAna(){
  document.querySelectorAll('[data-ea]').forEach(inp=>{const j=Number(inp.dataset.ea);const chk=()=>{const v=parseFloat(inp.value.replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.'));const s=ss[j];const m=$('#eam'+j);
    if(!inp.value.trim()){inp.className='';m.textContent='';m.className='msg';return;}
    if(!isFinite(v)){inp.className='bad';m.className='msg bad';m.textContent='숫자로 적어요.';return;}
-   if(Math.abs(v-s.Ea)<=Math.max(0.5,Math.abs(s.Ea)*0.03)){inp.className='good';m.className='msg good';m.textContent=`맞아요. 이 묶음의 Eₐ ≈ ${fx(s.Ea,1)} kJ/mol이에요.`;}
+   if(Math.abs(v-s.Ea)<=Math.max(0.5,Math.abs(s.Ea)*0.03)){inp.className='good';m.className='msg good';m.textContent=`${s.Ea>0?'맞아요.':'계산은 맞아요.'} 이 묶음의 Eₐ ≈ ${fx(s.Ea,1)} kJ/mol이에요.${s.Ea>0?'':` 그런데 Eₐ가 0보다 크지 않으면 온도가 높을수록 느려졌다는 뜻이에요. ${s.cat==='cat'?'높은 온도에서 효소가 변성하지 않았는지':'담근 시간이나 속도를 읽은 구간에 문제가 없었는지'} 살펴봐요.`}`;}
    else if(Math.abs(v*1000-s.Ea)<=Math.abs(s.Ea)*0.03){inp.className='bad';m.className='msg bad';m.textContent='단위를 확인해요. J/mol과 kJ/mol 사이에 1000배 차이가 있어요.';}
    else if(Math.abs(-v-s.Ea)<=Math.abs(s.Ea)*0.03){inp.className='bad';m.className='msg bad';m.textContent='부호를 확인해요. 기울기가 음수면 Eₐ는 양수예요.';}
    else{inp.className='bad';m.className='msg bad';m.textContent='기울기 × R ÷ 1000을 다시 계산해 봐요.';}};

@@ -250,6 +250,9 @@ const ST={
 };
 const SKEYS=['sc','bcc','fcc','hcp'];
 const TOUCH={edge:'모서리를 따라 닿아요',face:'면 대각선을 따라 닿아요',body:'몸 대각선을 따라 닿아요',hex:'바닥 육각형의 변을 따라 닿아요'};
+/* 육각기둥에서는 바닥 모서리의 두 원자가 실제로 닿으므로 보기 이름을 따로 씀 */
+const TOUCH_H={edge:'기둥의 옆 모서리(높이)를 따라 닿아요',face:'옆면(직사각형)의 대각선을 따라 닿아요',body:'기둥을 가로지르는 몸 대각선을 따라 닿아요',hex:TOUCH.hex};
+const touchName=(s,v)=>(s==='hcp'?TOUCH_H:TOUCH)[v];
 const TKEYS=['edge','face','body','hex'];
 const cellA=(s,r)=>s==='sc'?2*r:s==='bcc'?4*r/SQ3:s==='fcc'?2*SQ2*r:2*r;
 const cellV=(s,r)=>{const a=cellA(s,r);return s==='hcp'?1.5*SQ3*a*a*CA*a:a*a*a;};
@@ -651,7 +654,7 @@ function renderBuild(){
  <div class="inrow"><label class="fine" for="aN">단위세포 안의 원자 수 N</label><input type="text" inputmode="decimal" id="aN" value="${esc(A.N)}" class="${fb.N==null?'':fb.N?'ok':'bad'}" ${done?'disabled':''}></div>
  <div class="inrow"><label class="fine" for="aCN">원자 하나와 맞닿은 원자 수 (배위수)</label><input type="text" inputmode="decimal" id="aCN" value="${esc(A.CN)}" class="${fb.CN==null?'':fb.CN?'ok':'bad'}" ${done?'disabled':''}></div>
  <p class="help">원자끼리 실제로 맞닿는 방향은?</p>
- ${chips('touch',TKEYS.filter(k=>s==='hcp'?true:k!=='hex'),v=>A.touch===v,v=>TOUCH[v],()=>done)}
+ ${chips('touch',TKEYS.filter(k=>s==='hcp'?true:k!=='hex'),v=>A.touch===v,v=>touchName(s,v),()=>done)}
  ${fb.msg?`<p class="fb">${esc(fb.msg)}</p>`:''}
  <div class="row">${done?`<button class="btn" id="nextS">${last?'밀도 측정으로':'다음 구조 쌓기'}</button>`:`<button class="btn ghost" id="chkB">확인</button>`}</div>
  </div>
@@ -670,7 +673,7 @@ function renderBuild(){
  const f={N:n===st.N,CN:cn===st.CN,T:A.touch===st.touch};const msgs=[];
  if(!f.N)msgs.push(s==='hcp'?'N: 육각기둥의 꼭짓점 원자는 기둥 몇 개가 나눠 가질까요? 위아래 육각형 가운데 원자는 기둥 두 개가, 가운데 층 원자는 기둥 하나가 통째로 가져요.':'N: 꼭짓점 원자는 정육면체 여덟 개가 나눠 가져요. 면 가운데 원자는 두 개가, 정육면체 한가운데 원자는 하나가 통째로 가져요. 위치마다 몇 개씩 있는지 세어 더해 보세요.');
  if(!f.CN)msgs.push('배위수: ‘가운데 원자와 둘레 보기’에서 보이는 범위를 두 원자가 맞닿는 거리까지만 줄여 보세요.');
- if(!f.T)msgs.push('맞닿는 방향: 공을 실제 크기로 놓고 어느 방향으로 공들이 일렬로 붙어 있는지 보세요. 단순 입방이 아니면 모서리 위의 두 꼭짓점 원자는 서로 떨어져 있어요.');
+ if(!f.T)msgs.push(s==='hcp'?'맞닿는 방향: 공을 실제 크기로 놓고 어느 방향으로 공들이 일렬로 붙어 있는지 보세요. 위 바닥과 아래 바닥 사이에는 가운데 층이 끼어 있어서, 옆 모서리 위아래의 두 꼭짓점 원자는 서로 떨어져 있어요.':'맞닿는 방향: 공을 실제 크기로 놓고 어느 방향으로 공들이 일렬로 붙어 있는지 보세요. 단순 입방이 아니면 모서리 위의 두 꼭짓점 원자는 서로 떨어져 있어요.');
  b.fb[s]={N:f.N,CN:f.CN,msg:msgs.join(' ')};
  if(f.N&&f.CN&&f.T){b.ok[s]=true;b.fb[s].msg=`맞아요. ${st.name}: N = ${st.N}, 배위수 ${st.CN}, ${TOUCH[st.touch]}. ${s==='hcp'?'a = 2r, c = 1.633a예요.':s==='sc'?'a = 2r이에요.':s==='bcc'?'√3·a = 4r이에요.':'√2·a = 4r이에요.'}`;log(`${st.name} 쌓기 확인 · N ${st.N} · 배위수 ${st.CN}`);}
  else log(`${st.name} 쌓기 · 다시 세기`);

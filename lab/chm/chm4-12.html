@@ -213,7 +213,8 @@ const sig=(x,n=4)=>{if(!isFinite(x)||x===0)return String(x);const d=Math.max(0,n
  몰 농도 c = n / V,  n = m / M.  묽힘 c2 = c1 × Va / Vf  (M1V1 = M2V2, 교재)
  상대 불확도(최대 허용 오차를 그대로 u로 쓰는 단순화):
    (u_c/c)² = (u_m/m)² + (u_V/V)²,  묽힌 용액은 앞 용액의 (u/c)²에 (u_a/Va)², (u_f/Vf)²를 더함
-   같은 부피 피펫으로 n번 옮기면 u = √n × 허용 오차(눈금 피펫·실린더는 한 번에 담을 수 있는 부피까지만)
+   같은 부피 피펫으로 n번 옮기면 u = n × 허용 오차. 허용 오차는 그 피펫이 늘 한쪽으로 벗어나는 정도라 되풀이해도 지워지지 않음
+   (눈금 피펫·실린더는 한 번에 담을 수 있는 부피까지만)
  허용 오차: 부피 플라스크 250 mL ±0.15 mL(교재). 나머지는 자료 외 값(ISO A급 일반 값, 확인 필요):
    부피 플라스크 50 mL ±0.06, 100 mL ±0.10 / 부피 피펫 5 mL ±0.015, 10 mL ±0.020, 25 mL ±0.030
    눈금 피펫 1 mL ±0.006, 10 mL ±0.05 / 눈금실린더 10 mL ±0.2, 50 mL ±0.5(같은 실험실 CHM4-10과 같은 값)
@@ -248,7 +249,7 @@ const FACT=[1,1/2,1/10,1/100];
 function planTool(id,V){
  const t=TT[id];if(!t)return null;
  const q=V/t.cap,qi=Math.round(q);
- if(t.kind==='vp'){if(Math.abs(q-qi)<1e-9&&qi>=1&&qi<=5)return {n:qi,u:Math.sqrt(qi)*t.tol};return null;}
+ if(t.kind==='vp'){if(Math.abs(q-qi)<1e-9&&qi>=1&&qi<=5)return {n:qi,u:qi*t.tol};return null;}
  if(V<=t.cap+1e-9)return {n:1,u:t.tol};
  return null; /* 눈금 피펫·실린더는 한 번에 옮길 수 있는 부피까지만 */
 }
@@ -549,7 +550,7 @@ function renderDesign(){
 function startRun(){
  const d=JSON.parse(JSON.stringify(S.design));
  S.ans={};S.revealed=false; /* 새로 재면 앞 실험의 답과 정리는 비움 */
- S.run={design:d,phase:0,sub:'mass',sol:[],used:[0,0,0,0],bal:{boat:0,tare:0,solid:0,onPan:false,tared:false},entered:null,mixF:{},eye:'level',overPending:false};
+ S.run={design:d,phase:0,sub:'mass',sol:[],used:[0,0,0,0],bal:{boat:0,tare:0,solid:0,onPan:false,tared:false},entered:null,mixF:{},bias:{},eye:'level',overPending:false};
  newSol(0);
 }
 function newSol(i){
@@ -585,7 +586,9 @@ function mixFactor(pi){
 function transfer(){
  const r=S.run,d=r.design,s=curSol(),i=r.phase,p=seriesPlan(d.path,FL[d.dfl].nom)[i-1];
  const t=TT[d.tools[i-1]],q=planTool(d.tools[i-1],p.Va);
- let V=0;for(let k=0;k<q.n;k++){V+=t.cap>=p.Va-1e-9?p.Va:t.cap;V+=clamp(gauss()*t.tol*0.45,-t.tol,t.tol);if(t.kind==='cy')V-=U(t.cling[0],t.cling[1]);}
+ /* 기구마다 벗어나는 정도(bias)는 하나로 정해 두고, 옮길 때마다 손놀림 흔들림만 조금 더함 */
+ const bk=d.tools[i-1];if(r.bias[bk]==null)r.bias[bk]=gauss()*t.tol*0.45;
+ let V=0;for(let k=0;k<q.n;k++){V+=t.cap>=p.Va-1e-9?p.Va:t.cap;V+=clamp(r.bias[bk]+gauss()*t.tol*0.1,-t.tol,t.tol);if(t.kind==='cy')V-=U(t.cling[0],t.cling[1]);}
  const w=d.pre==='none'?(t.kind==='cy'?U(0.05,0.15):U(0.02,0.05)):0;
  const par=r.sol[p.parent],mf=mixFactor(p.parent);
  r.used[p.parent]+=p.Va;
@@ -826,7 +829,7 @@ function renderAnalysis(){
   const rows=[];chainIdx.forEach(i=>mine.parts[i].forEach(([n,v])=>rows.push(`<tr><td>${SOLN[i]} · ${esc(n)}</td><td class="mono">${fx(v*100,3)}</td></tr>`)));
   h+=`<div class="field"><h3>④ 1/100 용액의 상대 불확도</h3>
    <div class="eq">(u/c)² = (원액의 u/c)²${d.path==='serial'?' + (1/2 단계 항)² + (1/10 단계 항)²':''} + (옮긴 기구 u/V)² + (플라스크 u/V)²</div>
-   <p class="fine">같은 기구로 n번 옮겼으면 그 기구의 u는 √n × 허용 오차예요. 아래 항목별 값(%)을 제곱해 더한 뒤 제곱근을 구해요.</p>
+   <p class="fine">허용 오차는 그 기구 하나가 늘 조금 많게 또는 늘 조금 적게 옮기는 정도예요. 같은 기구로 n번 옮기면 서로 지워지지 않고 쌓여서, 그 기구의 u는 n × 허용 오차예요. 아래 항목별 값(%)을 제곱해 더한 뒤 제곱근을 구해요.</p>
    <div class="tablewrap"><table style="min-width:0"><thead><tr><th>${d.path==='serial'?'원액 → 1/2 → 1/10 → 1/100':'원액 → 1/100'}</th><th>u / 값 (%)</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>
    <div class="row">${inp('u3in',A.u3,A.u3Ok)}<span>%</span><button class="btn ghost" id="chkU3">확인</button></div>${A.u3Fb?`<p class="fb">${esc(A.u3Fb)}</p>`:''}
   </div>`;

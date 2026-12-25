@@ -648,8 +648,8 @@ function renderAnalysis(){
     /* ⑤ 알칼리 */
     const alk=['Li','Na','K'].filter(e=>refLines(e).length);
     html+=`<div class="field"><h3>⑤ 원소마다 다른 에너지 간격</h3>
-      ${alk.length?`<p class="help">기준 시료마다 가장 밝게 보였던 선을 골라요. 그 선의 에너지가 그 원자에서 바깥 전자가 처음 들뜨는 간격이에요.</p>
-      <div class="tablewrap"><table><thead><tr><th>시료</th><th>가장 밝은 선</th><th>파장 (nm)</th><th>ΔE (kJ/mol)</th></tr></thead><tbody>${alk.map(e=>{const L=refLines(e);const k=A.pick[e];const l=k!=null&&L[k]!=null?lamOf(L[k],F):null;return `<tr><td>${ELEM[e].salt}</td><td><select data-pick="${e}"><option value="">고르기</option>${L.map((s,i)=>`<option value="${i}" ${String(k)===String(i)?'selected':''}>${fx(lamOf(s,F),1)} nm</option>`).join('')}</select></td><td class="mono">${l?fx(l,1):'—'}</td><td class="mono">${l?fx(KJ/l,1):'—'}</td></tr>`;}).join('')}</tbody></table></div>
+      ${alk.length?`<p class="help">기준 시료마다 그 원소가 내는 선 가운데 가장 밝은 것을 골라요. 리튬과 포타슘 시료에서 보이는 노란 선(589 nm 근처)은 소듐 불순물이 낸 것이니 빼요. 고른 선의 에너지가 그 원자에서 바깥 전자가 처음 들뜨는 간격이에요.</p>
+      <div class="tablewrap"><table><thead><tr><th>시료</th><th>그 원소의 가장 밝은 선</th><th>파장 (nm)</th><th>ΔE (kJ/mol)</th></tr></thead><tbody>${alk.map(e=>{const L=refLines(e);const k=A.pick[e];const l=k!=null&&L[k]!=null?lamOf(L[k],F):null;return `<tr><td>${ELEM[e].salt}</td><td><select data-pick="${e}"><option value="">고르기</option>${L.map((s,i)=>`<option value="${i}" ${String(k)===String(i)?'selected':''}>${fx(lamOf(s,F),1)} nm</option>`).join('')}</select></td><td class="mono">${l?fx(l,1):'—'}</td><td class="mono">${l?fx(KJ/l,1):'—'}</td></tr>`;}).join('')}</tbody></table></div>${pickNotes(alk,F)}
       <p class="fine">문헌값: Li 670.8 nm(178.3 kJ/mol) · Na 589.3 nm(203.0) · K 766.5 nm(156.1). 리튬 → 소듐 → 포타슘 순으로 간격이 고르게 줄지 않아요. 원자마다 바깥 전자가 들어 있는 준위와 들뜨는 준위가 달라서예요.</p>`:'<p class="fine">리튬·소듐·포타슘 기준 시료의 선을 읽지 않아 비교할 수 없어요. 키트 실험에서는 기준 시료부터 읽어 두세요.</p>'}
     </div>`;
     html+=`<div class="field"><h3>생각해 보기</h3><ol class="qs">${QS.map(q=>`<li><p>${q.q}</p><textarea data-q="${q.id}" placeholder="내 생각">${esc(S.answers[q.id]||'')}</textarea>${(S.answers[q.id]||'').trim().length>=10?`<details><summary class="fine">예시 설명 보기</summary><p class="fb">${q.a}</p></details>`:'<p class="fine">10자 이상 쓰면 예시 설명을 볼 수 있어요.</p>'}</li>`).join('')}</ol></div>
@@ -669,6 +669,14 @@ function renderAnalysis(){
   const e3b=$('#e3b');if(e3b)e3b.onclick=()=>{A.e3=$('#e3').value;A.e3ok=Math.abs(numIn(A.e3)-E3)<=0.2;if(A.e3ok){rerenderKeep();return;}$('#e3').className='bad';$('#e3f').textContent='−1312.04를 3²으로 나눠요. 부호도 확인해요.';};
   app.querySelectorAll('[data-pick]').forEach(s=>s.onchange=()=>{A.pick[s.dataset.pick]=s.value===''?null:Number(s.value);rerenderKeep();});
   app.querySelectorAll('textarea[data-q]').forEach(t=>{t.oninput=e=>{S.answers[t.dataset.q]=e.target.value;};t.onblur=()=>rerenderKeep();});
+}
+/* ⑤에서 고른 선이 문헌값과 10 nm 넘게 다르면 까닭을 알려 줌 */
+function pickNotes(alk,F){
+  const out=alk.map(e=>{const L=refLines(e),k=S.ana.pick[e];if(k==null||L[k]==null)return '';
+    const l=lamOf(L[k],F),ref=ELEM[e].lines[0][0],df=Math.abs(l-ref);if(df<=10)return '';
+    if(e!=='Na'&&Math.abs(l-589.3)<=8)return note('note',`${ELEM[e].salt}에서 고른 ${fx(l,1)} nm 선은 소듐 불순물이 낸 노란 선이에요. ${ELEM[e].name}의 선(문헌 ${ref} nm)을 골라요. 기록에 없으면 실험으로 돌아가 다시 찾아봐요.`);
+    return note('note',`${ELEM[e].salt}에서 고른 선은 문헌값 ${ref} nm와 ${fx(df,1)} nm 달라요. 다른 선을 골랐거나 눈금 보정이 어긋났는지 확인해 봐요.`);}).join('');
+  return out?`<ul class="notes">${out}</ul>`:'';
 }
 function nearestLit(l){
   const L=[];Object.keys(ELEM).forEach(e=>ELEM[e].lines.forEach(([x,,w])=>L.push([x,e,w])));
