@@ -288,7 +288,7 @@ const ico=(id,cls='ico')=>`<svg class="${cls}" viewBox="0 0 48 48" aria-hidden="
 let S;
 function fresh(){return {step:0,picked:new Set(),design:null,runs:[],cur:0,log:[],
   env:{T:uni(19,25),clock:gauss()*3e-5,xFactor:uni(0.55,1.15)},
-  an:{T:'',err:'',concl:'',showX:false}};}
+  an:{T:'',err:'',concl:'',old:{},showX:false}};}
 S=fresh();
 const P=id=>S.picked.has(id);
 function addLog(where,text,kind='sys'){S.log.push({t:now(),where,text,kind});}
@@ -469,26 +469,28 @@ function plot(pts,fit,opt){
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opt.label)}"><clipPath id="pc"><rect x="${L}" y="${T}" width="${W-L-R}" height="${H-T-B}"/></clipPath>${gx}${gy}<line x1="${L}" y1="${H-B}" x2="${W-R}" y2="${H-B}" stroke="var(--ink)"/><line x1="${L}" y1="${T}" x2="${L}" y2="${H-B}" stroke="var(--ink)"/><g clip-path="url(#pc)">${ln}</g>${dots}
    <text x="${(L+W-R)/2}" y="${H-6}" font-size="12" text-anchor="middle" fill="var(--ink)">${opt.xl}</text><text x="14" y="${(T+H-B)/2}" font-size="12" text-anchor="middle" fill="var(--ink)" transform="rotate(-90 14 ${(T+H-B)/2})">${opt.yl}</text></svg>`;
 }
-function Tused(){const v=parseFloat(S.an.T);return isNaN(v)?null:v;}
+function Tused(){const v=parseFloat(String(S.an.T).replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.'));return isNaN(v)?null:v;}
 function renderAnalysis(){
   const d=S.design,R=rows(),bin=FS/d.N,f0=f0Used();
   if(!R.length)return `<section class="panel"><p>아직 끝난 시행이 없어요.</p></section>`;
   const tab=`<div class="tablewrap"><table><thead><tr><th>시행</th>${d.ref?'<th>기준 속력 (m/s)</th>':''}<th>f′ (Hz)</th><th>f′ − f₀ (Hz)</th><th>f₀/f′</th></tr></thead><tbody>${R.map(r=>`<tr><td>${runLabel(r.p)}</td>${d.ref?`<td class="mono">${r.res.vRef!==undefined?fx(r.res.vRef,3):'—'}</td>`:''}<td class="mono">${fx(r.res.f,2)}</td><td class="mono">${r.df>0?'+':''}${fx(r.df,2)}</td><td class="mono">${r.ratio.toFixed(5)}</td></tr>`).join('')}</tbody></table></div>
    <p class="fine">f₀ = <span class="mono">${fx(f0,2)} Hz</span> (${d.measF0?'멈춘 상태에서 잰 값':'앱에 입력한 값'}) · FFT 칸 간격 <span class="mono">${fx(bin,2)} Hz</span> · f₀/f′ 한 칸의 크기 약 <span class="mono">${(bin/f0).toFixed(5)}</span></p>`;
+  const T=Tused(),Vth=T===null?null:Vsound(T);
+  const tBox=Vexp=>`<div class="calc"><label for="tIn">실온 T (℃) ${P('thermo')?'· 온도계로 잰 값':'· 온도계가 없으면 어림한 값'}</label><input id="tIn" class="num" type="text" inputmode="text" value="${esc(S.an.T)}" placeholder="예: 22.0">
+      <p class="fine">V = 331.5 + 0.6·T 로 계산한 값: ${Vth?`<span class="mono">${fx(Vth,1)} m/s</span>`:'실온을 넣으면 보여요'}${Vth&&Vexp?` · 그래프로 구한 값과 차이 <span class="mono">${fx((Vexp-Vth)/Vth*100,1)} %</span>`:''}</p></div>`;
   let lin='';const known=R.filter(r=>r.p.kind==='v'&&r.vs!==null);
-  if(!d.ref)lin=`<ul class="notes"><li class="note">기준 속력을 재지 않아서 속력과의 관계를 그래프로 그릴 수 없어요. 진동수 변화가 속력 단계에 따라 어떻게 달라지는지만 비교해 보세요.</li></ul>`;
+  if(!d.ref)lin=`<ul class="notes"><li class="note">기준 속력을 재지 않아서 속력과의 관계를 그래프로 그릴 수 없어요. 진동수 변화가 속력 단계에 따라 어떻게 달라지는지만 비교해 보세요.${d.doX?' 자동차 X의 속력은 아래에 실온을 넣어 구한 V로 계산할 수 있어요.':''}</li></ul>${tBox(null)}`;
   else{const fit=linfit(known.map(r=>[r.vs,r.ratio]));
-    const T=Tused(),Vth=T===null?null:Vsound(T),Vexp=fit&&fit.b<0?-1/fit.b:null,sV=fit&&Vexp?Vexp*fit.sb/Math.abs(fit.b):NaN;
+    const Vexp=fit&&fit.b<0?-1/fit.b:null,sV=fit&&Vexp?Vexp*fit.sb/Math.abs(fit.b):NaN;
     lin=`${plot(known.map(r=>[r.vs,r.ratio,r.p.dir==='in'?'var(--accent)':'var(--s2)']),fit,{label:'f0/f′와 음원 속도의 그래프',xl:'음원 속도 v (m/s, 다가오면 +)',yl:'f₀/f′'})}
      <div class="legend"><span><i style="background:var(--accent)"></i>다가오기</span><span><i style="background:var(--s2)"></i>멀어지기</span></div>
      <p class="help">움직이는 음원에서는 f₀/f′ = 1 − v/V 예요. 그래서 f₀/f′를 음원 속도(다가오면 +, 멀어지면 −)에 대해 그리면 직선이 되고, 기울기가 −1/V예요. 기울기로 소리의 속력 V를 거꾸로 구할 수 있어요.</p>
      ${fit?`<div class="stats"><div class="stat"><span class="k">기울기</span><span class="v">${(fit.b*1000).toFixed(3).replace('-','−')}×10⁻³</span></div><div class="stat"><span class="k">절편</span><span class="v">${fit.a.toFixed(5)}</span></div><div class="stat"><span class="k">R²</span><span class="v">${fit.r2.toFixed(3)}</span></div><div class="stat"><span class="k">V = −1/기울기</span><span class="v">${Vexp?fx(Vexp,0)+' m/s':'—'}</span></div></div>
        ${Vexp&&!isNaN(sV)?`<p class="fine">기울기의 표준오차로 어림한 V의 불확도 약 ±${fx(sV,0)} m/s</p>`:''}`:'<p class="help">점이 두 개 이상 있어야 직선을 그을 수 있어요.</p>'}
-     <div class="calc"><label for="tIn">실온 T (℃) ${P('thermo')?'· 온도계로 잰 값':'· 온도계가 없으면 어림한 값'}</label><input id="tIn" class="num" type="text" inputmode="decimal" value="${esc(S.an.T)}" placeholder="예: 22.0">
-      <p class="fine">V = 331.5 + 0.6·T 로 계산한 값: ${Vth?`<span class="mono">${fx(Vth,1)} m/s</span>`:'실온을 넣으면 보여요'}${Vth&&Vexp?` · 그래프로 구한 값과 차이 <span class="mono">${fx((Vexp-Vth)/Vth*100,1)} %</span>`:''}</p></div>
+     ${tBox(Vexp)}
      ${fit&&(fit.r2<0.8||!Vexp)?`<ul class="notes"><li class="note">점들이 직선 위에 잘 모이지 않아요. f′가 몇 칸 안에서만 오르내리지 않았는지, 위 표의 f₀/f′ 값들을 한 칸 크기와 비교해 보세요.</li></ul>`:''}`;}
   let xs='';const XR=R.filter(r=>r.p.kind==='x');
-  if(XR.length){const T=Tused(),V=T===null?null:Vsound(T);
+  if(XR.length){const V=Vth;
     const est=XR.map(r=>V?(r.p.dir==='in'?V*(1-r.ratio):V*(r.ratio-1)):null);
     const ok=est.filter(e=>e!==null),m=ok.length?ok.reduce((a,b)=>a+b,0)/ok.length:null;
     xs=`<section class="panel"><h2>자동차 X의 속력</h2><p class="help">V를 알면 진동수만으로 속력을 구할 수 있어요. 다가올 때 v = V(1 − f₀/f′), 멀어질 때 v = V(f₀/f′ − 1).</p>
@@ -498,6 +500,7 @@ function renderAnalysis(){
   return `<section class="panel"><h2>결과 분석</h2>${tab}</section>
    <section class="panel"><h2>그래프로 소리의 속력 확인하기</h2>${lin}</section>${xs}
    <section class="panel"><h2>생각해 볼 질문</h2><ol class="qs">${questions().map(q=>`<li>${q}</li>`).join('')}</ol>
+    ${S.an.old.err||S.an.old.concl?'<p class="fine" id="oldNote">아래는 앞 실험에서 쓴 글이에요. 이번 결과에 맞게 고쳐 쓰세요.</p>':''}
     <div class="field"><label for="errIn"><h3>오차 원인</h3></label><textarea id="errIn" data-an="err" placeholder="FFT 칸 간격, 초시계 반응 시간, 스마트폰 위치 등 이번 결과에 영향을 준 것을 적어 보세요">${esc(S.an.err)}</textarea></div>
     <div class="field"><label for="conIn"><h3>나의 결론</h3></label><textarea id="conIn" data-an="concl" placeholder="진동수만으로 속력을 잴 수 있었나요? 얼마나 정확했고, 무엇을 바꾸면 더 정확해질까요?">${esc(S.an.concl)}</textarea></div></section>
    <section class="panel"><h2>키트 실험으로 넘어갈 때</h2><ul class="notes">
@@ -534,7 +537,7 @@ function fillReport(){
    ...R.map(r=>`  ${runLabel(r.p)}: f′ ${fx(r.res.f,2)} Hz${r.vs!==null?`, v ${fx(r.vs,3)} m/s`:''}, f₀/f′ ${r.ratio.toFixed(5)}`),
    fit?`직선 맞춤: f₀/f′ = ${fit.a.toFixed(5)} ${fit.b<0?'−':'+'} ${Math.abs(fit.b).toExponential(3)}·v (R² ${fit.r2.toFixed(3)})${fit.b<0?`, V = ${fx(-1/fit.b,0)} m/s`:''}`:'',
    T!==null?`실온 ${T} ℃ → V = ${fx(Vsound(T),1)} m/s`:'',
-   `오차 원인: ${S.an.err}`,'실험 메모:',...S.log.filter(e=>e.kind==='memo').map(e=>`  [${e.t} ${e.where}] ${e.text}`),`나의 결론: ${S.an.concl}`];
+   `오차 원인: ${S.an.old.err?'(앞 실험에서 쓴 글) ':''}${S.an.err}`,'실험 메모:',...S.log.filter(e=>e.kind==='memo').map(e=>`  [${e.t} ${e.where}] ${e.text}`),`나의 결론: ${S.an.old.concl?'(앞 실험에서 쓴 글) ':''}${S.an.concl}`];
   el.textContent=L.filter(x=>x!=='').join('\n');
 }
 /* ---------- 기록지 ---------- */
@@ -557,7 +560,7 @@ function bindStep(){
     if(g==='mover'&&v==='walk')d.doX=false;render();});
   app.querySelectorAll('[data-tog]').forEach(b=>b.onclick=()=>{const v=+b.dataset.tog,d=S.design;d.speeds=d.speeds.includes(v)?d.speeds.filter(x=>x!==v):[...d.speeds,v];render();});
   app.querySelectorAll('textarea[data-txt]').forEach(t=>t.oninput=()=>{S.design[t.dataset.txt]=t.value;});
-  app.querySelectorAll('textarea[data-an]').forEach(t=>t.oninput=()=>{S.an[t.dataset.an]=t.value;fillReport();});
+  app.querySelectorAll('textarea[data-an]').forEach(t=>t.oninput=()=>{S.an[t.dataset.an]=t.value;S.an.old[t.dataset.an]=false;const on=$('#oldNote');if(on&&!S.an.old.err&&!S.an.old.concl)on.remove();fillReport();});
   const ti=$('#tIn');if(ti)ti.onchange=()=>{S.an.T=ti.value.trim();addLog('분석',`실온 ${S.an.T||'(빈칸)'} ℃ 입력`);render();};
   app.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>act(b.dataset.act,b));
   fillReport();
@@ -571,7 +574,8 @@ function act(a,b){
       if(d.mover==='car'&&!P('car'))d.mover='walk';if(!P('spk'))d.spk=false;if(!(P('carX')&&P('car')))d.doX=false;
       if(!(P('tape')&&P('watch')))d.ref=false;if(!P('mask'))d.zone=false;}
     addLog('준비물','준비물 확정');go(1);}
-  else if(a==='toRun'){S.runs=[];addLog('설계',`${d.source==='tone'?d.f0+' Hz':'소리굽쇠'} · FFT ${d.N} · B ${d.pos==='front'?'정면':'옆'} · ${d.reps}회`);go(2);}
+  else if(a==='toRun'){S.runs=[];S.an.T='';S.an.showX=false;S.an.old={err:!!S.an.err.trim(),concl:!!S.an.concl.trim()}; // 새로 재면 앞 실험의 실온 · 열어 본 실제 속력을 비움(쓴 글은 남김)
+    addLog('설계',`${d.source==='tone'?d.f0+' Hz':'소리굽쇠'} · FFT ${d.N} · B ${d.pos==='front'?'정면':'옆'} · ${d.reps}회`);go(2);}
   else if(a==='run'){doRun();render();}
   else if(a==='runAll'){while(S.runs.length<planRuns().length)doRun();render();}
   else if(a==='toAn'){if(P('thermo')&&S.an.T==='')S.an.T=(Math.round(S.env.T*2)/2).toFixed(1);go(3);}

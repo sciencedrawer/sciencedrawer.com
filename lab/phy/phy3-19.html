@@ -228,7 +228,7 @@ const rnd=Math.random;
 const gauss=()=>{let u=0,v=0;while(!u)u=rnd();while(!v)v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fx=(n,d=1)=>Number(n).toFixed(d);
-const num=v=>parseFloat(String(v).replace(',','.').replace(/[−–]/g,'-').replace(/[^\d.eE+-]/g,''));
+const num=v=>parseFloat(String(v).replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.').replace(/[−–]/g,'-').replace(/[^\d.eE+-]/g,''));
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
 const shuffle=a=>{const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;};
@@ -408,7 +408,7 @@ function renderDesign(){
       const per={};d.srcs.forEach(id=>per[id]={queue:[],idx:0,recs:[],bg:[],prev:null,drift:1});
       d.srcs.forEach(id=>{for(let r=0;r<d.reps;r++)angles.forEach(a=>per[id].queue.push({set:a,rep:r}));});
       S.run={key,design:JSON.parse(JSON.stringify(d)),angles,per,cur:d.srcs[0],free:0};
-      S.ana={src:null,phi:90,bgsub:true,cls:{},phiIn:{},answers:{},revealed:{}};
+      S.ana={src:null,phi:90,bgsub:true,cls:{},phiIn:{},answers:S.ana.answers,revealed:{}}; // 질문에 쓴 글은 남김
     }
     log(`설계: ${d.srcs.map(id=>SRC[id].name).join('·')}, ${POL[d.pol].name}, ${d.step}°씩 0–${d.range}°, ${d.reps}바퀴, ${d.dist} cm`+(d.auto?', 자동 밝기 끔':'')+(d.shield?', 가리개':''));
     go(2);
@@ -446,11 +446,15 @@ function sensorRead(trueE,d,pr,lagOn=true){
   v=Math.round(v/res)*res;
   return Math.round(v*10)/10;
 }
-function measure(id,setAngle){
-  const d=S.run.design,pr=S.run.per[id];
-  const err=gauss()*angleSigma(d);
-  stepDrift(id,d,pr);
-  const E=sensorRead(trueLux(id,setAngle+err,d,pr),d,pr);
+// 지금 맞춘 각도의 상태(각도 오차 · 밝기 변화 · 자리 오차)는 한 번만 정하고, 숫자판에 보인 값을 그대로 기록함
+function setNow(id){
+  const d=S.run.design,pr=S.run.per[id],t=pr.queue[pr.idx];
+  if(!pr.now||pr.now.idx!==pr.idx){stepDrift(id,d,pr);pr.now={idx:pr.idx,E0:trueLux(id,t.set+gauss()*angleSigma(d),d,pr),shown:null};}
+  return pr.now;
+}
+function readNow(id){const pr=S.run.per[id],n=setNow(id);n.shown=sensorRead(n.E0,S.run.design,pr);return n.shown;}
+function measure(id){
+  const pr=S.run.per[id],n=setNow(id),E=n.shown===null?readNow(id):n.shown;
   pr.prev=E;
   return E;
 }
@@ -480,7 +484,7 @@ function sceneSVG(id,theta,lux,maxLux){
   // 센서
   if(d.sens==='app')g+=`<rect x="${cx-22}" y="${cy-55}" width="40" height="110" rx="7" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.4"/><circle cx="${cx-22}" cy="${cy}" r="3" fill="var(--ink)"/>`;
   else g+=`<rect x="${cx-24}" y="${cy-40}" width="44" height="80" rx="5" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.4"/><circle cx="${cx-24}" cy="${cy}" r="6" fill="var(--surface-2)" stroke="var(--ink)"/>`;
-  g+=`<text x="${cx-2}" y="${cy+4}" font-size="12" text-anchor="middle" fill="var(--ink)" font-family="IBM Plex Mono,monospace">${lux===null?'—':fmtLux(lux)}</text><text x="${cx-2}" y="${cy+18}" font-size="9" text-anchor="middle" fill="var(--muted)">lx</text>`;
+  g+=`<text x="${cx-2}" y="${cy+4}" font-size="12" text-anchor="middle" fill="var(--ink)" font-family="IBM Plex Mono,monospace" id="rigLux">${lux===null?'—':fmtLux(lux)}</text><text x="${cx-2}" y="${cy+18}" font-size="9" text-anchor="middle" fill="var(--muted)">lx</text>`;
   // 정면 편광판 다이얼
   const R=34,dx=px,dy=34;
   g+=`<g transform="translate(${dx+70} ${dy+150})"><circle r="${R}" fill="${d.pol==='plain'?'#555':'var(--tint)'}" stroke="var(--ink)" stroke-width="1.2" opacity=".95"/>`;
@@ -498,7 +502,8 @@ function renderRun(){
   const target=done?null:pr.queue[pr.idx];
   const showAngle=target?target.set:r.free;
   const allMax=Math.max(1,...Object.values(r.per).flatMap(p=>p.recs.map(x=>x.E)));
-  const lastE=pr.recs.length?pr.recs[pr.recs.length-1].E:null;
+  const readFree=()=>{const tmp={prev:pr.prev,drift:pr.drift};stepDrift(id,d,tmp);return sensorRead(trueLux(id,r.free+gauss()*0.5,d,tmp),d,tmp,false);};
+  let shown=done?readFree():setNow(id).shown??readNow(id);
   const totalDone=d.srcs.reduce((s,k)=>s+r.per[k].idx,0),total=d.srcs.reduce((s,k)=>s+r.per[k].queue.length,0);
   const safety=id==='lamp'?`<div class="safety"><b>안전</b> LED 스탠드 확산판을 가까이에서 오래 바라보지 마세요. 센서 쪽만 빛을 받게 두고 눈은 화면 기록을 봐요.</div>`:'';
   app.innerHTML=`<section class="panel">
@@ -506,9 +511,9 @@ function renderRun(){
     ${d.srcs.length>1?`<div class="srctabs">${d.srcs.map(k=>`<button class="chip txt" data-tab="${k}" aria-pressed="${k===id}">${SRC[k].name} <span class="mono">${r.per[k].idx}/${r.per[k].queue.length}</span></button>`).join('')}</div>`:''}
     ${safety}
     <div class="bench">
-      <div class="rig" id="rig">${sceneSVG(id,showAngle,lastE===null?0:lastE,allMax)}</div>
+      <div class="rig" id="rig">${sceneSVG(id,showAngle,shown,Math.max(allMax,shown))}</div>
       <div class="controls">
-        <div class="lcd"><div><div class="small">${SENS[d.sens].name}</div><div class="big" id="lux">— lx</div></div><div style="text-align:right"><div class="small">편광판 눈금</div><div class="mono">${target?fx(target.set,0)+'°':'—'}</div></div></div>
+        <div class="lcd"><div><div class="small">${SENS[d.sens].name}</div><div class="big" id="lux">${fmtLux(shown)} lx</div></div><div style="text-align:right"><div class="small">편광판 눈금</div><div class="mono" id="angOut">${target?fx(target.set,0)+'°':'—'}</div></div></div>
         ${done?`<div class="status go">${SRC[id].name} 측정을 마쳤어요.${d.srcs.length>1?' 다른 광원 탭을 눌러 이어서 재요.':''}</div>`:
         `<div class="status">${target.rep+1}바퀴째 · 편광판 눈금을 <b class="mono">${fx(target.set,0)}°</b>에 맞췄어요. ${d.wait?'숫자가 멈추면':'바로'} 읽어서 기록하세요.</div>
         <div class="row"><button class="btn accent" id="rec">이 값 기록하고 다음 각도로</button><button class="btn ghost" id="auto">남은 각도 모두 측정</button></div>`}
@@ -524,15 +529,15 @@ function renderRun(){
   </section>`;
   // 실시간 표시
   let liveMode='target';
-  const tick=()=>{const el=$('#lux');if(!el)return;const ang=liveMode==='free'?r.free:(target?target.set:r.free);
-    const tmp={prev:pr.prev,drift:pr.drift};stepDrift(id,d,tmp);const v=sensorRead(trueLux(id,ang+gauss()*0.5,d,tmp),d,tmp,false);el.textContent=fmtLux(v)+' lx';};
-  tick();liveTimer=setInterval(tick,700);
+  const tick=()=>{const el=$('#lux');if(!el)return;shown=liveMode==='free'||!target?readFree():readNow(id);
+    el.textContent=fmtLux(shown)+' lx';$('#rigLux').textContent=fmtLux(shown);};
+  liveTimer=setInterval(tick,700);
   app.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{r.cur=b.dataset.tab;render();});
-  const rec=()=>{const t=pr.queue[pr.idx];const E=measure(id,t.set);pr.recs.push({set:t.set,rep:t.rep,E});pr.idx++;return {t,E};};
-  if($('#rec'))$('#rec').onclick=()=>{const {t,E}=rec();log(`${SRC[id].name} ${t.rep+1}바퀴 ${fx(t.set,0)}°: ${fmtLux(E)} lx`);render();};
+  const rec=()=>{const t=pr.queue[pr.idx];const E=measure(id);pr.recs.push({set:t.set,rep:t.rep,E});pr.idx++;S.ana.revealed[id]=false;return {t,E};};
+  if($('#rec'))$('#rec').onclick=()=>{if(liveMode==='free'){render();return;}const {t,E}=rec();log(`${SRC[id].name} ${t.rep+1}바퀴 ${fx(t.set,0)}°: ${fmtLux(E)} lx`);render();};
   if($('#auto'))$('#auto').onclick=()=>{const n0=pr.idx;while(pr.idx<pr.queue.length)rec();log(`${SRC[id].name} 남은 ${pr.idx-n0}개 각도 연속 측정`);render();};
   if($('#bg'))$('#bg').onclick=()=>{const tmp={prev:null,drift:1};const v=sensorRead(trueLux(id,0,d,tmp,{off:true}),d,tmp,false);pr.bg.push(v);log(`${SRC[id].name} 배경 조도 ${fmtLux(v)} lx`);render();};
-  const fr=$('#free');fr.oninput=e=>{r.free=+e.target.value;liveMode='free';$('#freeOut').textContent=r.free+'° 근처';$('#rig').innerHTML=sceneSVG(id,r.free,lastE===null?0:lastE,allMax);tick();};
+  const fr=$('#free');fr.oninput=e=>{r.free=+e.target.value;liveMode='free';$('#freeOut').textContent=r.free+'° 근처';tick();$('#angOut').textContent=r.free+'°';$('#rig').innerHTML=sceneSVG(id,r.free,shown,Math.max(allMax,shown));if($('#rec'))$('#rec').textContent=`편광판을 ${fx(target.set,0)}°로 되돌리기`;};
   $('#toAna').onclick=()=>{log('측정 마침');go(3);};
 }
 
@@ -641,7 +646,7 @@ function renderAna(){
       <div class="chips">${Object.entries(CLS).map(([k,l])=>`<button class="chip txt" data-cls="${k}" aria-pressed="${an.cls[id]===k}">${l}</button>`).join('')}</div>
       <p class="fine">고른 편광축 φ = ${fx(phi,0)}°, 측정한 편광도 P = ${Pm!==null?fx(Pm,2):'—'}</p></div>
     <div class="row"><button class="btn" id="reveal" ${an.cls[id]?'':'disabled'}>숨은 값과 비교하기</button></div>
-    ${rev?`<div class="verdict ${(trueP>0.5?(an.cls[id]==='pol'&&dphi<=8):an.cls[id]==='unpol')?'good':'off'}">
+    ${rev?`<div class="verdict ${(trueP>0.5?(an.cls[id]==='pol'&&Math.round(dphi)<=8):an.cls[id]==='unpol')?'good':'off'}">
       실제로 ${src.name}에서 나오는 빛 가운데 편광된 비율은 약 ${fx(trueP*100,0)} %${trueP>0.5?`, 편광축은 ${fx(truePhi,0)}°예요. 내가 찾은 φ와 ${fx(dphi,0)}° 차이가 나요.`:'예요. 편광축이라고 부를 만한 방향이 없어요.'}<br>
       ${pol.name}의 성능만 생각해도 기대할 수 있는 편광도는 최대 약 ${fx(expectP,2)}예요. 측정값이 그보다 작다면 주변광, 각도 오차, 밝기 변화 중 무엇이 가장 컸을지 따져 보세요.
     </div>`:''}
@@ -658,13 +663,14 @@ function renderAna(){
       <li>여기서 정한 각도 간격과 반복 횟수, 배경 측정 여부를 그대로 들고 가세요. 실제 실험에서 R²와 편광도가 이 화면보다 낮게 나왔다면 왜 그런지가 좋은 탐구 질문이 돼요.</li>
       <li>집에 있는 다른 화면(모니터, 태블릿, TV, 손목시계)이나 하늘빛, 유리창 반사광도 같은 방법으로 조사해 비교해 보세요.</li>
     </ul>
+    <p class="safety"><b>안전</b> 하늘빛이나 유리창 반사광을 조사할 때는 해와 유리창에 비친 해를 절대 보지 마세요. 편광 필름이나 선글라스를 대고 봐도 눈을 다쳐요.</p>
     <div class="row"><button class="btn ghost" id="copy">분석 내용 복사</button></div>
   </section>`;
   app.querySelectorAll('[data-asrc]').forEach(b=>b.onclick=()=>{an.src=b.dataset.asrc;render();});
   if($('#bgsub'))$('#bgsub').onclick=()=>{an.bgsub=!an.bgsub;render();};
   $('#phi').oninput=e=>{an.phiIn[id]=+e.target.value;$('#phiOut').textContent=an.phiIn[id]+'°';$('#linDyn').innerHTML=linBlock(id,an.phiIn[id]);};
-  $('#phi').onchange=()=>{const LL=linCalc(id,an.phiIn[id]);log(`${src.name} φ = ${an.phiIn[id]}° 로 직선화 (R² ${LL.F?fx(LL.F.r2,3):'—'})`);render();};
-  app.querySelectorAll('[data-cls]').forEach(b=>b.onclick=()=>{an.cls[id]=b.dataset.cls;log(`${src.name} 결론: ${CLS[b.dataset.cls]}`);render();});
+  $('#phi').onchange=()=>{an.revealed[id]=false;const LL=linCalc(id,an.phiIn[id]);log(`${src.name} φ = ${an.phiIn[id]}° 로 직선화 (R² ${LL.F?fx(LL.F.r2,3):'—'})`);render();};
+  app.querySelectorAll('[data-cls]').forEach(b=>b.onclick=()=>{an.cls[id]=b.dataset.cls;an.revealed[id]=false;log(`${src.name} 결론: ${CLS[b.dataset.cls]}`);render();});
   $('#reveal').onclick=()=>{an.revealed[id]=true;log(`${src.name} 숨은 값과 비교`);render();};
   app.querySelectorAll('[data-q]').forEach(t=>t.oninput=e=>an.answers[t.dataset.q]=e.target.value);
   $('#copy').onclick=()=>{

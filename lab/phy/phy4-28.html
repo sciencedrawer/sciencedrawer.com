@@ -249,7 +249,7 @@ function solveDC(d,s,Vset,Rext,RA,vm,dT,ilimit){
 /* 정류 회로 시뮬레이션 */
 function simRect(d,cfg){
  const {A,f,C,RL,topo,s,capRev,gndFault}=cfg;
- const Rsrc=50, w=2*Math.PI*f, N=400, dt=1/(f*N), P=16, keep=3;
+ const Rsrc=50, w=2*Math.PI*f, N=400, dt=1/(f*N), P=3; // 안정된 뒤의 3주기만 남김
  const m=(topo==='bridge'&&!gndFault)?2:1;
  const solveI=(u,Vo,Rload)=>{ // u − i·Rsrc − m·Vd(i) − Vo − i·Rload = 0, i ≥ 0
   if(u-Vo<=0)return 0;
@@ -264,6 +264,12 @@ function simRect(d,cfg){
  if(C>0){const ip=Math.max(0,(A-m*0.4))/(RL+Rsrc);Vo=Math.max(0,A-m*devV(d,Math.max(ip,1e-9))-ip*Rsrc);if(capRev)Vo=0;}
  const T=[],VIN=[],VOUT=[],ID=[];
  let ipk=0,maxRev=0,clampI=0,ilsum=0,cnt=0;
+ // 축전기가 있으면 한 주기 처음과 끝의 출력이 같아지는 시작값을 찾음(R·C의 몇 배가 지나 안정된 상태)
+ if(C>0){
+  const cyc=v=>{for(let k=0;k<N;k++){const vs=A*Math.sin(w*k*dt),u=(topo==='half'||gndFault)?Math.max(vs,0):Math.abs(vs);v+=dt*(solveI(u,v,0)-v/RL-v/Rleak)/C;}return v;};
+  let a=0,b=A,ga=cyc(a)-a,gb=cyc(b)-b;
+  for(let q=0;q<24&&ga>0&&gb<0;q++){const x=q%3===2?(a+b)/2:(a*gb-b*ga)/(gb-ga),gx=cyc(x)-x;if(gx>0){a=x;ga=gx;}else{b=x;gb=gx;}Vo=x;if(Math.abs(gx)<1e-7||b-a<1e-6)break;}
+ }
  for(let k=0;k<P*N;k++){
   const t=k*dt, vs=A*Math.sin(w*t);
   let u, vin;
@@ -275,11 +281,11 @@ function simRect(d,cfg){
    if(vs>=0)vin=vs-i*Rsrc;
    else if(gndFault){ // 발생기 접지와 부하 −가 이어져 아래 다이오드 하나가 발생기 음의 반주기를 단락
     let lo=0,hi=-vs/Rsrc;for(let q=0;q<60;q++){const ii=(lo+hi)/2;if(-vs-ii*Rsrc-devV(d,ii)>0)lo=ii;else hi=ii;}
-    const ic=(lo+hi)/2;vin=-(devV(d,ic));if(k>=(P-keep)*N)clampI=Math.max(clampI,ic);
+    const ic=(lo+hi)/2;vin=-(devV(d,ic));clampI=Math.max(clampI,ic);
    } else vin=vs;
   } else vin=vs-Math.sign(vs)*i*Rsrc;
   if(C>0){Vo+=dt*(i-Vo/RL-Vo/Rleak)/C;}
-  if(k>=(P-keep)*N){
+  {
    T.push(t);VIN.push(s*vin);VOUT.push(s*Vo);ID.push(i);
    ipk=Math.max(ipk,i);ilsum+=i;cnt++;
    const rev=(topo==='half'||gndFault)?(Vo-vs):Vo;
@@ -620,7 +626,8 @@ function tabXY(el){
  const r=xyRun();c.last=r;
  const ev=[];
  if(S.parts[c.part].type==='LED'&&!S.parts[c.part].burned&&r.ipk>DEV.LED.imax){S.parts[c.part].burned=true;ev.push(`부품 ${c.part}에 봉우리 전류 ${fx(r.ipk*1e3,0)} mA가 흘러 망가졌어요.`);}
- el.innerHTML=`<p class="help">발생기 접지를 부품과 감지 저항(${ohm(R)}) 사이에 물렸어요. CH1(X축)은 부품 양 끝의 전압, CH2(Y축)는 감지 저항의 전압이에요. 접지가 가운데 있어 CH2는 전류와 부호가 반대로 찍혀요.</p>
+ el.innerHTML=`<p class="help">오실로스코프의 접지를 부품과 감지 저항(${ohm(R)}) 사이에 물리고, 발생기의 접지 쪽 선은 감지 저항의 다른 끝에 이었어요. CH1(X축)은 부품 양 끝의 전압, CH2(Y축)는 감지 저항의 전압이에요. 접지가 가운데 있어 CH2는 전류와 부호가 반대로 찍혀요.</p>
+ <p class="fine">발생기와 오실로스코프의 접지가 콘센트로 서로 이어져 있으면 감지 저항이 단락돼 CH2가 0이 돼요. 그래서 여기서는 접지에서 띄운(절연된) 발생기를 썼어요. 접지에서 띄우려고 플러그의 접지 단자를 막거나 떼면 감전될 수 있으니 하지 않아요.</p>
  <div class="bench"><div class="tray">${scopeSVG([{pts:r.pts,c:'var(--lcd-ink)',xy:true,dots:true}],r.xdiv,c.ydiv,{label:`X ${r.xdiv} V/눈금 · Y ${c.ydiv} V/눈금${c.inv?' · CH2 반전':''}`})}</div>
  <div class="controls"><div><h3>부품</h3>${partChips(c.part)}</div>
  <div><h3>방향</h3>${chips('pol',[{v:'A',l:'A 다리를 CH1 쪽에',t:1},{v:'B',l:'B 다리를 CH1 쪽에',t:1}],c.pol)}</div>
@@ -675,14 +682,14 @@ function tabRC(el){
   if(!p.burned&&p.type==='LED'&&q.maxRev>5)ev.push(`정류 부품에 역방향으로 최대 ${fx(q.maxRev,1)} V가 걸려요. 이 부품이 견디는 역전압을 넘었을 수 있어요.`);
   if(!p.burned&&p.type==='LED'&&q.ipk>0.1)ev.push(`봉우리 전류가 ${fx(q.ipk*1e3,0)} mA예요. 이 부품에는 너무 커요.`);
   const Vavg=dmm?q.mean*(1+S.gV)+uni(-1,1)*0.001:q.mean;
-  let rip,kind;
+  let rip,kind,res=0;
   if(osc){
-   if(c.cpl==='AC'){const div=nice125(Math.max(q.pp,1e-3)/5);rip=Math.max(0,qnt(q.pp+uni(-1,1)*div/25,div/25));kind='pp';c.div2=div;}
-   else{const div=nice125(Math.max(Math.abs(q.vmax),Math.abs(q.vmin),0.05)/3.5);rip=Math.max(0,qnt(q.pp+uni(-1,1)*div/25,div/25));kind='pp';c.div2=div;}
+   if(c.cpl==='AC'){const div=nice125(Math.max(q.pp,1e-3)/5);rip=Math.max(0,qnt(q.pp+uni(-1,1)*div/25,div/25));kind='pp';c.div2=div;res=div/25;}
+   else{const div=nice125(Math.max(Math.abs(q.vmax),Math.abs(q.vmin),0.05)/3.5);rip=Math.max(0,qnt(q.pp+uni(-1,1)*div/25,div/25));kind='pp';c.div2=div;res=div/25;}
   } else {rip=q.acr*(1+uni(-.03,.03));kind='rms';}
   const goal=Math.abs(Vavg)>=3&&(kind==='pp'?rip:rip*2*Math.sqrt(3))<=0.1*Math.abs(Vavg);
-  c.last={...q,ev,Vavg,rip,kind,cfg:{...c},fault,capRev,s};
-  S.rect.push({part:c.part,topo:c.topo,C:c.C,capRev,RL:c.RL,A:c.A,f:c.f,Vavg,rip,kind,goal,fault,vmax:Math.max(Math.abs(q.vmax),Math.abs(q.vmin)),type:p.burned?'open':p.type});
+  c.last={...q,ev,Vavg,rip,kind,res,cpl:c.cpl,cfg:{...c},fault,capRev,s};
+  S.rect.push({part:c.part,topo:c.topo,C:c.C,capRev,RL:c.RL,A:c.A,f:c.f,Vavg,rip,kind,res,cpl:c.cpl,goal,fault,vmax:Math.max(Math.abs(q.vmax),Math.abs(q.vmin)),type:p.burned?'open':p.type});
   logE(`정류 ${S.rect.length}: ${c.part} ${c.topo==='half'?'반파':'브리지'} ${c.C} µF → ${fx(Vavg,2)} V${goal?' 목표 달성':''}`);
   render();
  };
@@ -702,8 +709,11 @@ function rcScope(L){
  }
  return `<p class="fine" style="padding:16px">오실로스코프가 없어 파형은 볼 수 없어요. 멀티미터 값만 읽어요.</p>`;
 }
+// DC 결합에서 맥동이 화면 한 칸의 분해능에 가까울 때 알림
+const coarse=r=>r.kind==='pp'&&r.cpl==='DC'&&r.C!==0&&r.rip<5*r.res?`DC 결합에서는 맥동을 약 ${sig(r.res,1)} V 간격으로만 읽을 수 있어서 이 값은 정확하지 않아요. CH2를 AC 결합으로 바꿔 재 보세요.`:'';
 function rcReadout(L){
  return `<div class="readout"><div class="row"><span>${nDMM()?'멀티미터 DC':'오실로스코프 평균'} <b class="mono">${fx(L.Vavg,3)} V</b></span><span>${L.kind==='pp'?'오실로스코프 맥동(봉우리–골)':'멀티미터 AC(실효)'} <b class="mono">${sig(L.rip,3)} V</b></span>${has('osc')?`<span>출력 봉우리 <b class="mono">${fx(Math.abs(L.vmax)>=Math.abs(L.vmin)?L.vmax:L.vmin,2)} V</b></span>`:''}</div>
+ ${coarse({...L,C:L.cfg.C})?`<p class="fine">${coarse({...L,C:L.cfg.C})}</p>`:''}
  ${L.ev.length?`<ul class="notes">${L.ev.map(t=>`<li class="note">${t}</li>`).join('')}</ul>`:''}</div>`;
 }
 
@@ -729,9 +739,9 @@ function step4(){
  let rpred='';
  if(rr){
   const I=Math.abs(rr.Vavg)/rr.RL,kk=(rr.topo==='bridge'&&!rr.fault)?2:1;
-  const pred=rr.C>0?I/(kk*rr.f*rr.C*1e-6):null;
+  const pred=rr.C>0&&!rr.capRev?I/(kk*rr.f*rr.C*1e-6):null;
   const meas=rr.kind==='pp'?rr.rip:rr.rip*2*Math.sqrt(3);
-  rpred=`<dl class="dl"><dt>부하 전류 I = V/R<sub>L</sub></dt><dd>${fx(I*1e3,2)} mA</dd><dt>예측 맥동 I/(${kk===2?'2':''}fC)</dt><dd>${pred?sig(pred,3)+' V':'축전기 없음'}</dd><dt>측정 맥동${rr.kind==='rms'?' (실효×2√3, 톱니파 가정)':''}</dt><dd>${sig(meas,3)} V</dd><dt>측정 ÷ 예측</dt><dd>${pred?fx(meas/pred,2):'—'}</dd><dt>발생기 진폭 − 출력 봉우리</dt><dd>${fx(rr.A-Math.abs(rr.vmax),2)} V</dd></dl>`;
+  rpred=`<dl class="dl"><dt>부하 전류 I = V/R<sub>L</sub></dt><dd>${fx(I*1e3,2)} mA</dd><dt>예측 맥동 I/(${kk===2?'2':''}fC)</dt><dd>${pred?sig(pred,3)+' V':rr.capRev?'축전기가 거꾸로 걸려 이 식을 쓸 수 없음':'축전기 없음'}</dd><dt>측정 맥동${rr.kind==='rms'?' (실효×2√3, 톱니파 가정)':''}</dt><dd>${sig(meas,3)} V</dd><dt>측정 ÷ 예측</dt><dd>${pred?fx(meas/pred,2):'—'}</dd><dt>발생기 진폭 − 출력 봉우리</dt><dd>${fx(rr.A-Math.abs(rr.vmax),2)} V</dd></dl>${coarse(rr)?`<p class="fine">${coarse(rr)}</p>`:''}`;
  }
  const Q=['부품 X·Y·Z를 각각 무엇이라고 판정했나요? ln I–V 직선에서 얻은 값 두 가지 이상을 근거로 쓰세요.',
   '큰 전류 쪽에서 점이 직선 아래로 휘거나, 작은 전류 쪽에서 흩어지는 까닭은 무엇일까요? 내 설계(보호 저항, 전압계 위치, 읽는 시점, 측정 방법)와 연결해 설명하세요.',
@@ -760,7 +770,8 @@ function step4(){
  <ul class="notes"><li>교류는 함수 발생기나 완성품 저전압 교류 어댑터로만 만들어요. 220 V 콘센트에 직접 잇는 회로는 만들지 않아요.</li>
  <li>멀티미터의 다이오드 시험 모드로 먼저 각 부품의 잘 흐르는 방향을 찾아 두면 거꾸로 꽂는 실수를 줄일 수 있어요.</li>
  <li>여기서 정한 보호 저항, 전압계 위치, 읽는 시점, 측정 간격을 그대로 실험 계획서에 옮기고, 작은 전류 쪽(µA)부터 재세요.</li>
- <li>전해 축전기는 + 다리를 출력 + 쪽에 꽂고, 전원을 켜기 전에 한 번 더 확인해요. 부하 저항은 손으로 만져 보지 말고 열이 나는지 가까이에서 살펴요.</li></ul></section>`;
+ <li>전해 축전기는 + 다리를 출력 + 쪽에 꽂고, 전원을 켜기 전에 한 번 더 확인해요. 켜 둔 동안에는 얼굴을 가까이 대지 않아요. 전원을 끈 뒤에도 전하가 남아 있으니 부하 저항을 이은 채 잠시 두었다가 빼요.</li>
+ <li>부하 저항은 뜨거울 수 있어요. 켜 둔 동안 만지지 말고, 전원을 끄고 식은 뒤에 만져요.</li>${S.design.method!=='dc'?'\n <li>XY 모드는 접지에서 띄운(절연된) 발생기가 있을 때만 해요. 발생기와 오실로스코프의 접지가 이어져 있으면 감지 저항이 단락돼요. 플러그의 접지 단자를 막거나 떼지 않아요.</li>':''}</ul></section>`;
  bindChips(app,(key,v)=>{
   if(key==='sel')A.sel=v;else if(key==='fwd')A.fwd[k]=v;else if(key==='lo')A.lo=+v;else if(key==='hi')A.hi=+v;else if(key==='rsel')A.rsel=+v;
   else if(key.startsWith('g_'))A.guess[key.slice(2)]=v;

@@ -200,7 +200,7 @@ const rand=(a,b)=>a+Math.random()*(b-a);
 const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fx=(n,d=2)=>Number(n).toFixed(d);
-const num=v=>parseFloat(String(v).replace(',','.').replace(/[^\d.eE-]/g,''));
+const num=v=>parseFloat(String(v).replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.').replace(/[^\d.eE-]/g,''));
 const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
 const sd=a=>a.length<2?NaN:Math.sqrt(a.reduce((s,x)=>s+(x-mean(a))**2,0)/(a.length-1));
 const G=9.80;                 // 시뮬레이션의 g (m/s²)
@@ -522,7 +522,7 @@ function renderRun(){
     ${r.conds.map((v,k)=>`<span class="rl" title="${esc(lvLabel(d.iv,v))}">${esc(lvLabel(d.iv,v))}</span>${Array.from({length:cols},(_,t)=>{const i=cellIdx(k,t),x=r.records[i];return `<button class="cell ${x?'done':''} ${i===r.sel?'sel':''}" data-k="${i}">${cellText(x)}</button>`;}).join('')}`).join('')}
   </div>`;
   const allDone=r.records.every(Boolean),some=r.records.some(Boolean);
-  const safety=`<p class="safety"><b>안전</b> 추가 떨어지는 자리에 발이나 손을 두지 마세요. 바닥에 닿기 직전 추는 꽤 빨라요. ${P('bumper')?'수레가 멈추개에 닿기 전에 손으로 받아 주면 더 안전해요.':'멈추개가 없어 수레가 도르래에 부딪혀요. 실제 실험에서는 반드시 멈추개를 설치하세요.'}${mload>=0.375?' 수레가 무거우니 놓을 때 손가락이 끼이지 않게 조심하세요.':''}</p>`;
+  const safety=`<p class="safety"><b>안전</b> 추가 떨어지는 자리에 발이나 손을 두지 마세요. 바닥에 닿기 직전 추는 꽤 빨라요. ${P('bumper')?'수레는 멈추개가 세우게 두고, 움직이는 동안 트랙과 도르래 쪽에 손을 넣지 않아요.':'멈추개가 없어 수레가 도르래에 부딪혀요. 실제 실험에서는 반드시 멈추개를 설치하고, 달려오는 수레를 손으로 막지 않아요.'}${mload>=0.375?' 수레가 무거우니 놓을 때 손가락이 끼이지 않게 조심하세요.':''}</p>`;
   const unit=d.method==='sensor'?'자료 수':'가속도 (m/s²)';
   app.innerHTML=`
   <section class="panel">
@@ -607,17 +607,27 @@ function aOf(rec,A){
   if(rec.kind!=='sensor')return rec.a;
   const f=lsq(sensorFitPts(rec,A.frac));return f?f.m:NaN;
 }
-const GRAPHS={hang:{aF:'a–F 그래프',lin:'m(g−a)–a 그래프'},load:{am:'a–m 그래프',inv:'1/a–m 그래프'}};
+const GRAPHS={hang:{aF:'a–F 그래프',lin:'m(g−a)–a 그래프'},load:{am:'a–m 그래프',inv:'1/a–m 그래프',fix:'마찰을 넣은 1/(a+μg)–m 그래프'}};
+// 얹은 추를 바꾸는 설계: 마찰이 무게에 비례하면 a + μg = m매단(g + μg) ÷ 전체 질량. 1/(a + μg)–m 직선의 기울기가 1 ÷ (m매단(g + μg))과 같아지는 μg를 찾음
+function fricC(rows){
+  const mh=S.run.design.hangFix,p=[];rows.forEach(rw=>rw.as.forEach(a=>{if(isFinite(a)&&a>0)p.push({x:rw.lv,a});}));
+  if(p.length<2)return NaN;
+  const h=c=>{const f=lsq(p.map(q=>({x:q.x,y:1/(q.a+c)})));return f?f.m*mh*(G+c)-1:NaN;};
+  let lo=-0.5*Math.min(...p.map(q=>q.a)),hi=0.6;const s=h(lo);if(!(s*h(hi)<0))return NaN;
+  for(let i=0;i<60;i++){const c=(lo+hi)/2;if(h(c)*s>0)lo=c;else hi=c;}
+  return (lo+hi)/2;
+}
 function graphPts(rows,A){
+  A.c=A.graph==='fix'?fricC(rows):NaN;
   const d=S.run.design,pts=[];
   rows.forEach(rw=>rw.as.forEach(a=>{
     if(!isFinite(a))return;
     if(d.iv==='hang'){const F=rw.lv*G;if(A.graph==='aF')pts.push({x:F,y:a});else pts.push({x:a,y:rw.lv*(G-a)});}
-    else{if(A.graph==='am')pts.push({x:rw.lv,y:a});else if(a>0)pts.push({x:rw.lv,y:1/a});}
+    else{if(A.graph==='am')pts.push({x:rw.lv,y:a});else if(A.graph==='fix'){if(a>0&&isFinite(A.c))pts.push({x:rw.lv,y:1/(a+A.c)});}else if(a>0)pts.push({x:rw.lv,y:1/a});}
   }));
   return pts;
 }
-const AX={aF:['F = m매단·g (N)','a (m/s²)'],lin:['a (m/s²)','m매단(g − a) (N)'],am:['m얹은 (kg)','a (m/s²)'],inv:['m얹은 (kg)','1/a (s²/m)']};
+const AX={aF:['F = m매단·g (N)','a (m/s²)'],lin:['a (m/s²)','m매단(g − a) (N)'],am:['m얹은 (kg)','a (m/s²)'],inv:['m얹은 (kg)','1/a (s²/m)'],fix:['m얹은 (kg)','1/(a + μg) (s²/m)']};
 
 /* ---------- 그래프 ---------- */
 function niceStep(range){const raw=range/4;const p=Math.pow(10,Math.floor(Math.log10(raw)));const m=raw/p;return(m<1.5?1:m<3?2:m<7?5:10)*p;}
@@ -659,8 +669,13 @@ function anaRows(){
 }
 function derived(A,f){
   const d=S.run.design;if(!f)return null;
+  // 새 추를 더하면 전체 질량이, 옮기면 수레 쪽 질량이 변하므로 이 두 짝은 곧지 않음(1/기울기나 기울기가 질량이 아님)
+  if(d.iv==='hang'&&d.source==='add'&&A.graph==='aF')return{what:null,note:'매단 추를 새로 더할 때마다 전체 질량이 커져서 이 그래프는 곧지 않아요. m(g−a)–a 그래프로 바꿔 보세요.',rep:'새 추를 더할 때마다 전체 질량이 커져서 이 그래프로는 질량을 읽지 않음',val:NaN,unit:'',fric:NaN,fricHow:''};
+  if(d.iv==='hang'&&d.source==='move'&&A.graph==='lin')return{what:null,note:'추를 옮길 때마다 수레 쪽 질량이 줄어서 이 그래프는 곧지 않아요. a–F 그래프로 바꿔 보세요.',rep:'추를 옮길 때마다 수레 쪽 질량이 줄어서 이 그래프로는 질량을 읽지 않음',val:NaN,unit:'',fric:NaN,fricHow:''};
   if(d.iv==='hang'&&A.graph==='aF')return{what:'전체 질량 = 1 ÷ 기울기',val:1/f.m,unit:'kg',fric:-f.b/f.m,fricHow:'가로축(F) 절편'};
   if(d.iv==='hang'&&A.graph==='lin')return{what:'기울기 = 추를 뺀 움직이는 질량',val:f.m,unit:'kg',fric:f.b,fricHow:'세로축 절편'};
+  if(d.iv==='load'&&A.graph==='fix')return{what:'절편 ÷ 기울기 = 얹은 추를 뺀 전체 질량',val:f.b/f.m,unit:'kg',fric:A.c*(f.b/f.m-d.hangFix),fricHow:'μg × 빈 수레의 질량'};
+  if(d.iv==='load'&&A.graph==='inv'&&d.tilt!=='comp')return{what:null,note:'이 그래프는 곧아 보여도 절편 ÷ 기울기로 질량을 읽으면 실제와 많이 어긋나요. 얹은 추가 늘면 전체 질량뿐 아니라 마찰도 함께 커지기 때문이에요. 트랙이 수평이면 수레 질량이 10~25 %쯤 작게 나와요. 「마찰을 넣은 1/(a+μg)–m 그래프」로 바꿔서 읽어 보세요.',rep:'마찰이 얹은 추와 함께 커져서 이 그래프로는 질량을 읽지 않음',val:NaN,unit:'',fric:NaN,fricHow:''};
   if(d.iv==='load'&&A.graph==='inv')return{what:'절편 ÷ 기울기 = 얹은 추를 뺀 전체 질량',val:f.b/f.m,unit:'kg',fric:d.hangFix*G-1/f.m,fricHow:'F − 1/기울기'};
   return{what:null,val:NaN,unit:'',fric:NaN,fricHow:''};
 }
@@ -668,10 +683,11 @@ function questions(rows,fit){
   const r=S.run,d=r.design,q=[],A=S.ana;
   if(d.iv==='hang'&&d.source==='add')q.push('새 추를 더해 가며 그린 a–F 그래프는 곧은가요, 휘었나요? 추를 더할 때마다 함께 가속되는 전체 질량이 어떻게 변했는지 생각해 보고, m(g−a)–a 그래프로 바꾸면 왜 곧게 펴지는지 식으로 보여 주세요.');
   if(d.iv==='hang'&&d.source==='move')q.push('수레 위 추를 옮겨 매달면 무엇이 그대로이고 무엇이 바뀌나요? 새 추를 더하는 방식과 비교해, 이 설계가 a–F 그래프를 직선으로 만드는 이유를 설명해 보세요. m(g−a)–a 그래프로 바꿔 보면 이번에는 어떻게 되나요?');
-  if(d.iv==='load')q.push('a–m 그래프는 곧지 않은데 1/a–m 그래프는 거의 곧아요. a = (F − f) ÷ (전체 질량) 식에서 이유를 찾고, 1/a–m 그래프의 절편과 기울기가 각각 무엇을 뜻하는지 적어 보세요.');
+  if(d.iv==='load'&&d.tilt!=='comp')q.push('마찰은 무게에 비례해서, 얹은 추가 늘면 마찰도 함께 커져요. 이것을 빼먹고 1/a–m 그래프의 절편 ÷ 기울기로 질량을 구하면 왜 실제와 어긋날까요? a = (m매단·g − 마찰) ÷ (전체 질량) 식을 써서, 1/(a + μg)로 바꾸면 왜 곧은 직선이 되는지 설명해 보세요.');
+  if(d.iv==='load'&&d.tilt==='comp')q.push('a–m 그래프는 곧지 않은데 1/a–m 그래프는 거의 곧아요. a = (F − f) ÷ (전체 질량) 식에서 이유를 찾고, 1/a–m 그래프의 절편과 기울기가 각각 무엇을 뜻하는지 적어 보세요.');
   if(d.tilt==='none')q.push('트랙 수평을 확인하지 않았어요. 그래프에서 구한 ‘숨은 마찰’에는 마찰 말고 무엇이 섞여 있을 수 있나요? 마찰이 음수로 나왔다면 무슨 뜻일까요?');
   if(d.tilt==='comp')q.push('트랙을 기울여 마찰을 상쇄했다면 숨은 마찰은 0에 가까워야 해요. 실제로는 어떤가요? 수레에 추를 얹어 무거워져도 상쇄가 그대로 유지될까요?');
-  if(d.tilt==='level')q.push('수평을 맞췄는데도 직선이 원점을 지나지 않아요. 이 어긋남이 뜻하는 힘은 무엇이고, 수레 질량을 구할 때 왜 이 값이 방해가 되지 않을까요?');
+  if(d.tilt==='level'&&d.iv==='hang')q.push('수평을 맞췄는데도 직선이 원점을 지나지 않아요. 이 어긋남이 뜻하는 힘은 무엇이고, 수레 질량을 구할 때 왜 이 값이 방해가 되지 않을까요?');
   if(d.method==='sw')q.push('초시계를 누르고 멈출 때의 반응이 0.05 s쯤 흔들린다면, 낙하 시간이 1 s일 때와 2 s일 때 가속도는 각각 몇 % 흔들릴까요? 낙하 높이를 키우면 왜 유리한지 설명해 보세요.');
   if(d.method==='gate')q.push('차단판 폭을 1.00 cm로 놓고 계산했지만 실제 폭이 1 % 다르다면 가속도와 수레 질량은 각각 몇 % 어긋날까요? 이 오차는 여러 번 반복하면 줄어들까요?');
   if(d.method==='gate'&&r.records.some(x=>x&&x.late))q.push('두 번째 게이트를 추가 바닥에 닿은 뒤에 지난 시행이 있었어요. 그 시행의 가속도는 왜 작게 나왔나요? 게이트 거리나 낙하 높이를 어떻게 바꾸면 될까요?');
@@ -685,7 +701,7 @@ function renderAnalysis(){
   const r=S.run;
   if(!r||!r.records.some(x=>x&&!x.stuck)){app.innerHTML=`<section class="panel"><h2>아직 분석할 기록이 없어요</h2><div class="row"><button class="btn" id="b">실험으로 돌아가기</button></div></section>`;$('#b').onclick=()=>go(2);return;}
   const d=r.design;
-  if(!S.ana)S.ana={graph:d.iv==='hang'?'aF':'am',frac:0.5,selC:0,selT:0,chk:'',chkOk:null,est:'',revealed:false,concl:''};
+  if(!S.ana)S.ana={graph:d.iv==='hang'?'aF':'am',frac:0.5,selC:0,selT:0,chk:'',chkOk:null,est:'',revealed:false,concl:S.concl||''};
   const A=S.ana,rows=anaRows();
   const cur=rows[A.selC]||rows[0],rec=cur.recs[Math.min(A.selT,Math.max(0,cur.recs.length-1))];
   // 시행 하나 자세히
@@ -710,7 +726,7 @@ function renderAnalysis(){
   // 주 그래프
   const pts=graphPts(rows,A),fit=lsq(pts),der=derived(A,fit);
   const xs=pts.map(p=>p.x);
-  const line=fit?{m:fit.m,b:fit.b,xa:A.graph==='aF'||A.graph==='inv'||A.graph==='am'?0:Math.min(...xs),xb:Math.max(...xs)}:null;
+  const line=fit?{m:fit.m,b:fit.b,xa:A.graph==='aF'||A.graph==='inv'||A.graph==='fix'||A.graph==='am'?0:Math.min(...xs),xb:Math.max(...xs)}:null;
   const ax=AX[A.graph];
   const checkable=der&&der.what;
   const qs=questions(rows,fit);
@@ -727,6 +743,7 @@ function renderAnalysis(){
     <div class="sub"><span>그래프</span>${chipRow('graph',Object.keys(GRAPHS[d.iv]),A.graph,k=>GRAPHS[d.iv][k])}</div>
     <div class="plots"><div>${plot({pts,xLabel:ax[0],yLabel:ax[1],line,fromZero:A.graph!=='lin'})}</div><div>${residPlot(pts,fit)}</div></div>
     <p class="fine">주황 선은 모든 시행의 점에 맞춘 직선이에요. 오른쪽 잔차가 한쪽으로 휘어 있으면 점들은 직선이 아니라 곡선을 따르고 있다는 뜻이에요.</p>
+    ${A.graph==='fix'?`<p class="fine">${isFinite(A.c)?`마찰이 무게에 비례하면 a + μg = m매단(g + μg) ÷ (수레 + 얹은 추 + 매단 추)가 돼요. 그래서 1/(a + μg)는 m얹은에 대해 곧은 직선이에요. 직선의 기울기가 1 ÷ {m매단(g + μg)}와 같아지는 μ를 찾으면 <span class="mono">μ ≈ ${fx(A.c/G,4)}</span>.${d.tilt==='level'?'':' 이 μ에는 트랙이 기운 몫도 들어 있어요.'}`:'지금 자료로는 μ를 찾지 못했어요. 얹은 추를 바꾼 시행을 더 재 보세요.'}</p>`:''}
     <div class="stats">
       <div class="stat"><span class="k">기울기</span><span class="v">${fit?tick(+fit.m.toPrecision(4)):'–'}</span></div>
       <div class="stat"><span class="k">세로축 절편</span><span class="v">${fit?tick(+fit.b.toPrecision(3)):'–'}</span></div>
@@ -735,8 +752,8 @@ function renderAnalysis(){
     ${checkable?`<div class="field"><h3>직접 계산해 보기</h3>
       <p class="help">${esc(der.what)}. 위 기울기와 절편으로 계산해 kg 단위로 적어 보세요.</p>
       <div class="row"><input type="text" id="chk" inputmode="decimal" value="${esc(A.chk)}" style="max-width:140px;font-family:var(--f-mono)"><span class="fine">kg</span><button class="btn" id="chkBtn">확인</button></div>
-      ${A.chkOk===true?`<ul class="notes"><li class="okay">맞아요. ${fx(der.val,3)} kg이에요. 이 그래프로 읽은 숨은 마찰(${esc(der.fricHow)})은 약 ${fx(der.fric,3)} N이에요.</li></ul>`:A.chkOk===false?'<ul class="notes"><li class="block">다시 계산해 보세요. 기울기와 절편의 단위를 확인하고, 어느 값을 어느 값으로 나누는지 그래프의 식에서 따져 보세요.</li></ul>':''}
-    </div>`:`<ul class="notes"><li class="note">이 그래프는 직선이 아니라서 기울기 하나로 질량을 읽을 수 없어요. 다른 그래프로 바꿔 보세요.</li></ul>`}
+      ${A.chkOk===true?`<ul class="notes" id="chkFb"><li class="okay">맞아요. ${fx(der.val,3)} kg이에요. 이 그래프로 읽은 숨은 마찰(${esc(der.fricHow)})은 약 ${fx(der.fric,3)} N이에요.</li></ul>`:A.chkOk===false?'<ul class="notes" id="chkFb"><li class="block">다시 계산해 보세요. 기울기와 절편의 단위를 확인하고, 어느 값을 어느 값으로 나누는지 그래프의 식에서 따져 보세요.</li></ul>':''}
+    </div>`:A.graph==='fix'?'':`<ul class="notes"><li class="note">${der&&der.note?esc(der.note):'이 그래프는 직선이 아니라서 기울기 하나로 질량을 읽을 수 없어요. 다른 그래프로 바꿔 보세요.'}</li></ul>`}
     <div class="field"><h3>그래서 수레 질량은?</h3>
       <p class="help">위에서 구한 값에서 수레가 아닌 것을 빼야 해요. 무엇이 함께 가속되고 있었는지 떠올려 보세요.</p>
       <div class="row"><input type="text" id="est" inputmode="decimal" value="${esc(A.est)}" style="max-width:140px;font-family:var(--f-mono)"><span class="fine">g</span><button class="btn ghost" id="estBtn" ${A.revealed?'disabled':''}>실험실 기록과 비교</button></div>
@@ -772,9 +789,11 @@ function renderAnalysis(){
     const y=window.scrollY;renderAnalysis();renderNotebook();window.scrollTo(0,y);
   });
   const cb=$('#chkBtn');if(cb)cb.onclick=()=>{A.chk=$('#chk').value;const u=num(A.chk);A.chkOk=isFinite(u)&&Math.abs(u/der.val-1)<0.02;if(A.chkOk)log(`${GRAPHS[d.iv][A.graph]} · ${der.what.split(' =')[0]} ${fx(u,3)} kg`);const y=window.scrollY;renderAnalysis();renderNotebook();window.scrollTo(0,y);};
-  $('#est').oninput=e=>A.est=e.target.value;
+  // 답을 고치면 앞 판정과 비교 카드를 지움
+  const ck=$('#chk');if(ck)ck.oninput=()=>{A.chk=ck.value;A.chkOk=null;const f=$('#chkFb');if(f)f.remove();};
+  $('#est').oninput=e=>{A.est=e.target.value;if(A.revealed){A.revealed=false;const c=$('.reveal');if(c)c.remove();$('#estBtn').disabled=false;}fillReport(rows,qs,fit,der);};
   $('#estBtn').onclick=()=>{const u=num($('#est').value);if(!isFinite(u)){$('#est').focus();return;}A.est=$('#est').value;A.revealed=true;log(`수레 질량 추정 ${fx(u,0)} g`);const y=window.scrollY;renderAnalysis();renderNotebook();window.scrollTo(0,y);};
-  $('#concl').oninput=e=>{A.concl=e.target.value;fillReport(rows,qs,fit,der);};
+  $('#concl').oninput=e=>{A.concl=S.concl=e.target.value;fillReport(rows,qs,fit,der);};
   fillReport(rows,qs,fit,der);
   $('#copy').onclick=()=>{const txt=$('#report').textContent,done=m=>$('#copied').textContent=m;const sel=()=>{const rg=document.createRange();rg.selectNodeContents($('#report'));const sl=getSelection();sl.removeAllRanges();sl.addRange(rg);done('기록을 선택해 두었어요. 직접 복사해 주세요.');};try{navigator.clipboard.writeText(txt).then(()=>done('복사했어요. 탐구노트나 보고서에 붙여 넣으세요.'),sel);}catch(e){sel();}};
   $('#redesign').onclick=()=>{S.design=JSON.parse(JSON.stringify(d));S.run=null;S.ana=null;log('설계를 바꿔 다시 하기로 함');go(1);};
@@ -802,7 +821,7 @@ function fillReport(rows,qs,fit,der){
     `가설: ${d.hypo||'(기록 없음)'}`,`설계 이유: ${d.why||'(기록 없음)'}`,
     '결과(조건별 가속도, m/s²):',...rows.map(x=>`  ${x.label}: ${x.as.map(v=>fx(v,3)).join(', ')||'-'} → 평균 ${x.as.length?fx(mean(x.as),3):'-'}`),
     `분석: ${GRAPHS[d.iv][A.graph]}${fit?` · 기울기 ${(+fit.m.toPrecision(4))} · 절편 ${(+fit.b.toPrecision(3))} · r = ${fx(fit.r,4)}`:''}`,
-    der&&der.what?`  ${der.what}: ${fx(der.val,3)} kg · 숨은 마찰 약 ${fx(der.fric,3)} N`:'  (이 그래프는 곧지 않아 기울기로 질량을 읽지 않음)',
+    der&&der.what?`  ${der.what}: ${fx(der.val,3)} kg · 숨은 마찰 약 ${fx(der.fric,3)} N`:der&&der.rep?`  (${der.rep})`:A.graph==='fix'?'  (이 자료로는 μ를 찾지 못해 질량을 읽지 않음)':'  (이 그래프는 곧지 않아 기울기로 질량을 읽지 않음)',
     `수레 질량 추정: ${A.est||'-'} g${A.revealed?` (실험실 기록 ${fx(LAB.M*1000,0)} g)`:''}`,
     '생각해 볼 질문:',...qs.map((x,i)=>`  ${i+1}. ${x}`),
     '실험 메모:',...S.log.filter(e=>e.kind==='memo').map(e=>`  [${e.t} ${e.where}] ${e.text}`),

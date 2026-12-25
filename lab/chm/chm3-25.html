@@ -223,7 +223,7 @@ function sciIn(v){
   const n=parseFloat(s.replace(/[^\d.\-eE+]/g,''));
   return n;
 }
-const numIn=v=>parseFloat(String(v).replace(/[−–]/g,'-').replace(',','.').replace(/[^\d.\-eE+]/g,''));
+const numIn=v=>parseFloat(String(v).replace(/[−–]/g,'-').replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.').replace(/[^\d.\-eE+]/g,''));
 
 /* ---------- 과학 모델 (근거는 검수 요청문에 정리) ----------
    25 °C. Kw = 1.0×10⁻¹⁴
@@ -585,6 +585,7 @@ function renderDesign(){
 
 /* ---------- 3. 실험 ---------- */
 function startRun(){
+  S.ans={cls:{}};S.revealed=false; /* 새로 재면 옛 답 · 판정 · 정리를 비움(쓴 글은 남김) */
   const d=JSON.parse(JSON.stringify(S.design));
   S.run={design:d,stage:d.meas==='phm'?'cal':'prep',cal:{kind:d.meas==='phm'?d.cal:'none'},calDone:false,
     sysT:d.steps?gauss()*TRANS[d.tr].rel*0.5:0,sysV:d.steps?gauss()*VESS[d.vs].rel*0.5:0,made:false,queue:[],qi:0,prevComp:null,lastRead:7.00};
@@ -678,7 +679,7 @@ function rigSVG(){
 }
 function renderRun(){
   const r=S.run,d=r.design;
-  const safety=['0.1 M 산·염기가 피부나 눈에 닿으면 바로 흐르는 물로 15분 이상 씻어요. 보안경과 장갑을 벗지 않아요.','병 냄새를 코를 대고 직접 맡지 않아요. 냄새가 강한 병은 환기되는 곳에서 뚜껑을 짧게만 열어요.'];
+  const safety=['보안경과 장갑을 끼고 해요. 0.1 M 산·염기가 피부에 묻으면 묻은 장갑과 옷을 벗고 바로 흐르는 물로 15분 이상 씻은 뒤 선생님께 알려요. 눈에 들어가면 흐르는 물로 15분 이상 씻고 바로 병원에 가요.','병 냄새를 코를 대고 직접 맡지 않아요. 냄새가 강한 병은 환기되는 곳에서 뚜껑을 짧게만 열어요. 기침이 나거나 목이 따가우면 맑은 공기가 있는 곳으로 가서 선생님께 알려요.'];
   if(d.steps&&d.tr!=='cyl10')safety.push('피펫은 반드시 피펫 필러로 빨아올려요. 입으로 빨지 않아요.');
   safety.push('남은 용액과 헹군 물은 폐액통에 모아요.');
   let main='',head='';
@@ -855,6 +856,8 @@ function renderAnalysis(){
   let q5='';
   if(showQ5){
     const cL=0.1*Math.pow(10,-waLow.k),alpha=Math.pow(10,-Math.round(waLow.m*100)/100)/cL*100;A._alpha=alpha;
+    const a0=waArr[0].k===0?Math.pow(10,-Math.round(waArr[0].m*100)/100)/0.1*100:1.3;
+    A._bad=alpha>=99.95?'over':alpha<=a0?'under':'';A._a0=a0;
     q5=`<div class="field"><h3>⑤ 묽어질수록 아세트산은 얼마나 이온화할까요?</h3>
       <p class="fine">병 ${wa}의 가장 묽은 점(${cLabel(waLow.k)}) 측정 pH: <b class="mono">${fx(waLow.m,2)}</b>. 이온화도 α = [H₃O⁺] / c 를 %로 구하세요.</p>
       <div class="row"><input type="text" inputmode="decimal" id="in5" style="max-width:140px" value="${esc(A.s5||'')}" class="${A.s5ok===undefined?'':A.s5ok?'ok':'bad'}" aria-label="이온화도 퍼센트"><span class="fine">%</span><button class="btn ghost" id="chk5">확인</button></div>
@@ -908,13 +911,13 @@ function renderAnalysis(){
     <ol class="qs">
       <li>여기서 정한 병 수·희석 횟수·물·보정 방법·재는 순서를 그대로 들고 키트 실험으로 가져가세요.</li>
       <li>실제 실험에서는 같은 용액을 두 번 이상 재고, 값이 멈출 때까지 기다린 시간도 함께 적어 두세요.</li>
-      <li>키트 실험은 0.1 M 염산·수산화 나트륨 수용액과 암모니아수를 다뤄요. 보안경과 장갑을 끼고, 암모니아수는 환기되는 곳에서 열고, 피펫은 피펫 필러로만 쓰고, 폐액은 폐액통에 모아요.</li>
-      <li>이 실험은 강산·강염기를 써서, 키트 구성은 원장 검토 후 확정이에요.</li>
+      <li>키트 실험은 0.1 M 염산·수산화 나트륨 수용액과 암모니아수를 다뤄요. 보안경과 장갑을 끼고, 암모니아수는 환기되는 곳에서 열고, 피펫은 피펫 필러로만 쓰고, 폐액은 폐액통에 모아요. 묻으면 바로 흐르는 물로 15분 이상 씻고, 눈에 들어갔으면 씻은 뒤 바로 병원에 가요.</li>
+      <li>이 실험은 강산·강염기를 써요. 실제로 할 때는 보안경과 장갑을 끼고 선생님과 함께 해요.</li>
     </ol>
   </section>`:''}`;
   const val=id=>{const el=$('#'+id);return el?el.value:'';};
-  const keep=()=>{['2','3','5'].forEach(n=>{const v=val('in'+n);if(v!=='')A['s'+n]=v;});};
-  ['in2','in3','in5'].forEach(id=>{const el=$('#'+id);if(el)el.oninput=keep;});
+  const keep=()=>{['2','3','5'].forEach(n=>{const el=$('#in'+n);if(el)A['s'+n]=el.value;});};
+  ['in2','in3','in5'].forEach(id=>{const el=$('#'+id);if(el)el.oninput=()=>{keep();const n='s'+id.slice(2);if(A[n+'ok']!==undefined){delete A[n+'ok'];delete A[n+'fb'];el.className='';const f=el.closest('.field').querySelector('.fb');if(f)f.remove();$('#reveal').disabled=true;}};});
   const on=(id,fn)=>{const el=$('#'+id);if(el)el.onclick=fn;};
   bots.forEach(b=>app.querySelectorAll(`.chip[data-f="cls${b}"]`).forEach(c=>c.onclick=()=>{A.cls[b]=c.dataset.v;A.q1fb=null;renderAnalysis();const nb=app.querySelector(`.chip[data-f="cls${b}"][data-v="${c.dataset.v}"]`);nb&&nb.focus();}));
   on('chk1',()=>{
@@ -952,7 +955,7 @@ function renderAnalysis(){
       :(A.act==='ion'?'염산은 강산이라 물에서 거의 다 이온화해요. 다른 까닭을 찾아보세요.':'기기 오차도 있지만, 보정을 잘 해도 0.1 M에서는 늘 1.0보다 조금 크게 나와요. 방향이 늘 같다면 무작위 오차가 아니에요.');
     log('④ 0.1 M 염산 판단');renderAnalysis();});
   on('chk5',()=>{keep();const x=numIn(A.s5);A.s5ok=isFinite(x)&&Math.abs(x-A._alpha)<=Math.max(0.5,A._alpha*0.08);
-    A.s5fb=A.s5ok?`맞아요. α ≈ ${fx(A._alpha,1)} %. 0.1 M에서는 약 1.3 %였으니 묽어질수록 이온화하는 비율이 커져요. 이만큼 커지면 c − x ≈ c 근사가 맞지 않아, 점이 ½ 기울기 직선에서 벗어나기 시작해요.`
+    A.s5fb=A.s5ok&&A._bad?`계산은 맞지만 있을 수 없는 값이에요. ${A._bad==='over'?`α ≈ ${fx(A._alpha,1)} %인데, 약산의 이온화도는 100 %가 될 수 없어요.`:`α ≈ ${fx(A._alpha,1)} %로 0.1 M일 때의 약 ${fx(A._a0,1)} %보다 크지 않은데, 약산은 묽을수록 이온화하는 비율이 커져야 해요.`} ${d.rinse?'':`앞에서 잰 용액이 ${d.meas==='phm'?'전극에':'도구에'} 묻어 섞였을 수 있어요. 헹구기와 재는 순서를 다시 살펴봐요.`}${d.meas==='paper'?' 시험지는 1 단위로만 읽혀서 묽은 용액에서는 크게 벗어날 수 있어요.':d.rinse?'보정과 묽히는 방법, 값이 멈출 때까지 기다렸는지를 다시 살펴봐요.':''}`:A.s5ok?`맞아요. α ≈ ${fx(A._alpha,1)} %. 0.1 M에서는 약 1.3 %였으니 묽어질수록 이온화하는 비율이 커져요. 이만큼 커지면 c − x ≈ c 근사가 맞지 않아, 점이 ½ 기울기 직선에서 벗어나기 시작해요.`
       :`다시 해 보세요. [H₃O⁺] = 10^(−${fx(waLow.m,2)})를 c = ${sci(0.1*Math.pow(10,-waLow.k),1)} M로 나누고 100을 곱해요.`;
     log('⑤ 이온화도 계산');renderAnalysis();});
   on('reveal',()=>{S.revealed=true;log('정리 확인');renderAnalysis();});
@@ -966,10 +969,10 @@ function renderAnalysis(){
         `가설: ${d.hyp||'(기록 없음)'}`,`설계 이유: ${d.why||'(기록 없음)'}`,
         '측정값 (−log c : pH):',
         ...bots.map(b=>`  병 ${b}  `+rows[b].map(z=>`${z.x}: ${fx(z.m,2)}`).join('  ')+(fits[b]?`  · 기울기 ${sgn(fits[b].a)}`:'')),
-        '① 분류: '+bots.map(b=>`${b} ${KINDS[A.cls[b]]}`).join(', '),
+        '① 분류: '+bots.map(b=>`${b} ${KINDS[A.cls[b]]||'고르지 않음'}`).join(', '),
         KA&&A.s2ok?`② Ka (병 ${wa}, ${cLabel(KA.k)}): ${sci(KA.exact,2)}`:'',
         KB&&A.s3ok?`③ Kb (병 ${wb}, ${cLabel(KB.k)}): ${sci(KB.exact,2)}`:'',
-        A.s5ok?`⑤ 가장 묽은 아세트산의 이온화도: ${fx(A._alpha,1)} %`:'',
+        A.s5ok?`⑤ 가장 묽은 아세트산의 이온화도: ${fx(A._alpha,1)} %${A._bad?' (있을 수 없는 값 · 다시 재야 함)':''}`:'',
         '정체: '+BOTTLES.map(b=>`${b} ${SUBS[S.map[b]].f}`).join(', '),
         '생각해 볼 질문:',...qs.map((x,i)=>`  ${i+1}. ${x}`),
         '실험 메모:',...S.log.filter(e=>e.kind==='memo').map(e=>`  [${e.t} ${e.where}] ${e.text}`),

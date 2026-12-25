@@ -445,6 +445,7 @@ function bindDesign(){
  $('#dnotes').innerHTML=notes.map(([k,t])=>`<li class="${k}">${t}</li>`).join('');
  $('#toRun').onclick=()=>{
   S.r.plan=condsOf();S.r.runs=[];S.r.live=null;S.r.obs='';
+  S.a={run:0,dt:10,xmode:'prog',show:{},q1:S.a.q1,q2:S.a.q2,q3:S.a.q3,q4:S.a.q4,q5:S.a.q5};
   log(`설계 확정 · ${d.meth==='psen'?'압력 센서':'기체 주사기'} · 조작 변인 ${MV[d.mv]}${d.mv!=='none'?' ('+d.levels.map(v=>levelLabel(d.mv,v)).join(', ')+')':''} · 반복 ${d.reps}번 · 측정 ${S.r.plan.length}번`);
   go(2);};
 }
@@ -574,7 +575,7 @@ function viewRun(){
  const live=r.live||r.runs[r.runs.length-1];
  const mini=live?`<div class="chart">${lineChart({series:[{name:'',color:'var(--accent)',pts:ptsOf(live,live.prog)}],xl:'시간 (s)',yl:meth==='psen'?'압력 (기압)':'기체 부피 (mL)',xmin:meth==='psen'?-3:0,xmax:live.c.dur,ymin:meth==='psen'?Math.min(...live.y.filter(v=>v!=null))-0.02:0,ymax:meth==='psen'?Math.max(...live.y.filter(v=>v!=null))+0.03:Math.max(10,...live.y.filter(v=>v!=null))*1.1,w:560,h:220})}</div>`:'';
  return `<section class="panel"><div class="row" style="justify-content:space-between"><h2>실험</h2><span class="fine">${r.runs.length}/${r.plan.length}회 완료</span></div>
- <p class="safety">묽은 염산은 피부와 눈을 자극해요. 보안경·장갑을 쓰고, 묻으면 바로 물로 충분히 씻어요. 수소가 나오니 불꽃을 멀리 하고 환기해요. 압력이 오르면 고무마개가 튈 수 있으니 플라스크 입구를 얼굴 쪽으로 두지 않아요.${has('mgp')?' 마그네슘 가루는 불이 잘 붙어요(실험실 전용·키트 미포함).':''}</p>
+ <p class="safety">묽은 염산은 피부와 눈을 자극해요. 보안경·장갑을 쓰고, 묻으면 바로 흐르는 물로 충분히 씻은 뒤 선생님께 알려요. 눈에 들어가면 흐르는 물로 15분 이상 씻고 병원에 가요. 수소가 나오니 불꽃을 멀리 하고 환기해요. 압력이 오르면 고무마개가 튈 수 있으니 플라스크 입구를 얼굴 쪽으로 두지 않아요.${has('mgp')?' 마그네슘 가루는 불이 잘 붙어요(실험실 전용·키트 미포함). 불이 붙으면 물을 뿌리지 말고 바로 선생님께 알려요. 마른 모래로 꺼야 해요.':''}</p>
  <div class="benchwrap"><div class="bench">${svgBench()}</div>
  <div class="side"><div class="readout"><span class="fine">${meth==='psen'?'압력 센서':'기체 주사기 눈금'}</span><span class="lcd" id="lcd">${live&&lastShown(live)!=null?fx(lastShown(live),meth==='psen'?3:0):'—'}</span><span class="fine">${unit}</span>
   ${has('tsen')&&live?`<span class="fine">용액</span><span class="lcd">${fx(lastT(live),1)}</span><span class="fine">℃</span>`:''}</div>
@@ -715,8 +716,8 @@ function viewAna(){
   <p class="fine">H₂ 생성 속도 = ${psen?`ΔP·V기체 / (R·T·Δt), V기체 = ${fx(th.Vg*1000,0)} mL, T = ${fx(th.T,2)} K`:`P·ΔV / (R·T·Δt), P = 1기압으로 어림, T = ${fx(th.T,2)} K`}. 반응열로 기체가 데워지면 압력도 함께 올라서, 이 값에는 온도 효과가 섞여 있어요.</p>
  </section>
  <section class="panel"><h3>계산 직접 해 보기</h3>
-  <p>1회 측정의 0–10초 평균 속도를 기록표의 값으로 구해 보세요. ${cr?`(0초 ${fx(cr.ya,dp)} ${u}, 10초 ${fx(cr.yb,dp)} ${u})`:''}</p>
-  <div class="row calc"><label for="cV">평균 속도</label><input type="text" id="cV" inputmode="decimal" value="${esc(a.cV||'')}" class="${a.cVok===true?'good':a.cVok===false?'bad':''}"><span>${u}/s</span><button class="btn sm" id="bCV">확인</button></div>
+  <p>1회 측정의 ${cr?`${cr.a}–${cr.b}`:'0–10'}초 평균 속도를 기록표의 값으로 구해 보세요. ${cr?`(${cr.a}초 ${fx(cr.ya,dp)} ${u}, ${cr.b}초 ${fx(cr.yb,dp)} ${u})`:''}</p>
+  <div class="row calc"><label for="cV">평균 속도</label><input type="text" id="cV" inputmode="text" value="${esc(a.cV||'')}" class="${a.cVok===true?'good':a.cVok===false?'bad':''}"><span>${u}/s</span><button class="btn sm" id="bCV">확인</button></div>
   <p class="msg ${a.cVok?'good':a.cVok===false?'bad':''}">${a.cVok===true?`맞아요. (${fx(cr.yb,dp)} − ${fx(cr.ya,dp)}) ÷ 10 s = ${fx(cr.v,psen?4:2)} ${u}/s`:a.cVok===false?'다시 해 봐요. 처음 값을 끝 값에서 빼고 시간 간격(10 s)으로 나눠요.':''}</p>
  </section>
  <section class="panel"><h3>측정마다 한눈에</h3>${st}${cmp}</section>
@@ -775,7 +776,8 @@ function bindAna(){
  document.querySelectorAll('[data-dt]').forEach(b=>b.onclick=()=>{a.dt=+b.dataset.dt;render();});
  document.querySelectorAll('textarea[data-q]').forEach(t=>t.oninput=()=>a[t.dataset.q]=t.value);
  document.querySelectorAll('[data-c]').forEach(c=>c.onchange=()=>{a.c=a.c||{};a.c[c.dataset.c]=c.checked;});
- $('#bCV').onclick=()=>{const v=parseFloat(($('#cV').value||'').replace(',','.'));a.cV=$('#cV').value;const cr=intervals(S.r.runs[0],10)[0];
+ $('#cV').oninput=()=>{a.cV=$('#cV').value;if(a.cVok!==undefined){delete a.cVok;$('#cV').className='';const m=document.querySelector('.calc + .msg');m.className='msg ';m.textContent='';}};
+ $('#bCV').onclick=()=>{const v=parseFloat(($('#cV').value||'').replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.'));a.cV=$('#cV').value;const cr=intervals(S.r.runs[0],10)[0];
   a.cVok=!!cr&&isFinite(v)&&Math.abs(v-cr.v)<=Math.max(Math.abs(cr.v)*0.03,S.d.meth==='psen'?0.00015:0.06);log(`평균 속도 계산 ${a.cVok?'맞음':'다시'} · ${a.cV}`);render();renderNotebook();};
  $('#bReveal').onclick=()=>{a.rev=!a.rev;if(a.rev)log('숨겨진 값 확인');render();};
  $('#bCopy').onclick=()=>{const t=$('pre.report').textContent;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{$('#bCopy').textContent='복사했어요';},()=>{$('#bCopy').textContent='직접 선택해 복사해요';});};

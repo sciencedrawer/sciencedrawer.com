@@ -298,7 +298,7 @@ function galvanoNeedle(sim){
     const acc=w*w*(K*I-th)-2*z*w*om;om+=acc*dt;th+=om*dt;
     if(th>10){th=10;om=0;}if(th<-10){th=-10;om=0;}
     mx=Math.max(mx,th);mn=Math.min(mn,th);
-    if(out.length===0||t-out[out.length-1][0]>=0.01)out.push([t-(t0-0.2),th]);
+    const ts=t-(t0-0.2);if(out.length===0||ts-out[out.length-1][0]>=0.01-1e-6)out.push([ts,th]);
   }
   return {trace:out,mx,mn};
 }
@@ -309,7 +309,7 @@ const rnd=Math.random;
 const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fx=(n,d=2)=>Number(n).toFixed(d);
-const num=v=>parseFloat(String(v).replace(',','.').replace(/[^\d.eE+-]/g,''));
+const num=v=>parseFloat(String(v).replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.').replace(/[^\d.eE+-]/g,''));
 const shuffle=a=>{const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;};
 const GATE_D=2*GATE_Z;
 
@@ -367,7 +367,7 @@ const ico=id=>`<svg class="ico" viewBox="0 0 48 48" aria-hidden="true">${ICONS[i
 
 /* ---------- 상태 ---------- */
 let S;
-function newSession(){S={step:0,picked:new Set(),checked:null,design:null,run:null,log:[]};}
+function newSession(){S={step:0,picked:new Set(),checked:null,design:null,run:null,log:[],concl:'',conclOld:false};}
 newSession();
 const P=id=>S.picked.has(id);
 const coilsPicked=()=>['c200','c400','c800'].filter(P);
@@ -412,6 +412,7 @@ function checkPrep(){
   if(!P('sponge'))notes.push('네오디뮴 자석은 딱딱한 바닥에 떨어지면 깨지거나 이가 빠질 수 있어요. 실제 실험이라면 받침을 어떻게 할까요?');
   if(P('battery'))notes.push('건전지를 골랐어요. 이 실험에서 전류는 어디에서 생길까요? 전원이 필요한지 다시 생각해 보세요.');
   if(P('compass')||P('nail'))notes.push('나침반·철 못은 자석의 극이나 자기력을 확인할 때는 쓸 수 있지만, 이번 측정에는 쓰이지 않아요.');
+  if(P('neo'))notes.push('네오디뮴 자석은 힘이 세요. 심장 박동기 같은 의료 기기를 몸에 넣은 사람은 가까이 가지 않아요.');
   if(P('cutube'))notes.push('구리관은 ‘다른 탐구 방법’에서 쓸 만한 재료예요. 이번 측정에는 쓰지 않아요.');
   if(P('vsensor')&&!P('res'))notes.push('저항 없이 전압 센서만 연결하면 전류가 거의 흐르지 않아요. 전압 모양은 볼 수 있지만, 전기 에너지는 구할 수 없어요.');
   if(!(P('gates')&&P('balance')))notes.push('자석이 잃은 역학적 에너지를 계산하려면 속력과 질량이 필요해요. 지금 준비물로는 에너지 비교 단계를 할 수 없어요.');
@@ -543,6 +544,7 @@ function startRun(){
   const d=S.design,conds=d.iv==='none'?['반복']:d.levels.slice();
   const shots=[];conds.forEach((lv,ci)=>{for(let t=0;t<d.trials;t++)shots.push({lv,ci,ti:t,c:condOf(d,lv),sim:null,lg:null,nd:null,peaks:{p:null,n:null},gread:{r:'',l:''},gt:null,watched:false});});
   S.run={design:JSON.parse(JSON.stringify(d)),conds,shots,sel:0,mode:null,playing:false,animT:null};
+  S.conclOld=!!S.concl.trim();
 }
 function shotDone(s){if(!s.sim)return false;return S.run.design.meas==='vsensor'?(s.peaks.p&&s.peaks.n):(s.gread.r!==''&&s.gread.l!=='');}
 function shotName(i){const r=S.run,s=r.shots[i];return `${lvLabel(r.design.iv,s.lv)} ${s.ti+1}회`;}
@@ -608,9 +610,10 @@ function scopeSVG(s,opts={}){
   [['p','#C0392B','+'],['n','#2F46C8','−']].forEach(([k,col,lab])=>{const q=s.peaks[k];if(!q)return;g+=`<line x1="${X(q.t)}" x2="${X(q.t)}" y1="${pt}" y2="${H-pb}" stroke="${col}" stroke-width="1"/><circle cx="${X(q.t)}" cy="${YY(q.v)}" r="4.5" fill="none" stroke="${col}" stroke-width="1.6"/><text x="${X(q.t)+5}" y="${k==='p'?pt+11:H-pb-5}" font-size="10.5" fill="${col}" font-family="IBM Plex Mono,monospace">${lab} ${fx(q.v,3)} V</text>`;});
   return `<svg id="ssvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="전압-시간 그래프">${g}</svg>`;
 }
-function galvSVG(th){
+function galvSVG(th,far){
   const cx=110,cy=118,R=86;let g=`<rect x="4" y="4" width="212" height="136" rx="10" fill="var(--surface)" stroke="var(--line)"/>`;
   for(let k=-10;k<=10;k++){const a=(k*4.5-90)*Math.PI/180,r1=R-(k%5===0?12:7);g+=`<line x1="${cx+r1*Math.cos(a)}" y1="${cy+r1*Math.sin(a)}" x2="${cx+R*Math.cos(a)}" y2="${cy+R*Math.sin(a)}" stroke="var(--ink)" stroke-width="${k%5===0?1.4:.8}"/>`;if(k%5===0)g+=`<text x="${cx+(R-22)*Math.cos(a)}" y="${cy+(R-22)*Math.sin(a)+3}" font-size="10" text-anchor="middle" fill="var(--muted)" font-family="IBM Plex Mono,monospace">${k}</text>`;}
+  if(far)far.forEach(v=>{const b=(v*4.5-90)*Math.PI/180;g+=`<line x1="${cx+30*Math.cos(b)}" y1="${cy+30*Math.sin(b)}" x2="${cx+R*Math.cos(b)}" y2="${cy+R*Math.sin(b)}" stroke="#D2524A" stroke-width="1.2" stroke-dasharray="3 3" opacity=".75"/>`;});
   const a=(th*4.5-90)*Math.PI/180;g+=`<line x1="${cx}" y1="${cy}" x2="${cx+(R-4)*Math.cos(a)}" y2="${cy+(R-4)*Math.sin(a)}" stroke="#D2524A" stroke-width="1.6"/><circle cx="${cx}" cy="${cy}" r="4" fill="var(--ink)"/><text x="${cx}" y="${cy+16}" font-size="10" text-anchor="middle" fill="var(--muted)">G</text>`;
   return `<svg id="gsvg" viewBox="0 0 220 144" role="img" aria-label="검류계 바늘">${g}</svg>`;
 }
@@ -624,7 +627,7 @@ function renderRun(){
   let right='';
   if(!s.sim){
     right=`<div class="status go">자석을 ${Math.round(s.c.h*100)} cm 높이에서 놓을 준비가 됐어요. ${sens?'로거는 전압이 0.03 V를 넘는 순간부터 120 ms를 기록해요.':'검류계 바늘을 잘 지켜보세요. 한 번 놓으면 바늘은 금방 제자리로 돌아와요.'}</div>
-    <div class="safety"><b>실제 실험 안전</b> · 네오디뮴 자석끼리 갑자기 달라붙으면 손가락이 끼일 수 있어요. 휴대폰·카드·시계 가까이 두지 말고, 자석이 떨어지는 곳에는 받침을 두세요.</div>
+    <div class="safety"><b>실제 실험 안전</b> · 네오디뮴 자석끼리 갑자기 달라붙으면 손가락이 끼이거나, 자석이 깨져 날카로운 조각이 튈 수 있어요. 하나씩 천천히 다루고, 떨어지는 곳에는 받침을 두세요. 휴대폰·카드·시계 가까이 두지 않아요. 심장 박동기 같은 의료 기기를 몸에 넣은 사람은 가까이 가지 않아요. 자석은 입에 넣지 말고, 삼켰다면 곧바로 병원에 가요.</div>
     <button class="btn accent" id="drop">자석 놓기</button>`;
   }else if(sens){
     const m=r.mode;
@@ -635,10 +638,10 @@ function renderRun(){
     <ul class="checks"><li class="${s.peaks.p?'ok':''}">+ 봉우리 ${s.peaks.p?fx(s.peaks.p.v,3)+' V':''}</li><li class="${s.peaks.n?'ok':''}">− 봉우리 ${s.peaks.n?fx(s.peaks.n.v,3)+' V':''}</li></ul>
     <button class="btn ghost sm" id="redo">이 시행 다시 하기</button>`;
   }else{
-    right=`<div class="scope" style="max-width:300px">${galvSVG(0)}</div>
+    right=`<div class="scope" style="max-width:300px">${galvSVG(0,s.watched?[s.nd.mx,s.nd.mn]:null)}</div>
     <div class="readout">${d.gates&&s.gt?`<span>게이트1 가림 ${fx(s.gt[0],2)} ms</span><span>게이트2 가림 ${fx(s.gt[1],2)} ms</span>`:''}</div>
-    <div class="status">바늘이 오른쪽(+)과 왼쪽(−)으로 가장 멀리 간 눈금을 읽어 적으세요. 못 봤다면 다시 보기를 누르세요.</div>
-    <div class="row"><label class="fine" for="gR">오른쪽 최대</label><input type="text" class="num" id="gR" inputmode="decimal" value="${esc(s.gread.r)}" placeholder="눈금"><label class="fine" for="gL">왼쪽 최대</label><input type="text" class="num" id="gL" inputmode="decimal" value="${esc(s.gread.l)}" placeholder="눈금"></div>
+    <div class="status">바늘이 오른쪽(+)과 왼쪽(−)으로 가장 멀리 간 눈금을 읽어 적으세요. 바늘이 멈추면 가장 멀리 갔던 두 자리에 점선이 남아요. 못 봤다면 다시 보기를 누르세요.</div>
+    <div class="row"><label class="fine" for="gR">오른쪽 최대</label><input type="text" class="num" id="gR" inputmode="decimal" value="${esc(s.gread.r)}" placeholder="눈금"><label class="fine" for="gL">왼쪽 최대</label><input type="text" class="num" id="gL" inputmode="text" value="${esc(s.gread.l)}" placeholder="눈금"></div>
     <div class="row"><button class="btn ghost sm" id="replay">다시 보기</button><button class="btn sm" id="gSave">눈금 기록</button><button class="btn ghost sm" id="redo">이 시행 다시 하기</button></div>`;
   }
   app.innerHTML=`
@@ -665,7 +668,7 @@ function playScope(s){
 }
 function playNeedle(s){
   stopAnim();const tr=s.nd.trace,T=tr[tr.length-1][0];let t0=null;const box=$('#gsvg')?$('#gsvg').parentNode:null;if(!box)return;
-  const tick=ts=>{if(t0===null)t0=ts;const t=(ts-t0)/1000;let i=Math.min(tr.length-1,Math.floor(t/0.01));box.innerHTML=galvSVG(tr[i][1]);if(t<T)anim=requestAnimationFrame(tick);else{anim=null;box.innerHTML=galvSVG(0);}};
+  const tick=ts=>{if(t0===null)t0=ts;const t=(ts-t0)/1000;let i=Math.min(tr.length-1,Math.floor(t/0.01));box.innerHTML=galvSVG(tr[i][1]);if(t<T)anim=requestAnimationFrame(tick);else{anim=null;s.watched=true;box.innerHTML=galvSVG(0,[s.nd.mx,s.nd.mn]);}};
   anim=requestAnimationFrame(tick);
 }
 function bindScope(){
@@ -741,6 +744,7 @@ $('#nbclose').onclick=()=>$('#nb').classList.remove('open');
 /* ---------- 그래프 ---------- */
 function niceStep(range){const raw=range/4;const p=Math.pow(10,Math.floor(Math.log10(raw)));const m=raw/p;return (m<1.5?1:m<3?2:m<7?5:10)*p;}
 function fmtTick(v){const a=Math.abs(v);if(a<1e-12)return '0';if(a>=100)return v.toFixed(0);if(a>=1)return +v.toFixed(2)+'';return +v.toPrecision(2)+'';}
+const fmt4=v=>Number(v.toPrecision(4))+'';
 let plotId=0;
 function plot({series,xLabel,yLabel,lines=[],W=380,H=250,x0=null}){
   const all=series.flatMap(s=>s.pts);if(!all.length)return `<p class="fine">값이 생기면 여기에 점이 찍혀요.</p>`;
@@ -774,12 +778,26 @@ function barChart(items,yLabel){
 function shotY(s,sens){if(!shotDone(s))return null;return sens?(Math.abs(s.peaks.p.v)+Math.abs(s.peaks.n.v))/2:(Math.abs(num(s.gread.r))+Math.abs(num(s.gread.l)))/2;}
 function ivX(iv,lv){if(iv==='h')return Number(lv);if(iv==='coil')return COILS[lv].N;if(iv==='n')return Number(lv);if(iv==='load')return lv==='open'?Infinity:Number(lv);return null;}
 const XT={h:[['h','높이 h (m)',x=>x],['sqrt','√h (m^½)',x=>Math.sqrt(x)]],coil:[['N','감은 수 N',x=>x]],n:[['n','자석 개수 n',x=>x]],load:[['R','저항 R (Ω)',x=>x],['inv','1/R (1/Ω)',x=>1/x]]};
+// 잃은 역학적 에너지가 0 이하로 나오면 비율 대신 보여 줄 글. 겹친 자석은 자석 길이 때문에 생기는 오차라 평균을 내도 없어지지 않음
+function noRatio(k,s){
+  if(!k.eOk||+num(k.ev.dEm).toFixed(3)>0)return '';
+  return s.c.n>1?'잃은 에너지가 측정 오차보다 작아 비율을 비교할 수 없어요. 저항을 줄여 다시 재 보세요.':'잃은 에너지가 측정 흔들림보다 작아 비율을 비교할 수 없어요. 저항을 줄이거나 여러 번 재서 평균을 내 보세요.';
+}
+function clearEv(k){k.ev={v1:'',v2:'',dEm:'',EL:'',Ee:''};k.efb=[];k.eOk=false;}
 function renderAnalysis(){
   const r=S.run;
   if(!r||!r.shots.some(shotDone)){app.innerHTML=`<section class="panel"><h2>아직 기록한 시행이 없어요</h2><div class="row"><button class="btn" id="b">실험으로 돌아가기</button></div></section>`;$('#b').onclick=()=>go(2);return;}
   const d=r.design,sens=d.meas==='vsensor';
-  if(!r.calc)r.calc={xt:(XT[d.iv]||[[null]])[0][0],yt:'V',pred:'',predOk:null,eps:'',rc:'',lfOk:null,ratio:'',ratioOk:null,wave:r.shots.findIndex(shotDone),area:false,en:null,ev:{v1:'',v2:'',dEm:'',EL:'',Ee:''},efb:[],eOk:false,concl:''};
+  if(!r.calc)r.calc={xt:(XT[d.iv]||[[null]])[0][0],yt:'V',pred:'',predOk:null,eps:'',rc:'',lfOk:null,ratio:'',ratioOk:null,wave:r.shots.findIndex(shotDone),area:false,en:null,ev:{v1:'',v2:'',dEm:'',EL:'',Ee:''},efb:[],eOk:false,chg:false};
   const k=r.calc;
+  /* 잰 값이 바뀌면 그 값으로 구한 답과 판정을 비운다 */
+  const sig=JSON.stringify(r.shots.map(s=>shotDone(s)?[shotY(s,sens)]:0)),es=r.shots[k.en],esig=es?JSON.stringify([es.gt,es.m_g]):'';
+  if(k.sig!=null&&k.sig!==sig){
+    if(k.pred||k.eps||k.rc)k.chg=true;
+    Object.assign(k,{pred:'',predOk:null,eps:'',rc:'',lfOk:null});
+  }
+  if(k.esig&&k.esig!==esig){if(Object.values(k.ev).some(Boolean))k.chg=true;clearEv(k);}
+  k.sig=sig;
   const unit=sens?'V':'눈금';
   // 조건별 평균
   const byCond=r.conds.map((lv,ci)=>{const ys=r.shots.filter(s=>s.ci===ci).map(s=>shotY(s,sens)).filter(v=>v!==null);return {lv,ys,mean:ys.length?ys.reduce((a,b)=>a+b,0)/ys.length:null};}).filter(c=>c.mean!==null);
@@ -801,15 +819,15 @@ function renderAnalysis(){
       <div class="sub"><span class="fine">가로축</span>${XT[d.iv].map(t=>`<button class="chip txt" data-xt="${t[0]}" aria-pressed="${k.xt===t[0]}">${esc(t[1])}</button>`).join('')}</div>
       ${d.iv==='load'&&sens?`<div class="sub"><span class="fine">세로축</span><button class="chip txt" data-yt="V" aria-pressed="${k.yt==='V'}">V</button><button class="chip txt" data-yt="inv" aria-pressed="${k.yt==='inv'}">1/V</button></div>`:''}
       ${plot({series:[{name:'시행',color:'var(--s2)',pts:raw,r:2.4,op:.7},{name:'평균',color:'var(--accent)',pts}],xLabel:d.iv==='load'&&k.xt==='inv'?'1/R (1/Ω)':xt[1],yLabel:ylab,lines:fit?[{...fit,color:'var(--accent)'}]:[]})}
-      ${fit?`<div class="stats"><div class="stat"><span class="k">직선의 기울기</span><span class="v">${fmtTick(fit.m)}</span></div><div class="stat"><span class="k">y절편</span><span class="v">${fmtTick(fit.b)}</span></div><div class="stat"><span class="k">결정계수 R²</span><span class="v">${fx(fit.r2,4)}</span></div></div>
+      ${fit?`<div class="stats"><div class="stat"><span class="k">직선의 기울기</span><span class="v">${fmt4(fit.m)}</span></div><div class="stat"><span class="k">y절편</span><span class="v">${fmt4(fit.b)}</span></div><div class="stat"><span class="k">결정계수 R²</span><span class="v">${fx(fit.r2,4)}</span></div></div>
       <p class="fine">점선은 최소제곱 직선이에요. R²가 1에 가깝고 점들이 직선 위아래로 고르게 흩어져 있어야 직선 관계라고 말할 수 있어요. 가로축을 바꿔 가며 어느 쪽이 더 곧은지 비교해 보세요.</p>`:`<p class="fine">조건이 두 개 이상이어야 직선을 그을 수 있어요.</p>`}
       ${fit&&d.iv==='h'?`<div class="calc"><label for="pred">직선 관계를 믿는다면, h = 60 cm에서 봉우리 크기는? (${unit})</label><span class="row"><input type="text" class="num" id="pred" inputmode="decimal" value="${esc(k.pred)}"><button class="btn sm" id="predChk">확인</button></span>
         <p class="fine">지금 고른 가로축의 직선 식으로 계산해 보세요.</p></div>
-        ${k.predOk!==null?`<ul class="notes"><li class="${k.predOk?'good':'block'}">${k.predOk?`맞아요. 이 직선으로는 ${fx(predFrom(fit,k.xt,0.6),3)} ${unit}이에요. 다른 가로축으로 예측하면 값이 얼마나 달라지는지도 비교해 보세요.`:'지금 가로축의 직선 식(기울기 × x + 절편)에 x 값을 넣어 다시 계산해 보세요. √h 축이라면 x = √0.60이에요.'}</li></ul>`:''}`:''}
+        ${k.predOk!==null?`<ul class="notes" id="pfb"><li class="${k.predOk?'good':'block'}">${k.predOk?`맞아요. 이 직선으로는 ${fx(predFrom(fit,k.xt,0.6),3)} ${unit}이에요. 다른 가로축으로 예측하면 값이 얼마나 달라지는지도 비교해 보세요.`:'지금 가로축의 직선 식(기울기 × x + 절편)에 x 값을 넣어 다시 계산해 보세요. √h 축이라면 x = √0.60이에요.'}</li></ul>`:''}`:''}
       ${fit&&d.iv==='load'&&k.xt==='inv'&&k.yt==='inv'?`<p class="fine">부하 저항 R에 걸리는 전압은 V = ε·R/(R코일 + R)이라서, 1/V = 1/ε + (R코일/ε)·(1/R)로 쓸 수 있어요. 절편과 기울기에서 ε와 코일 저항을 구해 보세요.</p>
         <div class="calc"><label for="eps">유도 기전력 봉우리 ε (V)</label><input type="text" class="num" id="eps" inputmode="decimal" value="${esc(k.eps)}">
         <label for="rc">코일 저항 R코일 (Ω)</label><span class="row"><input type="text" class="num" id="rc" inputmode="decimal" value="${esc(k.rc)}"><button class="btn sm" id="lfChk">확인</button></span></div>
-        ${k.lfOk!==null?`<ul class="notes">${k.lfOk.map(f=>`<li class="${f.ok?'good':'block'}">${esc(f.t)}</li>`).join('')}</ul>`:''}`:''}
+        ${k.lfOk!==null?`<ul class="notes" id="lfb">${k.lfOk.map(f=>`<li class="${f.ok?'good':'block'}">${esc(f.t)}</li>`).join('')}</ul>`:''}`:''}
     </section>`;
   }else if(byCond.length>1){
     relHTML=`<section class="panel"><div><span class="eyebrow">② 비교하기</span><h3>${esc(IVS[d.iv].name)}에 따른 봉우리 크기</h3></div>
@@ -845,7 +863,7 @@ function renderAnalysis(){
     const RL=s.sim.Rload,Rc=s.sim.Rc,Lm=MAG_L*s.c.n,m=s.m_g/1000;
     const v1=Lm/(s.gt[0]/1000),v2=Lm/(s.gt[1]/1000);
     const dEm=(0.5*m*v1*v1+m*G*GATE_D-0.5*m*v2*v2)*1000,EL=A2/RL*1000,Ee=EL*(Rc+RL)/RL;
-    s._e={v1,v2,dEm,EL,Ee,A2};
+    s._e={v1,v2,dEm,EL,Ee,A2,m,k:(Rc+RL)/RL};k.esig=JSON.stringify([s.gt,s.m_g]);
     const e=k.ev;
     enHTML=`<section class="panel"><div><span class="eyebrow">④ 에너지 전환 확인</span><h3>자석이 잃은 역학적 에너지 = 전기 에너지?</h3></div>
       <div class="sub"><span class="fine">시행</span><div class="chips">${eligible.map(i=>`<button class="chip txt" data-en="${i}" aria-pressed="${i===k.en}">${esc(shotName(i))}</button>`).join('')}</div></div>
@@ -853,15 +871,15 @@ function renderAnalysis(){
       <div class="calc">
         <label for="ev1">게이트1 속력 v₁ = L ÷ Δt₁ (m/s)</label><input type="text" class="num" id="ev1" data-e="v1" inputmode="decimal" value="${esc(e.v1)}">
         <label for="ev2">게이트2 속력 v₂ (m/s)</label><input type="text" class="num" id="ev2" data-e="v2" inputmode="decimal" value="${esc(e.v2)}">
-        <label for="edEm">역학적 에너지 감소 ½mv₁² + mgd − ½mv₂² (mJ)</label><input type="text" class="num" id="edEm" data-e="dEm" inputmode="decimal" value="${esc(e.dEm)}">
+        <label for="edEm">역학적 에너지 감소 ½mv₁² + mgd − ½mv₂² (mJ)</label><input type="text" class="num" id="edEm" data-e="dEm" inputmode="text" value="${esc(e.dEm)}">
         <label for="eEL">저항 R에서 쓰인 전기 에너지 ΣV²Δt ÷ R (mJ)</label><input type="text" class="num" id="eEL" data-e="EL" inputmode="decimal" value="${esc(e.EL)}">
         <label for="eEe">코일까지 포함한 전기 에너지 (mJ)</label><input type="text" class="num" id="eEe" data-e="Ee" inputmode="decimal" value="${esc(e.Ee)}">
-        <p class="fine">같은 전류가 코일과 저항을 함께 지나요. 코일에서 열로 바뀐 몫까지 더하려면 저항들의 비를 생각해 보세요. g = 9.80 m/s²를 쓰세요.</p>
+        <p class="fine">같은 전류가 코일과 저항을 함께 지나요. 코일에서 열로 바뀐 몫까지 더하려면 저항들의 비를 생각해 보세요. g = 9.80 m/s²를 쓰세요. 역학적 에너지 감소는 큰 값끼리 빼서 남는 작은 값이라, v₁과 v₂를 소수 넷째 자리까지 구해서 계산하면 더 정확해요.</p>
       </div>
       <div class="row"><button class="btn sm" id="eChk">계산 확인</button></div>
-      ${k.efb.length?`<ul class="notes">${k.efb.map(f=>`<li class="${f.ok?'good':'block'}">${esc(f.t)}</li>`).join('')}</ul>`:''}
-      ${k.eOk?`<div class="stats"><div class="stat"><span class="k">역학적 에너지 감소</span><span class="v">${fx(num(e.dEm),3)} mJ</span></div><div class="stat"><span class="k">전기 에너지 (전체)</span><span class="v">${fx(num(e.Ee),3)} mJ</span></div><div class="stat"><span class="k">전기 ÷ 역학</span><span class="v">${fx(num(e.Ee)/num(e.dEm)*100,0)}%</span></div><div class="stat"><span class="k">저항 R로 간 몫</span><span class="v">${fx(RL/(Rc+RL)*100,0)}%</span></div></div>
-      <p class="fine">두 값이 정확히 같지 않은 것은 실패가 아니에요. 가림 시간의 작은 오차가 속력의 제곱으로 커지고, 자석이 게이트를 지나는 동안에도 속력이 변해요. 어떤 측정이 결과를 가장 크게 흔드는지 따져 보세요.</p>`:''}
+      ${k.efb.length?`<ul class="notes" id="efb">${k.efb.map(f=>`<li class="${f.ok?'good':'block'}">${esc(f.t)}</li>`).join('')}</ul>`:''}
+      ${k.eOk?`<div class="stats" id="est"><div class="stat"><span class="k">역학적 에너지 감소</span><span class="v">${fx(num(e.dEm),3)} mJ</span></div><div class="stat"><span class="k">전기 에너지 (전체)</span><span class="v">${fx(num(e.Ee),3)} mJ</span></div><div class="stat"><span class="k">전기 ÷ 역학</span>${noRatio(k,s)?`<span class="fine" id="noRatio">${noRatio(k,s)}</span>`:`<span class="v">${fx(num(e.Ee)/num(e.dEm)*100,0)}%</span>`}</div><div class="stat"><span class="k">저항 R로 간 몫</span><span class="v">${fx(RL/(Rc+RL)*100,0)}%</span></div></div>
+      <p class="fine" id="est2">두 값이 정확히 같지 않은 것은 실패가 아니에요. 가림 시간의 작은 오차가 속력의 제곱으로 커지고, 자석이 게이트를 지나는 동안에도 속력이 변해요. 어떤 측정이 결과를 가장 크게 흔드는지 따져 보세요.</p>`:''}
     </section>`;
   }else{
     const why=[];if(!sens)why.push('검류계로는 전압의 시간 변화를 기록할 수 없어요');if(sens&&!done.some(i=>isFinite(r.shots[i].sim.Rload)))why.push('저항을 연결하지 않으면 전류가 거의 흐르지 않아 전기 에너지가 0에 가까워요');if(!d.gates)why.push('속력을 잴 포토게이트를 쓰지 않았어요');if(!P('balance'))why.push('자석 질량을 잴 전자저울이 없어요');
@@ -871,12 +889,13 @@ function renderAnalysis(){
   app.innerHTML=`
   <section class="panel"><div><span class="eyebrow">4단계</span><h2>결과 분석</h2></div>
     <p class="lede">기록한 봉우리 값으로 관계를 찾고, 자석이 잃은 에너지가 어디로 갔는지 따져 봐요. 계산은 직접 하고, 화면은 확인만 도와줘요.</p>
+    ${k.chg?`<ul class="notes" id="chgNote"><li class="note">잰 값이 바뀌어서 그 값으로 구한 앞 답을 비웠어요. 새 값으로 다시 계산해 보세요.</li></ul>`:''}
     <div><span class="eyebrow">① 측정값 정리</span></div>
     <div class="tablewrap"><table><thead><tr><th>시행</th><th>${sens?'+ 봉우리 (V)':'오른쪽 (눈금)'}</th><th>${sens?'− 봉우리 (V)':'왼쪽 (눈금)'}</th><th>크기 평균</th>${d.gates?'<th>Δt₁ (ms)</th><th>Δt₂ (ms)</th>':''}</tr></thead><tbody>${tableRows}</tbody></table></div>
   </section>
   ${relHTML}${waveHTML}${enHTML}
   <section class="panel"><h3>생각해 볼 질문</h3><ol class="qs">${qs.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
-    <label class="fine" for="concl">나의 결론</label><textarea id="concl" placeholder="가설과 비교해 결과를 해석하고, 오차의 원인과 개선할 점을 적어 보세요">${esc(k.concl)}</textarea></section>
+    <label class="fine" for="concl">나의 결론</label>${S.conclOld?`<p class="fine" id="conclOld">앞 실험에서 쓴 글이에요. 이번 결과에 맞게 고쳐요.</p>`:''}<textarea id="concl" placeholder="가설과 비교해 결과를 해석하고, 오차의 원인과 개선할 점을 적어 보세요">${esc(S.concl)}</textarea></section>
   <section class="panel"><h3>탐구 보고서용 기록</h3><pre class="report" id="report"></pre>
     <div class="row"><button class="btn" id="copy">기록 복사</button><button class="btn ghost" id="redesign">설계 바꿔 다시 하기</button></div><p class="fine" id="copied" role="status"></p></section>
   <section class="panel"><span class="eyebrow">다음 단계</span><h3>이제 키트로 직접 실험해 보세요</h3>
@@ -884,7 +903,7 @@ function renderAnalysis(){
       <li>여기서 정한 설계(바꿀 조건과 값, 같게 둘 조건, 반복 횟수)를 그대로 키트 실험 계획에 옮겨 적으세요.</li>
       <li>키트의 측정 장치가 몇 ms 간격으로 기록하는지 먼저 확인하세요. 펄스 폭보다 기록 간격이 길면 봉우리를 놓쳐요.</li>
       <li>자석을 놓는 높이는 코일 중심에서 재고, 매번 같은 방식으로 놓으세요. 손을 떼는 순간의 작은 차이도 값을 흔들어요.</li>
-      <li>네오디뮴 자석은 손가락이 끼이지 않게 하나씩 다루고, 전자 기기·카드와 떨어뜨려 두세요. 떨어지는 곳에는 받침을 두세요.</li>
+      <li>네오디뮴 자석은 손가락이 끼이지 않게 하나씩 다루고, 전자 기기·카드와 떨어뜨려 두세요. 떨어지는 곳에는 받침을 두세요. 심장 박동기 같은 의료 기기를 몸에 넣은 사람은 가까이 가지 않아요.</li>
       <li>온라인 결과와 실제 결과를 나란히 놓고, 차이가 난 까닭을 탐구 보고서의 핵심 질문으로 삼아 보세요.</li>
     </ol></section>`;
   bindAnalysis(r,k,qs,byCond,sens);
@@ -895,22 +914,33 @@ function bindAnalysis(r,k,qs,byCond,sens){
   app.querySelectorAll('[data-xt]').forEach(b=>b.onclick=()=>{k.xt=b.dataset.xt;k.predOk=null;k.lfOk=null;rer();});
   app.querySelectorAll('[data-yt]').forEach(b=>b.onclick=()=>{k.yt=b.dataset.yt;k.lfOk=null;rer();});
   app.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{k.wave=Number(b.dataset.w);rer();});
-  app.querySelectorAll('[data-en]').forEach(b=>b.onclick=()=>{k.en=Number(b.dataset.en);k.efb=[];k.eOk=false;rer();});
+  app.querySelectorAll('[data-en]').forEach(b=>b.onclick=()=>{const v=Number(b.dataset.en);if(v===k.en)return;k.en=v;clearEv(k);rer();});
   const on=(id,fn)=>{const e=$('#'+id);if(e)e.onclick=fn;};
   on('areaBtn',()=>{k.area=!k.area;if(k.area)log(`${shotName(k.wave)} · 그래프 아래 넓이 확인`);rer();});
-  const keep=()=>{const p=$('#pred');if(p)k.pred=p.value;const a=$('#eps');if(a)k.eps=a.value;const b=$('#rc');if(b)k.rc=b.value;app.querySelectorAll('[data-e]').forEach(i=>k.ev[i.dataset.e]=i.value);const c=$('#concl');if(c)k.concl=c.value;};
+  const keep=()=>{const p=$('#pred');if(p)k.pred=p.value;const a=$('#eps');if(a)k.eps=a.value;const b=$('#rc');if(b)k.rc=b.value;app.querySelectorAll('[data-e]').forEach(i=>k.ev[i.dataset.e]=i.value);const c=$('#concl');if(c)S.concl=c.value;};
   app.querySelectorAll('input[type=text],textarea').forEach(i=>i.addEventListener('input',()=>{keep();fillReport();}));
+  const wipe=(...ids)=>ids.forEach(id=>{const e=$('#'+id);if(e)e.remove();});
+  const edit=(q,fn)=>app.querySelectorAll(q).forEach(e=>e.addEventListener('input',()=>{fn();fillReport();}));
+  edit('#pred',()=>{k.predOk=null;wipe('pfb');});
+  edit('#eps,#rc',()=>{k.lfOk=null;wipe('lfb');});
+  edit('[data-e]',()=>{k.efb=[];k.eOk=false;wipe('efb','est','est2');});
+  edit('#concl',()=>{S.conclOld=false;wipe('conclOld');});
   // 예측
-  on('predChk',()=>{keep();const pts=relPts(r,k,sens);const fit=lsq(pts);const v=num(k.pred),t=predFrom(fit,k.xt,0.6);k.predOk=isFinite(v)&&Math.abs(v/t-1)<0.03;if(k.predOk)log(`h = 60 cm 예측 ${fx(v,3)} (${k.xt==='sqrt'?'√h':'h'} 직선)`);rer();});
-  on('lfChk',()=>{keep();const pts=relPts(r,k,sens);const fit=lsq(pts);const e=1/fit.b,rc=fit.m/fit.b,fb=[];const ve=num(k.eps),vr=num(k.rc);
+  on('predChk',()=>{keep();k.chg=false;const pts=relPts(r,k,sens);const fit=lsq(pts);const v=num(k.pred),t=predFrom(fit,k.xt,0.6);k.predOk=isFinite(v)&&Math.abs(v/t-1)<0.03;if(k.predOk)log(`h = 60 cm 예측 ${fx(v,3)} (${k.xt==='sqrt'?'√h':'h'} 직선)`);rer();});
+  on('lfChk',()=>{keep();k.chg=false;const pts=relPts(r,k,sens);const fit=lsq(pts);const e=1/fit.b,rc=fit.m/fit.b,fb=[];const ve=num(k.eps),vr=num(k.rc);
     const okE=isFinite(ve)&&Math.abs(ve/e-1)<0.03,okR=isFinite(vr)&&Math.abs(vr/rc-1)<0.05;
     fb.push({ok:okE,t:okE?`ε ≈ ${fx(e,3)} V. 저항을 연결하지 않았을 때(개방)의 봉우리 값과 비교해 보세요.`:'ε는 1/V축 절편의 역수예요. 다시 계산해 보세요.'});
     fb.push({ok:okR,t:okR?`코일 저항 ≈ ${fx(rc,1)} Ω. 코일에 적힌 값(${COILS[d.coil].R} Ω)과 비교해 보세요. 차이가 난다면 저항이 작을수록 자석이 더 많이 느려지는 효과도 떠올려 보세요.`:'기울기 = R코일/ε이므로, R코일 = 기울기 ÷ 절편이에요.'});
     k.lfOk=fb;if(okE&&okR)log(`1/V–1/R 직선으로 ε ${fx(ve,3)} V, 코일 저항 ${fx(vr,1)} Ω`);rer();});
-  on('eChk',()=>{keep();const s=r.shots[k.en],T=s._e,e=k.ev,fb=[];
-    const chk=(key,lab,hint,tol=0.03)=>{const v=num(e[key]);const ok=isFinite(v)&&Math.abs(v-T[key])<=Math.max(tol*Math.abs(T[key]),0.005);fb.push({ok,t:ok?`${lab} 맞아요.`:`${lab}: ${hint}`});return ok;};
+  on('eChk',()=>{keep();k.chg=false;const s=r.shots[k.en],T=s._e,e=k.ev,fb=[];
+    const chk=(key,lab,hint,tol=0.03,mine=null)=>{const v=num(e[key]);const near=t=>isFinite(v)&&Math.abs(v-t)<=Math.max(tol*Math.abs(t),0.005);const byMine=!near(T[key])&&mine!=null&&near(mine);
+      // 학생 속력으로 구한 값은 넷째 자리 속력으로 구한 값과 10% 안일 때만 맞음
+      const ok=near(T[key])||(byMine&&Math.abs(v-T[key])<=Math.max(0.1*Math.abs(T[key]),0.006));
+      if(byMine&&!ok){fb.push({ok,t:'계산 방법은 맞지만 속력을 너무 짧게 반올림해서 값이 크게 달라졌어요. v₁과 v₂를 소수 넷째 자리까지 구해 다시 계산해 보세요.'});return ok;}
+      fb.push({ok,t:ok?`${lab} 맞아요.${near(T[key])?'':' 속력을 반올림해서 조금 달라진 값이에요. 소수 넷째 자리까지 구한 속력으로 계산하면 더 정확해요.'}`:`${lab}: ${hint}`});return ok;};
     const a=chk('v1','v₁','L은 m, Δt는 s로 바꿔 나눠요.'),b=chk('v2','v₂','게이트2의 가림 시간으로 같은 계산을 해요.');
-    const c=chk('dEm','역학적 에너지 감소','질량은 kg, 결과는 J에서 mJ로 바꿔요. 위치 에너지 감소 mgd도 더해야 해요.',0.04);
+    const w1=num(e.v1),w2=num(e.v2),mine=a&&b?(0.5*T.m*w1*w1+T.m*G*GATE_D-0.5*T.m*w2*w2)*1000:null; // 학생이 넣은 속력으로 구한 값
+    const c=chk('dEm','역학적 에너지 감소','질량은 kg, 결과는 J에서 mJ로 바꿔요. 위치 에너지 감소 mgd도 더해야 해요.',0.04,mine);
     const dd=chk('EL','저항의 전기 에너지','ΣV²Δt를 R로 나누면 J이에요. 1000을 곱해 mJ로 바꿔요.');
     const ee=chk('Ee','전체 전기 에너지','같은 전류 I가 흐르니 에너지는 저항 크기에 비례해요. (R코일 + R) ÷ R을 곱해 보세요.');
     k.efb=fb;k.eOk=a&&b&&c&&dd&&ee;if(k.eOk)log(`에너지 비교 · 역학 ${fx(num(e.dEm),3)} mJ, 전기 ${fx(num(e.Ee),3)} mJ`);rer();});
@@ -924,10 +954,10 @@ function bindAnalysis(r,k,qs,byCond,sens){
       `가설: ${d.hypo||'(기록 없음)'}`,`설계 이유: ${d.why||'(기록 없음)'}`,
       `측정값 (${sens?'+ 봉우리 V, − 봉우리 V':'오른쪽, 왼쪽 눈금'}${d.gates?', Δt₁ ms, Δt₂ ms':''}):`,
       ...r.shots.map((s,i)=>shotDone(s)?`  ${shotName(i)}: ${sens?fx(s.peaks.p.v,3)+', '+fx(s.peaks.n.v,3):s.gread.r+', '+s.gread.l}${d.gates?', '+fx(s.gt[0],2)+', '+fx(s.gt[1],2):''}`:'').filter(Boolean),
-      ...(k.eOk?[`에너지 비교: 역학적 에너지 감소 ${e2(k.ev.dEm)} mJ, 전기 에너지 ${e2(k.ev.Ee)} mJ`]:[]),
+      ...(k.eOk?[`에너지 비교: 역학적 에너지 감소 ${e2(k.ev.dEm)} mJ, 전기 에너지 ${e2(k.ev.Ee)} mJ`,...(noRatio(k,r.shots[k.en])?['  '+noRatio(k,r.shots[k.en])]:[])]:[]),
       '생각해 볼 점:',...qs.map((x,i)=>`  ${i+1}. ${x}`),
       '실험 메모:',...S.log.filter(e=>e.kind==='memo').map(e=>`  [${e.t} ${e.where}] ${e.text}`),
-      `나의 결론: ${k.concl||''}`];
+      `나의 결론: ${S.conclOld?'(앞 실험에서 쓴 글) ':''}${S.concl||''}`];
     $('#report').textContent=lines.join('\n');
   }
   const e2=v=>fx(num(v),3);

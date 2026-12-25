@@ -256,6 +256,7 @@ const I={
  bur:'<svg class="ico" viewBox="0 0 48 48"><path d="M21 3h6v34h-6z"/><path class="f" d="M22 10h4v26h-4z"/><path d="M24 37v4M20 40h8"/></svg>',
  therm:'<svg class="ico" viewBox="0 0 48 48"><path d="M22 6a2 2 0 0 1 4 0v28a5 5 0 1 1-4 0z"/><circle class="p" cx="24" cy="38" r="3"/></svg>',
  strip:'<svg class="ico" viewBox="0 0 48 48"><rect x="10" y="8" width="10" height="32" rx="1" fill="#E2828F" stroke="var(--ink)"/><rect x="28" y="8" width="10" height="32" rx="1" fill="#7D95D6" stroke="var(--ink)"/></svg>',
+ goggles:'<svg class="ico" viewBox="0 0 48 48"><path d="M5 20c0-4 4-6 8-6h22c4 0 8 2 8 6v6c0 4-3 6-7 6h-6l-3-4h-6l-3 4h-6c-4 0-7-2-7-6z"/><path class="f" d="M9 20h11v7H9zM28 20h11v7H28z"/></svg>',
  bottle:(t,cls)=>`<svg class="ico" viewBox="0 0 48 48"><path d="M18 6h12v6l4 6v24H14V18l4-6z"/><path class="${cls||'f'}" d="M15 26h18v15H15z"/><rect class="lab" x="15.5" y="19" width="17" height="9"/><text class="lt" x="24" y="25.5" text-anchor="middle">${t}</text></svg>`,
  jar:t=>`<svg class="ico" viewBox="0 0 48 48"><path d="M14 12h20v4H14zM15 16h18v24a2 2 0 0 1-2 2H17a2 2 0 0 1-2-2z"/><path class="w" d="M16 30h16v10H16z"/><rect class="lab" x="15.5" y="19" width="17" height="9"/><text class="lt" x="24" y="25.5" text-anchor="middle">${t}</text></svg>`
 };
@@ -271,6 +272,7 @@ const ITEMS=[
  {id:'hot',cat:'t',name:'가열판',sub:'물 끓이기',ico:I.hot},
  {id:'bur',cat:'t',name:'뷰렛',sub:'스탠드 포함',ico:I.bur},
  {id:'therm',cat:'t',name:'온도계',sub:'0.1 ℃',ico:I.therm},
+ {id:'goggles',cat:'t',name:'보안경',sub:'눈 보호',ico:I.goggles},
  {id:'nacl',cat:'c',name:'염화 나트륨',sub:'NaCl, 고체',ico:I.jar('NaCl')},
  {id:'kno3',cat:'c',name:'질산 칼륨',sub:'KNO₃, 고체',ico:I.jar('KNO₃')},
  {id:'nh4cl',cat:'c',name:'염화 암모늄',sub:'NH₄Cl, 고체',ico:I.jar('NH₄Cl')},
@@ -321,6 +323,8 @@ function prepCheck(){
  if(has('therm'))note('온도계는 실온 기록용으로만 쓰여요. 온도는 이번에 바꾸지 않아요.');
  if(has('lit'))note('리트머스 종이는 산성인지 염기성인지만 알려 줘요. 숫자로 된 pH는 얻을 수 없어요.');
  if(has('php'))note('페놀프탈레인은 pH 8 근처 아래에서는 모두 무색이라 산성과 중성을 가르지 못해요.');
+ if(!has('goggles'))note('안전 · 염 용액은 눈을 자극해요. 탄산 나트륨은 자극이 심해요. 보안경을 함께 골라요.');
+ if(has('hot')&&has('php'))note('안전 · 페놀프탈레인 용액에는 에탄올이 들어 있어 불이 잘 붙어요. 가열판이나 불 가까이에 두지 않아요.');
  return {ok,n};
 }
 function setSteps(){document.querySelectorAll('#steps li').forEach((li,i)=>{li.className=i===S.step?'on':(i<S.step?'done':'');});$('#navBack').disabled=S.step===0;$('#navBack').textContent='← 이전 단계';$('#navBack').dataset.arm='';}
@@ -421,6 +425,7 @@ function bindDesign(){
    else if(d.cal==='two'){sess.off=gauss(0.02);sess.slope=1;sess.hiSlope=1+rnd(-0.04,0.04);}
    else{sess.off=gauss(0.015);sess.slope=1+gauss(0.005);}}
   S.r={plan:plan(),runs:[],busy:false,live:null,obs:'',sess,last:null};
+  Object.assign(S.a,{c:{},calcSel:'',cK:'',cOk:null,rev:false});
   log(`설계 확정 · ${d.salts.map(s=>SL[s].fm).join(', ')} · ${d.concs.map(cTxt).join(', ')} · ${METH[d.meth]}${d.meth==='meter'?' · '+CAL[d.cal]:''} · ${d.water==='boiled'?'끓인 물':'열어 둔 물'} · 반복 ${d.reps}번`);go(2);};
 }
 
@@ -477,7 +482,7 @@ function viewRun(){
  const lt=live?(isM?(live.prog!=null?fx(7+(live.read-7)*Math.min(1,live.prog*1.2),2):fx(live.read,2)):(live.ind?live.ind.w:'')):(isM?'7.00':'');
  const lastBy={};r.runs.forEach(x=>{if(isM||d.meth==='uni')lastBy[x.sid]=x;});
  return `<section class="panel"><div class="row" style="justify-content:space-between"><h2>실험</h2><span class="fine">${r.runs.length}/${r.plan.length}번 완료</span></div>
- <p class="safety">보안경을 써요. 탄산 나트륨 진한 용액은 pH 11이 넘는 염기성이라 눈에 들어가면 위험해요. 시약을 맛보거나 손으로 만지지 말고, 쓴 용액은 많은 물과 함께 버리기 전에 키트 안내의 폐기 방법을 확인해요.</p>
+ <p class="safety">보안경을 써요. ${d.salts.includes('na2co3')?'탄산 나트륨 용액은 염기성이 커서 눈을 심하게 자극해요. ':''}용액이 눈에 들어가면 바로 선생님께 알리고, 흐르는 물로 15분 이상 씻은 뒤 병원에 가요. 피부에 묻으면 물로 충분히 씻어요. 시약은 맛보거나 맨손으로 만지지 않아요. 쓴 용액은 키트 안내에 따라 버려요.${d.water==='boiled'?' 물을 끓일 때는 데지 않게 조심하고, 가열판은 끈 뒤에도 뜨거우니 식을 때까지 만지지 않아요. 데면 바로 흐르는 시원한 물로 20분 동안 식히고 선생님께 알려요.':''}${d.meth==='php'?' 페놀프탈레인 용액에는 에탄올이 들어 있어 불이 잘 붙어요. 가열판이나 불 가까이에 두지 않아요.':''}</p>
  <div class="benchwrap"><div class="bench">${benchSVG()}</div>
  <div class="side"><div class="readout"><span class="fine">${isM?'pH 미터':METH[d.meth]}</span><span class="lcd">${esc(lt)}</span></div>
   <div class="obs" aria-live="polite">${esc(r.obs||(isM?'시료에 전극을 넣고 값을 읽어요.':'시료에 지시약을 떨어뜨리고 색을 읽어요.'))}</div>
@@ -599,12 +604,12 @@ function viewAna(){
   <li>키트에 pH 미터가 없으면 만능 지시약으로 정수 단위만 읽을 수 있어요. 그때는 0.1 M과 0.001 M처럼 농도 차이를 크게 잡아야 변화가 보여요.</li>
   <li>pH 미터를 쓴다면 쓰기 전에 표준 완충 용액으로 보정하고, 시료를 바꿀 때마다 전극을 증류수로 헹궈요.</li>
   <li>물은 끓여 식힌 뒤 덮어 두고, 염화 나트륨 용액을 '기준 용액'으로 함께 재 보면 물 상태를 확인할 수 있어요.</li>
-  <li class="note">보안경을 쓰고, 탄산 나트륨 진한 용액은 눈과 피부에 닿지 않게 해요. 쓴 용액의 폐기는 키트 안내를 따라요.</li>
+  <li class="note">보안경을 쓰고, 탄산 나트륨 용액은 눈과 피부에 닿지 않게 해요. 물을 끓일 때는 데지 않게 조심하고, 페놀프탈레인 용액은 가열판에서 멀리 둬요. 쓴 용액은 키트 안내에 따라 버려요.</li>
  </ul></section>
  <section class="panel"><h3>실험 보고서 요약</h3><pre class="report">${esc(report())}</pre><div class="row end"><button class="btn ghost" id="bCopy">복사하기</button></div></section>`;
 }
 function kFrom(g){const x=g.mean>7?Math.pow(10,g.mean-14):Math.pow(10,-g.mean);return x*x/g.C;}
-function parseSci(s){s=String(s||'').trim().replace(/\s/g,'').replace(/[×xX\*]10\^?/,'e').replace(/⁻/g,'-').replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g,c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)).replace(',','.');const v=parseFloat(s);return isFinite(v)?v:NaN;}
+function parseSci(s){s=String(s||'').trim().replace(/\s/g,'').replace(/[×xX\*]10\^?/,'e').replace(/⁻/g,'-').replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g,c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)).replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.');const v=parseFloat(s);return isFinite(v)?v:NaN;}
 function reveal(){
  const d=S.d;
  const rows=S.r.runs.map((x,i)=>`<tr><td class="l">${i+1}회 · ${SL[x.sid].fm} ${cTxt(x.C)}</td><td class="mono">${x.Ca.toPrecision(3)}</td><td class="mono">${sci(x.ct,1)}</td><td class="mono">${fx(x.pH,2)}</td><td class="mono">${x.read!=null?(d.meth==='meter'?fx(x.read,2):x.read):esc(x.ind.w)}</td></tr>`).join('');
@@ -631,6 +636,7 @@ function bindAna(){
  document.querySelectorAll('[data-calc]').forEach(b=>b.onclick=()=>{a.calcSel=b.dataset.calc;a.cK='';a.cOk=null;render();});
  document.querySelectorAll('textarea[data-q]').forEach(t=>t.oninput=()=>a[t.dataset.q]=t.value);
  document.querySelectorAll('[data-c]').forEach(c=>c.onchange=()=>{a.c[c.dataset.c]=c.checked;});
+ const ck=$('#cK');if(ck)ck.oninput=()=>{a.cK=ck.value;if(a.cOk!==null){a.cOk=null;ck.className='';const m=ck.closest('section').querySelector('.msg');m.className='msg';m.textContent='';}};
  const b=$('#bCK');if(b)b.onclick=()=>{
   const gs=groups().filter(g=>g.mean!=null);const sel=gs.find(g=>`${g.sid}|${g.C}`===a.calcSel)||gs.find(g=>g.sid==='naac'&&g.C===0.1)||gs.find(g=>g.C===0.1)||gs[0];
   a.cK=$('#cK').value;const v=parseSci(a.cK),k=kFrom(sel);a.cOk=isFinite(v)&&Math.abs(v-k)<=k*0.15;

@@ -425,7 +425,8 @@ function renderKit(){
     <div class="shelf-title"><h2>광원 선반</h2><span class="fine">방전관은 기체마다 하나씩 있어요.</span></div>
     <div class="items">${SRC_ORDER.map(id=>itemBtn(id,SRC[id].name,SRC[id].sub,SRC[id].lab)).join("")}</div>
     <div class="items"><div class="item fixed" aria-label="관측 자료 카드, 늘 제공됨">${'<svg class="ico" viewBox="0 0 40 40" aria-hidden="true"><rect class="f" x="5" y="12" width="30" height="16" rx="2"/><rect x="5" y="12" width="30" height="16" rx="2"/><path d="M12 12v16M19 12v16M25 12v16"/></svg>'}<div><b>관측 자료 카드 · 별 S</b><span>망원경으로 얻은 스펙트럼. 늘 제공돼요</span></div></div></div>
-    ${labOn?'<div class="safety"><b>안전</b><span>방전관 전원은 수천 볼트의 고전압이에요. 전원은 선생님만 켜고 끄며, 켜진 방전관과 전원 단자에는 손대지 않아요. 방전관은 뜨거워지니 바꿀 때는 전원을 끄고 충분히 식힌 뒤 다뤄요.</span></div>':""}
+    ${labOn?`<div class="safety"><b>안전</b><span>방전관 전원은 수천 볼트의 고전압이에요. 전원은 선생님만 켜고 끄며, 켜진 방전관과 전원 단자에는 손대지 않아요. 방전관은 뜨거워지니 바꿀 때는 전원을 끄고 충분히 식힌 뒤 다뤄요.${has("Hg")?" 수은 방전관은 눈에 해로운 자외선도 내요. 맨눈으로 똑바로 들여다보지 않고, 볼 때만 잠깐 켜요. 깨지면 만지지 말고 방에서 나와 곧바로 선생님께 알려요. 안에 든 수은 증기가 해로워요.":""}</span></div>`:""}
+    ${has("inc")||has("fluo")?`<div class="safety"><b>안전</b><span>${has("inc")?"백열등은 켜 두면 손을 델 만큼 뜨거워져요. 끈 뒤에도 식을 때까지 만지지 않아요. ":""}${has("fluo")?"형광등이 깨지면 만지지 말고 방에서 나와 곧바로 선생님께 알려요. 안에 든 수은 증기가 해로워요.":""}</span></div>`:""}
     ${has("sun")?'<div class="safety"><b>안전</b><span>태양을 직접 보지 않아요. 분광기는 흰 종이에 비친 햇빛이나 창밖의 밝은 하늘로 향해요.</span></div>':""}
   </section>
   <section class="panel">
@@ -438,6 +439,7 @@ function renderKit(){
     if(!d.spec||!has(d.spec)) d.spec=sp.includes("grating")?"grating":sp[0];
     fixMethod();
     d.cal=new Set([...d.cal].filter(id=>has(id)));
+    Object.keys(S.match).forEach(k=>{if(S.match[k]!=="none"&&!has(S.match[k])) delete S.match[k];});
     if(!d.cal.size) CAL_SRC.filter(id=>has(id)).forEach(id=>d.cal.add(id));
     if(!has("curtain")) d.dark=false;
     log("준비물 확정: "+[...S.kit].map(itemName).join(", "));
@@ -520,7 +522,7 @@ function bindDesign(){
   $("#why").oninput=e=>{d.why=e.target.value; designNotes();};
   $("#toRun").onclick=()=>{
     const sig=designSig();
-    if(d.sig&&d.sig!==sig&&(Object.keys(S.obs).length)){ S.obs={}; S.assign={}; log("설계가 바뀌어 이전 측정값을 지웠어요"); }
+    if(d.sig&&d.sig!==sig&&(Object.keys(S.obs).length)){ S.obs={}; S.assign={}; S.match={}; S.revealed=false; log("설계가 바뀌어 이전 측정값과 고른 원소를 지웠어요. 별 S의 선과 쓴 글은 남아 있어요"); }
     d.sig=sig; S.cur=0;
     log(`설계 확정: ${TOOL[d.spec].name}, 슬릿 ${SLIT[d.slit].label}, ${d.method==="photo"?"사진으로 읽기":d.method==="eye"?"눈으로 읽기":"위치 읽기 불가"}, ${d.reps}번 반복${d.dark?", 암막":""}`);
     go(2);
@@ -539,7 +541,9 @@ function renderRun(){
   app.innerHTML=`
   <section class="panel">
     <div class="shelf-title"><h2>${L.name}</h2>${nav}</div>
-    ${L.lab?'<div class="safety"><b>안전</b><span>선생님이 전원을 켠 뒤 30 cm 이상 떨어져서 관찰해요. 방전관과 전원 단자에는 손대지 않아요.</span></div>':""}
+    ${L.lab?`<div class="safety"><b>안전</b><span>선생님이 전원을 켠 뒤 30 cm 이상 떨어져서 관찰해요. 방전관과 전원 단자에는 손대지 않아요. 방전관은 뜨거우니, 선생님이 전원을 끄고 식힌 다음 바꿔 줄 때까지 기다려요.${id==="Hg"?" 눈에 해로운 자외선이 나와요. 맨눈으로 똑바로 들여다보지 않고, 분광기로 볼 때만 잠깐 켜요. 깨지면 만지지 말고 방에서 나와 곧바로 선생님께 알려요. 안에 든 수은 증기가 해로워요.":""}</span></div>`:""}
+    ${id==="inc"?'<div class="safety"><b>안전</b><span>백열등은 켜 두면 손을 델 만큼 뜨거워져요. 끈 뒤에도 식을 때까지 만지지 않아요.</span></div>':""}
+    ${id==="fluo"?'<div class="safety"><b>안전</b><span>형광등이 깨지면 만지지 말고 방에서 나와 곧바로 선생님께 알려요. 안에 든 수은 증기가 해로워요.</span></div>':""}
     ${id==="sun"?'<div class="safety"><b>안전</b><span>분광기를 태양으로 향하지 않아요. 창가에 둔 흰 종이에 비친 빛을 봐요.</span></div>':""}
     <div class="scope">
       <div class="cap"><span>${TOOL[d.spec].name} · 슬릿 ${SLIT[d.slit].label}${d.dark?" · 암막":" · 불 켠 교실"}</span><span>${canRead()?unitName()+" 0~"+posMax():"눈금 없음"}</span></div>
@@ -613,7 +617,7 @@ function renderStarRun(nav){
     log(`별 S: 검은 선 ${reads.map(f1).join(", ")} nm → 평균 ${f1(mean)}`);
     renderRun();
   };
-  app.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{S.star.lines.splice(+b.dataset.del,1);renderRun();});
+  app.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{const x=S.star.lines.splice(+b.dataset.del,1)[0];delete S.match[x.key];renderRun();});
   app.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{S.cur=+b.dataset.go;renderRun();});
   $("#prev").onclick=()=>{S.cur--;renderRun();};
   $("#next").onclick=()=>go(3);
@@ -667,7 +671,7 @@ function compareChart(F,lab){
   return s+"</svg>";
 }
 function matchInfo(F,lab,i){
-  const el=S.match[i]; const ln=S.star.lines[i]; if(!el||el==="none"||!F.ok) return null;
+  const ln=S.star.lines[i]; const el=S.match[ln.key]; if(!el||el==="none"||!F.ok) return null;
   const c=lab.filter(x=>x.id===el&&x.nm!=null); if(!c.length) return {none:true};
   let best=c[0]; c.forEach(x=>{if(Math.abs(x.nm-ln.mean)<Math.abs(best.nm-ln.mean)) best=x;});
   return {nm:best.nm, dl:ln.mean-best.nm};
@@ -713,7 +717,7 @@ function renderAna(){
       ${S.star.lines.map((ln,i)=>{const mi=matchInfo(F,lab,i); let tag="–",near="–";
         if(mi&&mi.none) near="그 원소의 선을 재지 않았어요";
         else if(mi){near=f1(mi.nm)+" nm"; const a=Math.abs(mi.dl); tag=a<=2?`<span class="good">${(mi.dl>=0?"+":"")+f1(mi.dl)} 잘 맞아요</span>`:a<=4?`<span class="meh">${(mi.dl>=0?"+":"")+f1(mi.dl)} 애매해요</span>`:`<span class="bad">${(mi.dl>=0?"+":"")+f1(mi.dl)} 차이가 커요</span>`;}
-        return `<tr><td>${i+1}</td><td class="mono">${f1(ln.mean)}</td><td><select data-match="${i}"><option value="">고르기</option>${elemLamps().map(e=>`<option value="${e}" ${S.match[i]===e?"selected":""}>${EL[e]}</option>`).join("")}<option value="none" ${S.match[i]==="none"?"selected":""}>맞는 원소 없음</option></select></td><td class="mono">${near}</td><td>${tag}</td></tr>`;}).join("")}
+        return `<tr><td>${i+1}</td><td class="mono">${f1(ln.mean)}</td><td><select data-match="${esc(ln.key)}"><option value="">고르기</option>${elemLamps().map(e=>`<option value="${e}" ${S.match[ln.key]===e?"selected":""}>${EL[e]}</option>`).join("")}<option value="none" ${S.match[ln.key]==="none"?"selected":""}>맞는 원소 없음</option></select></td><td class="mono">${near}</td><td>${tag}</td></tr>`;}).join("")}
     </tbody></table></div>`:"<p>별 S의 선을 아직 읽지 않았어요. 실험 단계의 관측 자료 카드에서 검은 선을 읽어 오세요.</p>"}
     <div class="field">
       <h3>내 결론</h3>
@@ -737,7 +741,7 @@ function renderAna(){
       <p>1. 집에서는 형광등이 기준 광원이에요. 수은의 435.8 nm(파랑)와 546.1 nm(초록) 선으로 눈금을 보정하세요. 546.1 nm 바로 옆에 형광 물질의 빛이 겹쳐 있으니, 슬릿을 좁게 했을 때와 넓게 했을 때 위치가 달라지는지 확인해 보세요.</p>
       <p>2. 백열등, 백색 LED, 흰 종이에 비친 햇빛, 휴대폰 화면처럼 주변의 빛을 골라 관찰하고, 스마트폰으로 분광기 속을 찍어 자로 선의 위치를 재요.</p>
       <p>3. 햇빛에서 찾은 검은 선을 보정식으로 nm로 바꿔, 이 화면에서 본 별 S나 수소 선과 견줘 보세요.</p>
-      <p>어떤 경우에도 분광기를 태양으로 향하지 않아요. 흰 종이에 비친 빛만 봐요.</p>
+      <p>어떤 경우에도 분광기를 태양으로 향하지 않아요. 흰 종이에 비친 빛만 봐요. 집에서 형광등이 깨지면 만지지 말고, 창문을 열고 방에서 나와 10분쯤 기다린 뒤 어른과 함께 치워요. 안에 든 수은 증기가 해로워요.</p>
     </div>
   </section>
   <section class="panel">
@@ -746,7 +750,7 @@ function renderAna(){
     <div class="row end"><button class="btn ghost" id="copy">보고서 초안 복사</button></div>
   </section>`;
   app.querySelectorAll("[data-asg]").forEach(s=>s.onchange=()=>{const v=s.value?+s.value:null; if(v) S.assign[s.dataset.asg]=v; else delete S.assign[s.dataset.asg]; renderAna();});
-  app.querySelectorAll("[data-match]").forEach(s=>s.onchange=()=>{S.match[+s.dataset.match]=s.value; renderAna();});
+  app.querySelectorAll("[data-match]").forEach(s=>s.onchange=()=>{S.match[s.dataset.match]=s.value; renderAna();});
   $("#concl").oninput=e=>{S.concl=e.target.value; $("#reveal").disabled=S.concl.trim().length<10; $("#rep").textContent=report(F,lab);};
   $("#reveal").onclick=()=>{S.revealed=true; log("관측 자료 해설을 열었어요"); renderAna();};
   app.querySelectorAll("[data-q]").forEach(t=>t.oninput=()=>{S.ans[+t.dataset.q]=t.value; $("#rep").textContent=report(F,lab);});
@@ -801,7 +805,7 @@ function report(F,lab){
   s+=`\n눈금 보정\n`;
   if(F.ok) s+=`  λ = ${f3(F.m)} × 눈금 + ${f1(F.c)} (기준선 ${F.pts.length}개, 최대 잔차 ${f1(Math.max(...F.res.map(Math.abs)))} nm)\n`; else s+="  보정식 없음\n";
   if(F.ok&&lab.length){ s+="\n파장으로 바꾼 선\n"; lab.forEach(x=>{s+=`  ${SRC[x.id].name} ${x.ln.kind==="abs"?"검은 선":colorName(x.ln.l)}: 눈금 ${f1(x.ln.mean)} → ${f1(x.nm)} nm\n`;}); }
-  if(S.star.lines.length){ s+="\n별 S의 선과 내 판단\n"; S.star.lines.forEach((ln,i)=>{const m=S.match[i]; s+=`  ${f1(ln.mean)} nm → ${m==="none"?"맞는 원소 없음":m?EL[m]:"판단 안 함"}\n`;}); }
+  if(S.star.lines.length){ s+="\n별 S의 선과 내 판단\n"; S.star.lines.forEach(ln=>{const m=S.match[ln.key]; s+=`  ${f1(ln.mean)} nm → ${m==="none"?"맞는 원소 없음":m?EL[m]:"판단 안 함"}\n`;}); }
   s+=`\n결론: ${S.concl||"(비어 있음)"}\n\n생각해 보기\n`; QS.forEach((q,i)=>{s+=`${i+1}. ${q[0]}\n   ${S.ans[i]||""}\n`;});
   const memos=S.log.filter(l=>l.memo); if(memos.length){s+="\n메모\n"; memos.forEach(m=>{s+=`  ${m.t} ${m.text}\n`;});}
   return s;

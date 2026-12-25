@@ -215,7 +215,7 @@ const app=$('#app');
 const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fx=(n,d=2)=>Number(n).toFixed(d);
-const numIn=v=>parseFloat(String(v).replace(',','.').replace(/[^\d.\-eE+]/g,''));
+const numIn=v=>parseFloat(String(v).replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.').replace(/[^\d.\-eE+]/g,''));
 
 /* ---------- 화학 모형 (25 °C) ----------
    용해 평형: CO₂(g) ⇌ CO₂(aq), 헨리 상수 kH = 3.4×10⁻² mol/(L·atm)  (자료 외 값)
@@ -340,7 +340,7 @@ function renderNotebook(){
   if(S.design) h+=`<section><h3>설계</h3>${designSummary(S.design)}</section>`;
   if(S.runs.length){
     h+=`<section><h3>측정값</h3><div class="tablewrap"><table class="nbtable"><thead><tr><th>회</th><th>조건</th><th>기체 mL</th>${S.design.sensor?'<th>kPa</th>':''}<th>pH</th></tr></thead><tbody>${
-      S.runs.map(r=>`<tr><td>${r.rep}</td><td>${r.ratio===1?'기준':frac(r.ratio)}</td><td>${fx(r.vgRead,r.vgRead<10?1:0)}</td>${S.design.sensor?`<td>${fx(r.Pread,1)}</td>`:''}<td>${r.pick0!=null?`<span class="sub">직후 ${fx(r.pick0,1)}</span>`:''}${fx(r.pick,1)}</td></tr>`).join('')}</tbody></table></div></section>`;
+      S.runs.map(r=>`<tr><td>${r.rep}</td><td>${r.ratio===1?'기준':frac(r.ratio)}</td><td>${fx(r.vgRead,1)}</td>${S.design.sensor?`<td>${fx(r.Pread,1)}</td>`:''}<td>${r.pick0!=null?`<span class="sub">직후 ${fx(r.pick0,1)}</span>`:''}${fx(r.pick,1)}</td></tr>`).join('')}</tbody></table></div></section>`;
   }
   if(S.log.length) h+=`<section><h3>기록</h3><ul class="entries">${S.log.map(e=>`<li class="${e.memo?'memo':''}"><time>${e.t}</time><span>${esc(e.text)}</span></li>`).join('')}</ul></section>`;
   $('#nbdyn').innerHTML=h;
@@ -363,7 +363,7 @@ function checkPrep(){
   if(!s.has('cap')&&!s.has('clay')) out.push(['note','주사기 끝을 막을 것이 없어요. 그대로 진행할 수는 있어요.']);
   if(!s.has('sensor')) out.push(['note','압력 센서 없이 하면 압력은 눈금으로만 짐작해야 해요.']);
   if(!s.has('timer')) out.push(['note','스톱워치가 없으면 기다리는 시간이 매번 조금씩 달라져요.']);
-  if(!s.has('goggles')) out.push(['safe','피스톤을 세게 누르면 끝 마개가 튀어 용액이 뿜어질 수 있어요. 보안경을 챙기는 게 좋아요.']);
+  if(!s.has('goggles')) out.push(['block','피스톤을 세게 누르면 끝 마개가 튀어 용액이 눈에 들어갈 수 있어요. 보안경을 골라요.']);
   return out;
 }
 function renderPrep(){
@@ -440,7 +440,7 @@ function renderDesign(){
   <div class="field"><h3>이렇게 설계한 이유</h3><textarea id="why" placeholder="용액·기체를 이렇게 고른 이유, 흔들기와 기다리는 시간을 정한 이유를 적어요.">${esc(d.why)}</textarea></div>
   <ul class="notes" id="dNotes"></ul>
   <div class="row end"><button class="btn accent" id="toRun">이 설계로 실험하기</button></div></section>
-  <section class="panel"><ul class="notes"><li class="safe">안전: 피스톤을 누를 때는 주사기 끝이 얼굴이나 다른 사람을 향하지 않게 하고 보안경을 써요. 끝 마개가 튀면 용액이 뿜어져요. BTB는 옷과 피부에 물들어요.</li></ul></section>`;
+  <section class="panel"><ul class="notes"><li class="safe">안전: 피스톤을 누를 때는 주사기 끝이 얼굴이나 다른 사람을 향하지 않게 하고 보안경을 써요. 끝 마개가 튀면 용액이 뿜어져요. 눈에 들어가면 흐르는 물로 씻고 선생님께 알려요. BTB는 옷과 피부에 물들어요.</li>${S.sel.has('tab')?'<li class="safe">발포정은 뚜껑이 없는 컵에서만 녹여요. 주사기나 병에 넣고 막으면 기체가 계속 나와 마개나 피스톤이 튀어 나갈 수 있어요.</li>':''}${S.sel.has('tab')||S.sel.has('soda')?`<li class="safe">실험에 쓰는 ${[S.sel.has('soda')?'탄산수':'',S.sel.has('tab')?'발포정':''].filter(Boolean).join('와 ')}${S.sel.has('tab')?'은':'는'} 먹거나 마시지 않아요.</li>`:''}</ul></section>`;
   app.querySelectorAll('.chips[data-key]').forEach(g=>g.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{
     const k=g.dataset.key,v=b.dataset.v;
     if(['syr','vl','vg','bicmM','drops','wait','reps'].includes(k))d[k]=+v;else if(k==='shake')d.shake=v==='1';else d[k]=v;
@@ -529,7 +529,7 @@ function syringeSVG(st,d,light=1,bubbles=0){
 
 /* ---------- 3. 실험 진행 ---------- */
 function startRun(){
-  const d=S.design;S.runs=[];
+  const d=S.design;S.runs=[];S.calc='';
   const queue=[];for(let r=1;r<=d.reps;r++){queue.push({rep:r,ratio:1});d.conds.forEach(x=>queue.push({rep:r,ratio:x}));}
   S.run={queue,i:0,st:null,phase:'load',trace:[],pick0:null,pick:null,light:1,note:'',t:0};
 }
@@ -575,7 +575,7 @@ function renderRun(){
   app.innerHTML=`<section class="panel"><div class="shelf-title"><h2>${q.rep}회째 · ${rlab(q.ratio)}</h2><span class="fine">${R.i+1} / ${R.queue.length}</span></div>
    <div class="bench"><div class="rig" id="rig">${syringeSVG(st,d,R.light,R.phase==='after'&&q.ratio>1?8:0)}</div>
    <div class="controls">${ro}${d.sensor&&R.trace.length?`<div class="chart" id="tr">${traceSVG(R.trace,R.waitA||d.wait)}</div>`:''}${action}
-   <ul class="notes"><li class="safe">누른 상태로 기다릴 때는 피스톤 손잡이를 끝까지 잡고 있어요. 손을 놓으면 피스톤이 튀어 나와요.</li></ul>
+   <ul class="notes"><li class="safe">누른 상태로 기다릴 때는 피스톤 손잡이를 끝까지 잡고 있어요. 손을 놓으면 피스톤이 튀어 나와요.</li>${d.gas!=='air'||d.liq==='tabw'?'<li class="safe">발포정은 뚜껑이 없는 컵에서만 녹이고, 주사기에는 알갱이를 넣지 않아요. 막힌 곳에서 기체가 계속 나오면 마개가 튀어요.</li>':''}</ul>
    <details class="hint"><summary>측정 순서</summary>${queueHTML}</details></div></div></section>`;
   const bindCard=(id,key)=>{const c=$('#'+id);if(!c)return;c.querySelectorAll('.sw').forEach(b=>b.onclick=()=>{R[key]=+b.dataset.p;renderRun();});};
   bindCard('cardB','pick');bindCard('card0','pick0');bindCard('card1','pick');
@@ -601,8 +601,7 @@ function renderRun(){
 }
 function recordRun(q,pick0){
   const R=S.run,st=R.st,d=S.design;
-  const step=d.syr===60?1:0.5;
-  const vgRead=Math.round((st.V+st.vl)/step)*step-st.vl;
+  const vgRead=+(Math.round((st.V+st.vl)*10)/10-st.vl).toFixed(1); /* 화면 눈금(0.1 mL)과 같은 값 */
   const rec={rep:q.rep,ratio:q.ratio,V:st.V,vgRead,vtot:vgRead+st.vl,P:Ptot(st),Pread:101.3*Ptot(st)+0.15*gauss(),pH:phNow(st),pick:R.pick,pick0,p:pCO2(st),
     pBoyle:null,t:R.t||0};
   S.runs.push(rec);
@@ -636,18 +635,31 @@ function renderAnalysis(){
   const d=S.design,runs=S.runs;
   const bases={};runs.filter(r=>r.ratio===1).forEach(r=>bases[r.rep]=r);
   const rows=runs.map(r=>{const b=bases[r.rep];const rat=ratioOf(r,b,d);
-    const Pb=(b.P*b.V)/r.V; return {...r,rat,lx:Math.log10(rat),PboyleK:101.3*Pb};});
+    return {...r,rat,lx:Math.log10(rat)};});
   const pts=rows.map(r=>[r.lx,r.pick]);const f=fit(pts);
   const allSame=rows.every(r=>r.pick===rows[0].pick);
   const firstC=rows.find(r=>r.ratio<1)||rows.find(r=>r.ratio!==1);
   const extreme=rows.filter(r=>r.ratio===1).every(r=>r.pick<=5.6||r.pick>=8.0);
-  const sensorDrop=d.sensor?rows.filter(r=>r.ratio<1).map(r=>(r.PboyleK-r.Pread)/r.PboyleK*100):[];
   const anyImm=rows.some(r=>r.pick0!=null);
   const tbl=`<div class="tablewrap"><table><thead><tr><th>회 · 조건</th><th>기체 부피<span class="sub">눈금 mL</span></th><th>전체 눈금<span class="sub">mL</span></th>${d.sensor?'<th>압력<span class="sub">kPa 측정</span></th>':''}<th>압력 비<span class="sub">${esc(METH[d.method])}</span></th><th>log(압력 비)</th><th>pH<span class="sub">카드, 기다린 뒤</span></th></tr></thead><tbody>
    ${rows.map(r=>`<tr><td>${r.rep}회 · ${r.ratio===1?'기준':rlab(r.ratio)}</td><td>${fx(r.vgRead,1)}</td><td>${fx(r.vtot,1)}</td>${d.sensor?`<td>${fx(r.Pread,1)}</td>`:''}<td>${fx(r.rat,3)}</td><td>${fx(r.lx,3)}</td><td>${r.pick0!=null?`<span class="sub">직후 ${fx(r.pick0,1)}</span>`:''}${fx(r.pick,1)}</td></tr>`).join('')}</tbody></table></div>`;
   const qs=[];
   qs.push(['q1','누르거나 당긴 직후의 색과, 기다린 뒤의 색이 같았나요? 색이 바뀌는 데 시간이 걸린다면 무엇이 일어나는 데 걸리는 시간일까요?','기체를 누르는 순간 바뀌는 것은 기체 쪽 이산화 탄소의 압력뿐이에요. 용액의 색은 이산화 탄소가 실제로 더 녹아든 뒤에야 바뀌어요. 흔들기는 기체와 용액이 맞닿는 면을 넓혀 이 과정을 빠르게 해요.'+(anyImm?'':' (이번에는 직후 색을 기록하지 않았어요. 다시 실험한다면 기록해 보세요.)')]);
-  if(d.sensor) qs.push(['q2',`보일 법칙으로 예상한 압력보다 실제 센서 값이 ${sensorDrop.length?`평균 ${fx(sensorDrop.reduce((a,b)=>a+b,0)/sensorDrop.length,1)} %`:''} 낮게 나왔어요. 기체가 어디로 갔는지, 이것이 어떤 평형이 움직였다는 증거인지 설명해 보세요.`,'공기는 거의 녹지 않지만 이산화 탄소는 녹아요. CO₂(g) ⇌ CO₂(aq) 평형이 압력을 낮추는 쪽, 곧 기체 분자 수가 줄어드는 쪽(용액 쪽)으로 이동한 만큼 기체의 양이 줄어 압력이 예상보다 낮아요.']);
+  if(d.sensor){
+    /* 표에 보이는 부피와 압력으로 예상값을 구해 누른 조건과 당긴 조건을 따로 비교 */
+    const dev=t=>{const a=rows.filter(r=>t(r.ratio)).map(r=>{const b=bases[r.rep];return (r.Pread*r.vgRead/(b.Pread*b.vgRead)-1)*100;});return a.length?a.reduce((x,y)=>x+y,0)/a.length:null;};
+    const list=[['누른',dev(x=>x<1)],['당긴',dev(x=>x>1)]].filter(x=>x[1]!==null);
+    const say=list.map(([n,v])=>`${n} 조건에서는 ${Math.abs(v)<1?'거의 같게(차이 1 % 미만)':`평균 ${fx(Math.abs(v),1)} % ${v<0?'낮게':'높게'}`}`).join(', ');
+    const co2=d.liq==='soda'||d.liq==='tabw'||d.gas!=='air';
+    const small=list.every(x=>Math.abs(x[1])<1);
+    const clay=d.seal==='clay'?' 고무찰흙으로 막으면 기체가 조금씩 샐 수도 있으니 그 영향도 함께 생각해요.'+(list.length>1?' 누를 때 샌 기체는 바로 돌아오지 않아서, 이어서 당긴 조건의 압력은 예상보다 낮아질 수도 있어요.':''):'';
+    const [ask,hint]=d.seal==='none'
+      ?['끝을 막지 않았는데, 이 차이를 이산화 탄소가 녹았다는 증거로 쓸 수 있을까요?','끝이 열려 있으면 기체가 드나들어 압력이 금방 대기압으로 돌아가요. 이 차이는 기체가 새어서 생긴 것이라, 이산화 탄소가 녹았는지는 알 수 없어요. 끝을 막고 다시 재 보세요.']
+      :co2
+      ?['기체의 양이 어떻게 달라졌는지, 이것이 어떤 평형이 움직였다는 증거인지 설명해 보세요.','공기는 거의 녹지 않지만 이산화 탄소는 녹아요. 누르면 CO₂(g) ⇌ CO₂(aq) 평형이 용액 쪽으로 움직여 기체가 줄고, 압력이 예상보다 낮아져요. 당기면 녹아 있던 이산화 탄소가 기체로 나와 압력이 예상보다 높아져요.'+(small?' 차이가 1 %보다 작으면 이 측정만으로 평형이 움직였다고 말하기 어려워요. 기다리는 시간과 흔들기를 바꿔 보세요.':'')+clay]
+      :['가둔 기체가 거의 공기인 설계예요. 결과가 이렇게 나온 이유를 설명해 보세요.',d.seal==='clay'&&!small?'공기는 물에 거의 녹지 않으니, 이 차이는 녹아서 생긴 것이 아니에요. 고무찰흙 틈으로 누르면 기체가 새어 나가 압력이 낮아지고, 당기면 바깥 공기가 들어와 압력이 높아져요.'+(list.length>1?' 누를 때 샌 기체는 바로 돌아오지 않아서, 이어서 당긴 조건의 압력도 낮아질 수 있어요.':'')+' 끝 마개로 막고 다시 재어 비교해 보세요.':'공기는 물에 거의 녹지 않아서, 누르거나 당겨도 기체의 양이 거의 그대로예요. 그래서 보일 법칙으로 예상한 값과 비슷하게 나와요. 이산화 탄소가 든 용액이나 기체로 바꿔 재면 차이를 비교할 수 있어요.'+clay];
+    qs.push(['q2',`보일 법칙으로 예상한 압력과 비교하면 센서 값이 ${say} 나왔어요. ${ask}`,hint]);
+  }
   else qs.push(['q2','이번 설계에는 압력 센서가 없었어요. 이산화 탄소가 정말 용액으로 녹아들었다는 증거를 색 말고 무엇으로 얻을 수 있을까요?','누른 상태로 기다리는 동안 압력이 줄어드는지, 또는 피스톤을 잡지 않고 두었을 때 기체 부피가 처음보다 작아지는지 재면 돼요.']);
   qs.push(['q3','BTB 색은 이산화 탄소가 녹은 양을 어떻게 알려 주나요? 아래 식을 써서, 이산화 탄소 압력이 2배가 되면 pH가 얼마나 바뀌어야 하는지 구해 보세요.','pH = pKa₁ + log([HCO₃⁻]/[CO₂(aq)]) 에서 [HCO₃⁻]는 거의 그대로이고 [CO₂(aq)] = kH × P(CO₂)예요. P(CO₂)가 2배가 되면 pH는 log 2 ≈ 0.30 만큼 내려가요. 그래프의 기울기가 −1에 가까울수록 이 관계와 잘 맞아요.']);
   if(extreme||allSame) qs.push(['q4','조건을 바꿔도 카드의 같은 칸(또는 맨 끝 칸)만 나왔어요. 실험이 실패한 걸까요, 아니면 색이 바뀌지 않을 이유가 있었을까요?','BTB는 pH 약 6.2~7.6에서만 색이 바뀌어요. '+(d.liq==='soda'?'탄산수만 쓰면 pH가 4~5여서 이산화 탄소 압력이 바뀌어도 늘 노란색이에요. ':'')+'탄산수소 나트륨처럼 [HCO₃⁻]를 정해 주는 물질을 넣고 이산화 탄소 양을 조절하면 변색 범위 안에서 실험할 수 있어요.']);

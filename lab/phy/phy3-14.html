@@ -641,7 +641,7 @@ function viewAna(){
   <div class="chart">${chartSVG({label:'온도와 압력 또는 부피, 0까지 늘인 직선',x0,x1:100,y0:0,y1:ymax,xl:'온도 t (°C)',yl,refX:-273.15,refLabel:'−273.15',series:okR.map(r=>({pts:r.pts,f:r.f,lx0:r.z.t0,lx1:100,dash:true}))})}</div>
   <div class="tablewrap"><table><thead><tr><th>반복</th><th>기울기</th><th>절편</th><th>R²</th><th>t₀ (°C)</th></tr></thead><tbody>${Bn.reps.map((r,i)=>r.f?`<tr><td>${i+1}</td><td class="mono">${fx(r.f.b,4)}</td><td class="mono">${fx(r.f.a,2)}</td><td class="mono">${fx(r.f.r2,5)}</td><td class="mono">${fx(r.z.t0,1)}${isFinite(r.z.se)?' ± '+fx(r.z.se,1):''}</td></tr>`:`<tr><td>${i+1}</td><td colspan="4" class="fine">읽은 점이 2개보다 적어요</td></tr>`).join('')}</tbody></table></div>
   <div class="stats"><div class="stat"><span class="k">t₀ 평균</span><span class="v">${fx(Bn.t0,1)} °C</span></div><div class="stat"><span class="k">t₀ − (−273.15 °C)</span><span class="v">${fx(Bn.t0+273.15,1)} °C</span></div></div>
-  <div class="calc"><label for="c2">첫 번째 반복의 절편과 기울기로 직접 계산한 t₀ (°C)</label><div class="row"><input type="text" id="c2" inputmode="decimal" value="${esc(an.c2||'')}" class="${an.c2ok===true?'good':an.c2ok===false?'bad':''}"><button class="btn sm" data-chk="c2">확인</button></div><p class="msg ${an.c2ok?'good':'bad'}">${an.c2ok===true?'맞아요.':an.c2ok===false?'t₀ = −(절편) ÷ (기울기)예요. 부호를 확인해 보세요.':''}</p></div>
+  <div class="calc"><label for="c2">첫 번째 반복의 절편과 기울기로 직접 계산한 t₀ (°C)</label><div class="row"><input type="text" id="c2" inputmode="text" value="${esc(an.c2||'')}" class="${an.c2ok===true?'good':an.c2ok===false?'bad':''}"><button class="btn sm" data-chk="c2">확인</button></div><p class="msg ${an.c2ok?'good':'bad'}">${an.c2ok===true?'맞아요.':an.c2ok===false?'t₀ = −(절편) ÷ (기울기)예요. 부호를 확인해 보세요.':''}</p></div>
   </section>`;
  }else bHTML=`<section class="panel"><h2>4-B. 절대 영도</h2><p class="fine">읽은 점이 2개보다 적어 직선을 그을 수 없어요. ${d.method==='V'?'주사기가 끝이나 바닥에 닿지 않도록 처음 눈금이나 온도 범위를 바꿔 보세요.':''}</p></section>`;
  const Q=[
@@ -697,7 +697,7 @@ function bindAna(){
  $$('.chip[data-g="yB"]').forEach(c=>c.onclick=()=>{an.yB=c.dataset.v;an.c2ok=undefined;log('부피 기준: '+c.textContent);render();renderNotebook();});
  $$('textarea[data-q]').forEach(t=>t.oninput=()=>{an.q[t.dataset.q]=t.value;const p=$('pre.report');if(p)p.textContent=report(anaA(),anaB());});
  $$('[data-chk]').forEach(b=>b.onclick=()=>{
-  const id=b.dataset.chk,raw=$('#'+id).value,v=parseFloat((raw||'').replace(/,/g,'').replace('−','-'));an[id]=raw;
+  const id=b.dataset.chk,raw=$('#'+id).value,v=parseFloat((raw||'').replace(/,/g,'').replace(/[−–]/g,'-'));an[id]=raw;
   if(id==='c1')an.c1ok=!!(A&&A.f)&&isFinite(v)&&Math.abs(v-A.V0)<=Math.max(0.05,Math.abs(A.V0)*0.05);
   if(id==='c2'){const r=Bn.reps[0];an.c2ok=!!(r&&r.z)&&isFinite(v)&&Math.abs(v-r.z.t0)<=Math.max(1,Math.abs(r.z.t0)*0.01);}
   log(`계산 ${id==='c1'?'V₀':'t₀'} ${an[id+'ok']?'맞음':'다시'} · ${raw}`);render();renderNotebook();});

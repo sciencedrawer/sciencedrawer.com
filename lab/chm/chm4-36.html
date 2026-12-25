@@ -368,13 +368,13 @@ function viewPrep(){
  const c=prepCheck();
  const shelf=(cat,title,help)=>`<div class="shelf-title"><h3>${title}</h3><span class="fine">${help}</span></div>
   <div class="items">${ITEMS.filter(i=>i.cat===cat).map(i=>`<button class="item" data-id="${i.id}" aria-pressed="${has(i.id)}">${i.ico}<div><b>${esc(i.name)}</b><span>${esc(i.sub)}</span></div></button>`).join('')}</div>`;
- const cr=S.hid.cryst?' D병 바닥에 작은 흰 결정이 조금 보여요.':'';
+ const cr=S.hid.cryst?` ${BOT.find(b=>S.hid.map[b]==='tb')}병 바닥에 작은 흰 결정이 조금 보여요.`:'';
  return `<section class="panel"><h2>준비물 고르기</h2>
   <p>선반과 시약장에서 실험대에 올릴 것을 골라요. 필요 없는 물품도 섞여 있어요. 무엇을 올리느냐에 따라 할 수 있는 시험과 고를 수 있는 조건이 달라져요.</p>
   <p class="obs">병 A–D는 모두 무색 투명한 액체이고, 알코올 특유의 냄새가 나요.${cr}</p>
   ${shelf('t','기구 선반','눌러 올리고, 다시 눌러 내려요')}
   ${shelf('c','시약장','실험실 전용 시약은 이름 옆에 표시돼 있어요')}
-  <p class="safety">다이크로뮴산 칼륨은 6가 크로뮴 화합물로 발암성이 있어 실험실에서만 쓰고 키트에는 넣지 않아요. 루카스 시약은 진한 염산이라 부식성이 있고 증기가 나요. 보안경·나이트릴 장갑을 끼고 흄후드 안에서 다루고, 크로뮴이 든 폐액은 지정된 중금속 폐액통에 모아요.</p>
+  <p class="safety">다이크로뮴산 칼륨은 6가 크로뮴 화합물로 발암성이 있고 피부와 눈에 화상을 입혀요. 실험실에서만 쓰고 키트에는 넣지 않아요. 루카스 시약은 진한 염산이라 부식성이 있고 증기가 나요. 보안경·나이트릴 장갑을 끼고 흄후드 안에서 다루고, 크로뮴이 든 폐액은 지정된 중금속 폐액통에 모아요. 산화제 폐액과 루카스 시약(진한 염산) 폐액은 한 통에 섞지 않아요. 섞이면 독한 염소 기체가 나와요.</p>
   <ul class="notes">${c.n.map(([k,t])=>`<li class="${k}">${esc(t)}</li>`).join('')||'<li>무엇을 올릴지 골라 보세요.</li>'}</ul>
   <div class="row end"><button class="btn accent" id="toDesign" ${c.ok?'':'disabled'}>실험 설계로</button></div></section>`;
 }
@@ -464,6 +464,8 @@ function bindDesign(){
   if(d.tests.includes('lucas'))plan.push({kind:'lucas'});
   if(d.tests.includes('iod'))plan.push({kind:'iod'});
   S.r={plan,done:[],cur:null};
+  /* 새 실험: 앞 판단 · 계산 답 · 연 정답을 비우고, 질문에 쓴 글만 남김 */
+  S.a={guess:{},rev:false,ans:S.a.ans,chk:{},calc:{},bot:null};
   log(`설계 확정: ${d.tests.map(t=>({ox:'산화',lucas:'루카스',iod:'아이오도폼'})[t]).join('·')} 시험, 판 ${plan.length}개`);go(2);};
 }
 
@@ -541,23 +543,23 @@ function viewRun(){
   const where=p.T==='rt'&&has('plate')?'흰 홈판':'작은 시험관';
   body=`<h3>산화 시험 · ${tLabel(p.T)} · ${where}</h3>
   <p class="help">${esc(OX[d.ox].short)}${d.acid?'(황산으로 산성화)':'(산 없음)'} ${d.oxD}방울에 알코올 ${d.alD}방울을 동시에 넣고 ${d.win}분 동안 지켜봐요. ‘관찰 시작’을 누르면 시간이 빨리 흘러요.</p>
+  <p class="safety">흄후드 안에서 보안경과 나이트릴 장갑을 끼고 해요. ${d.ox==='dc'?'다이크로뮴산 칼륨은 발암성이 있어요. 장갑에 묻으면 바로 새 장갑으로 바꿔 껴요. ':''}${d.ox==='dc'||d.acid?'시약이 피부에 묻으면 곧바로 선생님께 알리고, 묻은 옷과 장갑을 벗고 흐르는 물로 15분 이상 씻은 뒤 병원에 가요. 피부에서 중화하지 않아요. 눈에 들어가면 흐르는 물로 15분 이상 씻고 바로 병원에 가요.':'피부에 묻으면 바로 흐르는 물로 충분히 씻고 선생님께 알려요. 눈에 들어가면 흐르는 물로 15분 이상 씻고 바로 병원에 가요.'} 칸과 시험관의 액체는 싱크대에 버리지 않고 ${d.ox==='dc'?'중금속 폐액통에':'선생님 안내에 따라 산화제 폐액통에'} 모아요. 산화제 폐액과 루카스 시약(진한 염산) 폐액은 한 통에 섞지 않아요. 섞이면 독한 염소 기체가 나와요.</p>
   ${p.T!=='rt'?`<p class="obs">물중탕 설정 ${p.T} °C${s.meas!==null?` · 온도계 ${fx(s.meas,1)} °C`:' · 실제 온도는 확인하지 않았어요'}</p>`:(s.meas!==null?`<p class="obs">실온 ${fx(s.meas,1)} °C</p>`:'')}
   <div class="plate" id="plate" style="${has('paper')||where==='흰 홈판'?'':'background:var(--surface-2)'}">${s.wells.map((w,i)=>`<div class="well"><span class="cup" id="w${i}" style="background:${wellColor(1)}"></span><span class="wl">${w.b==='대조'?'대조':w.b+(d.reps>1?'-'+(w.r+1):'')}</span></div>`).join('')}</div>
   <div class="readout"><span class="lcd" id="clock">${mmss(cur.t)}</span><span class="fine">경과 시간</span></div>
   <input type="range" id="scrub" min="0" max="${s.W}" step="5" value="${cur.t}" aria-label="경과 시간" ${cur.ran?'':'disabled'}>
   <div class="row"><button class="btn" id="play">${cur.ran?'다시 보기':'관찰 시작'}</button></div>
-  ${cur.ran?`<div class="tablewrap"><table><thead><tr><th class="l">칸</th><th>기록한 변색 시간</th></tr></thead><tbody>${s.wells.filter(w=>w.alc!==null).map(w=>`<tr><td class="l">${w.b}${d.reps>1?'-'+(w.r+1):''}</td><td class="mono">${w.obs===null?d.win+'분 안에 안 변함':w.obs===-1?'변함(시간 못 잼)':mmss(w.obs)}</td></tr>`).join('')}</tbody></table></div>`:''}
-  ${d.ox==='dc'?'<p class="safety">크로뮴이 든 칸과 시험관의 액체는 싱크대에 버리지 않고 중금속 폐액통에 모아요.</p>':''}`;
+  ${cur.ran?`<div class="tablewrap"><table><thead><tr><th class="l">칸</th><th>기록한 변색 시간</th></tr></thead><tbody>${s.wells.filter(w=>w.alc!==null).map(w=>`<tr><td class="l">${w.b}${d.reps>1?'-'+(w.r+1):''}</td><td class="mono">${w.obs===null?d.win+'분 안에 안 변함':w.obs===-1?'변함(시간 못 잼)':mmss(w.obs)}</td></tr>`).join('')}</tbody></table></div>`:''}`;
  }else if(p.kind==='lucas'){
   body=`<h3>루카스 시험 · 실온</h3>
   <p class="help">작은 시험관에 알코올 0.5 mL씩 넣고 루카스 시약 1 mL씩 넣은 뒤 흔들어 섞고, 세워 둔 채 10분까지 지켜봐요.</p>
-  <p class="safety">루카스 시약은 진한 염산이에요. 흄후드 안에서 다루고, 피부에 닿으면 바로 흐르는 물로 씻어요.</p>
+  <p class="safety">루카스 시약은 진한 염산이라 화상을 입고, 증기도 해로워요. 흄후드 안에서 보안경과 나이트릴 장갑을 끼고, 시험관 입구를 사람 쪽으로 두지 않고 살살 흔들어요. 피부에 묻으면 곧바로 선생님께 알리고, 묻은 옷과 장갑을 벗고 흐르는 물로 15분 이상 씻은 뒤 병원에 가요. 피부에서 중화하지 않아요. 눈에 들어가면 흐르는 물로 15분 이상 씻고 바로 병원에 가요. 폐액은 산 폐액통에 따로 모아요. 산화제 폐액과 루카스 시약(진한 염산) 폐액은 한 통에 섞지 않아요. 섞이면 독한 염소 기체가 나와요.</p>
   ${cur.ran?`<div class="tubes">${cur.sim.res.map(x=>`<div class="tube"><span class="tb ${x.t===null?'':(x.t<60?'cloud2':'cloud1')}"></span><span class="wl">${x.b}${d.reps>1?'-'+(x.r+1):''}</span></div>`).join('')}</div>
   <div class="tablewrap"><table><thead><tr><th class="l">시험관</th><th>흐려지기 시작한 시간</th><th class="l">모습</th></tr></thead><tbody>${cur.sim.res.map(x=>`<tr><td class="l">${x.b}${d.reps>1?'-'+(x.r+1):''}</td><td class="mono">${x.t===null?'10분 안에 변화 없음':(has('timer')||has('app')?mmss(x.t):'흐려짐')}</td><td class="l">${x.t===null?'맑고 한 층':x.t<60?'곧바로 뿌옇게 흐려진 뒤 위에 기름 같은 층이 생김':'몇 분 뒤부터 서서히 뿌옇게 흐려짐'}</td></tr>`).join('')}</tbody></table></div>`:'<div class="row"><button class="btn" id="play">섞고 지켜보기</button></div>'}`;
  }else{
   body=`<h3>아이오도폼 시험 · ${d.iodBath?'60 °C 물중탕':'실온'}</h3>
   <p class="help">알코올 5방울에 물 2 mL, 6 M NaOH 2 mL를 넣고 I₂–KI 용액을 갈색이 남을 때까지 한 방울씩 넣은 뒤 지켜봐요.</p>
-  <p class="safety">6 M 수산화 나트륨은 피부를 상하게 해요. 장갑을 끼고, 묻으면 많은 물로 씻어요.</p>
+  <p class="safety">6 M 수산화 나트륨은 피부와 눈에 심한 화상을 입혀요. 보안경과 나이트릴 장갑을 껴요. 피부에 묻으면 곧바로 선생님께 알리고, 묻은 옷과 장갑을 벗고 흐르는 물로 15분 이상 씻은 뒤 병원에 가요. 피부에서 중화하지 않아요. 눈에 들어가면 흐르는 물로 15분 이상 씻고 바로 병원에 가요. 폐액은 산이 든 폐액과 섞지 않고, 선생님 안내에 따라 정해진 폐액통에 모아요.</p>
   ${cur.ran?`<div class="tubes">${cur.sim.res.map(x=>`<div class="tube"><span class="tb ${x.out==='many'?'yel2':x.out==='some'?'yel1':x.out==='faint'?'yel0':''}"></span><span class="wl">${x.b}${d.reps>1?'-'+(x.r+1):''}</span></div>`).join('')}</div>
   <ul class="notes">${cur.sim.res.map(x=>`<li>${x.b}${d.reps>1?'-'+(x.r+1):''}: ${IODTXT[x.out]}</li>`).join('')}</ul>`:'<div class="row"><button class="btn" id="play">넣고 지켜보기</button></div>'}`;
  }
@@ -600,7 +602,9 @@ function oxStats(){ // {b:{T:{times:[],none:n,changed:n,TK}}}
   BOT.forEach(b=>{const ws=s.wells.filter(w=>w.b===b);out[b][r.p.T]={times:ws.map(w=>w.obs).filter(x=>x!==null&&x>0),none:ws.filter(w=>w.obs===null).length,chg:ws.filter(w=>w.obs===-1).length,n:ws.length,Tuse:s.meas!==null&&r.p.T!=='rt'?s.meas:(r.p.T==='rt'?(s.meas!==null?s.meas:22):r.p.T)};});});
  return out;
 }
-function arrPts(b){const st=oxStats()[b];return Object.keys(st).map(T=>st[T]).filter(x=>x.times.length).map(x=>[1/(x.Tuse+273.15),Math.log(1/mean(x.times))]);}
+/* seen: 표에 보이는 값(초 단위 평균 시간, 온도계 소수 첫째 자리)으로 셈한 점 */
+function arrPts(b,seen){const st=oxStats()[b];return Object.keys(st).map(T=>st[T]).filter(x=>x.times.length).map(x=>{const t=mean(x.times);return [1/((seen?Number(fx(x.Tuse,1)):x.Tuse)+273.15),Math.log(1/(seen?Math.max(1,Math.round(t)):t))];});}
+const FASTT=20; // 이보다 짧은 변색 시간은 누르는 데 걸린 몇 초가 크게 섞임
 function plotArr(){
  const ser=BOT.map((b,i)=>({b,pts:arrPts(b),col:['var(--accent)','var(--s2)','var(--s3)','var(--ok)'][i]})).filter(s=>s.pts.length);
  if(!ser.length)return '<p class="fine">변색 시간을 잰 칸이 없어 그래프를 그릴 수 없어요.</p>';
@@ -628,19 +632,23 @@ const CHK=[['c1','산화제와 알코올을 넣은 순간을 칸마다 맞추지
 function viewAna(){
  const d=S.d,st=oxStats(),lu=S.r.done.find(r=>r.p.kind==='lucas'),io=S.r.done.find(r=>r.p.kind==='iod');
  const temps=[...new Set(S.r.done.filter(r=>r.p.kind==='ox').map(r=>r.p.T))];
+ const tNote=T=>{const s=S.r.done.find(r=>r.p.kind==='ox'&&r.p.T===T).sim;return s.meas!==null?`온도계 ${fx(s.meas,1)} °C`:T==='rt'?'22 °C로 봐요':'설정값 그대로';};
  const cell=(b,T)=>{const x=st[b][T];if(!x)return '—';if(x.times.length){const m=mean(x.times),s=sd(x.times);return `${mmss(m)}${s!==null?' ± '+Math.round(s)+' s':''}`;}return x.chg?'변함':`${d.win}분 넘게 안 변함`;};
  const luc=b=>{if(!lu)return '—';const v=lu.sim.res.filter(x=>x.b===b&&x.t!==null).map(x=>x.t);return v.length?(has('timer')||has('app')?mmss(mean(v)):'흐려짐'):'변화 없음';};
  const ioc=b=>{if(!io)return '—';const v=io.sim.res.filter(x=>x.b===b).map(x=>x.out);return v.includes('many')?'노란 침전 많음':v.includes('some')?'노란 침전':v.includes('faint')?'애매함':'없음';};
- const table=`<div class="tablewrap"><table><thead><tr><th class="l">병</th>${temps.map(T=>`<th>산화 ${tLabel(T)}</th>`).join('')}${lu?'<th>루카스</th>':''}${io?'<th>아이오도폼</th>':''}</tr></thead><tbody>${BOT.map(b=>`<tr><td class="l">${b}</td>${temps.map(T=>`<td class="mono">${cell(b,T)}</td>`).join('')}${lu?`<td>${luc(b)}</td>`:''}${io?`<td>${ioc(b)}</td>`:''}</tr>`).join('')}</tbody></table></div>`;
+ const table=`<div class="tablewrap"><table><thead><tr><th class="l">병</th>${temps.map(T=>`<th>산화 ${tLabel(T)}<br><span class="fine">${tNote(T)}</span></th>`).join('')}${lu?'<th>루카스</th>':''}${io?'<th>아이오도폼</th>':''}</tr></thead><tbody>${BOT.map(b=>`<tr><td class="l">${b}</td>${temps.map(T=>`<td class="mono">${cell(b,T)}</td>`).join('')}${lu?`<td>${luc(b)}</td>`:''}${io?`<td>${ioc(b)}</td>`:''}</tr>`).join('')}</tbody></table></div>`;
  const twoT=temps.length>=2;
  const cand=BOT.filter(b=>arrPts(b).length>=2);
  if(!S.a.bot||!cand.includes(S.a.bot))S.a.bot=cand[0]||null;
  const cb=S.a.bot,cf=cb?fit(arrPts(cb)):null;
- const calc=cb&&cf?`<div class="calc"><p>병 ${cb}의 점들로 직선의 기울기와 활성화 에너지를 구해요. 기울기 = −Eₐ/R, R = 8.314 J/(mol·K).</p>
+ const fast=cb?Object.values(st[cb]).filter(x=>x.times.length&&mean(x.times)<FASTT).length:0;
+ const cc=S.a.calc;
+ const calc=cb&&cf?`<div class="calc"><p>병 ${cb}의 점들로 직선의 기울기와 활성화 에너지를 구해요. 기울기 = −Eₐ/R, R = 8.314 J/(mol·K). 표의 시간(초)과 온도로 계산해도 되고 그래프에서 읽어도 돼요.</p>
+  ${fast?`<p class="fine"><b>병 ${cb}에는 변색 시간이 ${FASTT}초보다 짧은 칸이 있어요.</b> 눈으로 보고 기록하는 데 걸린 몇 초가 크게 섞여 Eₐ가 실제보다 작게 나오기 쉬워요. 더 낮은 온도를 넣거나 ‘처음 색이 거의 사라질 때’를 기준으로 하면 좋아요.</p>`:''}
   <div class="chips">${cand.map(b=>`<button class="chip" data-bot="${b}" aria-pressed="${b===cb}">병 ${b}</button>`).join('')}</div>
-  <div class="row"><label for="slope">기울기(K)</label><input type="text" inputmode="decimal" id="slope" value="${esc(S.a.calc.slope||'')}"><span class="fine">그래프의 1/T 축은 ×10⁻³이에요</span></div>
-  <div class="row"><label for="ea">Eₐ(kJ/mol)</label><input type="text" inputmode="decimal" id="ea" value="${esc(S.a.calc.ea||'')}"></div>
-  <div class="row"><button class="btn sm" id="chkCalc">확인</button><span class="msg" id="calcMsg"></span></div></div>`:(twoT?'<p class="fine">두 온도 이상에서 변색 시간을 잰 병이 없어요(변하지 않았거나 시간을 못 쟀어요).</p>':'');
+  <div class="row"><label for="slope">기울기(K)</label><input type="text" id="slope" value="${esc(cc.slope||'')}" class="${cc.v?cc.v[0]:''}"><span class="fine">그래프의 1/T 축은 ×10⁻³이에요</span></div>
+  <div class="row"><label for="ea">Eₐ(kJ/mol)</label><input type="text" id="ea" value="${esc(cc.ea||'')}" class="${cc.v?cc.v[1]:''}"></div>
+  <div class="row"><button class="btn sm" id="chkCalc">확인</button><span class="msg ${cc.v?cc.v[2]:''}" id="calcMsg">${cc.v?esc(cc.v[3]):''}</span></div></div>`:(twoT?'<p class="fine">두 온도 이상에서 변색 시간을 잰 병이 없어요(변하지 않았거나 시간을 못 쟀어요).</p>':'');
  const guessSel=b=>`<select data-guess="${b}" aria-label="병 ${b}의 정체"><option value="">고르기</option>${AKEYS.map(k=>`<option value="${k}" ${S.a.guess[b]===k?'selected':''}>${ALC[k].name}</option>`).join('')}</select>`;
  const rev=S.a.rev?`<div class="tablewrap"><table><thead><tr><th class="l">병</th><th class="l">내 판단</th><th class="l">실제</th><th class="l">차수</th></tr></thead><tbody>${BOT.map(b=>{const t=S.hid.map[b],g=S.a.guess[b];return `<tr><td class="l">${b}</td><td class="l">${g?ALC[g].name:'—'}</td><td class="l">${ALC[t].name} ${ALC[t].f}</td><td class="l">${ALC[t].deg}차${g===t?' ✓':''}</td></tr>`;}).join('')}</tbody></table></div><p class="fine">이 시뮬레이션에서는 25 °C 산성 다이크로뮴산 기준으로 2-프로판올이 가장 빨리, 1-프로판올과 에탄올이 그다음으로 바뀌고 tert-뷰탄올은 바뀌지 않게 두었어요. 실제 빠르기는 농도·온도·판단 기준에 따라 달라져요.</p>`:'';
  const allG=BOT.every(b=>S.a.guess[b]);
@@ -656,7 +664,7 @@ function viewAna(){
  <ol class="qs">${QS.map(([k,q])=>`<li><p>${q}</p><textarea data-q="${k}">${esc(S.a.ans[k]||'')}</textarea></li>`).join('')}</ol>
  <h3>오차 돌아보기</h3><div class="checks">${CHK.map(([k,t])=>`<label><input type="checkbox" data-c="${k}" ${S.a.chk[k]?'checked':''}> ${t}</label>`).join('')}</div>
  <h3>키트 실험으로 넘어갈 때</h3>
- <ul class="notes"><li class="note">키트 구성은 원장 검토 후 확정해요. 다이크로뮴산 칼륨(6가 크로뮴)과 루카스 시약은 실험실 전용이라 키트에 들어가지 않아요.</li>
+ <ul class="notes"><li class="note">다이크로뮴산 칼륨(6가 크로뮴)과 루카스 시약은 실험실 전용이라 키트에 들어가지 않아요.</li>
  <li>여기서 정한 판단 기준, 대조 칸, 반복 수, 온도 범위를 그대로 들고 가면 키트에서 고른 시약으로도 같은 질문(어떤 알코올이 산화되고 어떤 것이 안 되는가)을 확인할 수 있어요.</li></ul>
  <h3>보고서 초안</h3><pre class="report">${esc(report())}</pre></section>`;
 }
@@ -667,7 +675,7 @@ function report(){
  if(d.tests.includes('ox'))t+=`산화 조건: ${OX[d.ox].short} ${d.oxD}방울${d.acid?' (산성)':' (산 없음)'} + 알코올 ${d.alD}방울, 온도 ${d.temps.map(tLabel).join(', ')}, 대조 칸 ${d.ctrl?'있음':'없음'}, 기준 ‘${CRIT[d.crit]}’, ${d.reps}칸 반복\n`;
  t+=`가설: ${d.hyp||'—'}\n`;
  BOT.forEach(b=>{t+=`병 ${b}: `+d.temps.filter(T=>st[b][T]).map(T=>{const x=st[b][T];return tLabel(T)+' '+(x.times.length?mmss(mean(x.times)):(x.chg?'변함':'안 변함'));}).join(', ')+(S.a.guess[b]?` → 판단 ${ALC[S.a.guess[b]].name}`:'')+'\n';});
- if(S.a.calc.ea)t+=`활성화 에너지(병 ${S.a.bot}): ${S.a.calc.ea} kJ/mol\n`;
+ if(S.a.calc.ea&&S.a.calc.v&&S.a.calc.v[2]==='good')t+=`활성화 에너지(병 ${S.a.bot}): ${S.a.calc.ea} kJ/mol\n`;
  const memo=S.log.filter(e=>e.kind==='memo');if(memo.length)t+=`메모: ${memo.map(e=>e.txt).join(' / ')}\n`;
  return t;
 }
@@ -677,15 +685,23 @@ function bindAna(){
  document.querySelectorAll('[data-q]').forEach(t=>t.oninput=()=>{S.a.ans[t.dataset.q]=t.value;});
  document.querySelectorAll('[data-c]').forEach(c=>c.onchange=()=>{S.a.chk[c.dataset.c]=c.checked;});
  const rv=$('#reveal');if(rv)rv.onclick=()=>{S.a.rev=true;const ok=BOT.filter(b=>S.a.guess[b]===S.hid.map[b]).length;log(`정체 확인: 네 병 중 ${ok}병을 맞힘`);render();renderNotebook();};
+ const rep=()=>{$('pre.report').textContent=report();};
+ const show=v=>{S.a.calc.v=v;$('#slope').className=v?v[0]:'';$('#ea').className=v?v[1]:'';const m=$('#calcMsg');m.className='msg'+(v&&v[2]?' '+v[2]:'');m.textContent=v?v[3]:'';rep();};
+ ['slope','ea'].forEach(id=>{const e=$('#'+id);if(e)e.oninput=()=>{S.a.calc[id]=e.value;show(null);};});
  const ck=$('#chkCalc');if(ck)ck.onclick=()=>{
-  const f=fit(arrPts(S.a.bot));const sl=parseFloat(($('#slope').value||'').replace(/,/g,'')),ea=parseFloat(($('#ea').value||'').replace(/,/g,''));
-  S.a.calc={slope:$('#slope').value,ea:$('#ea').value};
-  const okS=isFinite(sl)&&Math.abs(sl-f.m)<=Math.abs(f.m)*0.1,eaT=-f.m*R/1000,okE=isFinite(ea)&&Math.abs(ea-eaT)<=Math.abs(eaT)*0.1;
-  $('#slope').className=okS?'good':'bad';$('#ea').className=okE?'good':'bad';
-  const m=$('#calcMsg');
-  if(okS&&okE){m.className='msg good';m.textContent=`맞아요. 이 점들의 기울기는 ${Math.round(f.m)} K, Eₐ ≈ ${fx(eaT,1)} kJ/mol이에요.`;log(`병 ${S.a.bot} 활성화 에너지 ${ea} kJ/mol 계산`);renderNotebook();}
-  else if(!okS){m.className='msg bad';m.textContent='기울기를 다시 확인해요. 가로축 값은 ×10⁻³ K⁻¹이니 기울기 단위가 K가 되도록 바꿔요.';}
-  else{m.className='msg bad';m.textContent='기울기는 맞아요. Eₐ = −기울기 × R이고, J을 kJ로 바꿨는지 확인해요.';}
+  const nv=id=>parseFloat(($('#'+id).value||'').replace(/\s/g,'').replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.'));
+  const sl=nv('slope'),ea=nv('ea'),bS=!$('#slope').value.trim(),bE=!$('#ea').value.trim();
+  if(bS&&bE){show(['','','','기울기와 Eₐ를 적어요.']);return;}
+  /* 속의 값과 표에 보이는 값, 둘 가운데 하나와 맞으면 됨. ln 값을 소수 둘째 자리로 반올림한 만큼은 더 받음 */
+  const pts=arrPts(S.a.bot),xs=pts.map(p=>p[0]),slack=0.01/(Math.max(...xs)-Math.min(...xs));
+  const cand=[fit(pts).m,fit(arrPts(S.a.bot,true)).m],hitS=isFinite(sl)?cand.find(w=>Math.abs(sl-w)<=Math.max(Math.abs(w)*0.1,slack)):undefined,okS=hitS!==undefined;
+  const mU=okS?hitS:cand[0],eaT=-mU*R/1000;
+  const okE=isFinite(ea)&&(okS?[sl,...cand]:cand).some(w=>Math.abs(ea+w*R/1000)<=Math.max(Math.abs(w)*0.1,slack)*R/1000);
+  const cS=bS?'':okS?'good':'bad',cE=bE?'':okE?'good':'bad';
+  if(okS&&okE){show([cS,cE,'good',`맞아요. 이 점들의 기울기는 ${Math.round(mU)} K, Eₐ ≈ ${fx(eaT,1)} kJ/mol이에요.${eaT<=0?' Eₐ가 0보다 크지 않은 것은 시간을 잰 오차 때문이에요. 실제 활성화 에너지는 0보다 커요.':''}`]);log(`병 ${S.a.bot} 활성화 에너지 ${ea} kJ/mol 계산`);renderNotebook();}
+  else if(bS)show([cS,cE,'bad','기울기부터 적어요.']);
+  else if(!okS)show([cS,cE,'bad','기울기를 다시 확인해요. 가로축 값은 ×10⁻³ K⁻¹이니 기울기 단위가 K가 되도록 바꿔요.']);
+  else show([cS,cE,bE?'':'bad',bE?'기울기는 맞아요. 이제 Eₐ를 적어요.':'기울기는 맞아요. Eₐ = −기울기 × R이고, J을 kJ로 바꿨는지 확인해요.']);
  };
 }
 

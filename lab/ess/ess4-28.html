@@ -240,6 +240,7 @@ const MAKERS={block:{n:"스티로폼 블록",l:10},paddle:{n:"아크릴 판",l:2
 const AMP={w:["약하게",0.25],m:["보통",0.5],s:["세게",1.0]};
 const DEPTHS=[1,2,3,4,5,6,8,10,12,15,20];
 const DISTS=[20,30,50,80,100,120,150];
+function waterL(tk,h){const T=TANKS[tk];return T.L*T.b*h/1000;} /* 물의 부피 L(= 약 kg) */
 function lam(mk){return 6*MAKERS[mk].l+20;}
 function cAt(h,a,mk,b){
   const lw=lam(mk),k=2*Math.PI/lw,kh=k*h;
@@ -335,7 +336,7 @@ function renderPrep(){
   <div class="phead"><div><p class="eyebrow">1단계</p><h2 id="st1">실험대에 올릴 준비물 고르기</h2></div><span class="eyebrow">${S.items.size}개 고름</span></div>
   <p class="fine" style="font-size:14px">선반에는 이 실험에 필요 없는 물건도 섞여 있어요. 고른 준비물에 따라 다음 단계에서 고를 수 있는 수조·조파기·측정 방법이 달라져요.</p>
   ${ITEMS.map(g=>`<h3>${g.g}</h3><div class="items">${g.list.map(it=>`<button class="item" data-id="${it.id}" aria-pressed="${has(it.id)}">${ICON[it.id]}<div><b>${esc(it.n)}</b><span>${esc(it.d)}</span>${it.lab?`<span class="lab">${esc(it.lab)}</span>`:""}</div></button>`).join("")}</div>`).join("")}
-  <div class="safety"><b>안전</b><span>물을 채운 긴 홈통은 무거워요(180 cm × 수심 5 cm에 약 1 L, 수조는 훨씬 더). 바닥에 수건을 깔고, 휴대폰은 물이 튀지 않는 곳에 세워 두세요. 쏟은 물은 바로 닦아 미끄러지지 않게 해요.</span></div>
+  <div class="safety"><b>안전</b><span>물을 채운 수조는 무거워요. 180 cm 홈통은 수심 5 cm에 약 9 L(약 9 kg)이고, 긴 수조와 리빙박스는 더 무거워요. 놓을 자리에 먼저 두고 물을 부어요. 물을 채운 채로 옮기지 말아요. 바닥에 수건을 깔고, 휴대폰은 물이 튀지 않는 곳에 세워 두세요. 쏟은 물은 바로 닦아 미끄러지지 않게 해요.</span></div>
   ${iss.length?`<ul class="notes">${iss.map(([k,t])=>`<li class="${k}">${esc(t)}</li>`).join("")}</ul>`:""}
   <div class="row" style="justify-content:flex-end"><button class="btn" id="toDesign" ${block?"disabled":""}>실험 설계로 →</button></div>
   </section>`;
@@ -433,6 +434,7 @@ function renderRun(){const d=S.d,cs=conds(),c=cs[S.ci],done=S.runs.filter(r=>r.c
   <div class="phead"><div><p class="eyebrow">3단계</p><h2 id="st3">파 만들고 시간 재기</h2></div><span class="pill">${esc(TANKS[d.tank].n)} · A→B ${d.D} cm</span></div>
   <div class="row">${cs.map((x,i)=>{const n=S.runs.filter(r=>r.ci===i).length;return `<button class="chip" data-ci="${i}" aria-pressed="${i===S.ci}">${esc(x.label)} <span class="mono">${n}/${d.reps}</span></button>`;}).join("")}</div>
   <div class="runhead"><h3>${esc(c.label)} · ${done+1>d.reps?"반복 끝":`${done+1}번째 시행`}</h3><span class="fine">자로 읽은 수심(A) ${fx(c.h,1)} cm · ${esc(MAKERS[c.maker].n)} · ${d.mv==="amp"?AMP[c.amp][0]:(d.same?AMP[c.amp][0]+"(맞춤)":"세기 맞추지 않음")}</span></div>
+  <div class="safety"><b>안전</b><span>이 수조에 수심 ${fx(c.h,0)} cm로 물을 채우면 약 ${fx(waterL(d.tank,c.h),1)} L, 무게는 약 ${fx(waterL(d.tank,c.h),1)} kg이에요. 물을 채운 채로 옮기지 말고, 물을 뺄 때는 조금씩 덜어 내요.</span></div>
   <div class="scene" id="scene"></div>
   <div class="swbox" id="swbox"></div>
   <p class="msg" id="msg" aria-live="polite"></p>
@@ -589,7 +591,7 @@ function renderAnalysis(){const d=S.d,gs=groups();
    <li>키트의 사각 홈통(180 cm)을 바닥이나 긴 책상에 놓고, 수준기로 바닥 수평부터 맞추세요. 얕은 물일수록 기울기가 결과를 크게 흔들어요.</li>
    <li>마스킹테이프로 A·B 선을 1 m 이상 떨어뜨려 붙이고, 투명 모눈 시트를 옆면에 붙여 휴대폰 슬로모션으로 찍으면 초시계보다 훨씬 고르게 잴 수 있어요.</li>
    <li>여기서 정한 수심 단계와 반복 횟수를 그대로 기록표에 옮겨 가세요. 수심은 매번 A 선에서 자로 다시 확인해요.</li>
-   <li>물 2~3 L, 바닥 수건, 물 버릴 통을 함께 준비해요.</li></ul></div>
+   <li>물(이 홈통은 수심 1 cm마다 약 1.8 L, 6 cm면 약 11 L), 바닥 수건, 물 버릴 통을 함께 준비해요. 홈통은 물을 채운 채로 옮기지 말고, 물을 덜어 낸 뒤에 옮겨요.</li></ul></div>
   <h3>기록 요약</h3><pre class="report" id="report">${esc(report(gs))}</pre>
   </section>`;
   app.querySelectorAll(".chip[data-g='ax']").forEach(b=>b.onclick=()=>{saveAns();S.ax=b.dataset.v;renderAnalysis();});

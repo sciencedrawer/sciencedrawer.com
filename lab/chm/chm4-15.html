@@ -209,7 +209,7 @@ const fx=(n,d=2)=>Number(n).toFixed(d);
 const sgn=(n,d)=>(n>=0?'+':'')+fx(n,d);
 const rnd=(v,step)=>Math.round(v/step)*step;
 const shuffle=a=>{const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;};
-const numIn=v=>parseFloat(String(v).replace(',','.').replace(/[^\d.\-eE+]/g,''));
+const numIn=v=>parseFloat(String(v).replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.').replace(/[^\d.\-eE+]/g,''));
 const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
 const mmss=s=>{s=Math.max(0,Math.round(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');};
 
@@ -255,6 +255,7 @@ const TOOLS=[
  {id:'cyl',name:'눈금실린더',spec:'100 mL · 1 mL 눈금'},
  {id:'towel',name:'종이 수건',spec:'바깥 물기 닦기'},
  {id:'goggle',name:'보안경',spec:'측면 막힘'},
+ {id:'glv',name:'실험용 장갑',spec:'니트릴 · 새것 여러 켤레'},
  {id:'lamp',name:'알코올램프',spec:'가열용'},
  {id:'burette',name:'뷰렛',spec:'50 mL'},
  {id:'mortar',name:'막자사발',spec:'고체 갈기'}
@@ -286,6 +287,7 @@ const ICONS={
  cyl:`<path class="f" d="M17 26h14v14H17z"/><path d="M14 5h20M16 5v35h16V5M11 40h26v4H11zM16 12h4M16 19h4M16 26h4M16 33h4"/>`,
  towel:`<rect x="8" y="10" width="32" height="28" rx="2"/><path d="M8 18h32M14 26h20M14 31h14" stroke-width="1"/>`,
  goggle:`<path d="M6 20h36v10a4 4 0 0 1-4 4h-9l-5-5-5 5h-9a4 4 0 0 1-4-4z"/>`,
+ glv:`<path d="M16 44V26l-4-8 3-2 5 6V8a2 2 0 0 1 4 0v12V6a2 2 0 0 1 4 0v14V8a2 2 0 0 1 4 0v12-6a2 2 0 0 1 4 0v18c0 6-3 12-6 12z"/>`,
  lamp:`<path d="M14 26h20l-2 16H16zM22 26v-6h4v6M24 20c-3-3-2-7 0-10 2 3 3 7 0 10z"/>`,
  burette:`<path d="M22 3h4v32h-4zM20 35h8l-2 4h-4zM24 39v6"/>`,
  mortar:`<path d="M8 24h32a16 14 0 0 1-32 0zM30 8L22 26"/>`,
@@ -385,15 +387,16 @@ function checkPrep(){
  if(!P('dth')&&!P('ath'))blocks.push('증기의 온도(= 수조 온도)를 재야 분자량을 구할 수 있어요.');
  if(!P('tongs'))blocks.push('90 °C 넘는 플라스크를 맨손으로 꺼낼 수는 없어요. 집게가 필요해요.');
  if(!P('goggle'))blocks.push('휘발성 유기 액체를 뜨거운 물에서 다루는 실험이에요. 보안경 없이 시작할 수 없어요.');
+ if(!P('glv'))blocks.push('실험용 장갑을 기구 선반에서 골라요. X는 독성이 있을 수 있고, 피부로도 스며들 수 있어요.');
+ if(P('lamp'))blocks.push('알코올램프를 실험대에서 내려놓아요. 아세톤과 X의 증기는 불이 잘 붙어서 불꽃을 두면 안 돼요. 데우기는 수조로 해요.');
  if(!P('pip'))notes.push('피펫이 없으면 액체를 병에서 "대충" 부어야 해요. 양을 설계할 수 없으니 넉넉히(약 3 mL) 들어가는 것으로 봐요.');
  if(!P('ace'))notes.push('아세톤이 없으면 이름을 아는 시료로 방법을 점검할 수 없어요. X만으로도 할 수는 있지만, 내 방법이 얼마나 치우쳐 있는지 모른 채 판단하게 돼요.');
  if(!P('baro'))notes.push('기압계가 없으면 대기압을 760.0 mmHg로 두고 계산해요. 오늘 기압이 이 값과 다르면 어떤 일이 생길지 예상해 두세요.');
  if(!P('water')||(!P('bal2')&&!P('cyl')))notes.push('물(그리고 0.01 g 저울이나 눈금실린더)이 없으면 플라스크 실제 부피를 잴 수 없어 표시 용량을 그대로 써야 해요. 표시 용량은 입구까지의 부피가 아니에요.');
  if(P('bal4')&&!P('bal2'))notes.push('분석용 저울은 최대 220 g이에요. 물을 가득 채운 플라스크는 잴 수 없을지도 몰라요.');
  if(!P('towel'))notes.push('종이 수건이 없으면 수조에서 꺼낸 플라스크 바깥의 물을 닦을 수 없어요.');
- if(P('lamp'))safe.push('알코올램프는 쓰지 않아요. 아세톤과 X의 증기는 불이 잘 붙어요. 이 실험 근처에는 불꽃을 두지 않아요.');
  safe.push('바늘 구멍으로 증기가 계속 나와요. 환기되는 곳(가능하면 흄 후드)에서 하고, 구멍에 얼굴을 대지 않아요.');
- if(P('xliq'))safe.push('X는 정체를 모르는 유기 액체예요. 냄새를 직접 맡아 확인하지 말고, 피부에 묻으면 바로 물로 씻어요.');
+ if(P('xliq'))safe.push('X는 정체를 모르는 유기 액체예요. 독성이 있을 수 있어요. 냄새를 직접 맡아 확인하지 않아요. 장갑에 묻으면 바로 새 장갑으로 갈고, 피부에 묻으면 흐르는 물로 씻고 선생님께 알려요. 눈에 들어가면 흐르는 물로 15분 이상 씻고 바로 병원에 가요. 삼켰으면 바로 선생님께 알리고 병원에 가요.');
  const dn=DISTRACT.filter(id=>P(id)&&id!=='lamp').length;
  if(dn)notes.push(`고른 것 중 ${dn}개는 이 실험에 쓰이지 않아요. 왜 골랐는지 기록지에 적어 두면 좋은 기록이 돼요.`);
  return {blocks,notes,safe};
@@ -510,6 +513,7 @@ function renderDesign(){
 
 /* ---------- 3. 실험 ---------- */
 function startRun(){
+ S.ans={};S.revealed=false;S.old=!!S.concl.trim(); /* 새로 재면 앞 답과 정리를 비움. 결론 글은 남기고 앞 글이라고 알림(old) */
  const d=JSON.parse(JSON.stringify(S.design));
  const list=[];
  d.samples.forEach(k=>d.temps.forEach(t=>d.amts.forEach(a=>{for(let i=0;i<d.reps;i++)list.push({sample:k,set:t,amt:a});})));
@@ -614,7 +618,7 @@ function renderRun(){
  const r=S.run,d=r.design,bl=BAL[d.bal];
  if(r.stage!=='room'&&r.stage!=='vol'&&r.stage!=='done'&&!r.cur)newTrial();
  const c=r.cur;
- const safety=['보안경을 써요. 수조는 90 °C가 넘을 수 있어요. 플라스크는 집게로만 옮겨요.','불꽃은 근처에 두지 않아요. 구멍에서 나오는 증기를 직접 맡지 않아요.'];
+ const safety=['보안경과 장갑을 껴요. 수조는 90 °C가 넘을 수 있어요. 플라스크는 집게로만 옮겨요.','불꽃은 근처에 두지 않아요. 환기되는 곳에서 하고, 구멍에서 나오는 증기를 직접 맡지 않아요.','X는 독성이 있을 수 있어요. 장갑에 묻으면 바로 새 장갑으로 갈아요. 얇은 장갑으로 뜨거운 플라스크를 잡지 않아요.','쓰고 남은 액체와 플라스크에 다시 맺힌 액체는 싱크대에 버리지 않고 유기 폐액통에 모아요.'];
  const queue=r.list.map((it,i)=>{const t=r.trials.find(x=>x.li===i&&!x.redo);return `<li class="${i===r.idx&&r.stage!=='vol'&&r.stage!=='done'?'cur':(i<r.idx?'done':'')}"><span>${i+1}번 · ${it.sample==='ace'?'아세톤':'X'} ${it.amt} mL · ${it.set} °C</span><span class="mono">${t?fx(t.W1r-t.W0r,bl.dec)+' g':''}</span></li>`;}).join('');
  let main='',ro='';
  if(r.stage==='room'){
@@ -636,7 +640,7 @@ function renderRun(){
  ro=`<div class="readout"><div><small>빈 플라스크</small><b>${fx(c.W0r,bl.dec)}</b></div><div><small>식힌 뒤</small><b>${fx(c.W1r,bl.dec)}</b></div><div><small>수조 온도 (°C)</small><b>${fx(c.Tr,1)}</b></div><div><small>꺼낸 시각</small><b>${mmss(c.ts)}</b></div></div>`;
  main=`${ev.length?`<div class="status ev" role="status">${esc(ev.join(' '))}</div>`:''}<div class="row"><button class="btn" id="keep">기록하고 다음으로</button><button class="btn ghost" id="redo">이 회차는 빼고 같은 조건으로 다시</button></div>`;
  }else if(r.stage==='vol'){
- main=`<div class="status" role="status">이제 플라스크 부피를 정해요. ${{nominal:'설계대로 적힌 용량을 그대로 써요.',weigh:'플라스크를 비우고 말린 뒤, 포일 마개 바로 아래 입구까지 물을 가득 채워 무게를 재요.',cyl:'입구까지 채운 물을 눈금실린더로 옮겨 부피를 재요.'}[d.vol]}</div><div class="row"><button class="btn" id="vol">부피 정하기</button></div>`;
+ main=`<div class="status" role="status">이제 플라스크 부피를 정해요. 먼저 플라스크에 남은 액체를 유기 폐액통에 비워요. ${{nominal:'설계대로 적힌 용량을 그대로 써요.',weigh:'플라스크를 말린 뒤, 포일 마개 바로 아래 입구까지 물을 가득 채워 무게를 재요.',cyl:'입구까지 채운 물을 눈금실린더로 옮겨 부피를 재요.'}[d.vol]}</div><div class="row"><button class="btn" id="vol">부피 정하기</button></div>`;
  }else if(r.stage==='done'){
  ro=r.Vres?`<div class="readout">${r.Vres.cells.map(x=>`<div><small>${x[0]}</small><b>${x[1]}</b></div>`).join('')}</div>`:'';
  main=`<div class="status" role="status">${esc(r.Vres.text)}${r.Vres.warn?' '+esc(r.Vres.warn):''}</div><div class="row"><button class="btn accent" id="toA">결과 분석으로</button></div>`;
@@ -791,6 +795,8 @@ function renderAnalysis(){
  const aceRows=rows.filter(x=>x.t.sample==='ace'),xRows=rows.filter(x=>x.t.sample==='xliq');
  const corRef=aceRows.length?aceRows[0]:xRows[0];
  const corK=aceRows.length?'ace':'etoh';
+ /* 답을 고치는 중이면(A.ed) 앞 판정을 보여 주지 않음 */
+ A.ed=A.ed||{};const okOf=k=>A.ed[k]?undefined:A[k+'Ok'],fbOf=k=>A.ed[k]?'':A[k+'Fb']||'';
  const fieldIn=(id,label,val,ok)=>`<div class="inrow"><label class="fine" for="${id}">${label}</label><input type="text" inputmode="decimal" id="${id}" value="${esc(val||'')}" class="${ok===undefined?'':ok?'ok':'bad'}"></div>`;
  let h=`<section class="panel">
  <div><span class="eyebrow">4단계</span><h2>결과 분석</h2></div>
@@ -800,8 +806,8 @@ function renderAnalysis(){
  h+=`<div class="field"><h3>① 플라스크 부피</h3>
  <div class="eq">V = (물을 채운 뒤 ${fx(r.Vres.Wf,r.Vres.dec)} g − 빈 플라스크 ${fx(r.Vres.We,r.Vres.dec)} g) ÷ 물의 밀도</div>
  <p class="fine">물의 밀도: 20 °C 0.9982, 21 °C 0.9980, 22 °C 0.9978, 23 °C 0.9975, 24 °C 0.9973, 25 °C 0.9970 g/mL · 실온 ${fx(r.troomR,1)} °C</p>
- ${fieldIn('vin','V (mL)',A.v,A.vOk)}
- <div class="row"><button class="btn ghost" id="chkV">확인</button></div>${A.vFb?`<p class="fb">${esc(A.vFb)}</p>`:''}</div>`;
+ ${fieldIn('vin','V (mL)',A.v,okOf('v'))}
+ <div class="row"><button class="btn ghost" id="chkV">확인</button></div>${fbOf('v')?`<p class="fb">${esc(A.vFb)}</p>`:''}</div>`;
  }
  const stepVdone=!needV||A.vOk;
  if(stepVdone){
@@ -809,8 +815,8 @@ function renderAnalysis(){
  h+=`<div class="field"><h3>${needV?'②':'①'} ${t0.no}번 회차의 분자량 (보정 전)</h3>
  <div class="eq">m = ${fx(t0.W1r,bl.dec)} − ${fx(t0.W0r,bl.dec)} = ${fx(k0.dm,bl.dec)} g · V = ${fx(Vused(),needV?1:1)} mL · T = ${fx(t0.Tr,1)} + 273.15 K · P = ${r.hpaR!=null?`${fx(r.hpaR,1)} hPa × 0.75006 = ${fx(Pm,1)} mmHg`:'760.0 mmHg (가정)'}</div>
  <div class="eq">M = m × R × T ÷ (P × V)　R = 0.08206 atm·L/(mol·K), P는 atm(÷ 760), V는 L(÷ 1000)</div>
- ${fieldIn('min','M (g/mol)',A.m,A.mOk)}
- <div class="row"><button class="btn ghost" id="chkM">확인</button></div>${A.mFb?`<p class="fb">${esc(A.mFb)}</p>`:''}</div>`;
+ ${fieldIn('min','M (g/mol)',A.m,okOf('m'))}
+ <div class="row"><button class="btn ghost" id="chkM">확인</button></div>${fbOf('m')?`<p class="fb">${esc(A.mFb)}</p>`:''}</div>`;
  }
  if(stepVdone&&A.mOk){
  const lab=corK==='ace'?'아세톤':'X (에탄올이라고 가정)';
@@ -818,8 +824,8 @@ function renderAnalysis(){
  <p class="fine">실온으로 식은 플라스크 안에는 액체만 있는 게 아니에요. 그 온도의 증기압만큼 증기가 남아 있고, 그 자리에는 공기가 들어오지 못해요. 처음 무게(공기로 가득)와 비교하면, 그만큼의 공기 질량이 덜 잰 셈이에요. 덜 잰 공기 질량 m<sub>보정</sub> = (P<sub>증기</sub> ÷ 760) × V × 28.96 ÷ (R × T<sub>실온</sub>)를 무게 차에 더해요.</p>
  ${vpTable()}
  <div class="eq">${corRef.t.no}번 회차(${lab}) · 실온 ${fx(r.troomR,1)} °C · V = ${fx(Vused(),1)} mL · 공기 28.96 g/mol</div>
- ${fieldIn('cin','m보정 (g)',A.c,A.cOk)}
- <div class="row"><button class="btn ghost" id="chkC">확인</button></div>${A.cFb?`<p class="fb">${esc(A.cFb)}</p>`:''}</div>`;
+ ${fieldIn('cin','m보정 (g)',A.c,okOf('c'))}
+ <div class="row"><button class="btn ghost" id="chkC">확인</button></div>${fbOf('c')?`<p class="fb">${esc(A.cFb)}</p>`:''}</div>`;
  }
  if(stepVdone&&A.mOk&&A.cOk){
  const aceMc=aceRows.map(x=>x.k.Mc('ace'));
@@ -867,6 +873,7 @@ function renderAnalysis(){
  <section class="panel"><h3>생각해 볼 질문</h3>
  <ol class="qs">${qs.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
  <label class="fine" for="concl">나의 결론</label>
+ ${S.old?'<p class="fb" id="oldConcl">앞 실험에서 쓴 글이에요. 이번 결과에 맞게 고쳐요.</p>':''}
  <textarea id="concl" placeholder="X의 정체와 그렇게 판단한 근거, 내 방법에 남은 오차, 다음에 바꿀 설계를 적어 보세요">${esc(S.concl)}</textarea>
  </section>
  <section class="panel"><h3>탐구 보고서용 기록</h3>
@@ -879,19 +886,22 @@ function renderAnalysis(){
  <li>여기서 정한 플라스크 크기·액체 양·수조 온도·꺼내는 기준을 그대로 들고 키트 실험으로 가요. 기록표는 "회차 · 빈 무게 · 식힌 뒤 무게 · 수조 온도 · 실온 · 기압 · 부피" 칸으로 미리 만들어 두세요.</li>
  <li>플라스크 부피는 실험이 끝난 뒤 물을 입구까지 채워 0.01 g 저울로 재요. 적힌 용량을 쓰지 않아요.</li>
  <li>0.01 g 저울만 있다면 큰 플라스크를 써서 무게 차를 키우세요. 바깥 물기는 반드시 닦아요.</li>
- <li>휘발성 유기 액체와 뜨거운 물을 다루는 실험이에요. 불꽃 없이, 환기되는 곳에서 해요. 키트에 들어갈 시료와 가열 도구는 원장 검토 후 정해져요.</li>
+ <li>휘발성 유기 액체와 뜨거운 물을 다루는 실험이에요. 보안경과 장갑을 끼고, 불꽃 없이, 환기되는 곳에서 선생님과 함께 해요. 쓰고 남은 액체는 싱크대에 버리지 않고 유기 폐액통에 모아요.</li>
  </ol></section>`;
  }
  app.innerHTML=h;
  const val=id=>{const el=$('#'+id);return el?el.value:'';};
- const keep=()=>{['v','m','c'].forEach(k=>{const v=val(k+'in');if(v)A[k]=v;});};
- ['vin','min','cin'].forEach(id=>{const el=$('#'+id);if(el)el.oninput=keep;});
+ const keep=()=>{['v','m','c'].forEach(k=>{if($('#'+k+'in'))A[k]=val(k+'in');});};
+ ['vin','min','cin'].forEach(id=>{const el=$('#'+id);if(el)el.oninput=()=>{keep();A.ed[id[0]]=true;el.className='';const f=el.closest('.field').querySelector('.fb');if(f)f.remove();};});
  const on=(id,fn)=>{const el=$('#'+id);if(el)el.onclick=fn;};
- on('chkV',()=>{keep();const x=numIn(A.v),t=Vused();A.vOk=isFinite(x)&&Math.abs(x-t)<=t*0.003;
+ on('chkV',()=>{keep();A.ed.v=false;const x=numIn(A.v),t=Vused();A.vOk=isFinite(x)&&Math.abs(x-t)<=t*0.003;
  A.vFb=A.vOk?`맞아요. (${fx(r.Vres.Wf-r.Vres.We,r.Vres.dec)} g) ÷ ${fx(rhoW(r.troomR),4)} g/mL = ${fx(t,1)} mL. 적힌 ${FLASK[d.flask].nom} mL와 비교해 보세요.`:'다시 해 보세요. 무게 차(g)를 실온의 물 밀도(g/mL)로 나눠요.';log('부피 계산 확인');renderAnalysis();});
- on('chkM',()=>{keep();const x=numIn(A.m),t=k0.Mraw;A.mOk=isFinite(x)&&Math.abs(x-t)<=t*0.012;
+ on('chkM',()=>{keep();A.ed.m=false;const x=numIn(A.m),t=k0.Mraw;A.mOk=isFinite(x)&&Math.abs(x-t)<=t*0.012;
  A.mFb=A.mOk?`맞아요. M = ${fx(k0.dm,bl.dec)} × 0.08206 × ${fx(k0.T,2)} ÷ (${fx(k0.Pa,4)} × ${fx(k0.V,4)}) = ${fx(t,1)} g/mol.${t0.sample==='ace'?` 아세톤의 분자량 58.08과 비교하면 ${sgn((t/58.08-1)*100,1)} %예요.`:''}`:'다시 해 보세요. 압력은 mmHg ÷ 760으로 atm, 부피는 mL ÷ 1000으로 L, 온도는 + 273.15로 K로 바꿔요.';log('보정 전 분자량 확인');renderAnalysis();});
- on('chkC',()=>{keep();const x=numIn(A.c),t=corRef.k.mvp(corK);A.cOk=isFinite(x)&&Math.abs(x-t)<=Math.max(t*0.04,0.0006);
+ on('chkC',()=>{keep();A.ed.c=false;const x=numIn(A.c),t=corRef.k.mvp(corK);
+ /* 표에서 실온에 가장 가까운 칸을 읽어 낸 값도 맞게 함 */
+ const near=[];for(let q=18;q<=27;q++)if(Math.abs(q-r.troomR)<=0.501)near.push(t*Math.round(pv(corK,q))/pv(corK,r.troomR));
+ A.cOk=isFinite(x)&&(Math.abs(x-t)<=Math.max(t*0.04,0.0006)||near.some(y=>Math.abs(x-y)<=y*0.015));
  A.cFb=A.cOk?`맞아요. 실온 증기압 약 ${fx(pv(corK,r.troomR),0)} mmHg → m보정 = ${fx(t,4)} g. 무게 차 ${fx(corRef.k.dm,bl.dec)} g의 ${fx(t/corRef.k.dm*100,0)} %나 돼요.`:'다시 해 보세요. 표에서 실온에 가장 가까운 칸의 증기압을 읽고, ÷ 760으로 atm으로 바꿔요. 공기 몰 수 × 28.96 g/mol이 덜 잰 질량이에요.';log('남은 증기 보정 확인');renderAnalysis();});
  app.querySelectorAll('.chip[data-f="pick"]').forEach(x=>x.onclick=()=>{A.pick=x.dataset.v;log(`X 판단 · ${LIQ[A.pick].name}`);renderAnalysis();});
  app.querySelectorAll('.chip[data-f="cause"]').forEach(x=>x.onclick=()=>{A.cause=x.dataset.v;log(`가장 큰 오차로 고름 · ${FNAME[A.cause]}`);renderAnalysis();});
@@ -909,12 +919,12 @@ function renderAnalysis(){
  `보정 뒤 가장 큰 오차로 고른 것: ${FNAME[A.cause]}`,
  '생각해 볼 질문:',...qs.map((x,i)=>` ${i+1}. ${x}`),
  '실험 메모:',...S.log.filter(e=>e.kind==='memo').map(e=>` [${e.t} ${e.where}] ${e.text}`),
- `나의 결론: ${S.concl||''}`
+ `나의 결론: ${S.old?'(앞 실험에서 쓴 글) ':''}${S.concl||''}`
  ];
  $('#report').textContent=L.join('\n');
  };
  fill();
- $('#concl').oninput=e=>{S.concl=e.target.value;fill();};
+ $('#concl').oninput=e=>{S.concl=e.target.value;S.old=false;$('#oldConcl')?.remove();fill();};
  $('#copy').onclick=()=>{
  const txt=$('#report').textContent,done=m=>{$('#copied').textContent=m;};
  const sel=()=>{const rg=document.createRange();rg.selectNodeContents($('#report'));const sl=getSelection();sl.removeAllRanges();sl.addRange(rg);done('기록을 선택해 두었어요. 직접 복사해 주세요.');};

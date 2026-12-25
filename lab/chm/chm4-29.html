@@ -260,7 +260,7 @@ const ITEMS=[
  {id:'therm',cat:'t',name:'디지털 온도계',sub:'0.1 °C 눈금. 수조 물에 꽂아요',ico:I.therm},
  {id:'card',cat:'t',name:'색 비교 카드 (11칸)',sub:'흡광도 0~1.50을 0.15씩 칠한 카드',ico:I.card},
  {id:'app',cat:'t',name:'스마트폰 색 측정 앱',sub:'파란 채널로 흡광도를 어림하고, 0.5초마다 저장해요',ico:I.app},
- {id:'spec',cat:'t',name:'분광 광도계 + 1 cm 기체 셀',sub:'온도 조절 셀에 같은 기체를 담아 400 nm에서 재요',ico:I.spec,lab:true},
+ {id:'spec',cat:'t',name:'분광 광도계 + 1 cm 기체 셀',sub:'같은 기체를 담아 막아 둔 온도 조절 셀을 400 nm에서 재요',ico:I.spec,lab:true},
  {id:'paper',cat:'t',name:'흰 종이',sub:'배경을 하얗게',ico:I.paper},
  {id:'timer',cat:'t',name:'초시계',sub:'0.01초까지',ico:I.timer},
  {id:'stand',cat:'t',name:'스탠드·집게',sub:'관과 주사기를 고정해요',ico:I.stand},
@@ -277,6 +277,10 @@ const ITEMS=[
 const IT=Object.fromEntries(ITEMS.map(i=>[i.id,i]));
 const SPEED={slow:{name:'천천히 (3초)',tp:3},mid:{name:'보통 (1초)',tp:1},fast:{name:'빠르게 (0.2초)',tp:0.2}};
 const VIEW={side:'옆에서 보기',end:'끝에서 내려다보기'};
+/* 안전 글: 설계와 누르기 바로 전 화면에서 같이 씀 */
+const PUSH='주사기는 보안경을 끼고, 끝과 피스톤이 얼굴이나 다른 사람 쪽을 향하지 않게 잡아요. 끝 마개를 손가락으로 받치고 눌러요. 되돌릴 때는 피스톤을 잡은 채 천천히 놓아요. 갑자기 놓으면 피스톤이 튀어나올 수 있어요.';
+const TEN='10 mL은 이 화면에서만 해 보는 조건이에요. 안쪽 압력이 대기압의 약 4배가 되어 약 15 kg을 드는 만큼 힘이 들고, 마개가 빠지면 독성 기체가 뿜어져 나와요. 실제 실험에서는 10 mL까지 누르지 않아요.';
+const ACID='진한 질산은 실험실에서만 써요. 키트에는 들어가지 않아요. 보안경과 장갑을 끼고 흄후드 안에서만 다뤄요. 남은 기체는 수산화 나트륨 용액에 흡수시켜요. 질산이나 수산화 나트륨 용액이 피부에 묻으면 곧바로 선생님께 알리고, 묻은 옷과 장갑을 벗고 흐르는 물로 15분 이상 씻은 뒤 병원에 가요. 피부에서 중화하지 않아요. 눈에 들어가면 흐르는 물로 15분 이상 씻고 바로 병원에 가요.';
 const METH={card:'색 비교 카드',app:'색 측정 앱',spec:'분광 광도계'};
 
 /* ── 상태 ── */
@@ -304,6 +308,7 @@ function prepCheck(){
  if(!has('goggle'))B('독성 기체를 다루므로 보안경·장갑 없이는 시작할 수 없어요.');
  if(has('hno3')&&!has('hood'))B('진한 질산과 구리로 NO₂를 만들려면 흄후드가 있어야 해요.');
  if(!tempOK()&&!pressOK())B('실험할 기체가 없어요. 밀봉한 관이나 주사기를 고르거나, 기체를 직접 만들 도구를 골라요.');
+ if(tempOK()&&!has('stand'))n.push(['note','데운 관은 손으로 잡지 않아요. 관을 옮길 집게(스탠드·집게)를 골라 주세요.']);
  if(has('tube')&&!(has('bath')&&has('therm')))n.push(['note','유리관만으로는 온도 실험을 할 수 없어요. 온도를 맞출 수조와 온도계가 함께 있어야 해요.']);
  if(tempOK()&&!tMeths().length)B('관 속 색의 짙기를 숫자로 읽을 도구(색 비교 카드·앱·분광 광도계)가 없어요.');
  if(pressOK()&&!tempOK()&&!pMeths().length)B('주사기 색을 숫자로 읽을 도구(색 비교 카드나 앱)가 없어요. 분광 광도계에는 주사기가 들어가지 않아요.');
@@ -332,7 +337,7 @@ function viewPrep(){
   <p>기구 선반과 시약장에서 실험대에 올릴 것을 골라요. 필요 없는 물품도 섞여 있어요. 무엇으로 색을 읽느냐에 따라 얻는 숫자의 정밀도가 달라져요.</p>
   ${shelf('t','기구 선반','눌러 올리고, 다시 눌러 내려요')}
   ${shelf('c','시약장','')}
-  <p class="safety">NO₂는 들이마시면 폐를 상하게 하는 독성 기체예요. 밀봉한 관과 주사기는 끝 마개가 단단한지 먼저 보고, 열거나 새면 바로 흄후드 안에 넣고 선생님께 알려요.</p>
+  <p class="safety">NO₂는 들이마시면 폐를 상하게 하는 독성 기체예요. 밀봉한 관과 주사기는 흄후드 안이나 환기가 잘되는 곳에서 다루고, 끝 마개가 단단한지 먼저 봐요. 마개는 열지 않아요. 기체가 새면 만지지 말고 바로 떨어져서 선생님께 알려요. 들이마셨으면 맑은 공기가 있는 곳으로 나가고, 괜찮아 보여도 병원에 가요. 몇 시간 뒤에 숨이 찰 수 있어요.</p>
   <ul class="notes">${c.n.map(([k,t])=>`<li class="${k}">${esc(t)}</li>`).join('')||'<li>무엇을 올릴지 골라 보세요.</li>'}</ul>
   <div class="row end"><button class="btn accent" id="toDesign" ${c.ok?'':'disabled'}>실험 설계로</button></div></section>`;
 }
@@ -375,15 +380,15 @@ function viewDesign(){
   <div class="sub"><span class="fine">색을 읽는 도구</span><div class="chips">${tMeths().map(m=>chip('tmeth',m,METH[m],d.tmeth===m)).join('')}</div><p class="help">${methHelp[d.tmeth]||''}</p></div>
   ${d.tmeth!=='spec'?`<div class="sub"><span class="fine">보는 방향</span><div class="chips">${chip('tview','side',VIEW.side,d.tview==='side')}${chip('tview','end',VIEW.end,d.tview==='end')}</div><p class="help">${helpView[d.tview]}</p></div>`:''}
   <div class="sub"><span class="fine">온도마다 반복</span><div class="chips">${[1,2,3].map(k=>chip('trep',k,k+'번',d.trep===k,false,true)).join('')}</div></div>
-  <p class="safety">밀봉한 관을 데우면 안쪽 압력이 올라가요. 80 °C를 넘기지 말고, 관은 집게로만 옮겨요.</p></div>`:''}
+  <p class="safety">밀봉한 관을 데우면 안쪽 압력이 올라가요. 80 °C를 넘기지 않아요. 금이 간 관은 쓰지 않고, 관은 집게로만 옮겨요.</p></div>`:''}
  ${d.doPress?`<div class="field"><h3>압력 실험 · 주사기</h3>
-  ${canSelfFill()?`<div class="sub"><span class="fine">기체</span><div class="chips">${has('syr')?chip('fillSrc','ready','미리 채운 주사기',d.fillSrc==='ready'):''}${chip('fillSrc','self','흄후드에서 구리+진한 질산으로 직접 채우기',d.fillSrc==='self')}</div>${d.fillSrc==='self'?'<p class="safety">진한 질산은 실험실 전용·키트 미포함이에요. 흄후드 안에서만 다루고, 채운 양은 정확히 알 수 없어요.</p>':''}</div>`:''}
-  <div class="sub"><span class="fine">40.0 mL에서 몇 mL까지 누를까요</span><div class="chips">${[30,20,10].map(v=>chip('V2',v,v+' mL',d.V2===v,false,true)).join('')}</div></div>
+  ${canSelfFill()?`<div class="sub"><span class="fine">기체</span><div class="chips">${has('syr')?chip('fillSrc','ready','미리 채운 주사기',d.fillSrc==='ready'):''}${chip('fillSrc','self','흄후드에서 구리+진한 질산으로 직접 채우기',d.fillSrc==='self')}</div>${d.fillSrc==='self'?`<p class="safety">${ACID}</p><p class="help">직접 채우면 채운 양을 정확히 알 수 없어요.</p>`:''}</div>`:''}
+  <div class="sub"><span class="fine">40.0 mL에서 몇 mL까지 누를까요</span><div class="chips">${[30,20,10].map(v=>chip('V2',v,v+' mL'+(v===10?' (화면에서만)':''),d.V2===v,false,true)).join('')}</div>${d.V2===10?`<p class="safety">${TEN}</p>`:''}</div>
   <div class="sub"><span class="fine">누르는 빠르기 (여러 개 고르면 차례로 해요)</span><div class="chips">${Object.keys(SPEED).map(k=>chip('speeds',k,SPEED[k].name,d.speeds.includes(k))).join('')}</div></div>
   <div class="sub"><span class="fine">보는 방향</span><div class="chips">${chip('pview','side',VIEW.side,d.pview==='side')}${chip('pview','end',VIEW.end,d.pview==='end')}</div><p class="help">${pHelpView[d.pview]}</p></div>
   <div class="sub"><span class="fine">색을 읽는 도구</span><div class="chips">${pMeths().map(m=>chip('pmeth',m,METH[m],d.pmeth===m,m==='card'&&!has('timer')&&!has('app'))).join('')}</div><p class="help">${d.pmeth==='card'?'카드는 누르기 전, 다 누른 직후, 5초, 30초에 한 번씩 읽어요.':'앱은 누르기 3초 전부터 30초 뒤까지 0.5초마다 기록해요.'}</p></div>
   <div class="sub"><span class="fine">빠르기마다 반복</span><div class="chips">${[1,2].map(k=>chip('prep',k,k+'번',d.prep===k,false,true)).join('')}</div></div>
-  <p class="safety">주사기는 끝 마개를 손가락으로 받치고 눌러요. 놓으면 피스톤이 튀어나올 수 있어요.</p></div>`:''}
+  <p class="safety">${PUSH}</p></div>`:''}
  <div class="field"><h3>가설</h3><textarea id="hyp" placeholder="예: 온도를 올리면 갈색이 짙어진다. 누른 뒤 옅어지는 데 몇 초가 걸리는 것은 반응이 느리기 때문이다.">${esc(d.hyp)}</textarea></div>
  <div class="field"><h3>이렇게 설계한 이유</h3><textarea id="why" placeholder="예: 끝에서 보면 압축만으로는 색이 변하지 않으니, 변하는 만큼이 평형 이동이다">${esc(d.why)}</textarea></div>
  <ul class="notes" id="dnotes"></ul>
@@ -410,16 +415,18 @@ function bindDesign(){
   if(d.trep===1)notes.push(['note','온도마다 한 번씩만 재면 값이 얼마나 흔들리는지 알 수 없어요.']);
  }
  if(d.doPress){
+  if(d.fillSrc==='self'&&!has('naoh'))notes.push(['block','기체를 직접 만들면 남은 NO₂를 흡수시킬 수산화 나트륨 용액이 꼭 있어야 해요. 준비물로 돌아가 골라 주세요.'+(has('syr')?' 미리 채운 주사기를 쓰면 없어도 돼요.':'')]);
   if(!d.speeds.length)notes.push(['block','누르는 빠르기를 하나 이상 골라요.']);
   if(d.speeds.length===1)notes.push(['note','빠르기를 하나만 고르면, 옅어지는 데 걸리는 시간이 무엇 때문인지 비교할 수 없어요.']);
   if(d.pmeth==='card')notes.push(['note','카드로는 네 순간만 읽어요. 그 사이에 일어나는 일은 놓칠 수 있어요.']);
  }
  $('#dnotes').innerHTML=notes.map(([k,t])=>`<li class="${k}">${esc(t)}</li>`).join('');
- const can=planRuns().length&&!(d.doPress&&!d.speeds.length);
+ const can=planRuns().length&&!(d.doPress&&(!d.speeds.length||d.fillSrc==='self'&&!has('naoh')));
  $('#toRun').disabled=!can;
  $('#toRun').onclick=()=>{
   if(d.doPress&&d.fillSrc==='self'){S.hid.self=rnd(0.5,1.8);}
   S.r.plan=planRuns();S.r.done=[];S.r.cur=null;
+  S.a=Object.fromEntries(Object.entries(S.a).filter(([k])=>/^q\d$/.test(k))); /* 앞 실험의 답과 판정은 비우고 질문에 쓴 글만 남김 */
   const parts=[];
   if(d.doTemp)parts.push(`온도 ${[...d.temps].sort((a,b)=>a-b).join('·')} °C, ${d.wait}초 대기, ${METH[d.tmeth]}${d.tmeth!=='spec'?', '+VIEW[d.tview]:''}, ${d.trep}번`);
   if(d.doPress)parts.push(`주사기 40→${d.V2} mL, ${d.speeds.map(s=>SPEED[s].name).join('/')}, ${VIEW[d.pview]}, ${METH[d.pmeth]}, ${d.prep}번${d.fillSrc==='self'?', 직접 채움':''}`);
@@ -537,7 +544,7 @@ function viewRun(){
  let cur='';
  if(c&&c.kind==='temp'){
   cur=`<div class="stage"><div>${tubeSVG(c)}</div><div class="sub">
-   <p class="obs">${c.T<S.hid.room?'얼음 수조에서 꺼낸 관의 갈색이 옅어요.':'관 속 갈색을 '+(d.tmeth==='spec'?'1 cm 셀로 옮긴 같은 기체로 읽어요.':VIEW[d.tview]+'로 읽어요.')} 수조 온도계는 ${fx(c.Tread,1)} °C를 가리켜요.</p>
+   <p class="obs">${c.T<S.hid.room?'얼음 수조에서 꺼낸 관의 갈색이 옅어요.':(d.tmeth==='spec'?'관 속 갈색은 같은 농도의 기체를 미리 넣어 막아 둔 1 cm 셀로 읽어요.':'관 속 갈색을 '+VIEW[d.tview]+'로 읽어요.')} 수조 온도계는 ${fx(c.Tread,1)} °C를 가리켜요.</p>
    ${d.tmeth==='card'?`<p class="fine">왼쪽 관의 색과 가장 비슷한 카드를 골라요. 흰 종이 위에서 보는 색이에요.</p><div class="row"><div class="swatch" style="background:${colorA(Math.min(c.A,3))}"></div></div>${cardStrip(c.pick,'t')}`:
    `<div class="readout"><span class="fine">${METH[d.tmeth]} 흡광도</span><span class="lcd">${c.sat?(d.tmeth==='app'?'포화':'범위 초과'):fx(c.read,d.tmeth==='spec'?3:2)}</span></div>`}
   </div></div>`;
@@ -549,9 +556,10 @@ function viewRun(){
  const tTable=rowsT.length?`<div class="tablewrap"><table><tr><th>번</th><th>수조 (°C)</th><th>흡광도 A</th><th class="l"></th></tr>${rowsT.map(({t,i})=>`<tr><td>${i+1}</td><td class="mono">${fx(t.Tread,1)}</td><td class="mono">${t.val==null?'–':fx(t.val,d.tmeth==='spec'?3:2)}</td><td class="flag">${t.flags.join(', ')}</td></tr>`).join('')}</table></div>`:'';
  const pTable=rowsP.length?`<div class="tablewrap"><table><tr><th>번</th><th class="l">빠르기</th><th>누르기 전</th><th>직후</th><th>5초</th><th>30초</th></tr>${rowsP.map(({t,i})=>`<tr><td>${i+1}</td><td class="l"><span class="pill p">${SPEED[t.speed].name}</span></td>${t.moments.map(m=>`<td class="mono">${m.val==null?'–':fx(m.val,2)}${m.sat?'*':''}</td>`).join('')}</tr>`).join('')}</table></div>`:'';
  return `<section class="panel"><div class="row" style="justify-content:space-between"><h2>실험</h2><span class="fine">${r.done.length}/${r.plan.length}번 완료</span></div>
- <p class="safety">NO₂ 관과 주사기는 흄후드 안 또는 환기되는 곳에서 다뤄요. 마개 쪽에서 갈색 기체가 새어 나오면 바로 멈추고 선생님께 알려요.</p>
+ <p class="safety">NO₂ 관과 주사기는 흄후드 안 또는 환기되는 곳에서 다뤄요. 마개 쪽에서 갈색 기체가 새어 나오면 바로 멈추고 떨어져서 선생님께 알려요.</p>
  ${c?cur+`<div class="row"><button class="btn accent" id="bCommit" ${readyToCommit(c)?'':'disabled'}>기록하고 다음으로</button></div>`
  :(!done?`<p>${next.kind==='temp'?`다음은 관 하나를 ${next.T} °C 수조에 담그고 ${d.wait}초 기다린 뒤 읽을 차례예요.`:`다음은 주사기를 ${SPEED[next.speed].name} 40 mL에서 ${d.V2} mL까지 누를 차례예요.`}</p>
+  ${next.kind==='press'?`${d.V2===10?`<p class="safety">${TEN}</p>`:''}${d.fillSrc==='self'?`<p class="safety">${ACID}</p>`:''}<p class="safety">${PUSH}</p>`:`<p class="safety">금이 간 관은 쓰지 않아요. 관은 손으로 잡지 말고 집게로 옮겨요.</p>`}
   <div class="row"><button class="btn accent" id="bRun">${next.kind==='temp'?'담그고 기다리기':'누르기'}</button><button class="btn ghost" id="bAll">남은 측정 한꺼번에</button></div>${d.tmeth==='card'||d.pmeth==='card'?'<p class="fine">한꺼번에 하면 카드 칸은 가장 가까운 칸으로 자동으로 골라져요. 사람이 고른 것처럼 한 칸쯤 어긋날 수 있어요.</p>':''}`
  :'<p>계획한 측정을 모두 마쳤어요.</p>')}
  ${tTable}${pTable}
@@ -605,7 +613,7 @@ function pressSummary(){
 function viewAna(){
  const d=S.d,a=S.a;
  a.vh=a.vh||'kp';
- const calcBox=(id,label,unit,hint)=>`<div class="calc"><div class="row"><label for="${id}"><b>${label}</b></label><input type="text" id="${id}" inputmode="decimal" value="${esc(a[id]||'')}" class="${a[id+'ok']===true?'good':a[id+'ok']===false?'bad':''}"><span>${unit}</span><button class="btn sm" data-chk="${id}">확인</button></div><p class="help">${hint}</p><p class="msg ${a[id+'ok']?'good':a[id+'ok']===false?'bad':''}">${a[id+'ok']===true?'맞아요.':a[id+'ok']===false?'다시 계산해 봐요. 단위와 자릿수도 확인해요.':''}</p></div>`;
+ const calcBox=(id,label,unit,hint)=>`<div class="calc"><div class="row"><label for="${id}"><b>${label}</b></label><input type="text" id="${id}" inputmode="text" value="${esc(a[id]||'')}" class="${a[id+'ok']===true?'good':a[id+'ok']===false?'bad':''}"><span>${unit}</span><button class="btn sm" data-chk="${id}">확인</button></div><p class="help">${hint}</p><p class="msg ${a[id+'ok']?'good':a[id+'ok']===false?'bad':''}">${a[id+'ok']===true?'맞아요.':a[id+'ok']===false?'다시 계산해 봐요. 단위와 자릿수도 확인해요.':''}</p></div>`;
  const tp=tempPoints(),f=d.doTemp?tempFit(a.vh):null;
  const pick=tp.find(p=>!p.bad);
  const ps=pressSummary();
@@ -643,7 +651,7 @@ function viewAna(){
  <section class="panel"><h3>키트 실험으로 넘어갈 때</h3><ul class="notes">
   <li>키트에서는 이 화면에서 정한 온도 몇 개, 기다리는 시간, 색을 읽는 방법과 보는 방향을 그대로 써요. 실제 수조 온도와 읽은 값을 기록지에 옮겨 같은 계산을 해요.</li>
   <li>압력 실험은 앱 기록처럼 시간 간격을 정해 두고 읽어야 '직후'와 '몇 초 뒤'를 나눌 수 있어요. 누르는 빠르기를 둘 이상 비교해요.</li>
-  <li class="note">이 실험은 선별시트 안전성 1점이에요. NO₂는 독성 기체이고, 진한 질산은 키트 배포 불가 물질이에요. 키트 구성은 원장 검토 후 확정해요. 정해지기 전에는 밀봉한 관이나 주사기를 열지 말고, 직접 기체를 만들지 않아요.</li>
+  <li class="note">NO₂는 독성 기체이고, 진한 질산은 키트에 넣을 수 없는 물질이에요. 밀봉한 관이나 주사기를 열지 않아요. 기체를 직접 만들지도 않아요. 주사기는 20 mL보다 더 누르지 않아요. 다 쓴 관과 주사기는 막은 그대로 선생님께 드려요.</li>
  </ul></section>
  <section class="panel"><h3>실험 보고서 요약</h3><pre class="report">${esc(report())}</pre><div class="row end"><button class="btn ghost" id="bCopy">복사하기</button></div></section>`;
  return html;
@@ -669,7 +677,7 @@ function report(){
  if(a.q1)L.push('흡열/발열: '+a.q1);if(a.q3)L.push('직후 짙어진 까닭: '+a.q3);if(a.q4)L.push('옅어지는 몇 초: '+a.q4);
  return L.join('\n');
 }
-function parseNum(raw){if(raw==null)return NaN;let s=String(raw).replace(/\s/g,'').replace(',','.').replace('−','-').replace('×10^','e').replace('x10^','e').replace(/×10/,'e');return parseFloat(s);}
+function parseNum(raw){if(raw==null)return NaN;let s=String(raw).replace(/\s/g,'').replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.').replace('−','-').replace(/[⁰¹²³⁴-⁹⁻]/g,c=>'⁰¹²³⁴⁵⁶⁷⁸⁹⁻'.indexOf(c)<10?'⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c):'-').replace(/[×xX*·]10\^?(?=-?\d)/,'e');return parseFloat(s);}
 function bindAna(){
  const a=S.a,d=S.d;
  document.querySelectorAll('textarea[data-q]').forEach(t=>t.oninput=()=>a[t.dataset.q]=t.value);
@@ -678,10 +686,13 @@ function bindAna(){
  const tp=tempPoints(),pick=tp.find(p=>!p.bad),f=d.doTemp?tempFit(a.vh):null,ps=pressSummary();
  const want={c1:pick&&pick.x,c2:pick&&pick.kc,c3:f&&f.dH,c4:ps.length?(d.pview==='side'?ps[0].before*40/d.V2:ps[0].before):null};
  const name={c1:'[NO₂]',c2:'Kc',c3:'ΔH',c4:'예상 A'};
+ /* 화면에 보이는 반올림한 값으로 구한 답도 맞게 함 */
+ const alt={c1:[],c2:[],c3:f?[-Math.round(f.a)*R/1000]:[],c4:[]};
+ if(pick)[2,3].forEach(n=>{const x=Number(pick.x.toPrecision(n)),y=TUBE.c0-x/2;if(y>0)alt.c2.push(x*x/y,x*x/Number(y.toPrecision(3)));});
  document.querySelectorAll('[data-chk]').forEach(b=>b.onclick=()=>{
   const id=b.dataset.chk,raw=$('#'+id).value,v=parseNum(raw);a[id]=raw;const w=want[id];
   const tol=Math.abs(w)*(id==='c3'?0.03:0.04)+(id==='c4'?0.02:0);
-  a[id+'ok']=w!=null&&isFinite(v)&&Math.abs(v-w)<=tol;
+  a[id+'ok']=w!=null&&isFinite(v)&&[w,...alt[id]].some(u=>Math.abs(v-u)<=tol);
   log(`${name[id]} 계산 ${a[id+'ok']?'맞음':'다시'} · ${raw}`);render();renderNotebook();});
  $('#bReveal').onclick=()=>{a.rev=!a.rev;if(a.rev)log('숨겨진 값 확인');render();renderNotebook();};
  $('#bCopy').onclick=()=>{const t=$('pre.report').textContent;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{$('#bCopy').textContent='복사했어요';},()=>{$('#bCopy').textContent='직접 선택해 복사해요';});};

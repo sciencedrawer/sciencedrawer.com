@@ -1,4 +1,4 @@
-<meta charset="utf-8">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="sdlab-version" content="2026-12-17">
 <title>DNA 추출 실험실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -246,7 +246,7 @@ const app=$('#app');
 const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fx=(n,d=1)=>Number(n).toFixed(d);
-const num=v=>parseFloat(String(v).replace(',','.').replace(/[^\d.eE-]/g,''));
+const num=v=>parseFloat(String(v).replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.').replace(/[^\d.eE-]/g,''));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const sum=a=>a.reduce((x,y)=>x+y,0);
 const mean=a=>a.length?sum(a)/a.length:NaN;
@@ -267,7 +267,7 @@ const ITEMS={
  scale:{name:'전자저울',spec:'0.01 g 단위'},
  ruler:{name:'자',spec:'1 mm 눈금'},
  ice:{name:'얼음과 아이스박스',spec:'에탄올을 차갑게'},
- freezer:{name:'냉동실',spec:'약 −18 °C'},
+ freezer:{name:'냉동실',spec:'약 −18 °C · 에탄올을 넣어도 되는 실험실용'},
  thermo:{name:'온도계',spec:'−20~110 °C'},
  timer:{name:'타이머',spec:'초 단위'},
  goggles:{name:'보안경과 장갑',spec:'니트릴 장갑'},
@@ -327,7 +327,7 @@ const MEAS={mass:{name:'감아올린 침전의 질량',unit:'g',d:2},height:{nam
 const VESSEL={beaker:{name:'비커 (여과액 50 mL)',V:50},tube:{name:'시험관 (여과액 8 mL)',V:8}};
 
 let S;
-function newSession(){S={step:0,picked:new Set(),checked:null,design:null,run:null,log:[],ans:{}};}
+function newSession(){S={step:0,picked:new Set(),checked:null,design:null,run:null,log:[],ans:{},qa:{},old:{}};}
 newSession();
 const P=id=>S.picked.has(id);
 
@@ -349,7 +349,7 @@ $('#navBack').onclick=function(){
   if(S.step===2&&S.run&&S.run.trials.length>0){
     twoTap(this,'back','← 설계로','한 번 더 누르면 이번 실험 기록을 지우고 설계로 가요',()=>{log('실험을 멈추고 설계로 돌아감');S.run=null;go(1);});return;
   }
-  if(S.step===2) S.run=null;
+  if(S.step===2){if(S.run)S.design.old=S.run.design.old;S.run=null;}
   go(S.step-1);
 };
 $('#navReset').onclick=function(){twoTap(this,'reset','처음부터 다시','한 번 더 누르면 모든 기록이 지워져요',()=>{newSession();$('#memo').value='';go(0);});};
@@ -518,13 +518,14 @@ function renderDesign(){
     </div>
     <div class="field">
       <h3>가설</h3>
+      ${d.old&&(d.old.hypo||d.old.why)?'<p class="fine" id="oldNote">앞 실험에서 쓴 글이에요. 이번 실험에 맞게 고쳐요.</p>':''}
       <textarea id="hypo" placeholder="예: 소금을 넣지 않으면 DNA가 거의 엉기지 않을 것이다">${esc(d.hypo)}</textarea>
     </div>
     <div class="field">
       <h3>설계 이유</h3>
       <textarea id="why" placeholder="이 조건과 값, 측정 방법을 고른 이유를 적어 보세요">${esc(d.why)}</textarea>
     </div>
-    <p class="safety">안전: 에탄올은 불이 잘 붙어요. 불 가까이 두지 말고, 냉동실에 넣을 때는 뚜껑을 꼭 닫아요. 믹서 칼날에 손을 넣지 말고, 세제액이 눈에 튀지 않게 보안경을 써요.</p>
+    <p class="safety">안전: 에탄올은 불이 잘 붙어요. 불 가까이 두지 말고 창문을 열어요.${P('freezer')?' 보통 냉장고와 냉동고 안에서는 전기 불꽃이 튈 수 있어서 에탄올을 넣지 않아요. 에탄올을 넣어도 되는 실험실용 냉동고만 쓰고, 뚜껑을 꼭 닫아요.':''}${P('blender')?' 믹서 칼날에 손을 넣지 않아요.':''} 세제액과 에탄올이 눈에 튀지 않게 보안경을 써요. 눈에 들어가면 바로 흐르는 물로 15분 이상 씻고 선생님께 알려요. 계속 아프면 병원에 가요. 실험에 쓴 과일과 용액은 먹지 않아요.</p>
     <div class="row end">
       <button class="btn" id="start" ${d.iv&&d.levels.length>=2?'':'disabled'}>이 설계로 실험 시작</button>
     </div>
@@ -539,8 +540,9 @@ function renderDesign(){
     renderDesign();renderNotebook();
   });
   $('#nrange').oninput=e=>{d.n=+e.target.value;renderDesign();renderNotebook();$('#nrange').focus();};
-  $('#hypo').oninput=e=>{d.hypo=e.target.value;};
-  $('#why').oninput=e=>{d.why=e.target.value;};
+  const oldGone=k=>{if(d.old){d.old[k]=false;if(!d.old.hypo&&!d.old.why)$('#oldNote')?.remove();}renderNotebook();};
+  $('#hypo').oninput=e=>{d.hypo=e.target.value;oldGone('hypo');};
+  $('#why').oninput=e=>{d.why=e.target.value;oldGone('why');};
   $('#start').onclick=startRun;
 }
 
@@ -549,6 +551,7 @@ function startRun(){
   const d=JSON.parse(JSON.stringify(S.design));
   const queue=[];for(let r=0;r<d.n;r++)d.levels.forEach(lv=>queue.push({lv,rep:r+1}));
   S.run={design:d,queue,trials:[],last:null,stain:null};
+  S.ans={};S.old={};Object.keys(S.qa).forEach(q=>{if(S.qa[q].trim())S.old[q]=true;});S.design.old={hypo:!!d.hypo.trim(),why:!!d.why.trim()};
   log(`실험 시작: ${VARS[d.iv].short} ${d.levels.map(VARS[d.iv].fmt).join(' / ')} · ${d.n}회 반복 · ${MEAS[d.measure].name}`);
   if(!d.hypo.trim()) log('가설을 적지 않고 시작함');
   go(2);
@@ -586,8 +589,9 @@ function simulate(cond,d){
   if(cond.filt==='none'){junk+=scale*0.5*mech*jitter(0.2);}
   if(M>0.5){junk+=(M-0.5)*V*6*fEth;}
   const total=dnaPart+polyPart+junk;
-  /* 5) 감아올리기 */
-  let spool=(1-Math.exp(-wait/2.5))*(cond.pour==='dump'?0.55:1)*(cond.grind==='blender'?0.6:1)*(cond.temp==='rt'?0.85:1)*(cond.filt==='none'?0.7:1);
+  /* 5) 감아올리기 — 엉겨 올라오는 데 걸리는 시간과 붓는 방법은 침전층 높이에도 똑같이 나타남 */
+  const rise=1-Math.exp(-wait/2.5),fPour=cond.pour==='dump'?0.55:1;
+  let spool=rise*fPour*(cond.grind==='blender'?0.6:1)*(cond.temp==='rt'?0.85:1)*(cond.filt==='none'?0.7:1);
   if(Math.random()<0.1&&total>5){const loss=0.3+Math.random()*0.3;spool*=1-loss;ev.push({bad:true,t:`감아올리다가 일부가 비커 속으로 다시 떨어졌어요(약 ${fx(loss*100,0)}%).`});}
   spool*=1-0.08*Math.random();
   const spooled=total*clamp(spool,0,1);
@@ -607,7 +611,7 @@ function simulate(cond,d){
   /* 측정값 */
   let reading;
   if(d.measure==='mass'){reading=Math.max(0,Math.round(spooled/1000*(1+0.08*gauss())*100)/100);}
-  else if(d.measure==='height'){reading=Math.max(0,Math.round(total/12*(1+0.1*gauss())*2)/2);}
+  else if(d.measure==='height'){reading=Math.max(0,Math.round(total*rise*fPour/12*(1+0.1*gauss())*2)/2);}
   else{const eq=spooled*50/V;let g=eq<10?0:eq<60?1:eq<150?2:eq<300?3:4;if(Math.random()<0.2)g=clamp(g+(Math.random()<0.5?-1:1),0,4);reading=g;}
   /* 과정 기록 */
   const vol=noCyl?'(눈대중)':'';
@@ -618,7 +622,7 @@ function simulate(cond,d){
   const tReal={rt:22,ice:2,frz:-18}[cond.temp]+gauss()*(cond.temp==='rt'?0.8:1.5);
   proc.push(`${TEMPN[cond.temp].split('(')[0]} 에탄올 ${fx(V*ratio,0)} mL ${vol}를 ${POURN[cond.pour]}${P('thermo')?` · 측정 온도 ${fx(tReal,0)} °C`:''}`);
   proc.push(`${noTimer?'약 ':''}${fx(wait,0)}분 기다린 뒤 ${d.measure==='height'?'침전층 높이 재기':d.measure==='mass'?'나무젓가락으로 감아올려 달기':'눈으로 양 판단하기'}`);
-  return {cond,V,ratio,total,spooled,dnaPart,polyPart,junk,reading,look,ev,proc,M,excluded:false,reason:''};
+  return {cond,V,ratio,total,rise,spooled,dnaPart,polyPart,junk,reading,look,ev,proc,M,excluded:false,reason:''};
 }
 function condFor(q){const d=S.run.design;const c=Object.assign({},d.ctrl);c[d.iv]=q.lv;return c;}
 function runOne(){
@@ -637,7 +641,7 @@ function vesselSVG(t,d){
   const lower=tube?120:130;  /* 여과액-에탄올 경계 */
   const top=t.ratio<0.8?lower-30:t.ratio<1.5?lower-50:t.ratio<2.5?lower-70:lower-85;
   const mixed=t.cond.pour==='dump';
-  const amt=clamp(Math.sqrt(t.total/(SP.kiwi.base*VESSEL[d.vessel].V/100)),0,1);
+  const amt=clamp(Math.sqrt(t.total*t.rise/(SP.kiwi.base*VESSEL[d.vessel].V/100)),0,1);
   let fibers='';
   const n=Math.round(amt*26);
   for(let i=0;i<n;i++){
@@ -678,7 +682,7 @@ function renderRun(){
     <div class="timebar"><i style="width:${total?done/total*100:0}%"></i></div>
     ${nextQ?`<h3>다음 시행 · ${esc(VARS[d.iv].fmt(nextQ.lv))} (${nextQ.rep}회째)</h3>
       <div class="cond">${VAR_ORDER.map(k=>{const v=k===d.iv?nextQ.lv:d.ctrl[k];return `<div class="${k===d.iv?'iv':''}"><span>${esc(VARS[k].short)}</span><b>${esc(VARS[k].fmt(v))}</b></div>`;}).join('')}</div>
-      <p class="safety">에탄올을 부을 때 주변에 불이 없는지 확인하고, 시험관·비커 입구를 얼굴 쪽으로 향하지 마세요.</p>
+      <p class="safety">에탄올을 부을 때 보안경을 쓰고, 주변에 불이 없는지 확인해요. 창문을 열고, 시험관·비커 입구를 얼굴 쪽으로 향하지 마세요.</p>
       <div class="row end">
         ${done>=d.levels.length&&R.queue.length>1?`<button class="btn ghost" id="runAll">남은 ${R.queue.length}회 이어서 하기</button>`:''}
         <button class="btn accent" id="runOne">이 조건으로 실험하기</button>
@@ -693,7 +697,7 @@ function renderRun(){
         <ul class="notes">${t.look.map(l=>`<li>${esc(l)}</li>`).join('')}${t.ev.map(e=>`<li class="note">${esc(e.t)}</li>`).join('')}</ul>
         <div class="readout"><span class="fine">${esc(MEAS[d.measure].name)}</span><span class="lcd">${fx(t.reading,MEAS[d.measure].d)}</span><span class="mono">${MEAS[d.measure].unit}</span></div>
         ${d.measure==='mass'&&t.reading<0.05?'<p class="fine">저울은 0.01 g 단위예요. 이 값에서 0.01 g 차이는 몇 %일까요?</p>':''}
-        ${P('mblue')&&P('water')?`<div class="stainbox">${R.stain===t.i?stainSVG(t):''}<button class="btn ghost" id="stain">${R.stain===t.i?'다시 보기':'메틸렌블루로 확인하기'}</button><span class="fine">${R.stain===t.i?'침전을 물 1 mL에 녹여 거름종이에 찍고 염색한 뒤 물로 헹궜어요.':'침전이 정말 핵산인지 확인해 보세요.'}</span></div>`:''}
+        ${P('mblue')&&P('water')?`<div class="stainbox">${R.stain===t.i?stainSVG(t):''}<button class="btn ghost" id="stain">${R.stain===t.i?'다시 보기':'메틸렌블루로 확인하기'}</button><span class="fine">${R.stain===t.i?'침전을 물 1 mL에 녹여 거름종이에 찍고 염색한 뒤 물로 헹궜어요.':'침전이 정말 핵산인지 확인해 보세요. 메틸렌블루는 피부와 옷에 물이 드니 장갑을 끼고 다뤄요.'}</span></div>`:''}
       </div>
     </div>
   </section>`:''}
@@ -733,7 +737,7 @@ function renderNotebook(){
       <dt>용기</dt><dd>${esc(VESSEL[d.vessel].name)}</dd>
       <dt>측정</dt><dd>${esc(MEAS[d.measure].name)}</dd>
       <dt>반복</dt><dd>${d.n}회</dd>
-    </dl>${d.hypo?`<p class="fine">가설: ${esc(d.hypo)}</p>`:''}</section>`;
+    </dl>${d.hypo?`<p class="fine">가설: ${(d.old||{}).hypo?'(앞 실험에서 쓴 글) ':''}${esc(d.hypo)}</p>`:''}</section>`;
   }
   if(S.run&&S.run.trials.length){
     const dd=S.run.design;
@@ -840,13 +844,13 @@ function renderAnalysis(){
   ${diag.length?`<section class="panel"><h3>설계 돌아보기</h3><ul class="notes">${diag.map(x=>`<li class="note">${esc(x)}</li>`).join('')}</ul></section>`:''}
   <section class="panel">
     <h3>생각해 볼 질문</h3>
-    <ol class="qs">${Q.map((x,i)=>`<li><p>${esc(x)}</p><textarea data-q="${i}" placeholder="내 생각">${esc(ans['q'+i]||'')}</textarea></li>`).join('')}</ol>
+    <ol class="qs">${Q.map((x,i)=>`<li><p>${esc(x)}</p>${S.old[x]?`<p class="fine" data-old="${i}">앞 실험에서 쓴 글이에요. 이번 결과에 맞게 고쳐요.</p>`:''}<textarea data-q="${i}" placeholder="내 생각">${esc(S.qa[x]||'')}</textarea></li>`).join('')}</ol>
   </section>
   <section class="panel">
     <h3>키트 실험으로 넘어가기</h3>
     <ul class="notes">
       <li>여기서 세운 설계 그대로 키트로 해 보세요. 키트에는 계량 스푼, 시험관, 거즈, 나무젓가락이 들어 있고, 과일·채소와 주방 세제·소금은 집에 있는 것을 써요.</li>
-      <li>에탄올은 인화성이에요. 불 가까이 두지 말고, 냉동실에 넣을 때는 뚜껑을 꼭 닫아 다른 음식과 떨어뜨려 두세요. 쓰고 남은 에탄올 섞인 용액은 물을 많이 흘려보내며 하수구에 버려요.</li>
+      <li>에탄올은 인화성이에요. 불 가까이 두지 말고 창문을 연 곳에서 써요. 집에 있는 냉동실에는 넣지 말고, 뚜껑을 닫아 얼음물에 담가 식혀요(보통 냉동고 안에서는 전기 불꽃이 튈 수 있어요). 쓰고 남은 에탄올 섞인 용액은 하수구에 붓지 말고 모아서, 키트 안내서나 선생님 안내에 따라 버려요.</li>
       <li>실제 시료는 익은 정도가 제각각이에요. 같은 날 산 같은 과일을 나눠 쓰고, 무게를 꼭 달아 맞추세요.</li>
       <li>저울이 없다면 같은 시험관에 같은 높이까지 여과액을 담고 침전층 높이를 재는 방법도 있어요.</li>
     </ul>
@@ -858,13 +862,15 @@ function renderAnalysis(){
   </section>`;
   $('#chk').onclick=()=>{
     const a=num($('#cm').value),b=num($('#cr').value);ans.cm=$('#cm').value;ans.cr=$('#cr').value;
-    const tm=best.m,tr=best.max-best.min,tol=Math.pow(10,-m.d)*0.6+Math.abs(tm)*0.01;
-    const okM=Math.abs(a-tm)<=tol,okR=Math.abs(b-tr)<=Math.pow(10,-m.d)*0.6;
+    const tm=best.m,tr=best.max-best.min,tol=m.d?Math.pow(10,-m.d-1)*0.6+Math.abs(tm)*0.01:0.05;
+    /* 잰 값과 같은 자리로 반올림한 평균도 맞음(눈으로 본 단계는 빼고) */
+    const okM=Math.abs(a-tm)<=tol+1e-9||(m.d>0&&Math.abs(a-+fx(tm+1e-9,m.d))<1e-9),okR=Math.abs(b-tr)<=Math.pow(10,-m.d)*0.11;
     $('#cm').className=okM?'good':'bad';$('#cr').className=okR?'good':'bad';
     $('#chkmsg').textContent=okM&&okR?`맞아요. 평균 ${fx(tm,m.d+1)} ${m.unit}, 범위 ${fx(tr,m.d)} ${m.unit}. 범위가 평균의 ${tm?fx(tr/tm*100,0):'–'}%예요. 조건 사이 차이가 이보다 컸나요?`:`다시 계산해 보세요. ${!okM?'평균은 측정값을 모두 더해 개수로 나눠요. ':''}${!okR?'범위는 가장 큰 값에서 가장 작은 값을 빼요.':''}`;
     log(`계산 확인: 평균 ${okM?'정답':'오답'}, 범위 ${okR?'정답':'오답'}`);renderNotebook();
   };
-  app.querySelectorAll('textarea[data-q]').forEach(t=>t.oninput=e=>{ans['q'+t.dataset.q]=e.target.value;$('#report').textContent=report(G,d);});
+  ['cm','cr'].forEach(id=>{const el=$('#'+id);el.oninput=()=>{ans[id]=el.value;$('#cm').className=$('#cr').className='';$('#chkmsg').textContent='';};});
+  app.querySelectorAll('textarea[data-q]').forEach(t=>t.oninput=e=>{const q=Q[t.dataset.q];S.qa[q]=e.target.value;delete S.old[q];const n=$(`[data-old="${t.dataset.q}"]`);if(n)n.remove();$('#report').textContent=report(G,d);});
   $('#copy').onclick=function(){const txt=report(G,d);const done=()=>{this.textContent='복사했어요';setTimeout(()=>this.textContent='요약 복사',1800);};
     if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done,()=>{selectReport();});}else selectReport();};
 }
@@ -876,14 +882,14 @@ function report(G,d){
   L.push(`조작 변인: ${VARS[d.iv].label} — ${d.levels.map(VARS[d.iv].fmt).join(' / ')}`);
   L.push('통제 변인: '+VAR_ORDER.filter(k=>k!==d.iv).map(k=>`${VARS[k].short} ${VARS[k].fmt(d.ctrl[k])}`).join(', '));
   L.push(`용기: ${VESSEL[d.vessel].name} · 측정: ${m.name} · 반복 ${d.n}회`);
-  if(d.hypo) L.push(`가설: ${d.hypo}`);
-  if(d.why) L.push(`설계 이유: ${d.why}`);
+  if(d.hypo) L.push(`가설: ${(d.old||{}).hypo?'(앞 실험에서 쓴 글) ':''}${d.hypo}`);
+  if(d.why) L.push(`설계 이유: ${(d.old||{}).why?'(앞 실험에서 쓴 글) ':''}${d.why}`);
   L.push('결과 (평균 ± 표준편차, n):');
   G.forEach(g=>L.push(`  ${VARS[d.iv].fmt(g.lv)}: ${g.n?fx(g.m,m.d+1):'–'}${isNaN(g.s)?'':' ± '+fx(g.s,m.d+1)} ${m.unit} (n=${g.n})`));
   const ex=S.run.trials.filter(t=>t.excluded);
   if(ex.length) L.push(`제외한 시행: ${ex.map(t=>'#'+t.i+'('+t.reason+')').join(', ')}`);
   const Q=questions(d);
-  Q.forEach((q,i)=>{const a=(S.ans['q'+i]||'').trim();if(a)L.push(`Q${i+1}. ${a}`);});
+  Q.forEach((q,i)=>{const a=(S.qa[q]||'').trim();if(a)L.push(`Q${i+1}. ${S.old[q]?'(앞 실험에서 쓴 글) ':''}${a}`);});
   return L.join('\n');
 }
 

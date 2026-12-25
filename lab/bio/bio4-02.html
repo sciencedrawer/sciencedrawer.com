@@ -219,7 +219,7 @@ const app=$('#app');
 const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fx=(n,d=1)=>isFinite(n)?Number(n).toFixed(d):'–';
-const num=v=>parseFloat(String(v).replace(',','.').replace(/[^\d.eE+-]/g,''));
+const num=v=>parseFloat(String(v).replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.').replace(/[^\d.eE+-]/g,''));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const sum=a=>a.reduce((x,y)=>x+y,0);
 const mean=a=>a.length?sum(a)/a.length:NaN;
@@ -278,6 +278,7 @@ const ITEMS={
   wrap:{name:'랩',sub:'용기 덮기',cat:'기구'},
   thermo:{name:'온도계',sub:'0.5 ℃ 눈금',cat:'기구'},
   timer:{name:'타이머',sub:'',cat:'기구'},
+  gloves:{name:'장갑·보안경',sub:'색소를 다룰 때',cat:'기구'},
   scope:{name:'광학 현미경',sub:'',cat:'기구'},
   lamp:{name:'알코올램프',sub:'',cat:'기구'}
 };
@@ -298,7 +299,7 @@ function log(text,kind='ev'){const m=Math.floor((Date.now()-S.t0)/60000),s=Math.
 
 function setSteps(){[...$('#steps').children].forEach((li,i)=>{li.className=i===S.step?'on':i<S.step?'done':'';});$('#navBack').disabled=S.step===0;}
 function go(n){S.step=n;setSteps();render();window.scrollTo({top:0,behavior:'smooth'});}
-$('#navBack').onclick=()=>{if(S.step>0){go(S.step-1);}};
+$('#navBack').onclick=()=>{if(S.step>0){if(S.step===2&&R&&R.phase<3&&!R.again)S.design.old=S.oldD;go(S.step-1);}};
 $('#navReset').onclick=()=>{if(confirm('기록지까지 모두 지우고 처음부터 다시 할까요?')){newSession();setSteps();render();}};
 
 function render(){
@@ -315,7 +316,7 @@ function renderShelf(){
     for(const [id,it] of Object.entries(ITEMS))if(it.cat===c)h+=`<button class="item" data-id="${id}" aria-pressed="${has(id)}"><b>${esc(it.name)}</b>${it.sub?`<span>${esc(it.sub)}</span>`:''}</button>`;
     h+=`</div>`;
   }
-  h+=`<div class="safety">칼과 코르크 보러는 도마 위에서 몸 바깥쪽으로 밀어서 써요. 메틸렌 블루는 피부·옷에 물이 들어요.</div>`;
+  h+=`<div class="safety">칼과 코르크 보러는 도마 위에서 몸 바깥쪽으로 밀어서 써요. 손끝은 날에서 떨어뜨려요. 메틸렌 블루는 피부·옷에 물이 들어요. 실험에 쓴 감자와 용액은 먹지 않아요.</div>`;
   if(S.notes)h+=`<ul class="notes">${S.notes.map(n=>`<li class="${n[0]}">${n[1]}</li>`).join('')}</ul>`;
   h+=`<div class="row end"><button class="btn accent" id="toDesign">설계로 넘어가기 →</button></div></section>`;
   app.innerHTML=h;
@@ -332,6 +333,7 @@ function checkShelf(){
   const canMass=has('bal01')||has('bal1'),canLen=has('ruler'),canCh=has('mb')&&has('pipette');
   if(!canMass&&!canLen&&!canCh)n.push(['block','변화를 잴 방법이 없어요. 저울, 자, 또는 색소+피펫 중 하나는 있어야 해요.']);
   if(has('mb')&&!has('pipette'))n.push(['note','메틸렌 블루만 있고 피펫이 없으면 색소 방울을 용액 속에 조심스럽게 넣을 수 없어요.']);
+  if(has('mb')&&!has('gloves'))n.push(['note','메틸렌 블루는 피부와 옷에 물이 들고, 튀면 눈을 자극할 수 있어요. 손과 눈을 보호할 것도 골라요.']);
   if(!has('cyl'))n.push(['note','눈금실린더 없이 비커 눈금으로 원액을 묽히면 농도가 몇 %씩 어긋날 수 있어요.']);
   if(!has('thermo'))n.push(['note','온도계가 없으면 Ψ 계산에 넣을 온도를 짐작해야 해요.']);
   if(!has('towel'))n.push(['note','키친타월이 없으면 조각 겉의 물기를 일정하게 없애기 어려워요.']);
@@ -350,7 +352,7 @@ function defaultDesign(){
   const solute=has('sucrose')?'sucrose':'nacl';
   const shape=has('borer')?'cyl':'cube';
   return {solute,shape,len:2,peel:'off',concs:[],pieces:3,reps:1,vol:has('tubes')?20:50,time:60,cover:has('wrap')?'wrap':'open',
-    mass:has('bal01')||has('bal1'),bal:has('bal01')?'bal01':'bal1',weigh:'each',len_m:false,ch:false,dye:'200',blot:has('towel')?'light':'shake',
+    mass:has('bal01')||has('bal1'),bal:has('bal01')?'bal01':'bal1',weigh:'each',len_m:false,ch:false,dye:'50',blot:has('towel')?'light':'shake',
     hypo:'',why:''};
 }
 function chip(group,val,label,on,dis,txt){return `<button class="chip${txt?' txt':''}" data-g="${group}" data-v="${val}" aria-pressed="${on}"${dis?' disabled':''}>${label}</button>`;}
@@ -390,9 +392,9 @@ function renderDesign(){
     <div class="chips">${chip('mass',1,'무게 변화율',d.mass,!canMass,1)}${chip('len_m',1,'길이 변화율',d.len_m,!canLen,1)}${chip('ch',1,'색소 방울 뜨고 가라앉기',d.ch,!canCh,1)}</div>`;
   if(d.mass)h+=`<div class="subgrid"><div class="sub"><span class="fine">저울</span><div class="chips">${chip('bal','bal01','0.01 g',d.bal==='bal01',!has('bal01'),1)}${chip('bal','bal1','0.1 g',d.bal==='bal1',!has('bal1'),1)}</div></div>
     <div class="sub"><span class="fine">무게 재는 단위</span><div class="chips">${chip('weigh','each','조각마다 따로',d.weigh==='each',0,1)}${chip('weigh','group','용기 안 조각을 한꺼번에',d.weigh==='group',0,1)}</div></div></div>`;
-  if(d.ch)h+=`<div class="sub"><span class="fine">색소 넣는 양 (각 농도 원래 용액 10 mL에)</span><div class="chips">${chip('dye','200','메틸렌 블루 200 μL',d.dye==='200',0,1)}${chip('dye','50','메틸렌 블루 1방울(약 50 μL)',d.dye==='50',0,1)}</div><p class="help">조각을 담갔던 용액 가운데에, 같은 농도의 원래 용액에 색소를 탄 방울을 넣고 뜨는지 가라앉는지 봐요.</p></div>`;
+  if(d.ch)h+=`<div class="sub"><span class="fine">색소 넣는 양 (각 농도 원래 용액 10 mL에)</span><div class="chips">${chip('dye','200','메틸렌 블루 200 μL',d.dye==='200',0,1)}${chip('dye','50','메틸렌 블루 1방울(약 50 μL)',d.dye==='50',0,1)}</div><p class="help">조각을 담갔던 용액 가운데에, 같은 농도의 원래 용액에 색소를 탄 방울을 넣고 뜨는지 가라앉는지 봐요. 색소 용액을 많이 넣으면 방울이 그만큼 묽어져요.</p>${has('gloves')?'':'<p class="safety">메틸렌 블루는 피부와 옷에 물이 들고, 튀면 눈을 자극할 수 있어요. 준비물로 돌아가 장갑·보안경도 골라요.</p>'}</div>`;
   h+=`</div>`;
-  h+=`<div class="field"><h3>가설</h3><textarea id="hypo" placeholder="예: 감자 조각은 0.3 M 근처 설탕물에서 무게가 변하지 않을 것이다. 감자는 녹말이 많지만 녹말은 녹아 있지 않아서…">${esc(d.hypo)}</textarea></div>
+  h+=`<div class="field"><h3>가설</h3>${d.old&&(d.old.hypo||d.old.why)?'<p class="fine" id="oldNote">앞 실험에서 쓴 글이에요. 이번 실험에 맞게 고쳐요.</p>':''}<textarea id="hypo" placeholder="예: 감자 조각은 0.3 M 근처 설탕물에서 무게가 변하지 않을 것이다. 감자는 녹말이 많지만 녹말은 녹아 있지 않아서…">${esc(d.hypo)}</textarea></div>
   <div class="field"><h3>설계 이유</h3><textarea id="why" placeholder="농도 범위, 조각 모양, 시간, 측정 방법을 이렇게 고른 까닭">${esc(d.why)}</textarea></div>`;
   const n=[];
   if(d.concs.length<3)n.push(['block','농도를 3개 이상 골라야 그래프를 그릴 수 있어요.']);
@@ -411,10 +413,10 @@ function renderDesign(){
     else d[g]=v;
     saveText();renderDesign();renderNotebook();
   });
-  $('#hypo').oninput=$('#why').oninput=()=>{saveText();};
+  $('#hypo').oninput=$('#why').oninput=e=>{saveText();if(d.old){d.old[e.target.id]=false;if(!d.old.hypo&&!d.old.why)$('#oldNote')?.remove();}renderNotebook();};
   $('#toRun').onclick=()=>{saveText();if(!d.hypo.trim()&&!confirm('가설을 비워 두고 시작할까요?'))return;
     log(`설계 확정: ${d.solute==='sucrose'?'설탕':'소금'} ${d.concs.map(c=>fx(c,2)).join('·')} M, ${SHAPES[d.shape].short}, ${tName(d.time)}`);
-    R=buildRun();go(2);};
+    S.oldD=d.old;d.old={hypo:!!d.hypo.trim(),why:!!d.why.trim()};R=buildRun();go(2);};
 }
 function saveText(){const a=$('#hypo'),b=$('#why');if(a)S.design.hypo=a.value;if(b)S.design.why=b.value;}
 
@@ -489,6 +491,8 @@ function doFinal(){
   }
   R.phase=3;log(`${tName(d.time)} 뒤 조각을 꺼내 ${BLOT[d.blot].name} 후 측정`);
 }
+/* 색소 용액이 방울을 묽게 하는 정도(200 μL → 약 2 %, 50 μL → 약 0.5 %) */
+function dyeNote(){const big=S.design.dye==='200';return `색소 용액 ${big?'200 μL가 방울을 약 2 %':'한 방울(약 50 μL)이 방울을 약 0.5 %'} 묽게 해서, 물이 드나들지 않았거나 조각에서 조금 나온 농도에서도 방울이 뜰 수 있어요.`;}
 function contFrac(ct,kind){
   const d=S.design;
   if(kind==='mass'){
@@ -542,9 +546,10 @@ function renderRun(){
   if(R.phase>=1)h+=measTable();
   if(R.phase===1)h+=`<div class="row end"><button class="btn accent" id="soak">조각을 용액에 넣고 ${tName(d.time)} 기다리기</button></div>`;
   if(R.phase===2)h+=`<div class="row"><span class="lcd" id="clock">00:00</span><div class="bar"><i id="pbar"></i></div></div>`;
+  if(R.phase===2.5&&d.ch)h+=`<div class="safety">메틸렌 블루는 장갑과 보안경을 쓰고 다뤄요. 눈에 들어가면 바로 흐르는 물로 15분 이상 씻고 선생님께 알려요. 계속 아프면 병원에 가요.</div>`;
   if(R.phase===2.5)h+=`<div class="row end"><button class="btn accent" id="take">꺼내서 ${d.mass||d.len_m?'물기 닦고 재기':'색소 방울 넣기'}</button></div>`;
   if(R.phase===3){
-    if(d.ch)h+=`<h3>색소 방울</h3><div class="tablewrap"><table><thead><tr><th>농도 (M)</th>${R.conts.filter(c=>c.r===0).map(c=>`<th>${fx(c.c,2)}</th>`).join('')}</tr></thead><tbody><tr><td>방울 움직임</td>${R.conts.filter(c=>c.r===0).map(c=>`<td>${c.drop}</td>`).join('')}</tr></tbody></table></div><p class="fine">뜸 = 조각을 담갔던 용액이 원래보다 진해짐(물이 조각으로 들어감). 가라앉음 = 묽어짐(물이 조각에서 나옴). 퍼짐 = 차이가 거의 없음.</p>`;
+    if(d.ch)h+=`<h3>색소 방울</h3><div class="tablewrap"><table><thead><tr><th>농도 (M)</th>${R.conts.filter(c=>c.r===0).map(c=>`<th>${fx(c.c,2)}</th>`).join('')}</tr></thead><tbody><tr><td>방울 움직임</td>${R.conts.filter(c=>c.r===0).map(c=>`<td>${c.drop}</td>`).join('')}</tr></tbody></table></div><p class="fine">뜸 = 방울이 조각을 담갔던 용액보다 묽어서 가벼움. 가라앉음 = 방울이 더 진해서 무거움. 퍼짐 = 차이가 거의 없음. 물이 조각으로 들어가면 담갔던 용액이 진해지고, 조각에서 나오면 묽어져요. 다만 ${dyeNote()}</p>`;
     h+=`<div class="row end"><button class="btn ghost" id="again">같은 설계로 다시 하기</button><button class="btn accent" id="toAn">결과 분석으로 →</button></div>`;
   }
   h+=`</section>`;
@@ -552,7 +557,7 @@ function renderRun(){
   const b=$('#cut');if(b)b.onclick=()=>{doInitial();renderRun();renderNotebook();};
   const s=$('#soak');if(s)s.onclick=soak;
   const t=$('#take');if(t)t.onclick=()=>{doFinal();renderRun();renderNotebook();};
-  const a=$('#again');if(a)a.onclick=()=>{log('같은 설계로 새 감자에서 다시 시작');S.C0=clamp(S.C0+gauss()*0.01,0.25,0.35);R=buildRun();renderRun();renderNotebook();};
+  const a=$('#again');if(a)a.onclick=()=>{log('같은 설계로 새 감자에서 다시 시작');S.C0=clamp(S.C0+gauss()*0.01,0.25,0.35);R=buildRun();R.again=true;renderRun();renderNotebook();};
   const z=$('#toAn');if(z)z.onclick=()=>{S.an=null;go(3);};
 }
 function soak(){
@@ -651,13 +656,13 @@ function renderAnalysis(){
       ${F?`<div class="kv"><span>기울기</span><b>${fx(F.a,1)} %/M</b></div><div class="kv"><span>y절편</span><b>${sgnf(F.b)} %</b></div><div class="kv"><span>R²</span><b>${fx(F.r2,3)}</b></div><div class="kv"><span>x절편 (변화율 0)</span><b>${isFinite(F.x0)?fx(F.x0,3)+' M':'–'}</b></div>`:'<p class="fine">점을 2개 이상 골라요.</p>'}
     </div>`;
   } else h+=`<p class="fine">무게·길이를 재지 않았어요. 색소 방울 결과로 등장 농도의 범위를 좁혀 보세요.</p>`;
-  if(d.ch&&R.phase===3)h+=`<h3>색소 방울 결과</h3><div class="tablewrap"><table><thead><tr><th>농도 (M)</th>${R.conts.filter(c=>c.r===0).map(c=>`<th>${fx(c.c,2)}</th>`).join('')}</tr></thead><tbody><tr><td>방울</td>${R.conts.filter(c=>c.r===0).map(c=>`<td>${c.drop}</td>`).join('')}</tr></tbody></table></div><p class="fine">‘뜸’에서 ‘가라앉음’으로 바뀌는 두 농도 사이에 등장 농도가 있어요. 무게법의 x절편과 같은 범위인지 비교해 보세요.</p>`;
+  if(d.ch&&R.phase===3)h+=`<h3>색소 방울 결과</h3><div class="tablewrap"><table><thead><tr><th>농도 (M)</th>${R.conts.filter(c=>c.r===0).map(c=>`<th>${fx(c.c,2)}</th>`).join('')}</tr></thead><tbody><tr><td>방울</td>${R.conts.filter(c=>c.r===0).map(c=>`<td>${c.drop}</td>`).join('')}</tr></tbody></table></div><p class="fine">‘뜸’에서 ‘가라앉음’으로 바뀌는 두 농도 사이에 등장 농도가 있다고 어림해요. 다만 ${dyeNote()} 그래서 어림한 등장 농도가 실제보다 높게 나올 수 있어요.${d.mass?' 무게법의 x절편과 같은 범위인지 비교해 보세요.':''}</p>`;
   const iv=d.solute==='nacl'?'1.86 (또는 2로 근사)':'1';
   h+=`<div class="fitbox calc"><h3>감자 조직의 수분 퍼텐셜 계산</h3>
     <p class="fine">등장 농도에서는 물의 알짜 이동이 없으니 감자 조직의 Ψ = 용액의 Ψ예요. 대기압에서 용액의 Ψp = 0이므로 Ψ = Ψs = −C·i·R·T (R = 0.00831 L·MPa/(mol·K), T = 섭씨온도 + 273, i = ${iv})</p>
     <div class="row"><label class="fine" for="cIn">등장 농도 C (M)</label><input type="text" id="cIn" value="${esc(A.cIn)}" inputmode="decimal">
     <label class="fine" for="tIn">온도 (℃)</label><input type="text" id="tIn" value="${esc(A.tIn)}" inputmode="decimal" placeholder="${has('thermo')?'':'짐작'}">
-    <label class="fine" for="pIn">Ψ (MPa)</label><input type="text" id="pIn" value="${esc(A.pIn)}" inputmode="decimal" placeholder="예: −0.5"></div>
+    <label class="fine" for="pIn">Ψ (MPa)</label><input type="text" id="pIn" value="${esc(A.pIn)}" inputmode="text" placeholder="예: −0.5"></div>
     <p class="msg" id="pmsg"></p></div>`;
   h+=`<h3>분석 질문</h3><ol class="qs">
     <li>그래프가 x축과 만나는 농도에서 감자 조각과 용액 사이에서는 무슨 일이 일어나고 있나요? 물 분자가 전혀 움직이지 않는 걸까요?</li>
@@ -701,7 +706,7 @@ function report(){
     `조각: ${SHAPES[d.shape].name}${d.shape==='cyl'?' '+d.len+' cm':d.peel==='on'?' (껍질 한 면)':''}, 용기당 ${d.pieces}개 × 농도당 ${d.reps}개 용기`,
     `통제: ${d.vol} mL, ${tName(d.time)}, ${d.cover==='wrap'?'랩 씌움':'열어 둠'}, ${BLOT[d.blot].name}`,
     `측정: ${[d.mass?`무게(${d.bal==='bal01'?'0.01':'0.1'} g, ${d.weigh==='each'?'조각마다':'묶음'})`:'',d.len_m?'길이(1 mm 자)':'',d.ch?`색소 방울(${d.dye} μL)`:''].filter(Boolean).join(', ')}`,
-    `가설: ${d.hypo||'-'}`];
+    `가설: ${(S.oldD||{}).hypo?'(앞 실험에서 쓴 글) ':''}${d.hypo||'-'}`];
   if(A&&A.kind){const sr=series(A.kind),F=fit(sr.filter((_,i)=>A.sel[i]));
     lines.push(`${A.kind==='mass'?'무게':'길이'} 변화율(%): `+sr.map(p=>`${fx(p.c,2)} M ${sgnf(p.m)}`).join(' / '));
     if(F)lines.push(`직선(${sr.filter((_,i)=>A.sel[i]).map(p=>fx(p.c,2)).join('·')} M): 기울기 ${fx(F.a,1)} %/M, x절편 ${fx(F.x0,3)} M, R² ${fx(F.r2,3)}`);}
@@ -716,7 +721,7 @@ function renderNotebook(){
   const picked=[...S.picked];
   let h=`<section><h3>준비물 <span class="fine mono">${picked.length}</span></h3>${picked.length?`<ul class="kit">${picked.map(id=>`<li>${esc(ITEMS[id].name)}</li>`).join('')}</ul>`:'<p class="fine">아직 고른 준비물이 없어요.</p>'}</section>`;
   const d=S.design;
-  if(d&&S.step>=1)h+=`<section><h3>설계 조건</h3><dl class="dl"><dt>용질</dt><dd>${d.solute==='sucrose'?'설탕':'소금'}</dd><dt>농도</dt><dd>${d.concs.length?d.concs.map(c=>fx(c,2)).join(', ')+' M':'–'}</dd><dt>조각</dt><dd>${SHAPES[d.shape].short}${d.shape==='cyl'?' '+d.len+' cm':''} × ${d.pieces}</dd><dt>반복</dt><dd>용기 ${d.reps}개/농도</dd><dt>부피</dt><dd>${d.vol} mL</dd><dt>시간</dt><dd>${tName(d.time)}</dd><dt>입구</dt><dd>${d.cover==='wrap'?'랩':'열어 둠'}</dd><dt>물기</dt><dd>${BLOT[d.blot].name}</dd><dt>측정</dt><dd>${[d.mass?'무게':'',d.len_m?'길이':'',d.ch?'색소 방울':''].filter(Boolean).join(', ')||'–'}</dd></dl>${d.hypo?`<p class="fine">가설: ${esc(d.hypo)}</p>`:''}</section>`;
+  if(d&&S.step>=1)h+=`<section><h3>설계 조건</h3><dl class="dl"><dt>용질</dt><dd>${d.solute==='sucrose'?'설탕':'소금'}</dd><dt>농도</dt><dd>${d.concs.length?d.concs.map(c=>fx(c,2)).join(', ')+' M':'–'}</dd><dt>조각</dt><dd>${SHAPES[d.shape].short}${d.shape==='cyl'?' '+d.len+' cm':''} × ${d.pieces}</dd><dt>반복</dt><dd>용기 ${d.reps}개/농도</dd><dt>부피</dt><dd>${d.vol} mL</dd><dt>시간</dt><dd>${tName(d.time)}</dd><dt>입구</dt><dd>${d.cover==='wrap'?'랩':'열어 둠'}</dd><dt>물기</dt><dd>${BLOT[d.blot].name}</dd><dt>측정</dt><dd>${[d.mass?'무게':'',d.len_m?'길이':'',d.ch?'색소 방울':''].filter(Boolean).join(', ')||'–'}</dd></dl>${d.hypo?`<p class="fine">가설: ${((S.step===1?d.old:S.oldD)||{}).hypo?'(앞 실험에서 쓴 글) ':''}${esc(d.hypo)}</p>`:''}</section>`;
   if(R&&R.phase>=3&&S.step>=2&&(d.mass||d.len_m)){const sr=series(d.mass?'mass':'len');h+=`<section><h3>측정값 요약 <span class="fine">${d.mass?'무게':'길이'} 변화율</span></h3><dl class="dl">${sr.map(p=>`<dt>${fx(p.c,2)} M</dt><dd>${sgnf(p.m)} %</dd>`).join('')}</dl>${has('thermo')?`<p class="fine mono">실험실 ${fx(R.Tread,1)} ℃</p>`:''}</section>`;}
   h+=`<section><h3>기록</h3>${S.log.length?`<ul class="entries">${S.log.slice(-40).map(e=>`<li class="${e.kind}"><time>${e.t}</time><div><span>${esc(e.text)}</span> <small>· ${esc(e.where)}</small></div></li>`).join('')}</ul>`:`<p class="fine">실험하면서 생긴 일과 메모가 시간순으로 남아요.</p>`}</section>`;
   $('#nbdyn').innerHTML=h;

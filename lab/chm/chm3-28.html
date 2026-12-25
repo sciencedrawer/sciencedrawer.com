@@ -252,6 +252,8 @@ const I={
  bur:'<svg class="ico" viewBox="0 0 48 48"><path d="M21 3h6v34h-6z"/><path class="f" d="M22 10h4v26h-4z"/><path d="M24 37v4M20 40h8"/></svg>',
  therm:'<svg class="ico" viewBox="0 0 48 48"><path d="M22 6a2 2 0 0 1 4 0v28a5 5 0 1 1-4 0z"/><circle class="p" cx="24" cy="38" r="3"/></svg>',
  strip:'<svg class="ico" viewBox="0 0 48 48"><rect x="10" y="8" width="10" height="32" rx="1" fill="#E2828F" stroke="var(--ink)"/><rect x="28" y="8" width="10" height="32" rx="1" fill="#7D95D6" stroke="var(--ink)"/></svg>',
+ goggles:'<svg class="ico" viewBox="0 0 48 48"><path d="M5 20c0-4 4-6 8-6h22c4 0 8 2 8 6v6c0 4-3 6-7 6h-6l-3-4h-6l-3 4h-6c-4 0-7-2-7-6z"/><path class="f" d="M9 20h11v7H9zM28 20h11v7H28z"/></svg>',
+ gloves:'<svg class="ico" viewBox="0 0 48 48"><path d="M16 44V24l-4-6v-6l3-1 3 6V8h3v10V6h3v12V7h3v11l2-8h3l-2 14v20z"/></svg>',
  bottle:(t,cls)=>`<svg class="ico" viewBox="0 0 48 48"><path d="M18 6h12v6l4 6v24H14V18l4-6z"/><path class="${cls||'f'}" d="M15 26h18v15H15z"/><rect class="lab" x="15.5" y="19" width="17" height="9"/><text class="lt" x="24" y="25.5" text-anchor="middle">${t}</text></svg>`
 };
 const ITEMS=[
@@ -268,6 +270,8 @@ const ITEMS=[
  {id:'hot',cat:'t',name:'가열판',sub:'물 끓이기',ico:I.hot},
  {id:'bur',cat:'t',name:'뷰렛',sub:'스탠드 포함',ico:I.bur},
  {id:'therm',cat:'t',name:'온도계',sub:'0.1 ℃',ico:I.therm},
+ {id:'goggles',cat:'t',name:'보안경',sub:'눈 보호',ico:I.goggles},
+ {id:'gloves',cat:'t',name:'실험용 장갑',sub:'니트릴',ico:I.gloves},
  {id:'water',cat:'c',name:'증류수',sub:'2 L, 뚜껑 없이 둔 것',ico:I.bottle('H₂O')},
  {id:'hac',cat:'c',name:'아세트산 0.10 M',sub:'CH₃COOH 수용액',ico:I.bottle('CH₃COOH')},
  {id:'naac',cat:'c',name:'아세트산 나트륨 0.10 M',sub:'CH₃COONa 수용액',ico:I.bottle('CH₃COONa')},
@@ -293,7 +297,7 @@ const RATIOS=[[9,1],[7,3],[5,5],[3,7],[1,9]];
 const SIDE={hcl:'염산',naoh:'수산화 나트륨'};
 const SIDEF={hcl:'HCl',naoh:'NaOH'};
 const CONT={plate:'웰 플레이트 한 칸',b50:'비커 50 mL',b100:'비커 100 mL'};
-const VOLS={plate:[10],b50:[10,25],b100:[25,50]};
+const VOLS={plate:[5],b50:[10,25],b100:[25,50]};
 const CAL={none:'보정 안 함',two:'2점 보정(pH 7 · 4)',three:'3점 보정(pH 4 · 7 · 10)'};
 function lab(sid){if(sid==='bA'||sid==='bB'){const b=S.d.buf[sid];return `${SMP[sid].nm} (산:염 ${b.a}:${b.b}${b.dil?', 10배 묽힘':''})`;}return SMP[sid].nm;}
 function shortLab(sid){if(sid==='bA'||sid==='bB'){const b=S.d.buf[sid];return `${sid==='bA'?'완충 A':'완충 B'} ${b.a}:${b.b}${b.dil?' 묽힘':''}`;}return {wo:'증류수',wb:'끓인 물',nacl:'NaCl',hac:'아세트산',naac:'아세트산 Na'}[sid];}
@@ -328,6 +332,9 @@ function prepCheck(){
  if(has('therm'))note('온도계는 실온 기록용으로만 쓰여요. 온도는 이번에 바꾸지 않아요.');
  if(has('lit'))note('리트머스 종이는 산성인지 염기성인지만 알려 줘서 pH가 얼마나 변했는지 알 수 없어요.');
  if(has('php'))note('페놀프탈레인은 pH 8 근처 아래에서는 무색이라 산 쪽으로 움직이는 변화를 볼 수 없어요.');
+ if(has('naoh')&&!(has('goggles')&&has('gloves')))block('1.0 M 수산화 나트륨은 눈과 피부를 심하게 상하게 해요. 기구 선반에서 보안경과 실험용 장갑을 모두 골라요.');
+ else if(has('hcl')&&!(has('goggles')&&has('gloves')))note('안전 · 1.0 M 염산은 눈과 피부를 자극해요. 보안경과 실험용 장갑을 함께 골라요.');
+ if(has('hot')&&has('php'))note('안전 · 페놀프탈레인 용액에는 에탄올이 들어 있어 불이 잘 붙어요. 가열판이나 불 가까이에 두지 않아요.');
  return {ok,n};
 }
 function setSteps(){document.querySelectorAll('#steps li').forEach((li,i)=>{li.className=i===S.step?'on':(i<S.step?'done':'');});$('#navBack').disabled=S.step===0;$('#navBack').textContent='← 이전 단계';$('#navBack').dataset.arm='';}
@@ -432,6 +439,7 @@ function bindDesign(){
  if(d.meth==='meter'&&d.rinse==='no')n.push(['note','전극을 헹구지 않으면 앞 용액이 조금씩 다음 용액에 섞여요. 특히 완충 작용이 없는 물에서는 작은 양도 결과를 바꿀 수 있어요.']);
  if(d.stir==='no')n.push(['note','젓지 않으면 떨어뜨린 방울 근처만 진해져서 읽는 값이 들쭉날쭉할 수 있어요.']);
  if(d.cont==='b50'&&d.vol===10&&d.meth==='meter')n.push(['note','10 mL는 50 mL 비커 바닥에 얕게 깔려서 전극 끝이 겨우 잠겨요.']);
+ if(d.cont==='plate')n.push(['note',`한 칸에 10 mL까지라 넣는 산·염기 자리를 남겨 용액은 5 mL만 담아요.${d.meth==='meter'?' 얕게 깔려서 전극 끝이 겨우 잠겨요.':''}`]);
  if(d.vol>=50&&d.max<=10)n.push(['note','50 mL에 10방울만 넣으면 변화가 작아 한계를 못 볼 수 있어요.']);
  if(d.meth==='uni')n.push(['note','만능 지시약은 정수 단위라 pH 1만큼 변하는 순간을 정확히 잡기 어려워요.']);
  if(d.reps===1)n.push(['note','반복하지 않으면 차이가 우연인지 가리기 어려워요.']);
@@ -449,6 +457,7 @@ function startRun(){
   else{sess.off=gauss(0.015);sess.slope=1+gauss(0.005);}}
  if(d.add==='drop'&&d.dcal==='yes'){let v=0;for(let i=0;i<40;i++)v+=sess.dropV*(1+gauss(0.07));sess.dcalV=Math.round((v+gauss(0.05))*10)/10;}
  S.r={plan:plan(),ports:[],busy:false,obs:'',sess,live:null};
+ Object.assign(S.a,{hh:'',hhSel:'',hhOk:null,rev:false,c:{}});
  log(`설계 확정 · ${d.samples.map(shortLab).join(', ')} · ${d.sides.map(s=>SIDEF[s]).join('·')} · ${d.step}${d.add==='drop'?'방울':'번'}씩 ${d.max}까지 · ${d.vol} mL · 반복 ${d.reps}번`);
  if(sess.dcalV!=null)log(`스포이트 40방울 = ${fx(sess.dcalV,1)} mL → 한 방울 약 ${fx(sess.dcalV/40,3)} mL`);
  go(2);
@@ -466,9 +475,8 @@ function baseConc(sid,s,noisy){
   z.A=(va*0.1*st.hac+vb*0.1*st.naac)/(va+vb)*dil;z.Na=vb*0.1*st.naac/(va+vb)*dil;}
  return z;
 }
-function readOf(pH,prevTrue,shallow){
- const d=S.d,s=S.r.sess;let v=pH;
- if(d.stir==='no'&&prevTrue!=null)v+=(pH-prevTrue)*rnd(0.15,0.7)+gauss(0.05);
+function readOf(v,shallow){
+ const d=S.d,s=S.r.sess;
  if(d.meth==='uni')return Math.max(1,Math.min(13,Math.round(v+gauss(0.35))));
  let m=7+(v-7)*s.slope+s.off;if(s.hiSlope&&v>7)m=7+(v-7)*s.hiSlope+s.off;
  m+=gauss(0.012);if(shallow)m+=gauss(0.08);
@@ -481,22 +489,24 @@ function startPortion(){
  const mol={Na:z.Na*V,Cl:z.Cl*V,A:z.A*V,T:z.T*V};let Vt=V;const notes=[];
  const prev=r.ports[r.ports.length-1];
  if(prev&&d.meth==='meter'&&d.rinse==='no'){const c=rnd(0.05,0.15);for(const k in mol)mol[k]+=prev.mol[k]*c/prev.V;Vt+=c;notes.push('앞 용액이 전극에 묻어 들어감');}
- const shallow=d.meth==='meter'&&d.cont==='b50'&&d.vol===10;
+ const shallow=d.meth==='meter'&&(d.cont==='plate'||d.cont==='b50'&&d.vol===10);
  if(shallow)notes.push('전극이 겨우 잠김');
  const port={...p,mol,V:Vt,drops:0,pts:[],tru:[],notes,shallow,done:false};
- const pH=solve(conc(mol,Vt));port.tru.push(pH);port.pts.push([0,readOf(pH,null,shallow)]);
+ const pH=solve(conc(mol,Vt));port.tru.push(pH);port.pts.push([0,readOf(pH,shallow)]);
  r.ports.push(port);return port;
 }
 function stepPortion(port){
- const d=S.d,s=S.r.sess;
+ const d=S.d,s=S.r.sess,k=port.side==='hcl'?'Cl':'Na',m0=port.mol[k],V0=port.V;
  for(let i=0;i<d.step;i++){
   const vol=d.add==='mpip'?0.05*(1+gauss(0.01)):s.dropV*(1+gauss(0.07));
   const mm=vol*1.0*s.titr[port.side];
-  if(port.side==='hcl')port.mol.Cl+=mm;else port.mol.Na+=mm;
+  port.mol[k]+=mm;
   port.V+=vol;port.drops++;
  }
  const pH=solve(conc(port.mol,port.V));
- port.pts.push([port.drops,readOf(pH,port.tru[port.tru.length-1],port.shallow)]);port.tru.push(pH);
+ /* 젓지 않으면 전극 근처에 방금 넣은 산 · 염기가 더 많이 남아 있다(넣은 양의 1.15~1.7배로 계산) */
+ let near=pH;if(d.stir==='no'){const f=rnd(0.15,0.7);near=solve(conc({...port.mol,[k]:port.mol[k]+(port.mol[k]-m0)*f},port.V+(port.V-V0)*f))+gauss(0.05);}
+ port.pts.push([port.drops,readOf(near,port.shallow)]);port.tru.push(pH);
  if(port.drops>=d.max){port.done=true;if(d.stir==='no')port.notes.push('젓지 않아 값이 흔들림');}
 }
 const curPort=()=>{const r=S.r,p=r.ports[r.ports.length-1];return p&&!p.done?p:null;};
@@ -546,7 +556,7 @@ function viewRun(){
   return `<tr class="${on?'cur':''}"><td>${i+1}</td><td class="l">${esc(shortLab(p.sid))}</td><td class="l">${SIDEF[p.side]}</td><td>${d.reps>1?p.rep:''}</td><td class="mono">${v(0)}</td><td class="mono">${pt&&pt.pts.length>1?v(1):''}</td><td class="mono">${pt?(pt.done?v(pt.pts.length-1):''):''}</td><td class="l fine">${pt?esc(pt.notes.join(', ')):''}</td></tr>`;}).join('');
  const stepLabel=cur?`${d.step}${unit()} 넣고 읽기`:(next?`${r.ports.length+1}번째 용액 덜고 처음 값 읽기`:'');
  return `<section class="panel"><div class="row" style="justify-content:space-between"><h2>실험</h2><span class="fine">용액 ${r.ports.filter(p=>p.done).length}/${r.plan.length} 완료</span></div>
- <p class="safety">보안경과 장갑을 써요. 1.0 M 염산과 1.0 M 수산화 나트륨은 피부와 눈을 상하게 해요. 특히 수산화 나트륨이 눈에 튀면 바로 흐르는 물로 오래 씻고 선생님께 알려요. 스포이트는 용액 위에서 수직으로 들고, 용액에 닿지 않게 떨어뜨려요.</p>
+ <p class="safety">보안경과 장갑을 껴요. 1.0 M ${d.sides.map(s=>SIDE[s]).join('과 1.0 M ')}은 피부와 눈을 상하게 해요. 묻으면 곧바로 선생님께 알리고, 묻은 옷과 장갑을 벗고 흐르는 물로 15분 이상 씻은 뒤 병원에 가요. 피부에서 중화하지 않아요. 눈에 들어가면 흐르는 물로 15분 이상 씻고 바로 병원에 가요. ${d.add==='drop'?'스포이트는':'마이크로피펫은'} 용액 위에서 수직으로 들고, 용액에 닿지 않게 떨어뜨려요. 쓴 용액에는 산이나 염기가 남아 있으니 선생님과 함께 중화한 뒤 키트 안내에 따라 버려요.${d.samples.includes('wb')?' 물을 끓일 때는 데지 않게 조심하고, 가열판은 끈 뒤에도 뜨거우니 식을 때까지 만지지 않아요. 데면 바로 흐르는 시원한 물로 20분 동안 식히고 선생님께 알려요.':''}</p>
  ${r.sess.dcalV!=null?`<p class="calib">눈금 실린더에 스포이트로 40방울을 모았더니 <span class="mono">${fx(r.sess.dcalV,1)} mL</span>였어요. 한 방울은 약 <span class="mono">${fx(r.sess.dcalV/40,3)} mL</span>예요.</p>`:''}
  <div class="benchwrap"><div class="bench">${benchSVG()}</div>
  <div class="side"><div class="readout"><span class="fine">${isM?'pH 미터':'만능 지시약'}</span><span class="lcd">${esc(lt)}</span>${!isM&&last?`<span class="sw" style="background:${liquidColor(last)};width:22px;height:22px"></span>`:''}</div>
@@ -653,7 +663,7 @@ function viewAna(){
   <li>스포이트를 쓴다면 먼저 눈금 실린더에 40방울쯤 모아 한 방울의 부피를 재 두세요. 그래야 방울 수를 넣은 양(mmol/L)으로 바꿀 수 있어요.</li>
   <li>pH 미터는 쓰기 전에 표준 완충 용액으로 보정하고, 용액을 바꿀 때마다 전극을 증류수로 헹궈요. 방울을 넣은 뒤에는 저은 다음 읽어요.</li>
   <li>증류수를 비교 기준으로 꼭 함께 재요. 완충 용액을 두 개 만든다면 비율과 농도 가운데 한 가지만 다르게 해요.</li>
-  <li class="note">이 실험은 안전성 검토 대상이에요(1.0 M 염산·수산화 나트륨 사용). 키트 구성은 원장 검토 후 확정돼요. 보안경과 장갑을 쓰고, 쓴 용액의 폐기는 키트 안내를 따라요.</li>
+  <li class="note">이 실험은 1.0 M 염산과 수산화 나트륨을 써요. 보안경과 장갑을 끼고, 묻으면 바로 흐르는 물로 15분 이상 씻고 병원에 가요. 쓴 용액은 선생님과 함께 중화한 뒤 키트 안내에 따라 버려요.</li>
  </ul></section>
  <section class="panel"><h3>실험 보고서 요약</h3><pre class="report">${esc(report(C,startOf))}</pre><div class="row end"><button class="btn ghost" id="bCopy">복사하기</button></div></section>`;
 }
@@ -688,9 +698,10 @@ function bindAna(){
  document.querySelectorAll('[data-hh]').forEach(b=>b.onclick=()=>{a.hhSel=b.dataset.hh;a.hh='';a.hhOk=null;render();});
  document.querySelectorAll('textarea[data-q]').forEach(t=>t.oninput=()=>a[t.dataset.q]=t.value);
  document.querySelectorAll('[data-c]').forEach(c=>c.onchange=()=>{a.c[c.dataset.c]=c.checked;});
+ const hi=$('#hh');if(hi)hi.oninput=()=>{a.hh=hi.value;if(a.hhOk!==null){a.hhOk=null;hi.className='';const m=hi.closest('section').querySelector('.msg');m.className='msg';m.textContent='';}};
  const b=$('#bHH');if(b)b.onclick=()=>{
   const sids=['bA','bB'].filter(x=>S.d.samples.includes(x));const sel=sids.includes(a.hhSel)?a.hhSel:sids[0];const bf=S.d.buf[sel];
-  a.hhSel=sel;a.hh=$('#hh').value;const v=parseFloat(String(a.hh).replace(',','.'));const p=PKA+Math.log10(bf.b/bf.a);
+  a.hhSel=sel;a.hh=$('#hh').value;const v=parseFloat(String(a.hh).replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.'));const p=PKA+Math.log10(bf.b/bf.a);
   a.hhOk=isFinite(v)&&Math.abs(v-p)<=0.03;log(`${shortLab(sel)} 처음 pH 예측 ${a.hh} · ${a.hhOk?'맞음':'다시'}`);render();renderNotebook();};
  $('#bReveal').onclick=()=>{a.rev=!a.rev;if(a.rev)log('숨겨진 값 확인');render();renderNotebook();};
  $('#bCopy').onclick=()=>{const t=$('pre.report').textContent;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{$('#bCopy').textContent='복사했어요';},()=>{$('#bCopy').textContent='직접 선택해 복사해요';});};

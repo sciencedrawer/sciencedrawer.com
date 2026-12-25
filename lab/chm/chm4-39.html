@@ -228,7 +228,7 @@ const gauss=s=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();re
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 const fx=(x,n)=>Number(x).toFixed(n);
 const r2=x=>Math.round(x*100)/100;
-const parseNum=s=>Number(String(s).trim().replace(/\s/g,'').replace('−','-').replace(',','.'));
+const parseNum=s=>Number(String(s).trim().replace(/\s/g,'').replace('−','-').replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.'));
 
 /* ── 모형 값 ──
    반응 플라스크: 탄화수소 1.00 mL + 브로민 용액 5.00 mL(사이클로헥세인에 녹임). 단위는 mmol·mL·M(=mmol/mL).
@@ -376,6 +376,7 @@ function prepCheck(){
  n.push(['note','브로민 용액과 톨루엔은 실험실 전용·키트 미포함이에요.']);
  if(has('lugol')&&!has('ki'))n.push(['note','루골 용액에는 아이오딘화 칼륨과 함께 I₂가 이미 녹아 있어요. 남은 브로민을 세는 데 써도 될지 생각해 보세요.']);
  if(has('dcm'))n.push(['note','다이클로로메테인도 실험실 전용·키트 미포함이에요.']);
+ if(has('chcl3')||has('dcm'))n.push(['note',`${[has('chcl3')?'클로로폼':'',has('dcm')?'다이클로로메테인':''].filter(Boolean).join('과 ')}은 증기를 들이마시면 어지럽고, 암을 일으킬 수 있다고 의심돼요. 흄후드 안에서만 열어요. 장갑에 묻으면 금방 스며드니 바로 벗고 새 장갑을 껴요.`]);
  if(has('alcl3'))n.push(['note','무수 염화 알루미늄은 물과 만나면 열을 내며 HCl 연기를 내요. 시험관이 완전히 말라 있어야 하고, 흄후드에서 다뤄요.']);
  if(has('cond'))n.push(['','전기 전도도 측정기: 탄화수소와 브로민 용액은 전기가 거의 통하지 않아요. 이번 실험에서 쓸 곳이 있을지 생각해 보세요.']);
  if(!has('timer'))n.push(['note','초시계가 없으면 반응 시간을 정확히 맞출 수 없어요. 시간이 ±20 % 흔들려요.']);
@@ -507,12 +508,12 @@ function simRun(hc,light,fe,tmin){
   let V=2*(n+(d.quench==='lugol'?0.079:0))/C_THIO;
   if(d.starch==='start')V+=0.15+Math.abs(gauss(0.06));
   V+=gauss(d.starch==='none'?0.12:0.03);
-  const v0=r2(rnd(0.3,1.6)),v1=r2(v0+Math.max(0,V)+gauss(0.01));
+  const v0=r2(rnd(0.3,1.6)),v1=Math.max(v0,r2(v0+Math.max(0,V)+gauss(0.01)));
   run.thio={v0,v1};
  }
  if(canHBr()){
   const V=trapAcid/C_NAOH+0.02+gauss(0.03);
-  const v0=r2(rnd(0.2,1.4)),v1=r2(v0+Math.max(0,V)+gauss(0.01));
+  const v0=r2(rnd(0.2,1.4)),v1=Math.max(v0,r2(v0+Math.max(0,V)+gauss(0.01)));
   run.naoh={v0,v1};
  }
  return run;
@@ -571,11 +572,13 @@ function viewRun(){
   out.push(`<section class="panel"><h2>3. 실험 · 브로민 반응</h2>
   <p>플라스크에 탄화수소 1.00 mL를 넣고, 흄후드 안에서 브로민 용액 5 mL를 더한 뒤 마개를 닫아요. 정한 조건에서 정한 시간 동안 둔 다음 측정해요. '없음(바탕)'은 탄화수소 없이 브로민 용액만 같은 조건에 두는 거예요.</p>
   <div class="safety">브로민 증기와 HBr은 눈·코·폐를 다치게 해요. 실제 실험은 흄후드 안에서 보안경·장갑을 끼고 해요. 브로민 용액과 톨루엔은 실험실 전용이에요.</div>
+  <div class="safety">브로민 용액이 피부에 묻으면 곧바로 선생님께 알리고, 묻은 옷과 장갑을 벗고 흐르는 물로 15분 이상 씻은 뒤 병원에 가요. 피부에 다른 약품을 발라 없애려고 하지 않아요. 눈에 들어가면 흐르는 물로 15분 이상 씻고 바로 병원에 가요. 증기를 마셔 기침이 나거나 숨쉬기 힘들면 바로 맑은 공기가 있는 곳으로 나가 선생님께 알려요.</div>
   <div class="field"><h3>탄화수소</h3><div class="chips">${hcs.map(v=>chip('hc',v,HC[v].name+(v!=='none'?`<span class="left">${fx(x.left[v],2)} mL</span>`:''),r.hc===v,v!=='none'&&x.left[v]<1)).join('')}</div></div>
   <div class="field"><h3>빛</h3><div class="chips">${['dark','room','bright'].map(v=>chip('light',v,LIGHT[v],r.light===v,!lightAv().includes(v))).join('')}</div></div>
   <div class="field"><h3>철 가루</h3><div class="chips">${[0,5,20].map(v=>chip('fe',v,FEL[v],r.fe===v,v&&!has('fe'))).join('')}</div></div>
   <div class="field"><h3>반응 시간</h3><div class="chips">${TIMES.map(v=>chip('t',v,v+'분',r.t===v,false,true)).join('')}</div></div>
   <div class="row"><span class="fine">브로민 용액 남은 양 <span class="mono">${fx(x.left.br,0)} mL</span> · 반응 ${x.runs.length}번</span></div>
+  ${r.hc==='to'?'<div class="safety">톨루엔과 브로민이 반응하면 벤질 브로마이드나 브로모톨루엔이 생길 수 있어요. 벤질 브로마이드는 눈물이 나게 하고 눈·코·피부를 심하게 자극해요. 플라스크와 흡수병은 흄후드 밖으로 꺼내지 않고, 냄새를 맡지 않아요.</div>':''}
   <div class="row end"><button class="btn accent" id="doRun" ${x.left.br<5||(r.hc!=='none'&&x.left[r.hc]<1)?'disabled':''}>반응시키고 측정하기</button></div>
   ${r.last?lastRunBox(x.runs[r.last-1]):''}
   ${x.runs.length?`<div class="sub"><h3>반응 기록</h3><div class="tablewrap">${runTable(false)}</div></div>`:''}
@@ -584,7 +587,7 @@ function viewRun(){
  if(U.has('mn')){
   out.push(`<section class="panel"><h2>${U.has('br')?'과망가니즈산 칼륨 시험':'3. 실험 · 과망가니즈산 칼륨 시험'}</h2>
   <p class="fine">${d.mnTemp==='hot'?'80 °C 물중탕':'실온'} · ${SHAKE[d.mnShake]} · ${d.mnWait}분</p>
-  ${d.mnTemp==='hot'?'<div class="safety">물중탕은 핫플레이트로만 데워요. 탄화수소 증기에 불이 붙을 수 있으니 불꽃을 가까이 두지 않아요.</div>':''}
+  <div class="safety">${d.mnTemp==='hot'?`물중탕은 핫플레이트로만 데워요. 80 °C는 사이클로헥세인이 끓기(81 °C) 바로 전이라 증기가 많이 나와요. ${has('hood')?'흄후드 안에서':'환기가 잘되는 곳에서'} 데우고, 시험관 입구를 사람 쪽으로 향하지 않아요. `:''}탄화수소 증기에 불이 붙을 수 있으니 불꽃을 가까이 두지 않아요. 다 쓴 용액은 싱크대에 버리지 않아요. 유기층은 유기 폐액통에, 과망가니즈산 칼륨 수용액은 다른 통에 따로 모아요.</div>
   <div class="chips">${['ce','to','cy'].map(v=>chip('mnHc',v,HC[v].name,r.mnHc===v)).join('')}</div>
   <div class="row end"><button class="btn" id="doMn">시험관에 넣고 지켜보기</button></div>
   ${x.mn.length?`<div class="tablewrap"><table><thead><tr><th class="l">시료</th><th class="l">조건</th><th class="l">관찰</th></tr></thead><tbody>${x.mn.map(m=>`<tr><td class="l">${HC[m.hc]?HC[m.hc].name:'대조(물)'}</td><td class="l nw">${m.temp==='hot'?'80 °C':'실온'} · ${m.wait}분</td><td class="l">${esc(m.txt)}</td></tr>`).join('')}</tbody></table></div>`:''}
@@ -593,7 +596,7 @@ function viewRun(){
  if(U.has('fc')){
   out.push(`<section class="panel"><h2>프리델–크래프츠 정색 시험</h2>
   <p class="fine">${d.fcSolv==='dcm'?'다이클로로메테인':'클로로폼'} · ${d.fcDry==='oven'?'말린 시험관':'헹궈 둔 시험관'} · ${d.fcAdd==='wall'?'벽을 따라':'가루 위에 바로'}</p>
-  <div class="safety">AlCl₃는 물·피부의 수분과 반응해 HCl을 내요. 흄후드에서 보안경·장갑을 끼고, 할로젠 용매 폐액은 따로 모아요.</div>
+  <div class="safety">AlCl₃는 물·피부의 수분과 반응해 HCl을 내요. 흄후드에서 보안경·장갑을 끼고 해요. ${d.fcSolv==='dcm'?'다이클로로메테인':'클로로폼'}은 증기를 들이마시면 어지럽고, 암을 일으킬 수 있다고 의심돼요. 흄후드 밖에서 열지 않고, 장갑에 묻으면 금방 스며드니 바로 벗고 새 장갑을 껴요. 남은 용액은 싱크대에 버리지 않고 할로젠 유기 폐액통에 따로 모아요.</div>
   <div class="chips">${Object.keys(FCS).map(v=>chip('fcS',v,FCS[v],r.fcS===v,['nap','ant','phe'].includes(v)&&!has('arsol'))).join('')}</div>
   <div class="row end"><button class="btn" id="doFc">AlCl₃ 시험관에 흘려 넣기</button></div>
   ${x.fc.length?`<div class="tubes">${x.fc.map(q=>`<figure><svg class="tube" viewBox="0 0 34 120"><path class="glass" d="M8 4v96a9 9 0 0 0 18 0V4"/>${q.c?`<path d="M8.8 70h16.4v30a8.2 8.2 0 0 1-16.4 0z" fill="${q.c}" opacity="${q.a}"/>`:''}<path d="M9 92h16" stroke="var(--rule)" stroke-width="5" opacity=".7"/></svg><figcaption>${FCS[q.s]}</figcaption></figure>`).join('')}</div>
@@ -614,6 +617,8 @@ function lastRunBox(run){
  return `<div class="res"><h3>반응 ${run.id} · ${HC[run.hc].name} · ${LSH[run.light]} · 철 ${run.fe?run.fe+' mg':'없음'} · ${run.t}분</h3>
  <div class="row" style="align-items:flex-start;flex-wrap:nowrap">${flaskSvg(run)}<p class="obs" style="flex:1">${esc(runObs(run))}</p></div>
  ${rows.length?`<div class="tablewrap"><table style="min-width:320px"><thead><tr><th class="l">적정</th><th>처음 눈금(mL)</th><th>나중 눈금(mL)</th></tr></thead><tbody>${rows.join('')}</tbody></table></div><p class="fine">눈금은 직접 읽은 값이에요. 쓴 부피는 나중 눈금에서 처음 눈금을 빼요.</p>`:''}
+ <p class="safety">반응이 끝난 용액은 싱크대에 버리지 않아요. 브로민 색이 남아 있으면 싸이오황산 나트륨 용액을 색이 없어질 때까지 넣고, 유기층은 할로젠 유기 폐액통에 모아요.</p>
+ ${S.d.uses.has('ag')&&!run.ag?`<p class="safety">생성물은 흄후드 안에서 덜어요. 질산 은 용액은 눈에 들어가면 크게 다치고, 피부와 옷을 검게 물들여요.${S.d.agWash==='bicarb'?' 탄산수소 나트륨이 산과 만나면 이산화 탄소가 나와 분별 깔때기 속 압력이 올라가요. 마개를 연 채로 살살 돌려 거품이 줄어든 뒤에 마개를 닫고, 흔들 때는 콕을 사람이 없는 쪽으로 열어 기체를 자주 빼요.':''}</p>`:''}
  ${S.d.uses.has('ag')?`<div class="row">${run.ag?`<p class="obs" style="flex:1">질산 은 시험(${run.ag.wash==='none'?'씻지 않음':run.ag.wash==='water'?'물로 씻음':'NaHCO₃로 씻음'}): ${esc(run.ag.txt)}</p>`:`<button class="btn ghost sm" data-ag="${run.id}">이 생성물로 질산 은 시험</button>`}</div>`:''}
  </div>`;
 }
@@ -651,10 +656,13 @@ function n0Of(){
  if(a.basis==='blank'){const b=blanks('dark',null);if(b.length)return b.reduce((s,q)=>s+C_THIO*vUsed(q.thio)/2,0)/b.length;}
  return C_LABEL*vNom;
 }
+/* 시료가 브로민을 먼저 써 버리는 반응은 바탕의 소비를 그대로 빼면 안 됨 */
+const noSub=rn=>rn.hc==='ce'||(rn.hc==='to'&&rn.light!=='dark');
 function calcRow(rn){
  const nRem=rn.thio?C_THIO*vUsed(rn.thio)/2:null;
  const nH=rn.naoh?C_NAOH*vUsed(rn.naoh):null;
  let cons=nRem!=null?n0Of()-nRem:null,h=nH;
+ if(S.a.sub&&noSub(rn))return {nRem,nH,cons:null,h:null,R:null,nosub:true};
  if(S.a.sub&&rn.hc!=='none'){const b=blanks(rn.light,rn.t)[0];
   if(b){const bc=n0Of()-C_THIO*vUsed(b.thio)/2;if(cons!=null)cons-=bc;if(h!=null&&b.naoh)h-=C_NAOH*vUsed(b.naoh);}else return {nRem,nH,cons:null,h:null,R:null,nob:true};}
  const R=cons!=null&&h!=null&&cons>0.02?h/cons:null;
@@ -662,13 +670,13 @@ function calcRow(rn){
 }
 function anaTable(){
  const x=S.x;
- return `<table><thead><tr><th class="l">#</th><th class="l">조건</th><th>남은 Br₂(mmol)</th><th>없어진 Br₂(mmol)</th><th>HBr(mmol)</th><th>R = HBr/없어진 Br₂</th><th class="l">질산 은</th></tr></thead><tbody>${x.runs.map(rn=>{const c=calcRow(rn);return `<tr><td class="l mono">${rn.id}</td><td class="l">${HC[rn.hc].name} · ${LSH[rn.light]}${rn.fe?' · 철 '+rn.fe+' mg':''} · ${rn.t}분</td><td class="mono">${c.nRem!=null?fx(c.nRem,4):'–'}</td><td class="mono">${c.nob?'<span class="flag">바탕 없음</span>':c.cons!=null?fx(c.cons,4):'–'}</td><td class="mono">${c.nob?'–':c.h!=null?fx(c.h,4):'–'}</td><td class="mono">${c.R!=null?fx(c.R,2):'–'}</td><td class="l">${rn.ag?esc(rn.ag.txt):'–'}</td></tr>`;}).join('')}</tbody></table>`;
+ return `<table><thead><tr><th class="l">#</th><th class="l">조건</th><th>남은 Br₂(mmol)</th><th>없어진 Br₂(mmol)</th><th>HBr(mmol)</th><th>R = HBr/없어진 Br₂</th><th class="l">질산 은</th></tr></thead><tbody>${x.runs.map(rn=>{const c=calcRow(rn);return `<tr><td class="l mono">${rn.id}</td><td class="l">${HC[rn.hc].name} · ${LSH[rn.light]}${rn.fe?' · 철 '+rn.fe+' mg':''} · ${rn.t}분</td><td class="mono">${c.nRem!=null?fx(c.nRem,4):'–'}</td><td class="mono">${c.nosub?'<span class="flag">뺄 수 없음</span>':c.nob?'<span class="flag">바탕 없음</span>':c.cons!=null?fx(c.cons,4):'–'}</td><td class="mono">${c.nob?'–':c.h!=null?fx(c.h,4):'–'}</td><td class="mono">${c.R!=null?fx(c.R,2):'–'}</td><td class="l">${rn.ag?esc(rn.ag.txt):'–'}</td></tr>`;}).join('')}</tbody></table>`;
 }
 function rChart(){
  const rows=S.x.runs.map(rn=>({rn,c:calcRow(rn)})).filter(o=>o.c.R!=null);
  if(!rows.length)return '<p class="fine">없어진 브로민이 0.02 mmol보다 많고 두 적정값이 모두 있는 반응이 생기면 R 그래프가 그려져요.</p>';
  const W=640,H=40+rows.length*34,L=210,Rr=W-30,sx=v=>L+(clamp(v,-0.2,1.4)+0.2)/1.6*(Rr-L);
- const bars=rows.map((o,i)=>{const y=30+i*34,v=o.c.R;return `<text x="${L-8}" y="${y+16}" text-anchor="end" font-size="12" fill="var(--ink)">${o.rn.id}. ${HC[o.rn.hc].name} · ${LSH[o.rn.light]}${o.rn.fe?' · Fe':''} · ${o.rn.t}분</text><rect x="${Math.min(sx(0),sx(v))}" y="${y+4}" width="${Math.abs(sx(v)-sx(0))}" height="18" fill="var(--accent)" opacity=".85"/><text x="${sx(v)+6}" y="${y+17}" font-size="12" font-family="var(--f-mono)" fill="var(--ink)">${fx(v,2)}</text>`;}).join('');
+ const bars=rows.map((o,i)=>{const y=30+i*34,v=o.c.R;return `<text x="${L-8}" y="${y+16}" text-anchor="end" font-size="12" fill="var(--ink)">${o.rn.id}. ${HC[o.rn.hc].name} · ${LSH[o.rn.light]}${o.rn.fe?' · Fe':''} · ${o.rn.t}분</text><rect x="${Math.min(sx(0),sx(v))}" y="${y+4}" width="${Math.abs(sx(v)-sx(0))}" height="18" fill="var(--accent)" opacity=".85"/>${v>1.25?`<text x="${sx(v)-6}" y="${y+17}" text-anchor="end" font-size="12" font-family="var(--f-mono)" fill="var(--on-accent)">${fx(v,2)}${v>1.4?' 눈금 밖 ▶':''}</text>`:`<text x="${Math.max(sx(0),sx(v))+6}" y="${y+17}" font-size="12" font-family="var(--f-mono)" fill="var(--ink)">${v<-0.2?'◀ 눈금 밖 ':''}${fx(v,2)}</text>`}`;}).join('');
  return `<div class="curve"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="반응별 R 막대그래프"><line x1="${sx(0)}" x2="${sx(0)}" y1="20" y2="${H-6}" stroke="var(--ink)"/><line x1="${sx(1)}" x2="${sx(1)}" y1="20" y2="${H-6}" stroke="var(--s2)" stroke-dasharray="4 3"/><text x="${sx(0)}" y="14" text-anchor="middle" font-size="11" fill="var(--muted)">0 (첨가라면)</text><text x="${sx(1)}" y="14" text-anchor="middle" font-size="11" fill="var(--s2)">1 (치환이라면)</text>${bars}</svg></div>`;
 }
 function kGroups(){
@@ -720,7 +728,7 @@ function errList(){
  if(x.runs.some(q=>q.starch==='start'))e.push('녹말을 처음부터 넣으면 녹말–아이오딘 복합체가 늦게 풀려 종말점이 0.1–0.2 mL 늦어져요.');
  if(x.runs.some(q=>q.starch==='none'))e.push('녹말 없이 노란색이 사라지는 때를 보면 종말점이 흔들려요(±0.1 mL 이상).');
  if(x.runs.some(q=>!q.flush)&&x.runs.some(q=>q.naoh))e.push('플라스크 위 공간의 HBr을 밀어 보내지 않아 흡수병에 30–45 %가 덜 모였어요. R이 1보다 작게 나와요.');
- if(x.runs.some(q=>q.flush&&q.naoh))e.push('공기를 흘려보내면 브로민 증기도 조금 흡수병으로 넘어가 산이 돼요. 같은 조건의 바탕 실험으로 빼 줄 수 있어요.');
+ if(x.runs.some(q=>q.flush&&q.naoh))e.push('공기를 흘려보내면 브로민 증기도 조금 흡수병으로 넘어가 산이 돼요. 어둠 속 톨루엔이나 사이클로헥세인은 같은 시간의 바탕 실험으로 빼 줄 수 있어요. 사이클로헥센과 빛을 쓴 톨루엔은 시료가 브로민을 먼저 써 버려서 바탕 값을 그대로 빼면 안 돼요.');
  if(x.runs.some(q=>q.vtool==='cyl10'))e.push('눈금실린더로 브로민 용액을 덜어 처음 양이 반응마다 2 %쯤 흔들렸어요.');
  if(S.a.basis==='label')e.push('처음 브로민 양을 라벨 농도(0.063 M)로 계산하면, 실제 농도가 다를 때 반응하지 않은 시료도 브로민을 쓴 것처럼 보여요.');
  if(!x.runs.some(q=>q.hc==='none'))e.push('바탕 실험이 없어서 용매(사이클로헥세인) 자체가 빛을 받아 브로민과 반응한 몫을 가려낼 수 없어요.');
@@ -739,7 +747,8 @@ function viewAna(){
   parts.push(`<section class="panel"><h2>4. 결과 분석 · 브로민은 어디로 갔을까</h2>
   <div class="field"><h3>처음 넣은 브로민 양을 무엇으로 정할까요?</h3><div class="chips">${chip('basis','label','라벨 농도로 계산(0.063 M × 5.00 mL)',a.basis==='label')}${chip('basis','blank','어둠 속 바탕 실험의 적정값',a.basis==='blank',!hasDarkBlank)}</div>
   <p class="help">지금 처음 양: <span class="mono">${fx(n0Of(),4)} mmol</span>${a.basis==='blank'?' (어둠 바탕 실험 평균)':''}</p>
-  <div class="chips">${chip('sub',1,'같은 빛·시간의 바탕 실험 값을 빼기',a.sub,!x.runs.some(q=>q.hc==='none'))}</div></div>
+  <div class="chips">${chip('sub',1,'같은 빛·시간의 바탕 실험 값을 빼기',a.sub,!x.runs.some(q=>q.hc==='none'))}</div>
+  ${a.sub&&x.runs.some(noSub)?'<p class="help">사이클로헥센과 빛을 쓴 톨루엔은 시료가 브로민을 먼저 써 버려요. 바탕에서 용매가 쓴 만큼을 그대로 빼면 너무 많이 빼게 돼서, 이 반응은 「뺄 수 없음」으로 두었어요. 빼기를 끄면 R을 볼 수 있어요.</p>':''}</div>
   <div class="calc"><b>계산 확인</b><p class="help">반응 하나를 골라 직접 계산해 봐요. 남은 Br₂ = c(싸이오) × V ÷ 2, HBr = c(NaOH) × V. mL × M = mmol이에요.</p>
   <div class="chips">${x.runs.filter(q=>q.thio||q.naoh).map(q=>chip('calcRun',q.id,'반응 '+q.id,a.calcRun===q.id,false,true)).join('')}</div>
   ${calcBox()}</div>
@@ -756,7 +765,7 @@ function viewAna(){
  parts.push(`<section class="panel"><h2>생각해 볼 질문</h2><ol class="qs">${QS.map(([k,t])=>`<li><p>${esc(t)}</p><textarea data-q="${k}">${esc(a.q[k]||'')}</textarea></li>`).join('')}</ol></section>`);
  const el=errList();
  parts.push(`<section class="panel"><h2>내 설계가 결과에 준 영향</h2>${el.length?`<ul class="notes">${el.map(t=>`<li class="note">${esc(t)}</li>`).join('')}</ul>`:'<p>눈에 띄는 설계상의 오차 원인이 없었어요. 그래도 남은 차이는 측정 오차와 빛 세기 차이 때문이에요.</p>'}</section>`);
- parts.push(`<section class="panel"><h2>키트 실험으로 넘어갈 때</h2><ul class="notes"><li class="block">이 실험은 안전성 평가가 가장 낮은 실험이에요. 키트 구성은 원장 검토 후 확정이에요. 브로민 용액과 톨루엔은 키트에 들어가지 않아요.</li><li>여기서 세운 '바탕 실험 + 두 가지 양 세기(없어진 시약, 새로 생긴 산)'로 반응 종류를 가리는 설계는 다른 반응에도 그대로 쓸 수 있어요. 아이오딘 적정과 산–염기 적정 기술은 키트 실험의 기본기예요.</li><li>실제 실험실에서 할 때는 흄후드, 보안경, 장갑이 꼭 필요하고, 남은 브로민은 싸이오황산 나트륨으로 없앤 뒤 할로젠 유기 폐액통에 모아요.</li></ul></section>`);
+ parts.push(`<section class="panel"><h2>키트 실험으로 넘어갈 때</h2><ul class="notes"><li class="block">이 실험은 위험이 커서 학교 실험실에서 선생님과 함께만 해요. 브로민 용액과 톨루엔은 키트에 들어가지 않아요.</li><li>여기서 세운 '바탕 실험 + 두 가지 양 세기(없어진 시약, 새로 생긴 산)'로 반응 종류를 가리는 설계는 다른 반응에도 그대로 쓸 수 있어요. 아이오딘 적정과 산–염기 적정 기술은 키트 실험의 기본기예요.</li><li>실제 실험실에서 할 때는 흄후드, 보안경, 장갑이 꼭 필요하고, 남은 브로민은 싸이오황산 나트륨으로 없앤 뒤 할로젠 유기 폐액통에 모아요.</li></ul></section>`);
  parts.push(`<section class="panel"><h2>보고서 초안</h2><pre class="report" id="report">${esc(reportText())}</pre><div class="row end"><button class="btn ghost" id="copyRep">복사하기</button></div></section>`);
  return parts.join('');
 }
@@ -838,7 +847,7 @@ function twoTap(btn,key,label,ask,fn){
  setTimeout(()=>{if(btn.dataset.arm===key){btn.dataset.arm='';btn.textContent=label;}},3500);
 }
 $('#navBack').onclick=function(){if(S.step===0)return;if(S.step===1)keepText();if(S.step===3){keepQ();go(2);return;}
- if(S.step===2&&(S.x.runs.length||S.x.mn.length||S.x.fc.length)){twoTap(this,'back','← 이전 단계','한 번 더 누르면 측정값이 지워지고 설계로 돌아가요',()=>{S.x.runs=[];S.x.mn=[];S.x.fc=[];S.x.left={ce:10,to:10,cy:10,br:60};S.x.min=0;S.r.last=null;S.a={basis:'label',sub:false,q:{},calc:{},calcRun:null,kgroup:null,hyd:''};log('측정값을 지우고 설계로 돌아감');go(1);});return;}
+ if(S.step===2&&(S.x.runs.length||S.x.mn.length||S.x.fc.length)){twoTap(this,'back','← 이전 단계','한 번 더 누르면 측정값이 지워지고 설계로 돌아가요',()=>{S.x.runs=[];S.x.mn=[];S.x.fc=[];S.x.left={ce:10,to:10,cy:10,br:60};S.x.min=0;S.r.last=null;S.a={basis:'label',sub:false,q:S.a.q,calc:{},calcRun:null,kgroup:null,hyd:''};log('측정값을 지우고 설계로 돌아감');go(1);});return;}
  go(S.step-1);};
 $('#navReset').onclick=function(){twoTap(this,'reset','처음부터 다시','한 번 더 누르면 모든 기록이 지워져요',()=>{newSession();$('#memo').value='';go(0);});};
 $('#memoAdd').onclick=()=>{const v=$('#memo').value.trim();if(!v)return;log(v,'memo');$('#memo').value='';renderNotebook();};

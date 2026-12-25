@@ -229,9 +229,9 @@ const LIQ={
   dw:{name:"증류수",f:"H₂O",eps:78.4,sig:1e-4,rho:0.997,flowF:1,vF:1,wob:0,polar:"극성"},
   salt:{name:"소금물 1 %",f:"NaCl 수용액",eps:77,sig:1.7,rho:1.005,flowF:1,vF:1,wob:0,polar:"극성(이온 많음)"},
   sugar:{name:"설탕물 10 %",f:"C₁₂H₂₂O₁₁ 수용액",eps:75,sig:2e-4,rho:1.038,flowF:0.9,vF:1,wob:0,polar:"극성"},
-  etoh:{name:"무수 에탄올",f:"C₂H₅OH",eps:24.5,sig:1.4e-7,rho:0.789,flowF:1,vF:1,wob:0,polar:"극성"},
+  etoh:{name:"무수 에탄올",f:"C₂H₅OH",eps:24.5,sig:1.4e-7,rho:0.789,flowF:1,vF:1,wob:0,polar:"극성",fire:true},
   oil:{name:"식용유",f:"트라이글리세라이드",eps:3.1,sig:1e-11,rho:0.92,flowF:0.2,vF:0.5,wob:-0.25,polar:"거의 무극성"},
-  hex:{name:"n-헥세인",f:"C₆H₁₄",eps:1.89,sig:1e-11,rho:0.655,flowF:1.1,vF:1,wob:0,polar:"무극성",lab:true}
+  hex:{name:"n-헥세인",f:"C₆H₁₄",eps:1.89,sig:1e-11,rho:0.655,flowF:1.1,vF:1,wob:0,polar:"무극성",lab:true,fire:true}
 };
 const RODS={pvc:{name:"PVC 관",pos:0,cap:1.0,tau:1},glass:{name:"유리 막대",pos:8,cap:0.9,tau:1},balloon:{name:"고무풍선",pos:1,cap:0.8,tau:1},wood:{name:"나무 막대",pos:5,cap:0.05,tau:0.03},metal:{name:"금속 막대",pos:6,cap:0,tau:0.01}};
 const CLOTHS={fur:{name:"털가죽",pos:10},silk:{name:"명주 헝겊",pos:4},hair:{name:"머리카락",pos:7}};
@@ -265,7 +265,7 @@ const ITEMS=[
   {id:"fur",g:"cloth",name:"털가죽",sub:"",ic:"cloth"},
   {id:"silk",g:"cloth",name:"명주 헝겊",sub:"",ic:"cloth"},
   {id:"hair",g:"cloth",name:"머리카락",sub:"마른 머리에 문지르기",ic:"cloth"}
-].concat(Object.keys(LIQ).map(k=>({id:k,g:"liq",name:LIQ[k].name,sub:LIQ[k].f+(LIQ[k].lab?" · 실험실 전용·키트 미포함":""),ic:"bottleL",lab:!!LIQ[k].lab})));
+].concat(Object.keys(LIQ).map(k=>({id:k,g:"liq",name:LIQ[k].name,sub:LIQ[k].f+(LIQ[k].fire?" · 인화성":"")+(LIQ[k].lab?" · 실험실 전용·키트 미포함":""),ic:"bottleL",lab:!!LIQ[k].lab})));
 const ALL={};ITEMS.forEach(i=>ALL[i.id]=i);
 const VARS={
   liq:{name:"액체 종류",unit:""},
@@ -295,6 +295,7 @@ function has(id){return S.kit.has(id);}
 function stamp(){const s=Math.floor((Date.now()-S.env.t0)/1000);return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");}
 function log(t,memo){S.log.push({t:stamp(),text:t,memo:!!memo});nbRender();}
 function liqs(){return Object.keys(LIQ).filter(has);}
+function fires(list){return (list||liqs()).filter(k=>LIQ[k].fire).map(k=>LIQ[k].name).join(", ");}
 function rods(){return Object.keys(RODS).filter(has);}
 function cloths(){return Object.keys(CLOTHS).filter(has);}
 function combos(){const o=[];rods().forEach(r=>cloths().forEach(c=>o.push(r+"|"+c)));return o;}
@@ -438,9 +439,10 @@ function check(){
   if(!cloths().length)b.push("막대를 무엇에 문질러 전기를 띠게 할까요?");
   if(!has("grid"))b.push("줄기가 몇 mm 휘었는지 무엇을 보고 읽을까요?");
   if(!has("ruler"))b.push("막대와 줄기 사이 거리를 무엇으로 맞출까요?");
-  if(has("hex")&&!has("goggles"))b.push("헥세인을 다룰 때 눈을 무엇으로 보호하나요?");
-  if(has("hex")&&!has("waste"))n.push("헥세인을 다 쓰고 나면 어디에 모을까요? 개수대에 버리면 안 돼요.");
-  if(has("hex")&&has("lamp"))n.push("헥세인 옆에 알코올램프가 있어요. 정말 필요한가요?");
+  const fr=fires();
+  if(fr&&!has("goggles"))b.push("불이 잘 붙는 액체("+fr+")를 다룰 때 눈을 무엇으로 보호하나요?");
+  if(fr&&has("lamp"))b.push("불이 잘 붙는 액체("+fr+") 옆에 알코올램프를 둘 수 없어요. 램프를 내려놓으세요.");
+  if(fr&&!has("waste"))n.push("불이 잘 붙는 액체("+fr+")를 다 쓰고 나면 어디에 모을까요? 개수대에 버리면 안 돼요.");
   if(has("scope")&&!has("cup"))n.push("검전기로 무엇을 받아 확인할까요? 받이가 없으면 검전기를 쓸 수 없어요.");
   if(liqs().length===1)n.push("액체가 하나뿐이면 액체끼리 비교할 수 없어요. 괜찮은 설계인가요?");
   if(has("metal")||has("wood"))n.push("고른 막대 가운데 마찰로 전기를 잘 띠지 않는 것도 있을 수 있어요. 결과로 확인해 보세요.");
@@ -453,6 +455,7 @@ function renderKit(){
     h+='<h3>'+t+'</h3><div class="items">'+ITEMS.filter(i=>i.g===g).map(i=>'<button class="item" data-id="'+i.id+'" aria-pressed="'+has(i.id)+'">'+icon(i.ic)+'<div><b>'+esc(i.name)+'</b><span class="'+(i.lab?"lab":"")+'">'+esc(i.sub||"")+'</span></div></button>').join("")+'</div>';
   });
   if(has("hex"))h+='<div class="safety"><b>안전</b><span>n-헥세인은 불이 잘 붙고 증기를 들이마시면 해로워요. 마찰로 생긴 정전기 불꽃만으로도 불이 붙을 수 있으니, 실제 실험은 실험실에서 선생님 지도 아래 환기하며 소량만 쓰고, 불꽃을 두지 않아요. 키트에는 들어가지 않아요.</span></div>';
+  if(has("etoh"))h+='<div class="safety"><b>안전</b><span>무수 에탄올은 불이 잘 붙는 액체예요. 증기에 정전기 불꽃만 튀어도 불이 붙을 수 있으니, 실제 실험은 실험실에서 선생님 지도 아래 환기하며 소량만 쓰고, 가까이에 불을 두지 않아요. 집에서는 하지 않아요.</span></div>';
   if(has("glass"))h+='<div class="safety"><b>안전</b><span>유리 막대를 세게 문지르다 깨지지 않게 조심하세요.</span></div>';
   h+='<div class="row end"><button class="btn ghost" id="chk">준비물 점검</button><button class="btn accent" id="next" '+(S.checked&&!check().b.length?"":"disabled")+'>실험 설계로</button></div><div id="chkout"></div></section>';
   app.innerHTML=h;
@@ -500,13 +503,14 @@ function renderDesign(){
   h+='<div class="field"><label for="reps"><h3>반복 횟수: <span class="mono" id="repv">'+d.reps+'</span>번</h3></label><input type="range" id="reps" min="1" max="5" value="'+d.reps+'"></div>';
   h+='<div class="field"><label for="hyp"><h3>가설</h3></label><textarea id="hyp" placeholder="예: 극성 분자로 된 액체만 휘고, 무극성 액체는 전혀 휘지 않을 것이다">'+esc(d.hyp)+'</textarea></div>';
   h+='<div class="field"><label for="why"><h3>이렇게 설계한 이유</h3></label><textarea id="why" placeholder="조작 변인과 측정 방법을 이렇게 고른 까닭">'+esc(d.why)+'</textarea></div>';
-  if(d.v==="liq"&&d.levels.includes("hex"))h+='<div class="safety"><b>안전</b><span>헥세인 줄기에 문지른 막대를 대는 단계예요. 실제로는 보안경을 쓰고 환기하며, 불꽃을 두지 않아요. 다 쓴 헥세인은 유기 폐액통에 모아요.</span></div>';
+  const fd=fires(d.v==="liq"?d.levels:[d.ctl.liq]);
+  if(fd)h+='<div class="safety"><b>안전</b><span>불이 잘 붙는 액체('+esc(fd)+') 줄기에 문지른 막대를 대는 설계예요. 실제로는 보안경을 쓰고 환기하며, 가까이에 불을 두지 않아요. 정전기 불꽃이 튀지 않게 막대가 줄기에 닿을 만큼 가까이 대지 않아요. 다 쓴 액체는 유기 폐액통에 모아요.</span></div>';
   h+='<div class="row end"><span class="flash" id="dflash"></span><button class="btn accent" id="start">이 설계로 실험 시작</button></div></section>';
   app.innerHTML=h;
   app.querySelectorAll("[data-src]").forEach(el=>el.onclick=()=>{d.src=el.dataset.src;renderDesign();});
   app.querySelectorAll("[data-v]").forEach(el=>el.onclick=()=>{d.v=el.dataset.v;d.levels=[];d.ctl=Object.assign(defaultCtl(),d.ctl);renderDesign();});
   app.querySelectorAll("[data-l]").forEach(el=>el.onclick=()=>{let l=el.dataset.l;if(d.v==="dist"||d.v==="rubs")l=Number(l);const i=d.levels.indexOf(l);if(i>=0)d.levels.splice(i,1);else d.levels.push(l);const ord=optionsFor(d.v);d.levels.sort((a,b)=>ord.indexOf(a)-ord.indexOf(b));renderDesign();});
-  app.querySelectorAll("[data-c]").forEach(el=>el.onchange=()=>{const k=el.dataset.c;d.ctl[k]=(k==="dist"||k==="rubs")?Number(el.value):el.value;});
+  app.querySelectorAll("[data-c]").forEach(el=>el.onchange=()=>{const k=el.dataset.c;d.ctl[k]=(k==="dist"||k==="rubs")?Number(el.value):el.value;if(k==="liq")renderDesign();});
   app.querySelectorAll("[data-o]").forEach(el=>el.onclick=()=>{const k=el.dataset.o;let v=el.dataset.val;if(v==="true")v=true;else if(v==="false")v=false;else if(k==="gap")v=Number(v);d[k]=v;renderDesign();});
   $("#q").oninput=e=>d.q=e.target.value;$("#hyp").oninput=e=>d.hyp=e.target.value;$("#why").oninput=e=>d.why=e.target.value;
   $("#reps").oninput=e=>{d.reps=Number(e.target.value);$("#repv").textContent=d.reps;};
@@ -575,7 +579,7 @@ function renderRun(){
   let h='<section class="panel"><div class="shelf-title"><h2>시행 '+r.n+' / '+S.runs.length+'</h2><span class="fine">'+esc(VARS[S.d.v].name)+': <b>'+esc(levelName(S.d.v,r.level))+'</b> · '+r.rep+'번째</span></div>';
   if(S.msg){h+='<ul class="notes"><li class="okk">'+esc(S.msg)+'</li></ul>';S.msg="";}
   h+='<div class="runlist">'+S.runs.map((x,i)=>'<span class="'+(i<S.cur?"done":i===S.cur?"cur":"")+'">'+(i+1)+'</span>').join("")+'</div>';
-  if(r.c.liq==="hex")h+='<div class="safety"><b>안전</b><span>헥세인 줄기예요. 보안경, 환기, 불꽃 금지. 막대를 문지른 뒤 헥세인 병 입구 가까이에서 방전되지 않게 조심해요.</span></div>';
+  if(LIQ[r.c.liq].fire)h+='<div class="safety"><b>안전</b><span>'+esc(LIQ[r.c.liq].name)+' 줄기예요. 불이 잘 붙어요. 보안경, 환기, 불꽃 금지. 막대는 액체에서 멀리 떨어진 곳에서 문지르고, 액체 병이나 받는 비커 가까이에서 정전기 불꽃이 튀지 않게 조심해요. 다 쓴 액체는 유기 폐액통에 모아요.</span></div>';
   h+='<div class="bench">'+benchSVG(r,S.phase==="read"||S.phase==="done")+'<div class="ctrl">';
   h+='<div class="grp"><span class="fine">조건</span><dl class="dl"><dt>액체</dt><dd>'+esc(LIQ[r.c.liq].name)+'</dd><dt>대전체</dt><dd>'+esc(comboName(r.c.rod))+', '+r.c.rubs+'번</dd><dt>거리</dt><dd>'+r.c.dist+' cm ('+(S.d.hold==="clamp"?"집게":"손")+')</dd><dt>접지</dt><dd>'+levelName("ground",r.c.ground)+'</dd><dt>흐름</dt><dd>'+OPEN[r.c.flow].label+'</dd>'+(has("hygro")?'<dt>습도</dt><dd>'+S.env.RH+' %</dd>':'')+'</dl></div>';
   if(S.phase==="rub"){
@@ -684,11 +688,11 @@ function renderAnalysis(){
   // 질문
   h+='<section class="panel qa"><h2>생각해 볼 질문</h2>'+QS.map(([k,t])=>'<div><label for="'+k+'">'+esc(t)+'</label><textarea id="'+k+'">'+esc(S.ans[k]||"")+'</textarea></div>').join("")+'<div class="row end"><span class="fine" id="qflash"></span><button class="btn accent" id="reveal">모형 속 원인 공개</button></div></section>';
   h+='<section class="panel" id="revealBox"'+(S.revealed?'':' hidden')+'>'+revealHTML()+'</section>';
-  h+='<section class="panel"><h2>키트 실험으로 넘어갈 때</h2><div class="kitnext"><p>집에서는 구멍 뚫은 페트병(또는 수도꼭지를 가늘게)과 풍선·PVC 관, 털가죽이나 마른 머리카락으로 같은 설계를 그대로 해 볼 수 있어요. 모눈종이를 줄기 바로 뒤에 붙이고, 막대는 집게나 책 더미에 고정하면 오차가 줄어요.</p><p>무극성 비교 액체는 헥세인 대신 식용유를 써요. 식용유는 흐름이 느리니 같은 꼭지가 아니라 같은 굵기의 줄기를 맞춰 비교하세요. 습한 날에는 대전이 잘 안 되니 습도도 함께 적어 두세요.</p><p class="fine">키트 구성은 원장 검토 후 확정됩니다.</p></div></section>';
+  h+='<section class="panel"><h2>키트 실험으로 넘어갈 때</h2><div class="kitnext"><p>집에서는 구멍 뚫은 페트병(또는 수도꼭지를 가늘게)과 풍선·PVC 관, 털가죽이나 마른 머리카락으로 같은 설계를 그대로 해 볼 수 있어요. 모눈종이를 줄기 바로 뒤에 붙이고, 막대는 집게나 책 더미에 고정하면 오차가 줄어요.</p><p>헥세인과 에탄올은 정전기 불꽃만으로도 불이 붙을 수 있어 집에서 쓰지 않아요. 무극성 비교 액체는 헥세인 대신 식용유를 써요. 식용유는 흐름이 느리니 같은 꼭지가 아니라 같은 굵기의 줄기를 맞춰 비교하세요. 습한 날에는 대전이 잘 안 되니 습도도 함께 적어 두세요.</p></div></section>';
   app.innerHTML=h;
   QS.forEach(([k])=>$("#"+k).oninput=e=>S.ans[k]=e.target.value);
   if($("#cmOk"))$("#cmOk").onclick=()=>{const v=Number($("#cm").value);S.calc.m=v;const ok=Math.abs(v-first.m)<=0.06;$("#cmOut").innerHTML=ok?'<span class="right">맞아요. '+fx(first.m,2)+' mm</span>':'<span class="wrong">다시 계산해 보세요. 표에서 제외한 시행을 뺐나요?</span>';log("평균 계산 확인: "+v+(ok?" (맞음)":" (다시)"));};
-  if($("#csOk"))$("#csOk").onclick=()=>{const v=st.filter(s=>isFinite(s.m)&&s.m>0);const a=v[0],b=v[v.length-1];const n=(Math.log10(b.m)-Math.log10(a.m))/(Math.log10(b.l)-Math.log10(a.l));const x=Number($("#cs").value);S.calc.s=x;const ok=Math.abs(x-n)<=0.06;$("#csOut").innerHTML=ok?'<span class="right">맞아요. n ≈ '+fx(n,2)+'</span>':'<span class="wrong">다시 해 보세요. 밑이 10인 로그를 썼나요?</span>';log("기울기 계산 확인: "+x+(ok?" (맞음)":" (다시)"));};
+  if($("#csOk"))$("#csOk").onclick=()=>{const v=st.filter(s=>isFinite(s.m)&&s.m>0);const a=v[0],b=v[v.length-1];const n=(Math.log10(b.m)-Math.log10(a.m))/(Math.log10(b.l)-Math.log10(a.l));/* 화면에 보이는(소수 첫째 자리) 평균으로 구한 답도 맞음 */const sa=Number(fx(a.m,1)),sb=Number(fx(b.m,1));const ns=sa>0&&sb>0?(Math.log10(sb)-Math.log10(sa))/(Math.log10(b.l)-Math.log10(a.l)):n;const x=Number($("#cs").value);S.calc.s=x;const exact=Math.abs(x-n)<=0.06,ok=exact||Math.abs(x-ns)<=0.06;$("#csOut").innerHTML=ok?'<span class="right">맞아요. '+(exact?'n ≈ '+fx(n,2):'평균을 반올림하지 않고 구하면 n ≈ '+fx(n,2)+'예요.')+'</span>':'<span class="wrong">다시 해 보세요. 밑이 10인 로그를 썼나요?</span>';log("기울기 계산 확인: "+x+(ok?" (맞음)":" (다시)"));};
   $("#reveal").onclick=()=>{const n=QS.filter(([k])=>(S.ans[k]||"").trim().length>=5).length;if(n<3){$("#qflash").textContent="질문 세 개 이상에 답한 뒤 공개할 수 있어요.";return;}S.revealed=true;log("모형 속 원인 공개");renderAnalysis();$("#revealBox").scrollIntoView({behavior:"smooth"});};
 }
 function reflect(st){

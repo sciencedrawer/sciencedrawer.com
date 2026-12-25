@@ -199,7 +199,7 @@ const rand=(a,b)=>a+Math.random()*(b-a);
 const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fx=(n,d=2)=>Number(n).toFixed(d);
-const num=v=>parseFloat(String(v).replace(',','.').replace(/[^\d.eE-]/g,''));
+const num=v=>parseFloat(String(v).replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.').replace(/[^\d.eE-]/g,''));
 
 /* ---------- 물리 상수 (근거는 검수 요청문) ---------- */
 const G=9.80;        // 중력 가속도 (m/s²)
@@ -253,7 +253,7 @@ const ico=id=>`<svg class="ico" viewBox="0 0 48 48" aria-hidden="true">${ICON[id
 
 /* ---------- 상태 ---------- */
 let S;
-function newSession(){S={step:0,picked:new Set(),checked:null,design:null,run:null,ana:null,log:[]};}
+function newSession(){S={step:0,picked:new Set(),checked:null,design:null,run:null,ana:null,log:[],concl:'',conclOld:false};}
 newSession();
 const P=id=>S.picked.has(id);
 function stamp(){const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
@@ -431,7 +431,7 @@ function videoTrial(c){
 function startRun(){
   const d=S.design;
   S.run={design:JSON.parse(JSON.stringify(d)),conds:d.levels.slice(),records:Array(d.levels.length*d.trials).fill(null),sel:0};
-  S.ana=null;
+  S.ana=null;S.conclOld=!!S.concl.trim();
 }
 const cellIdx=(ci,ti)=>ci*S.run.design.trials+ti;
 let raf=null,timer=null;
@@ -480,7 +480,7 @@ function renderRun(){
     ${r.conds.map((lv,k)=>`<span class="rl" title="${esc(lvLabel(d.iv,lv))}">${esc(lvLabel(d.iv,lv))}</span>${Array.from({length:cols},(_,t)=>{const i=cellIdx(k,t),v=r.records[i];return `<button class="cell ${v?'done':''} ${i===r.sel?'sel':''}" data-k="${i}">${v?v.T.length+'장':'·'}</button>`;}).join('')}`).join('')}
   </div>`;
   const allDone=r.records.every(Boolean);
-  const safety=`<p class="safety"><b>안전</b> ${P('bumper')?'수레가 범퍼에 부딪힌 뒤 튀어 오를 수 있으니 트랙 끝에 손을 두지 마세요.':'멈춤 장치가 없으니 트랙 끝에서 수레를 손으로 받아 주세요. 놓치면 바닥으로 떨어져요.'}${c.mass>0?' 추는 수레에 단단히 고정하고, 쌓은 나무 도막 위로 트랙이 미끄러지지 않는지 먼저 확인하세요.':''}</p>`;
+  const safety=`<p class="safety"><b>안전</b> ${P('bumper')?'수레가 범퍼에 부딪힌 뒤 튀어 오를 수 있으니 트랙 끝에 손을 두지 마세요.':'멈춤 장치가 없으니 트랙 끝에서 수레를 손으로 받아 주세요. 놓치면 바닥으로 떨어져요. 발을 트랙 끝 아래에 두지 마세요.'} 쌓은 나무 도막 위에서 트랙이 미끄러지지 않는지 먼저 확인하세요.${c.mass>0?' 추는 수레에 단단히 고정하세요. 떨어지면 발을 다칠 수 있어요.':''}</p>`;
   app.innerHTML=`
   <section class="panel">
     <div class="shelf-title"><div><span class="step-tag">3단계 · 실험</span><h2>${esc(lvLabel(d.iv,r.conds[ci]))} · ${ti+1}회째</h2></div>
@@ -527,13 +527,13 @@ function bindRun(){
     };
     raf=requestAnimationFrame(step);
   });
-  on('redo',function(){twoTap(this,'redo','이 시행 지우고 다시 하기','한 번 더 누르면 이 기록을 지워요',()=>{r.records[r.sel]=null;S.ana=null;log('기록 하나를 지우고 다시 하기로 함');renderRun();});});
+  on('redo',function(){twoTap(this,'redo','이 시행 지우고 다시 하기','한 번 더 누르면 이 기록을 지워요',()=>{r.records[r.sel]=null;log('기록 하나를 지우고 다시 하기로 함');renderRun();});});
   on('toAna',()=>go(3));
 }
 function finish(rec){
   const r=S.run,d=r.design;
   rec.lv=r.conds[Math.floor(r.sel/d.trials)];
-  r.records[r.sel]=rec;S.ana=null;
+  r.records[r.sel]=rec;
   log(`${lvLabel(d.iv,rec.lv)} ${r.sel%d.trials+1}회 · ${rec.T.length}프레임 추적`);
   const next=r.records.findIndex(x=>!x),was=r.sel;
   renderRun();
@@ -610,7 +610,7 @@ function summaryBlock(rows){
 function renderAnalysis(){
   const r=S.run;
   if(!r||!r.records.some(Boolean)){app.innerHTML=`<section class="panel"><h2>아직 기록한 시행이 없어요</h2><div class="row"><button class="btn" id="b">실험으로 돌아가기</button></div></section>`;$('#b').onclick=()=>go(2);return;}
-  if(!S.ana)S.ana={k:2,range:'all',method:'vt',selC:0,selT:0,manual:'',manualOk:null,concl:''};
+  if(!S.ana)S.ana={k:2,range:'all',method:'vt',selC:0,selT:0,manual:'',manualOk:null,sig:''};
   const A=S.ana,d=r.design,rows=anaRows();
   let ci=A.selC;if(!rows[ci]||!rows[ci].recs.length){ci=rows.findIndex(x=>x.recs.length);A.selC=ci;}
   const cur=rows[ci],rec=cur.recs[Math.min(A.selT,cur.recs.length-1)];
@@ -619,6 +619,9 @@ function renderAnalysis(){
   const t2=t2pts(rec),t2u=rangeCut(t2,A.range),ft=lsq(t2u),t2set=new Set(t2u.map(p=>p.x));
   const few=rec.T.length<2*A.k+3;
   const mid=Math.floor(rec.T.length/2),fa=mid-A.k,fb=mid+A.k;
+  // 계산에 쓴 두 위치가 바뀌면 앞 답을 비움
+  const sig=few?'':[rec.fps,A.k,rec.X[fa],rec.X[fb]].join();let chg=false;
+  if(A.sig!==sig){chg=!!A.manual;A.manual='';A.manualOk=null;A.sig=sig;}
   const tableRows=rows.map(x=>{const m=x.as.length?mean(x.as):NaN,s=sd(x.as);return `<tr><td>${esc(x.label)}</td><td class="mono">${x.as.map(v=>fx(v,3)).join(', ')||'–'}</td><td class="mono">${isFinite(m)?fx(m,3):'–'}</td><td class="mono">${isFinite(s)?fx(s,3):'–'}</td>${d.iv==='h'?`<td class="mono">${fx(x.lv/LTRACK,4)}</td><td class="mono">${fx(G*x.lv/LTRACK,3)}</td>`:''}</tr>`;}).join('');
   const qs=questions(rows);
   app.innerHTML=`
@@ -646,7 +649,8 @@ function renderAnalysis(){
     ${few?'<ul class="notes"><li class="note">이 시행은 추적한 프레임이 너무 적어 이 간격으로는 속도를 구할 수 없어요. k를 줄이거나 다른 시행을 골라 보세요.</li></ul>':`<div class="field"><h3>직접 계산해 보기</h3>
       <p class="help">프레임 ${fa}와 프레임 ${fb}의 위치는 각각 ${fx(rec.X[fa],4)} m, ${fx(rec.X[fb],4)} m예요(아래 표에 색으로 표시). 프레임 사이 시간은 1/${rec.fps} s예요. 프레임 ${mid}에서의 속도를 m/s로 구해 보세요.</p>
       <div class="row"><input type="text" id="man" inputmode="decimal" value="${esc(A.manual)}" style="max-width:120px;font-family:var(--f-mono)" aria-label="직접 구한 속도"><button class="btn" id="manChk">확인</button></div>
-      ${A.manualOk===true?'<ul class="notes"><li class="okay">맞아요. 이 값이 v–t 그래프의 한 점이에요.</li></ul>':A.manualOk===false?`<ul class="notes"><li class="block">다시 계산해 보세요. 속도 = (뒤 위치 − 앞 위치) ÷ (두 프레임 사이 시간)이고, 두 프레임은 ${2*A.k}장 떨어져 있어요.</li></ul>`:''}
+      ${chg?'<ul class="notes" id="chgNote"><li class="note">잰 값이 바뀌어서 그 값으로 구한 앞 답을 비웠어요. 새 값으로 다시 계산해 보세요.</li></ul>':''}
+      ${A.manualOk===true?'<ul class="notes" id="manFb"><li class="okay">맞아요. 이 값이 v–t 그래프의 한 점이에요.</li></ul>':A.manualOk===false?`<ul class="notes" id="manFb"><li class="block">다시 계산해 보세요. 속도 = (뒤 위치 − 앞 위치) ÷ (두 프레임 사이 시간)이고, 두 프레임은 ${2*A.k}장 떨어져 있어요.</li></ul>`:''}
     </div>`}
     ${frameTable(rec,few?null:[fa,fb])}
   </section>
@@ -660,7 +664,8 @@ function renderAnalysis(){
     <h3>생각해 볼 질문</h3>
     <ol class="qs">${qs.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
     <label class="fine" for="concl">나의 결론 · 가설과 비교하고, 오차의 원인과 다음 설계에서 바꿀 점을 적어 보세요</label>
-    <textarea id="concl">${esc(A.concl)}</textarea>
+    <textarea id="concl">${esc(S.concl)}</textarea>
+    ${S.conclOld?'<p class="fine" id="conclOld">앞 실험에서 쓴 글이에요. 이번 결과에 맞게 고쳐요.</p>':''}
   </section>
   <section class="panel">
     <h3>탐구 보고서용 기록</h3>
@@ -682,14 +687,17 @@ function renderAnalysis(){
     A[f]=v;if(f==='selC')A.selT=0;if(['k','selC','selT'].includes(f)){A.manual='';A.manualOk=null;}
     const y=window.scrollY;renderAnalysis();renderNotebook();window.scrollTo(0,y);
   });
+  const wipe=(...ids)=>ids.forEach(id=>{const e=$('#'+id);if(e)e.remove();});
+  const mi=$('#man');if(mi)mi.oninput=()=>{A.manual=mi.value;A.manualOk=null;wipe('manFb','chgNote');};
   const mc=$('#manChk');if(mc)mc.onclick=()=>{
     A.manual=$('#man').value;const u=num(A.manual),k=A.k;
-    const mid=Math.floor(rec.T.length/2);const want=(rec.X[mid+k]-rec.X[mid-k])/(2*k/rec.fps);
-    A.manualOk=isFinite(u)&&Math.abs(u-want)<=Math.max(0.02*Math.abs(want),0.002);
+    const mid=Math.floor(rec.T.length/2);const r4=x=>Math.round(x*1e4)/1e4,a=rec.X[mid-k],b=rec.X[mid+k];
+    // 화면에 보이는 넷째 자리 위치로 구한 값도 맞음
+    A.manualOk=isFinite(u)&&[(b-a)/(2*k/rec.fps),(r4(b)-r4(a))/(2*k/rec.fps)].some(w=>Math.abs(u-w)<=Math.max(0.02*Math.abs(w),0.0051));
     if(A.manualOk)log(`속도 직접 계산 · ${fx(u,3)} m/s`);
     const y=window.scrollY;renderAnalysis();renderNotebook();window.scrollTo(0,y);
   };
-  $('#concl').oninput=e=>{A.concl=e.target.value;fillReport(rows,qs);};
+  $('#concl').oninput=e=>{S.concl=e.target.value;S.conclOld=false;wipe('conclOld');fillReport(rows,qs);};
   fillReport(rows,qs);
   $('#copy').onclick=()=>{const txt=$('#report').textContent,done=m=>$('#copied').textContent=m;const sel=()=>{const rg=document.createRange();rg.selectNodeContents($('#report'));const sl=getSelection();sl.removeAllRanges();sl.addRange(rg);done('기록을 선택해 두었어요. 직접 복사해 주세요.');};try{navigator.clipboard.writeText(txt).then(()=>done('복사했어요. 탐구 노트나 보고서에 붙여 넣으세요.'),sel);}catch(e){sel();}};
   $('#redesign').onclick=()=>{S.design=JSON.parse(JSON.stringify(d));S.run=null;S.ana=null;log('설계를 바꿔 다시 하기로 함');go(1);};
@@ -708,7 +716,7 @@ function fillReport(rows,qs){
     '결과:',...rows.map(x=>`  ${x.label}: ${x.as.map(v=>fx(v,3)).join(', ')||'-'} → 평균 ${x.as.length?fx(mean(x.as),3):'-'} m/s²`),
     '생각해 볼 질문:',...qs.map((x,i)=>`  ${i+1}. ${x}`),
     '실험 메모:',...S.log.filter(e=>e.kind==='memo').map(e=>`  [${e.t} ${e.where}] ${e.text}`),
-    `나의 결론: ${A.concl||''}`
+    `나의 결론: ${S.conclOld?'(앞 실험에서 쓴 글) ':''}${S.concl||''}`
   ];
   el.textContent=lines.join('\n');
 }

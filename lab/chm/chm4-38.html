@@ -210,7 +210,7 @@ const rnd=(a,b)=>a+Math.random()*(b-a);
 const gauss=s=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return s*Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 const fx=(x,n)=>Number(x).toFixed(n);
-const parseNum=s=>Number(String(s).trim().replace(/\s/g,'').replace('−','-').replace(',','.'));
+const parseNum=s=>Number(String(s).trim().replace(/\s/g,'').replace('−','-').replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.'));
 
 /* ── 값과 근거 ──
    교재(세종판 화학 실험 257–261쪽): 0.5 M 알코올성 KOH 25 mL · 시료 1.5–2 g · 물중탕 환류 30분 · 페놀프탈레인 · 0.5 M HCl 역적정 · 바탕 실험,
@@ -249,6 +249,8 @@ const I={
  paper:'<svg class="ico" viewBox="0 0 48 48"><rect x="16" y="5" width="16" height="38" rx="1"/><path style="fill:#3E8F5A;stroke:none" d="M16.7 24h14.6v18.3H16.7z"/></svg>',
  meter:'<svg class="ico" viewBox="0 0 48 48"><rect x="8" y="6" width="20" height="26" rx="3"/><rect class="lab" x="11" y="10" width="14" height="7"/><path d="M28 20h8v24"/></svg>',
  sep:'<svg class="ico" viewBox="0 0 48 48"><path d="M20 4h8v4c8 4 12 12 10 20l-12 8h-4L10 28C8 20 12 12 20 8z"/><path d="M24 36v8"/></svg>',
+ gog:'<svg class="ico" viewBox="0 0 48 48"><path d="M5 20c0-4 4-6 8-6h22c4 0 8 2 8 6v6c0 4-3 7-7 7h-5l-3-4h-4l-3 4h-5c-4 0-7-3-7-7z"/><path class="f" d="M9 21h12v7H9zM27 21h12v7H27z"/></svg>',
+ glv:'<svg class="ico" viewBox="0 0 48 48"><path d="M16 44V26l-4-8 3-2 5 6V8a2 2 0 0 1 4 0v12V6a2 2 0 0 1 4 0v14V8a2 2 0 0 1 4 0v12-6a2 2 0 0 1 4 0v18c0 6-3 12-6 12z"/></svg>',
  dish:'<svg class="ico" viewBox="0 0 48 48"><path d="M4 24h40c-2 10-10 14-20 14S6 34 4 24z"/></svg>',
  bottle:(c,t)=>`<svg class="ico" viewBox="0 0 48 48"><path d="M19 4h10v6l4 6v26a2 2 0 0 1-2 2H17a2 2 0 0 1-2-2V16l4-6z"/><path style="fill:${c};stroke:none" d="M16 30h16v12H16z"/><rect class="lab" x="16.5" y="17" width="15" height="10"/><text class="lt" x="24" y="24.5" text-anchor="middle">${t}</text></svg>`
 };
@@ -273,6 +275,8 @@ const ITEMS=[
  {id:'phm',cat:'t',name:'pH 미터',sub:'0.01까지 · 보정됨',ico:I.meter},
  {id:'sep',cat:'t',name:'분별 깔때기',sub:'두 액체 층을 나눠 받아요',ico:I.sep},
  {id:'dish',cat:'t',name:'증발 접시',sub:'용액을 졸여요',ico:I.dish},
+ {id:'gog',cat:'t',name:'보안경',sub:'잿물과 뜨거운 용액이 튈 때 눈을 보호해요',ico:I.gog},
+ {id:'glv',cat:'t',name:'실험용 장갑',sub:'강한 염기로부터 손을 보호해요',ico:I.glv},
  {id:'oil_soy',cat:'o',name:'식용유(대두유)',sub:'노란 액체',ico:I.bottle('#E9C55A','OIL')},
  {id:'oil_olive',cat:'o',name:'올리브유',sub:'연두빛 액체',ico:I.bottle('#A9B547','OIL')},
  {id:'oil_coco',cat:'o',name:'코코넛유',sub:'실온에서 흰 고체, 25 °C 근처에서 녹음',ico:I.bottle('#F2EEE3','OIL')},
@@ -313,7 +317,7 @@ const PART_B=['mOil','water','heatB','stir','etoh','tB','finish','brine'];
 
 let S;
 function fresh(){
- S={step:0,sel:new Set(),oil:null,d:{w:[]},runs:[],plan:[],naoh:null,sapIn:null,soap:null,ph:[],memos:[],log:[],ans:{},chk:{},start:new Date()};
+ S={step:0,sel:new Set(),oil:null,d:{w:[]},runs:[],plan:[],naoh:null,sapIn:null,soap:null,ph:[],memos:[],log:[],ans:{},chk:{},draft:{},start:new Date()};
 }
 const now=()=>{const t=new Date();return String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0');};
 const log=s=>S.log.push({t:now(),s});
@@ -337,9 +341,10 @@ function prepCheck(){
  if(!has('bal')) tit.push('저울');
  if(!has('pip')&&!has('cyl')) tit.push('KOH 용액을 옮길 기구');
  if(tit.length) b.push('비누화값을 재려면 '+tit.join(', ')+'이(가) 더 필요해요.');
+ if(!has('gog')||!has('glv')) b.push(`${[!has('gog')?'보안경':'',!has('glv')?'실험용 장갑':''].filter(Boolean).join('과 ')}을 기구 선반에서 골라요. 수산화 나트륨과 알코올성 KOH 용액은 피부와 눈을 심하게 다치게 해요.`);
  if(!has('phpaper')&&!has('phm')) b.push('만든 비누의 pH를 잴 도구가 없어요.');
  if(has('lamp')) n.push('알코올램프는 실험대에 올려도 쓰지 않아요. 에탄올을 끓이는 실험이라 불꽃 대신 물중탕·핫플레이트로만 가열해요.');
- if(!has('cond')&&has('rbf')) n.push('환류 냉각관 없이 플라스크를 끓이게 돼요. 설계는 할 수 있지만 결과에 드러나요.');
+ if(!has('cond')&&has('rbf')) n.push('환류 냉각관 없이 플라스크를 끓이게 돼요. 설계는 할 수 있지만 결과에 드러나요. 실제로는 냉각관 없이 에탄올을 끓이지 않아요. 새어 나온 에탄올 증기에 불이 붙을 수 있어요.');
  if(has('b200')&&!has('b500')) n.push('200 mL 비커만 있어서 기름은 50 g까지만 넣을 수 있어요.');
  return {b,n};
 }
@@ -410,7 +415,10 @@ function sapData(){
  const bbar=B.length?B.reduce((a,r)=>a+r.v,0)/B.length:25.00;
  const each=Sm.map(r=>({w:r.w,dv:bbar-r.v,sap:28.05*(bbar-r.v)/r.w}));
  const mean=each.length?each.reduce((a,e)=>a+e.sap,0)/each.length:NaN;
- return {bbar,hasBlank:B.length>0,each,mean};
+ /* 화면에 보이는 b(소수 둘째 자리)와 보이는 b − a 로 낸 평균 */
+ const bs=Number(fx(bbar,2)),av=f=>Sm.length?Sm.reduce((a,r)=>a+28.05*f(r)/r.w,0)/Sm.length:NaN;
+ const meanB=av(r=>bs-r.v),meanD=av(r=>Number(fx(bbar-r.v,2)));
+ return {bbar,hasBlank:B.length>0,each,mean,meanB,meanD};
 }
 
 /* ── 비누 만들기 시뮬레이션 ── */
@@ -516,7 +524,7 @@ function renderPrep(){
  <h3>기름 (한 병만)</h3><div class="items">${ITEMS.filter(i=>i.cat==='o').map(card).join('')}</div>
  <h3>기구 선반</h3><div class="items">${ITEMS.filter(i=>i.cat==='t').map(card).join('')}</div>
  <h3>시약장</h3><div class="items">${ITEMS.filter(i=>i.cat==='c').map(card).join('')}</div>
- <p class="safety">수산화 나트륨은 피부와 눈을 상하게 하는 강한 염기예요. 실제 실험에서는 보안경·장갑을 끼고, 물에 NaOH를 조금씩 넣어 녹여요(반대로 하지 않아요). 에탄올은 불이 잘 붙어서 불꽃 가까이 두지 않아요.</p>
+ <p class="safety">수산화 나트륨은 피부와 눈을 상하게 하는 강한 염기예요. 실제 실험에서는 보안경·장갑을 끼고, 물에 NaOH를 조금씩 넣어 녹여요(반대로 하지 않아요). 에탄올은 불이 잘 붙어서 불꽃 가까이 두지 않아요. 수산화 나트륨이나 KOH 용액이 피부에 묻으면 곧바로 선생님께 알리고, 묻은 옷과 장갑을 벗고 흐르는 물로 15분 이상 씻은 뒤 병원에 가요. 피부에서 산으로 중화하지 않아요. 눈에 들어가면 흐르는 물로 15분 이상 씻고 바로 병원에 가요.</p>
  ${b.length||n.length?`<ul class="notes">${b.map(x=>`<li class="block">${esc(x)}</li>`).join('')}${n.map(x=>`<li class="note">${esc(x)}</li>`).join('')}</ul>`:''}
  <div class="row end"><button class="btn accent" data-act="go" data-to="1" ${b.length?'disabled':''}>실험 설계로 →</button></div>
  </section>`;
@@ -528,11 +536,13 @@ function renderDesign(){
  <p>${esc(OIL[S.oil].name)}로 진행해요. 조작 변인과 통제 변인을 스스로 정해 보세요. NaOH를 몇 g 넣을지는 비누화값을 잰 뒤 실험 단계에서 정해요.</p>
  <div class="field"><h3>가. 비누화값 측정 (역적정)</h3>
  <p class="help">시료에 KOH를 넉넉히 넣어 끓이면 일부가 비누화에 쓰이고, 남은 KOH를 염산으로 적정해요. 쓰인 KOH가 많을수록 비누화값이 커요.</p>
- ${PART_A.map(chipRow).join('')}</div>
+ ${PART_A.map(chipRow).join('')}
+ ${has('cond')?'':'<p class="safety">냉각관 없이 끓이면 에탄올 증기가 밖으로 나와 핫플레이트의 뜨거운 면이나 불꽃에서 불이 붙을 수 있어요. 실제로는 이렇게 하지 않아요. 이 화면에서만 해 봐요.</p>'}
+ ${d.heatA==='hot'?'<p class="safety">에탄올이 든 플라스크를 핫플레이트에 바로 올리면 세게 끓어 튈 수 있어요.</p>':''}</div>
  <div class="field"><h3>나. 비누 만들기</h3>
  ${PART_B.filter(k=>k!=='brine'||d.finish==='salt').map(chipRow).join('')}
  ${d.heatB==='hot200'?'<p class="safety">표면 200 °C면 반응물이 끓어 넘칠 수 있어요. 뜨거운 잿물이 튀면 화상과 부식을 함께 입어요.</p>':''}
- ${d.heatA==='hot'?'<p class="safety">에탄올이 든 플라스크를 핫플레이트에 바로 올리면 세게 끓어 튈 수 있어요.</p>':''}
+ ${d.etoh?'<p class="safety">에탄올은 78 °C에서 끓어요. 뜨거운 반응물에 넣으면 갑자기 끓어 튀고, 나온 증기에 불이 붙을 수 있어요. 가열하기 전에 넣고, 불꽃을 두지 않고 환기하면서 해요.</p>':''}
  </div>
  <div class="field"><label for="hyp"><h3>가설</h3></label>
  <textarea id="hyp" data-in="hyp" placeholder="예: 바탕 실험 없이 KOH를 0.5 M로 보고 계산하면 비누화값이 실제보다 크게 나올 것이다">${esc(d.hyp||'')}</textarea>
@@ -554,21 +564,25 @@ function renderExp(){
  const next=left?S.plan[S.runs.length]:null;
  let h=`<section class="panel"><h2>3-1. 비누화값 측정</h2>
  <p class="help">${d.vol==='pip'?'부피 피펫':'눈금실린더'}로 KOH 용액 25 mL를 넣고 ${d.heatA==='bath'?'물중탕':'핫플레이트'}에서 ${has('cond')?'냉각관을 달고':'냉각관 없이'} ${d.tA}분 가열한 뒤 식혀 ${d.ind==='pp'?'페놀프탈레인':'메틸 오렌지'}을 넣고 0.500 M 염산으로 적정해요.</p>
- <p class="safety">끓는 에탄올과 KOH 용액을 다뤄요. 가열 중에는 플라스크를 들여다보지 않고, 식힌 뒤에 냉각관을 빼요.</p>
+ <p class="safety">끓는 에탄올과 KOH 용액을 다뤄요. 보안경과 장갑을 끼고, 불꽃이 없고 환기가 잘되는 곳에서 해요. 가열 중에는 플라스크를 들여다보지 않${has('cond')?'고, 냉각관 위쪽은 막지 않아요. 식힌 뒤에 냉각관을 빼요.':'아요.'}</p>
+ ${has('cond')?'':'<p class="safety">실제로는 냉각관 없이 에탄올을 끓이지 않아요. 새어 나온 에탄올 증기에 불이 붙을 수 있어요. 이 화면에서만 해 봐요.</p>'}
+ <p class="safety">KOH 용액이 피부에 묻으면 곧바로 선생님께 알리고, 묻은 옷과 장갑을 벗고 흐르는 물로 15분 이상 씻은 뒤 병원에 가요. 눈에 들어가면 흐르는 물로 15분 이상 씻고 바로 병원에 가요.</p>
  ${titrTable()}
- <div class="row">${next?`<button class="btn accent" data-act="titr">${next.kind==='B'?'바탕 실험':'시료 '+fx(next.w,1)+' g'} 진행 (${S.runs.length+1}/${S.plan.length})</button>`:'<span class="fine">계획한 시행을 모두 마쳤어요.</span>'}</div></section>`;
+ <div class="row">${next?`<button class="btn accent" data-act="titr">${next.kind==='B'?'바탕 실험':'시료 '+fx(next.w,1)+' g'} 진행 (${S.runs.length+1}/${S.plan.length})</button>`:'<span class="fine">계획한 시행을 모두 마쳤어요.</span>'}</div>
+ ${S.runs.length?'<p class="safety">적정이 끝난 용액에는 에탄올이 들어 있어요. 싱크대에 버리지 않고 유기 폐액통에 모아요. 쓰고 남은 KOH 용액은 염기 폐액통에 따로 모아요.</p>':''}</section>`;
  if(!left){
   h+=`<section class="panel"><h2>3-2. NaOH 양 정하기</h2>
   <p>측정값으로 이 기름의 비누화값을 구하고, 기름 ${d.mOil} g에 넣을 NaOH 질량을 정해요. 비누화값은 KOH 기준이라는 점을 잊지 마세요. ${sapData().hasBlank?'':'바탕 실험을 하지 않았으니, b 대신 무엇을 쓸지도 정해야 해요.'}</p>
-  <div class="calc"><label class="help" for="sapIn">내가 구한 비누화값 (mg KOH/g)</label><input type="text" id="sapIn" inputmode="decimal" value="${S.sapIn??''}" ${S.naoh!=null?'disabled':''}>
-  <label class="help" for="naohIn">기름 ${d.mOil} g에 넣을 NaOH (g)</label><input type="text" id="naohIn" inputmode="decimal" value="${S.naoh??''}" ${S.naoh!=null?'disabled':''}>
+  <div class="calc"><label class="help" for="sapIn">내가 구한 비누화값 (mg KOH/g)</label><input type="text" id="sapIn" inputmode="text" value="${S.sapIn??esc(S.draft.sapIn??'')}" ${S.naoh!=null?'disabled':''}>
+  <label class="help" for="naohIn">기름 ${d.mOil} g에 넣을 NaOH (g)</label><input type="text" id="naohIn" inputmode="decimal" value="${S.naoh??esc(S.draft.naohIn??'')}" ${S.naoh!=null?'disabled':''}>
   <p class="msg" id="naohMsg"></p>
   ${S.naoh==null?'<div><button class="btn" data-act="setNaoh">이 양으로 정하기</button></div>':`<p class="fine">정한 값: 비누화값 ${esc(S.sapIn)} · NaOH ${fx(S.naoh,2)} g</p>`}</div></section>`;
  }
  if(S.naoh!=null){
   h+=`<section class="panel"><h2>3-3. 비누 만들기</h2>
   <p class="help">${o.name} ${d.mOil} g · NaOH ${fx(S.naoh,2)} g을 물 ${d.water} g에 녹임 · ${OPT.heatB.vals.find(v=>v[0]===d.heatB)[1]} · ${d.stir==='mixer'?'핸드 믹서':'유리 막대'} · ${d.etoh?'에탄올 10 mL':'에탄올 없음'} · ${d.tB}분</p>
-  <p class="safety">NaOH를 물에 녹이면 70 °C 넘게 뜨거워져요. 잿물이 피부에 닿으면 미끈거리다 화상처럼 상하니 바로 많은 물로 씻어요. 반응물을 손가락으로 만져 확인하지 않아요.</p>`;
+  <p class="safety">NaOH를 물에 녹이면 70 °C 넘게 뜨거워져요. 물이 적고 NaOH가 많을수록 더 뜨거워서 끓어 튈 수 있어요. 물에 NaOH를 조금씩 나누어 넣으며 젓고, 올라오는 김을 들이마시지 않아요. 반응물을 손가락으로 만져 확인하지 않아요.${d.stir==='mixer'?' 핸드 믹서는 날을 담근 뒤에 켜고, 멈춘 뒤에 꺼내요. 잿물이 튀어요.':''}${d.heatB==='hot200'?' 표면 200 °C면 끓어 넘칠 수 있으니 얼굴을 가까이 대지 않아요.':''}${d.etoh?' 에탄올은 가열하기 전에 넣고, 불꽃을 두지 않고 환기하면서 해요.':''}</p>
+  <p class="safety">잿물이 피부에 닿으면 미끈거리다 화상처럼 상해요. 곧바로 선생님께 알리고, 묻은 옷과 장갑을 벗고 흐르는 물로 15분 이상 씻은 뒤 병원에 가요. 피부에서 산으로 중화하지 않아요. 눈에 들어가면 흐르는 물로 15분 이상 씻고 바로 병원에 가요.</p>`;
   if(!S.soap) h+=`<div class="row"><button class="btn accent" data-act="soap">NaOH 수용액을 붓고 가열 시작</button></div>`;
   else{
    const s=S.soap;
@@ -578,13 +592,20 @@ function renderExp(){
    <ul class="notes"><li>트레이스: ${s.trace?'나타났어요':'나타나지 않았어요'}</li><li>조금 떠서 에탄올에 녹여 보니 ${esc(s.alc)}</li><li>마무리: ${esc(s.finishObs)}</li><li>1주 뒤 무게: <span class="mono">${fx(s.massW,1)} g</span></li></ul>`;
    h+=`<h3>3-4. pH 재기 · 1 g을 물 100 mL에 녹여요</h3>
    <div class="row"><button class="btn" data-act="ph" data-w="now" ${S.ph.filter(p=>p.when==='now').length>=3?'disabled':''}>갓 만든 비누</button><button class="btn" data-act="ph" data-w="week" ${S.ph.filter(p=>p.when==='week').length>=3?'disabled':''}>1주 뒤 비누</button><span class="fine">${has('phm')?'pH 미터':'pH 시험지'} · 각각 3번까지</span></div>
-   ${S.ph.length?`<div class="tablewrap"><table style="min-width:300px"><thead><tr><th class="l">시료</th><th>pH</th></tr></thead><tbody>${S.ph.map(p=>`<tr><td class="l">${p.when==='now'?'갓 만든 비누':'1주 뒤 비누'}</td><td class="mono">${p.val}</td></tr>`).join('')}</tbody></table></div>`:''}`;
+   ${S.ph.length?`<div class="tablewrap"><table style="min-width:300px"><thead><tr><th class="l">시료</th><th>pH</th></tr></thead><tbody>${S.ph.map(p=>`<tr><td class="l">${p.when==='now'?'갓 만든 비누':'1주 뒤 비누'}</td><td class="mono">${p.val}</td></tr>`).join('')}</tbody></table></div>`:''}
+   ${soapSafe()}
+   <p class="safety">남은 잿물${d.finish==='salt'?'과 걸러 낸 소금물':''}은 강한 염기예요. 싱크대에 버리지 않고 염기 폐액통에 모아요.</p>`;
   }
   h+='</section>';
  }
  const ready=S.soap&&S.ph.some(p=>p.when==='now')&&S.ph.some(p=>p.when==='week');
  h+=`<div class="row end"><button class="btn accent" data-act="go" data-to="3" ${ready?'':'disabled'}>결과 분석 →</button></div>`;
  app.innerHTML=h;
+}
+/* 만든 비누를 피부에 쓰지 않게 하는 안내 */
+function soapSafe(){
+ const hi=S.ph.some(p=>p.when==='week'&&parseNum(p.val)>=11);
+ return `<p class="safety">${hi?'<b>1주 뒤 pH가 11 이상으로 나왔어요. 수산화 나트륨이 많이 남아 있을 수 있으니 이 비누는 손이나 몸에 쓰지 않아요.</b>':'실험으로 만든 비누에는 수산화 나트륨이 남아 있을 수 있어요. 손이나 얼굴을 씻는 데 쓰지 않아요.'} 비누는 장갑을 끼고 만져요. ${hi?'이 비누는 쓰지 말고 선생님께 맡겨요.':'보통은 몇 주 더 말려 숙성하고 pH를 다시 확인해요.'}</p>`;
 }
 function chartSVG(sd){
  const pts=sd.each;
@@ -610,9 +631,10 @@ function chartSVG(sd){
  <text x="14" y="${(T+H-Bm)/2}" text-anchor="middle" font-size="12" fill="var(--ink)" transform="rotate(-90 14 ${(T+H-Bm)/2})">b − a (mL)</text></g></svg>`;
  return {svg,sl,ic};
 }
-function calcBox(id,label,unit,expect,tol,hint){
+/* expect 는 하나 또는 여럿(보이는 값으로 낸 답도 맞게 함), atol 은 가장 작은 허용 */
+function calcBox(id,label,unit,expect,tol,hint,atol){
  const st=S.chk[id];
- return `<div class="calc"><label class="help" for="c_${id}">${label}</label><div class="row"><input type="text" id="c_${id}" inputmode="decimal" value="${st?esc(st.v):''}" class="${st?(st.ok?'good':'bad'):''}"><span class="fine">${unit}</span><button class="btn sm" data-act="chk" data-id="${id}" data-e="${expect}" data-t="${tol}">확인</button></div><p class="msg ${st?(st.ok?'good':'bad'):''}">${st?(st.ok?'맞아요.':esc(hint)):''}</p></div>`;
+ return `<div class="calc"><label class="help" for="c_${id}">${label}</label><div class="row"><input type="text" id="c_${id}" inputmode="${id==='sap'?'text':'decimal'}" value="${esc(S.draft[id]??'')}" class="${st?(st.ok?'good':'bad'):''}"><span class="fine">${unit}</span><button class="btn sm" data-act="chk" data-id="${id}" data-e="${[].concat(expect).join(',')}" data-t="${tol}" data-a="${atol||0}">확인</button></div><p class="msg ${st?(st.ok?'good':'bad'):''}">${st?(st.ok?'맞아요.':esc(hint)):''}</p></div>`;
 }
 function biasNotes(sd){
  const o=OIL[S.oil],d=S.d,out=[];
@@ -635,20 +657,20 @@ function renderAnalysis(){
  const phN=S.ph.filter(p=>p.when==='now').map(p=>p.val).join(', '),phW=S.ph.filter(p=>p.when==='week').map(p=>p.val).join(', ');
  const bias=biasNotes(sd);
  const Mavg=3*M_KOH*1000/o.sap;
- const kitNote='키트 실험으로 넘어갈 때는 여기서 고른 기름, 비누화값으로 정한 NaOH/기름 비, 가열·젓기 조건을 그대로 가져가요. 키트 구성은 원장 검토 후 확정. 수산화 나트륨을 다루므로 보호자·지도 교사와 함께 보안경·장갑을 끼고 해요.';
+ const kitNote='키트 실험으로 넘어갈 때는 여기서 고른 기름, 비누화값으로 정한 NaOH/기름 비, 가열·젓기 조건을 그대로 가져가요. 수산화 나트륨을 다루므로 보호자·지도 교사와 함께 보안경·장갑을 끼고 해요.';
  app.innerHTML=`<section class="panel"><h2>4. 결과 분석</h2>
  <h3>가. 비누화값 구하기</h3>
  <p class="help">비누화값 = (소비된 KOH mg) ÷ (시료 g). 0.500 M 염산 1 mL는 KOH 0.500 mmol, 곧 ${fx(0.5*M_KOH,2)} mg에 해당해요. 바탕에서 쓴 염산 b와 시료에서 쓴 염산 a의 차이 b − a가 비누화에 쓰인 KOH예요.</p>
  <div class="stats"><div class="stat"><span class="k">b (${sd.hasBlank?'바탕 실험 평균':'바탕 실험 없음 · 25.00 가정'})</span><span class="v">${fx(sd.bbar,2)} mL</span></div>
  ${sd.each.map((e,i)=>`<div class="stat"><span class="k">시료 ${i+1} · ${fx(e.w,3)} g</span><span class="v">b − a = ${fx(e.dv,2)}</span></div>`).join('')}</div>
- ${calcBox('sap','내 측정값으로 구한 비누화값 평균','mg KOH/g',sd.mean,0.015,'b − a에 28.05를 곱하고 시료 질량으로 나눈 뒤 평균을 내 보세요. 바탕 실험이 없으면 b = 25.00 mL로 계산해요.')}
+ ${calcBox('sap','내 측정값으로 구한 비누화값 평균','mg KOH/g',[sd.mean,sd.meanB,sd.meanD],0.015,'b − a에 28.05를 곱하고 시료 질량으로 나눈 뒤 평균을 내 보세요. 바탕 실험이 없으면 b = 25.00 mL로 계산해요.',0.5)}
  <div class="curve">${ch.svg}</div>
  <p class="fine">${ch.sl!=null?`직선: 기울기 ${fx(ch.sl,3)} mL/g · y절편 ${fx(ch.ic,2)} mL → 기울기 × 28.05 = ${fx(ch.sl*28.05,0)} mg KOH/g`:'시료 질량을 두 가지 이상으로 바꾸면 직선의 기울기로 비누화값을, y절편으로 바탕 보정이 맞았는지를 볼 수 있어요.'}</p>
  <p>원점을 지나는 직선이어야 하는 까닭을 생각해 보세요. y절편이 0에서 멀다면 시료와 상관없이 늘 끼어드는 오차가 있다는 뜻이에요.</p>
- ${S.chk.sap?.ok?`<div class="hidden-box"><b>이 기름의 문헌 비누화값: ${o.lo}–${o.hi} mg KOH/g</b><span>내 값 ${fx(sd.mean,1)} → 범위 가운데(${o.sap})와 ${fx((sd.mean-o.sap)/o.sap*100,1)} % 차이</span>${bias.length?`<ul class="notes">${bias.map(x=>`<li class="note">${esc(x)}</li>`).join('')}</ul>`:'<span>측정 과정에서 눈에 띄는 계통 오차는 없었어요. 남은 차이는 우연 오차와 기름마다 다른 지방산 조성 때문이에요.</span>'}</div>`:''}
+ ${S.chk.sap?.ok?`<div class="hidden-box" data-for="sap"><b>이 기름의 문헌 비누화값: ${o.lo}–${o.hi} mg KOH/g</b><span>내 값 ${fx(sd.mean,1)} → 범위 가운데(${o.sap})와 ${fx((sd.mean-o.sap)/o.sap*100,1)} % 차이</span>${bias.length?`<ul class="notes">${bias.map(x=>`<li class="note">${esc(x)}</li>`).join('')}</ul>`:'<span>측정 과정에서 눈에 띄는 계통 오차는 없었어요. 남은 차이는 우연 오차와 기름마다 다른 지방산 조성 때문이에요.</span>'}</div>`:''}
  <h3>나. NaOH 양 따져 보기</h3>
  ${calcBox('naoh',`비누화값 ${esc(S.sapIn)}일 때 기름 ${d.mOil} g에 필요한 NaOH`,'g',myNeed,0.02,'KOH(56.11 g/mol)와 NaOH(40.00 g/mol)는 1 : 1로 지방산과 반응해요. 같은 몰수일 때 질량은 몰질량에 비례해요.')}
- ${S.chk.naoh?.ok?`<div class="hidden-box"><b>넣은 NaOH ${fx(S.naoh,2)} g · 문헌 평균 기준 필요량 ${fx(needTrue,2)} g → 비율 ${fx(r,3)}</b>
+ ${S.chk.naoh?.ok?`<div class="hidden-box" data-for="naoh"><b>넣은 NaOH ${fx(S.naoh,2)} g · 문헌 평균 기준 필요량 ${fx(needTrue,2)} g → 비율 ${fx(r,3)}</b>
  ${naohKOH?'<span class="flag">KOH 질량을 그대로 NaOH 질량으로 쓴 것 같아요. 몰질량 차이만큼 NaOH가 약 1.4배 들어갔어요.</span>':''}
  <span>1주 뒤 반응하지 않고 남은 기름 약 ${fx(s.oilW,1)} g · 남은 NaOH 약 ${fx(s.freeW,2)} g${d.finish==='mold'?'(절반쯤은 공기의 CO₂와 만나 탄산 나트륨이 됨)':'(염석 때 대부분 소금물로 빠짐)'}</span>
  <span>측정한 pH: 갓 만든 비누 ${phN} · 1주 뒤 ${phW}</span></div>`:''}
@@ -662,6 +684,7 @@ function renderAnalysis(){
  <li>${d.finish==='salt'?'염석에서 소금물이 모자랐다면 어떤 일이 생겼을까요? 소금물에는 무엇이 남고 떠오른 덩어리에는 무엇이 들어 있나요?':'틀에 부어 굳힌 비누에는 무엇이 함께 들어 있나요? 염석으로 마무리했다면 무엇이 달라질까요?'}<textarea data-ans="q4"></textarea></li>
  <li>이번 설계에서 하나를 바꿔 다시 한다면 무엇을 바꾸고, 결과가 어떻게 달라질지 예상해 보세요.<textarea data-ans="q5"></textarea></li>
  </ol>
+ ${soapSafe()}
  <p class="safety">${kitNote}</p>
  <h3>라. 실험 보고 요약</h3><pre class="report">${esc(report(sd))}</pre>
  </section>`;
@@ -724,12 +747,13 @@ app.addEventListener('click',e=>{
  if(a==='go'){
   const to=Number(b.dataset.to);
   if(to===1){for(const k of [...PART_A,...PART_B]) if(k!=='w'&&S.d[k]!=null&&optDisabled(k,S.d[k])) S.d[k]=null;}
-  if(to===2){const sig=designSig();if(sig!==S.sig){S.sig=sig;buildPlan();S.naoh=null;S.sapIn=null;S.soap=null;S.ph=[];S.chk={};}}
+  if(to===2){const sig=designSig();if(sig!==S.sig){S.sig=sig;buildPlan();S.naoh=null;S.sapIn=null;S.soap=null;S.ph=[];S.chk={};S.draft={};}}
   S.step=to;render();window.scrollTo(0,0);return;
  }
  if(a==='titr'){const pl=S.plan[S.runs.length];const r=runTitr(pl);S.runs.push(r);log(`${pl.kind==='B'?'바탕':'시료'} HCl ${fx(r.v,2)} mL`);render();return;}
  if(a==='setNaoh'){
   const sv=parseNum($('#sapIn').value),nv=parseNum($('#naohIn').value),m=$('#naohMsg');
+  if(sv<=0){m.textContent='잰 값으로 구한 비누화값이 0보다 작거나 0이면 NaOH 양을 정할 수 없어요. 측정값이 왜 이렇게 나왔는지 생각해 보고, 0보다 큰 값(다른 설계로 다시 잰 값이나 책에 나온 값)을 적어요.';m.className='msg bad';return;}
   if(!(sv>0&&sv<1000)){m.textContent='비누화값을 숫자로 적어 주세요.';m.className='msg bad';return;}
   if(!(nv>0&&nv<=60)){m.textContent='NaOH 질량을 0보다 크고 60 g 이하인 숫자로 적어 주세요.';m.className='msg bad';return;}
   S.sapIn=String(sv);S.naoh=nv;log(`NaOH ${nv} g으로 정함`);render();return;
@@ -737,8 +761,9 @@ app.addEventListener('click',e=>{
  if(a==='soap'){S.soap=runSoap();log('비누 가열 완료');render();return;}
  if(a==='ph'){measurePH(b.dataset.w);render();return;}
  if(a==='chk'){
-  const id=b.dataset.id,inp=$('#c_'+id),v=parseNum(inp.value),ex=Number(b.dataset.e),tol=Number(b.dataset.t);
-  S.chk[id]={v:inp.value,ok:isFinite(v)&&Math.abs(v-ex)<=Math.abs(ex)*tol};
+  const id=b.dataset.id,inp=$('#c_'+id),v=parseNum(inp.value),tol=Number(b.dataset.t),at=Number(b.dataset.a);
+  S.draft[id]=inp.value;
+  S.chk[id]={v:inp.value,ok:inp.value.trim()!==''&&isFinite(v)&&b.dataset.e.split(',').map(Number).some(ex=>Math.abs(v-ex)<=Math.max(Math.abs(ex)*tol,at))};
   const y=window.scrollY;render();window.scrollTo(0,y);return;
  }
 });
@@ -746,6 +771,11 @@ app.addEventListener('input',e=>{
  const t=e.target;
  if(t.dataset.in){S.d[t.dataset.in]=t.value;const btn=app.querySelector('[data-act="go"][data-to="2"]');if(btn)btn.disabled=!designDone();}
  if(t.dataset.ans) S.ans[t.dataset.ans]=t.value;
+ if(t.id==='sapIn'||t.id==='naohIn') S.draft[t.id]=t.value;
+ if(t.id.startsWith('c_')){ /* 답을 고치면 앞 판정을 지움 */
+  const id=t.id.slice(2);S.draft[id]=t.value;
+  if(S.chk[id]){delete S.chk[id];t.className='';const m=t.closest('.calc').querySelector('.msg');m.textContent='';m.className='msg';app.querySelector(`[data-for="${id}"]`)?.remove();}
+ }
 });
 $('#navBack').addEventListener('click',()=>{if(S.step>0){S.step--;render();window.scrollTo(0,0);}});
 $('#navReset').addEventListener('click',()=>{if(confirm('처음부터 다시 할까요? 기록지도 비워져요.')){fresh();render();window.scrollTo(0,0);}});

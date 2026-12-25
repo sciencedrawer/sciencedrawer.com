@@ -426,7 +426,8 @@ function renderDesign(){
  if(!S.plan||S.plan.key!==key){
  const list=[];levelsOf(d).forEach(l=>{for(let r=0;r<d.reps;r++)list.push({level:l,rep:r+1,cond:condOf(d,l)});});
  S.plan={key,list,design:JSON.parse(JSON.stringify(d))};S.runs=[];S.cur=0;
- S.ana=newState().ana;
+ // 질문에 쓴 글은 남기고 숫자 답·판정만 새로 시작
+ const w=S.ana.answers;S.ana=newState().ana;S.ana.answers=w;S.ana.old={};Object.keys(w).forEach(k=>{if(w[k].trim())S.ana.old[k]=true;});
  }
  log(`설계: ${VARYN[d.vary]} 바꿈 · ${CUPS[d.base.cup].name} · 물 약 ${d.base.mw} g · ${ALL[d.thermo].name} · 얼음 질량 ${d.iceBy==='diff'?'차이로':'따로'} · 조건마다 ${d.reps}번`);
  go(2);
@@ -549,7 +550,8 @@ function renderRun(){
  app.innerHTML=`<section class="panel">
  <div class="shelf-title"><h2>실험 · ${i+1}번째 시행</h2><span class="fine mono">${S.runs.filter(Boolean).length}/${list.length} 마침</span></div>
  <div class="chips">${list.map((x,k)=>`<button class="chip" data-go="${k}" aria-pressed="${k===i}">${k+1} ${esc(LV(d.vary,x.level))}${S.runs[k]?' ✓':''}</button>`).join('')}</div>
- ${item.cond.temp==='warm'||item.cond.temp==='p10'?'<div class="safety"><b>안전</b> 전기 포트로 끓인 물은 화상을 입힐 수 있어요. 찬물을 섞어 원하는 온도로 맞춘 뒤 컵에 부으세요. 유리 비커는 뜨거운 물을 부을 때 깨질 수 있으니 천천히 부어요.</div>':''}
+ ${list.some(x=>x.cond.temp==='warm'||x.cond.temp==='p10')?'<div class="safety"><b>안전</b> 전기 포트로 끓인 물은 화상을 입힐 수 있어요. 찬물을 섞어 원하는 온도로 맞춘 뒤 컵에 부으세요. 유리 비커는 뜨거운 물을 부을 때 깨질 수 있으니 천천히 부어요. 데면 곧바로 흐르는 찬물에 20분 이상 식히고 선생님께 알려요.</div>':''}
+ ${d.thermo==='athermo'?'<div class="safety"><b>안전</b> 알코올 온도계는 유리라서 깨질 수 있어요. 조심해서 다루고, 깨지면 만지지 말고 선생님께 알려요.</div>':''}
  <div class="bench">
  <div class="rig" id="rig">${rigSVG(item.cond,st?{T:st.T,t:st.t,ice:st.ice}:(done?{T:done.fine.slice(-1)[0][1],t:600,ice:done.leftIce}:null))}</div>
  <div class="controls">
@@ -692,7 +694,7 @@ function renderAna(){
  </section>
  <section class="panel">
  <h2>생각해 볼 질문</h2>
- <ol class="qs">${QS(d).map(([k,q])=>`<li><p>${q}</p><textarea data-q="${k}">${esc(an.answers[k]||'')}</textarea></li>`).join('')}</ol>
+ <ol class="qs">${QS(d).map(([k,q])=>`<li><p>${q}</p>${an.old&&an.old[k]?`<p class="fine" data-old="${k}">앞 실험에서 쓴 글이에요. 이번 결과에 맞게 고쳐요.</p>`:''}<textarea data-q="${k}">${esc(an.answers[k]||'')}</textarea></li>`).join('')}</ol>
  </section>
  <section class="panel">
  <h2>키트 실험으로 넘어갈 때</h2>
@@ -706,29 +708,35 @@ function renderAna(){
  </section>`;
  app.querySelectorAll('[data-opt]').forEach(b=>b.onclick=()=>{const k=b.dataset.opt;o[k]=!o[k];log(`식 선택: ${b.textContent.trim()} ${o[k]?'켬':'끔'}`);an.checked=false;render();});
  app.querySelectorAll('[data-sel]').forEach(b=>b.onclick=()=>{an.sel=+b.dataset.sel;render();});
- $('#ansB').oninput=e=>an.ans.best=e.target.value.trim();
- $('#ansU').oninput=e=>an.ans.unc=e.target.value.trim();
+ const unchk=()=>{an.checked=false;$('#chkOut').innerHTML='';};
+ $('#ansB').oninput=e=>{an.ans.best=e.target.value.trim();unchk();};
+ $('#ansU').oninput=e=>{an.ans.unc=e.target.value.trim();unchk();};
  $('#chk').onclick=()=>{an.checked=true;log(`내 값: L = ${an.ans.best} ± ${an.ans.unc} J/g`);render();};
  $('#reveal').onclick=()=>{an.reveal=!an.reveal;if(an.reveal)log('기준값 확인');render();};
- app.querySelectorAll('[data-q]').forEach(t=>t.oninput=e=>an.answers[t.dataset.q]=e.target.value);
+ app.querySelectorAll('[data-q]').forEach(t=>t.oninput=e=>{const k=t.dataset.q;an.answers[k]=e.target.value;if(an.old&&an.old[k]){delete an.old[k];app.querySelector(`[data-old="${k}"]`)?.remove();}});
  $('#copy').onclick=()=>{
  const lines=['PHY4-18 얼음 한 조각의 숨은열',`조작 변인: ${VARYN[d.vary]} · ${CUPS[d.base.cup].name} · ${ALL[d.thermo].name} · 얼음 질량 ${d.iceBy==='diff'?'차이로':'따로'} · 온도 ${d.rec==='series'?'10초마다':'처음·최저만'}`,
  `식: 녹은 물 ${o.melt?'뺌':'안 뺌'}, 그릇 ${o.cup?'넣음':'안 넣음'}, 언 얼음 ${o.iceT?'뺌':'안 뺌'}, 그래프 보정 ${o.corr?'함':'안 함'}`];
  list.forEach((x,k)=>{const c=R[k],r=S.runs[k];lines.push(`${k+1}. ${LV(d.vary,x.level)}: 물 ${r.mwMeas}, 얼음 ${fx(r.iceMeas,2)} g, T₁ ${fx(r.T1,1)}, T₂ ${fx(r.Tmin,1)} °C → L ${c.bad?c.bad:fx(c.L,0)+' J/g'}`);});
  lines.push(`내 값: L = ${an.ans.best||'—'} ± ${an.ans.unc||'—'} J/g`,'');
- QS(d).forEach(([k,q],i)=>lines.push(`Q${i+1}. ${an.answers[k]||''}`));
+ QS(d).forEach(([k,q],i)=>lines.push(`Q${i+1}. ${an.old&&an.old[k]?'(앞 실험에서 쓴 글) ':''}${an.answers[k]||''}`));
  const txt=lines.join('\n');
  (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>{$('#copy').textContent='복사했어요';},()=>{prompt('아래 내용을 복사하세요',txt);});
  };
 }
-function sigDigits(str){const t=String(str).trim().replace(/^[+-]/,'').replace('.','');return t.replace(/^0+/,'').length;}
+// 소수점이 없는 값은 끝의 0을 유효 숫자로 세지 않음(20 → 한 자리). ±10, ±100처럼 1 뒤가 0이면 두 자리로 본 것도 받음
+function sigDigits(str){let t=String(str).trim().replace(/^[+-]/,'');t=t.includes('.')?t.replace('.',''):t.replace(/0+$/,'');return t.replace(/^0+/,'').length;}
+function unitsOf(us){const t=String(us).trim().replace(/^\+/,'');if(decOf(t)>0)return [];const z=(t.replace('.','').match(/0*$/)||[''])[0].length,a=[Math.pow(10,z)];if(z&&/^0*10+$/.test(t))a.push(Math.pow(10,z-1));return a;}
 function checkAnswer(bs,us){
  const out=[];const b=parseFloat(bs),u=parseFloat(us);
  if(!isFinite(b)||!isFinite(u)||u<=0)return [['note','대푯값과 불확도를 숫자로 적어 주세요.']];
- const sd=sigDigits(us);const first=+(String(us).match(/[1-9]/)||['0'])[0];
+ // 끝이 0인 불확도(100 따위)는 대푯값이 맞춘 자리에 따라 한 자리 또는 두 자리로 봄
+ const un=unitsOf(us),unit=Math.max(...un);
+ const sd=un.length>1&&b%un[0]!==0&&b%un[1]===0?2:sigDigits(us);const first=+(String(us).match(/[1-9]/)||['0'])[0];
  if(sd===1||(sd===2&&first===1))out.push(['good','불확도를 유효 숫자 '+sd+'자리로 나타냈어요.']);
- else out.push(['note',`불확도 ${us}는 유효 숫자가 ${sd}자리예요. 한 자리(앞자리가 1이면 두 자리까지)로 반올림해요.`]);
- if(decOf(bs)===decOf(us))out.push(['good','대푯값의 마지막 자리가 불확도의 자리와 맞아요.']);
+ else out.push(['note',`적은 불확도(${us})는 유효 숫자가 ${sd}자리예요. 한 자리(앞자리가 1이면 두 자리까지)로 반올림해요.`]);
+ if(decOf(bs)===decOf(us)&&decOf(us)===0&&!un.some(k=>b%k===0))out.push(['note',`불확도는 ${({10:'십',100:'백',1000:'천'})[unit]||'더 큰'}의 자리까지인데 대푯값은 그보다 아래 자리까지 적었어요. 대푯값도 ${unit} 단위로 반올림해요.`]);
+ else if(decOf(bs)===decOf(us))out.push(['good','대푯값의 마지막 자리가 불확도의 자리와 맞아요.']);
  else out.push(['note',`대푯값은 소수 ${decOf(bs)}자리, 불확도는 소수 ${decOf(us)}자리예요. 대푯값을 불확도와 같은 자리에서 반올림해요.`]);
  if(b<200||b>450)out.push(['note','이 값은 화면에서 계산한 어떤 조건의 값과도 멀어요. 표에서 어떤 값을 골랐는지 다시 확인해 보세요.']);
  return out;

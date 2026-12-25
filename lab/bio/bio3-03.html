@@ -250,7 +250,7 @@ const $=(s,el=document)=>el.querySelector(s);
 const app=$('#app');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fx=(n,d=1)=>Number(n).toFixed(d);
-const num=v=>parseFloat(String(v).replace(',','.').replace(/[^\d.eE-]/g,''));
+const num=v=>parseFloat(String(v).replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.').replace(/[^\d.eE-]/g,''));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const sum=a=>a.reduce((x,y)=>x+y,0);
 const mean=a=>a.length?sum(a)/a.length:NaN;
@@ -383,7 +383,7 @@ function renderPrep(){
 }
 
 /* ---------- 2. 설계 ---------- */
-function defCtrl(){const bg=PAPERS.find(P)||'pW';return {bg,k:5,hunt:'eye',inherit:'yes',mut:0,repro:'double',init:'even',G:5,track:{pW:'W',pY:'Y',pN:'W',pK:'B'}[bg],mode:'auto'};}
+function defCtrl(){const bg=PAPERS.find(P)||'pW';return {bg,k:10,hunt:'eye',inherit:'yes',mut:0,repro:'cap',init:'even',G:5,track:{pW:'W',pY:'Y',pN:'W',pK:'B'}[bg],mode:'auto'};}
 function newDesign(){return {iv:null,levels:[],ctrl:defCtrl(),n:3,hypo:'',why:''};}
 function fixDesign(d){const b=defCtrl();['bg','hunt'].forEach(k=>{if(!VARS[k].opts().includes(d.ctrl[k]))d.ctrl[k]=b[k];});if(d.iv&&VARS[d.iv].opts().length<2){d.iv=null;d.levels=[];}if(d.iv)d.levels=d.levels.filter(v=>VARS[d.iv].opts().includes(v));return d;}
 function ivAvail(){return IV_ORDER.filter(k=>VARS[k].opts().length>=2);}
@@ -451,7 +451,9 @@ function reproduce(c,surv,flags){
   }
   let next=surv.concat(kids);
   const n=counts(next);let short=0;
-  COLS.forEach(k=>{if(n[k]>STOCK){short+=n[k]-STOCK;let drop=n[k]-STOCK;next=next.filter(x=>!(x===k&&drop-->0));}});
+  // 한 색이라도 구슬이 모자라면 네 색을 같은 비율로 줄여 색 비율을 지킴
+  const top=Math.max(...COLS.map(k=>n[k]));
+  if(top>STOCK) COLS.forEach(k=>{let drop=n[k]-Math.round(n[k]*STOCK/top);short+=drop;next=next.filter(x=>!(x===k&&drop-->0));});
   if(short) flags.short=(flags.short||0)+short;
   return next;
 }
@@ -471,7 +473,7 @@ function startRun(){
   const d=JSON.parse(JSON.stringify(S.design));
   const queue=[];let i=0;
   for(let r=0;r<d.n;r++) d.levels.forEach(lv=>queue.push({i:++i,lv}));
-  S.run={design:d,queue,trials:[],cur:null};
+  S.run={design:d,queue,trials:[],cur:null};S.ans={};S.reveal=false;
   log(`실험 시작: ${VARS[d.iv].short} ${d.levels.length}가지 × ${d.n}회, ${d.ctrl.G}세대`);
   go(2);
 }
@@ -490,6 +492,7 @@ function renderRun(){
   app.innerHTML=`
   <section class="panel">
     <div><span class="eyebrow">3단계</span><h2>실험하고 기록하기</h2></div>
+    <p class="safety">작은 구슬은 입에 넣지 않아요. 떨어진 구슬은 밟고 미끄러질 수 있으니 바로 주워요.</p>
     <ol class="proc">
       <li>배경 종이 위에 구슬을 고루 흩어 놓아요.</li>
       <li>${c.hunt==='bag'?'구슬을 주머니에 넣고 안 보고':'포식자가 눈을 감았다 뜨며 먼저 보이는 구슬을'} 한 세대에 ${esc(String(c.k))}개${d.iv==='k'?'(조건에 따라)':''} 집어 내요.</li>
@@ -506,7 +509,7 @@ function renderRun(){
         ${!t.done&&manual&&t.c.hunt==='eye'?`<p>구슬을 눌러 잡아먹으세요. 이번 세대 <b class="mono">${t.eatenNow}/${t.c.k}</b></p>`:''}
         ${!t.done&&(!manual||t.c.hunt==='bag')?`<button class="btn accent" id="gen">${t.c.hunt==='bag'?'주머니에서 '+t.c.k+'개 뽑기':'이 세대 자동으로 잡아먹기'}</button><button class="btn ghost" id="all">남은 세대 한 번에</button>`:''}
         ${t.done?`<div class="readout"><span class="lcd">${fx(t.reading,0)}</span><span>% · 마지막 세대 ${CN[c.track]} 비율</span></div>
-          ${t.flags.short?`<p class="note fine">같은 색 구슬이 ${STOCK}개를 넘게 필요해서 ${t.flags.short}개를 놓지 못했어요.</p>`:''}
+          ${t.flags.short?`<p class="note fine">같은 색 구슬이 ${STOCK}개를 넘게 필요한 세대가 있었어요. 색 비율이 바뀌지 않게 네 색을 같은 비율로 줄여서, 모두 ${t.flags.short}개를 덜 놓았어요.</p>`:''}
           <span class="tag ${t.excluded?'bad':''}">${t.excluded?'분석에서 제외됨':'분석에 포함'}</span>
           <button class="btn ghost" id="excl">${t.excluded?'다시 포함하기':'이 반복 제외하기'}</button>`:''}
         <div class="tablewrap"><table style="min-width:0"><thead><tr><th>세대</th>${COLS.map(k=>`<th>${CN[k]}</th>`).join('')}</tr></thead><tbody>${t.hist.map((h,g)=>`<tr><td>${g}</td>${COLS.map(k=>`<td class="mono">${h[k]}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
@@ -579,11 +582,11 @@ function fitness(G,d){
 function diagnose(G,d){
   const out=[],c=d.ctrl,R=S.run;
   if(d.n<2) out.push('반복이 1회뿐이에요. 같은 조건에서도 우연히 어떤 색이 많이 잡힐 수 있어요(유전적 부동). 우연인지 선택인지 가르려면 반복이 필요해요.');
-  if(G.some(g=>g.n>1&&g.s>15)) out.push('같은 조건인데 마지막 비율이 15 %p 넘게 흩어진 곳이 있어요. 세대 수나 반복 수를 늘려 보세요.');
+  if(G.some(g=>g.n>1&&g.s>15)) out.push('같은 조건인데 마지막 비율이 15 %p 넘게 흩어진 곳이 있어요. 우연히 생긴 차이일 수 있으니 반복 수를 늘려 평균을 비교해 보세요.');
   if(c.hunt==='bag'&&d.iv!=='hunt') out.push('주머니에서 안 보고 뽑으면 포식자가 색을 고르지 않아요. 비율 변화는 우연에 가까워요.');
   if(c.inherit==='no'&&d.iv!=='inherit') out.push('새끼의 색이 부모와 상관없으면, 살아남은 색이 다음 세대로 이어지지 않아요.');
   if(c.repro==='double'&&c.G>=5&&d.iv!=='repro') out.push('살아남은 수만큼 계속 늘리면 무리가 커지는데 잡아먹는 수는 그대로예요. 뒤 세대로 갈수록 선택이 약해졌을 거예요.');
-  if(R.trials.some(t=>t.flags.short)) out.push(`같은 색 구슬이 ${STOCK}개 넘게 필요해 다 놓지 못한 반복이 있어요. 실제 키트 구슬 수가 결과를 제한했어요.`);
+  if(R.trials.some(t=>t.flags.short)) out.push(`같은 색 구슬이 ${STOCK}개 넘게 필요해 네 색을 같은 비율로 줄여 놓은 반복이 있어요. 구슬 수 때문에 무리가 더 커지지 못했어요.`);
   if(c.track&&CONTRAST[c.bg]&&d.iv!=='bg'&&CONTRAST[c.bg][c.track]>0.7) out.push(`${BGN[c.bg]} 위에서 ${CN[c.track]}은 눈에 잘 띄는 색이에요. 줄어드는 쪽을 추적한 셈이에요.`);
   if(c.k===15&&c.repro==='cap'&&d.iv!=='k') out.push('40개 중 15개를 잡아먹으면 선택이 매우 강해요. 드문 색은 한두 세대 만에 사라질 수 있어요.');
   if(R.trials.some(t=>t.excluded)) out.push('제외한 반복이 있어요. 왜 제외했는지 기록지에 이유를 남겨 두세요.');
@@ -633,12 +636,13 @@ function renderAnalysis(){
     <h3>키트 실험으로 넘어갈 때</h3>
     <ul class="notes">
       <li>포식자 역할은 한 사람이 끝까지 맡고, 집는 방식(눈 감았다 뜨기, 한 번에 하나)을 미리 정해 두세요.</li>
-      <li>색별 구슬이 40개라 2배 번식을 오래 하면 모자라요. 세대 수와 번식 규칙을 먼저 정하세요.</li>
+      <li>색별 구슬이 40개라 2배 번식을 오래 하면 모자라요. 모자라면 한 색만 덜 놓지 말고 네 색을 같은 비율로 줄여요. 세대 수와 번식 규칙을 먼저 정하세요.</li>
       <li>같은 조건을 모둠마다 해서 결과를 모으면 반복 수를 쉽게 늘릴 수 있어요.</li>
     </ul>
     <pre class="report" id="report">${esc(report(G,d))}</pre>
     <div class="row end"><button class="btn ghost" id="sel">보고서 초안 선택</button></div>
   </section>`;
+  ['a1','a2','a3'].forEach(k=>{const el=$('#'+k);if(el)el.oninput=()=>{S.ans[k]=el.value;$('#chkout').innerHTML='';};});
   const chk=$('#chk');
   if(chk) chk.onclick=()=>{
     ['a1','a2','a3'].forEach(k=>S.ans[k]=$('#'+k).value);

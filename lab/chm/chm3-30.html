@@ -215,7 +215,7 @@ const shuffle=a=>{const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.f
 const SUPD={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
 const sup=n=>String(n).split('').map(c=>SUPD[c]||c).join('');
 const sci=(x,d=1)=>{if(!isFinite(x)||x===0)return '—';const s=x<0?'−':'';x=Math.abs(x);const e=Math.floor(Math.log10(x));const m=x/Math.pow(10,e);return `${s}${m.toFixed(d)}×10${sup(e)}`;};
-const numIn=v=>parseFloat(String(v).replace(/[−–]/g,'-').replace(',','.').replace(/[^\d.\-eE+]/g,''));
+const numIn=v=>parseFloat(String(v).replace(/[−–]/g,'-').replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.').replace(/[^\d.\-eE+]/g,''));
 const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- 과학 모델 (근거는 검수 요청문에 정리) ----------
@@ -260,7 +260,7 @@ const tShort=t=>t===22?'실온':`${t} °C`;
 
 /* ---------- 준비물 ---------- */
 const TOOLS=[
- {id:'vial',name:'바이알 병',spec:'20 mL · 뚜껑 있음 · 여러 개'},
+ {id:'vial',name:'바이알 병',spec:'20 mL · 뚜껑 있음 · 여러 개 · 집게 포함'},
  {id:'tube',name:'시험관',spec:'시험관대·집게 포함'},
  {id:'drop',name:'스포이트',spec:'플라스틱 · 한 방울씩'},
  {id:'cyl',name:'눈금실린더',spec:'10 mL'},
@@ -408,8 +408,8 @@ function checkPrep(){
   if(!P('cyl'))notes.push('눈금실린더가 없으면 시약 2 mL·시료 1 mL를 눈대중으로 덜어요. 조건마다 양이 조금씩 달라질 수 있어요.');
   if(!P('dw'))notes.push('증류수가 없으면 기구를 증류수로 헹굴 수 없어 수돗물 헹굼만 할 수 있어요. 대조군도 둘 수 없어요.');
   if(sPicked().length&&!P('dw'))notes.push('거울이 시료 때문에 생긴 것인지 확인하려면, 시료 대신 증류수를 넣은 대조 바이알이 있으면 좋아요.');
-  if(!P('goggles')||!P('gloves'))safe.push('질산 은은 피부와 눈을 상하게 하고 피부를 검게 물들여요. 수산화 나트륨·암모니아수는 부식성이에요. 보안경과 장갑을 함께 갖추세요.');
-  if(P('ag')&&(!P('waste')||!P('hno3')))safe.push('암모니아성 질산 은 용액은 오래 두면 폭발성 물질이 생길 수 있어요. 쓰고 난 용액을 바로 묽은 질산으로 처리해 중금속 폐액통에 모을 준비(묽은 질산 + 중금속 폐액통)를 해 두세요.');
+  if(!P('goggles')||!P('gloves'))blocks.push('질산 은과 수산화 나트륨·암모니아수는 눈과 피부를 다치게 할 수 있어요. 기구 선반에서 보안경과 실험용 장갑을 모두 골라 주세요.');
+  if(P('ag')&&(!P('waste')||!P('hno3')))safe.push('암모니아성 질산 은 용액은 오래 두면 폭발성 물질이 생길 수 있어요. 쓰고 난 용액을 바로 처리할 수 있게 묽은 질산과 중금속 폐액통을 함께 골라 두세요. 처리는 선생님이 흄후드 안에서 해요.');
   if(P('nh3'))safe.push('암모니아수는 냄새가 강하고 눈·호흡기를 자극해요. 환기되는 곳에서 뚜껑을 짧게만 열어요.');
   if(P('burner'))safe.push('알코올램프로 바이알을 직접 가열하면 한쪽만 뜨거워져 용액이 튀거나 유리가 깨질 수 있어요. 이 실험에서는 물중탕으로만 데워요.');
   const dn=DISTRACT.filter(P).length;
@@ -479,6 +479,7 @@ function renderDesign(){
       ${heatOK()?`<p class="help">데우는 도구</p>${chips('heat',['bath','kettle'],v=>d.heat===v,v=>v==='bath'?'항온 수조':'비커 물중탕(포트 물)',v=>!P(v))}
       <p class="help">온도 (여러 개 고를 수 있어요)</p>`:'<p class="help">데울 도구가 없어 실온에서만 반응시켜요.</p>'}
       ${chips('temps',TEMPS,v=>d.temps.includes(v),tLabel,v=>v!==22&&!heatOK())}
+      ${d.temps.includes(80)&&d.ammo!=='none'?'<ul class="notes"><li class="safe">안전 · 80 °C는 화면에서만 해 봐요. 은이 든 시약은 뜨겁게 오래 두면 폭발성 물질이 생길 수 있어서, 실제 실험에서는 70 °C까지만 데워요.</li></ul>':''}
       ${d.temps.some(t=>t>22)?`<p class="help">데우는 순서</p>
       ${chips('pre',['1','0'],v=>d.pre===(v==='1'),v=>v==='1'?'시약과 시료를 따로 물중탕에서 데운 뒤 섞고 시작':'실온에서 섞어 바로 물중탕에 넣고 시작')}`:''}
     </div>
@@ -554,7 +555,7 @@ function simulate(q,d){
   q.tRecNum=tRecNum;q.tRec=label;q.Tend=L;
   const base=SAMPLES[q.s].r[d.naoh?'naoh':'no'];
   if(d.ammo==='none'){
-    q.res={kind:'none',q:0,txt:base>0?'갈색 앙금이 생겼다가 바닥에 검은 가루가 가라앉아요. 벽에 거울은 없어요.':'갈색 앙금(Ag₂O)이 그대로 있어요. 벽에 거울은 없어요.'};
+    q.res={kind:'none',q:0,txt:!d.naoh?'15분 동안 맑은 채로 변화가 없어요. 앙금도 거울도 생기지 않아요.':base>0?'갈색 앙금이 생겼다가 바닥에 검은 가루가 가라앉아요. 벽에 거울은 없어요.':'갈색 앙금(Ag₂O)이 그대로 있어요. 벽에 거울은 없어요.'};
     return;
   }
   if(onset==null){
@@ -575,6 +576,7 @@ function startRun(){
   const q=[];
   d.temps.forEach(T=>d.samples.forEach(s=>{for(let k=0;k<d.reps;k++)q.push({s,T,k,done:false});}));
   S.run={design:d,queue:q,qi:0,phase:'idle',drops:Math.round(U(5,7))};
+  S.ans={cho:{}};S.revealed=false;
 }
 const curQ=()=>S.run.queue[S.run.qi];
 let ANIM=null;
@@ -588,7 +590,7 @@ function vialSVG(q,prog){
   if(q&&prog>0){
     const mir=q.res&&q.res.kind==='mirror';
     const p=mir?Math.max(0,Math.min(1,(prog-0.55)/0.45)):0;
-    const tint=d.ammo==='none'?0.4:(d.naoh?0.3*Math.min(1,prog*3):0);
+    const tint=d.ammo==='none'?(d.naoh?0.4:0):(d.naoh?0.3*Math.min(1,prog*3):0);
     if(tint)under=`<rect x="${vx+3}" y="${vy+40}" width="${vw-6}" height="${vh-44}" rx="5" fill="#6B5444" opacity="${tint}"/>`;
     if(mir&&p>0){
       const qq=q.res.q,op=Math.min(1,p*1.6);
@@ -598,7 +600,7 @@ function vialSVG(q,prog){
       if(qq===0)specks=`<g fill="#2A2A2A" opacity="${op}">${Array.from({length:14},(_,i)=>`<circle cx="${vx+8+((i*13)%30)}" cy="${vy+60+((i*29)%80)}" r="1.6"/>`).join('')}<rect x="${vx+6}" y="${vy+vh-14}" width="${vw-12}" height="7" rx="3"/></g>`;
       if(d.motion==='still'&&qq>0)film+=`<rect x="${vx+3}" y="${vy+vh-30}" width="${vw-6}" height="26" rx="5" fill="url(#ag)" opacity="${op}"/>`;
     }
-    if(!mir&&d.ammo==='none')specks=`<rect x="${vx+6}" y="${vy+vh-14}" width="${vw-12}" height="7" rx="3" fill="${SAMPLES[q.s].r.naoh?'#2A2A2A':'#6B5444'}" opacity="${Math.min(1,prog*2)}"/>`;
+    if(!mir&&d.ammo==='none'&&d.naoh)specks=`<rect x="${vx+6}" y="${vy+vh-14}" width="${vw-12}" height="7" rx="3" fill="${SAMPLES[q.s].r.naoh?'#2A2A2A':'#6B5444'}" opacity="${Math.min(1,prog*2)}"/>`;
     if(!mir&&d.ammo==='short')specks=`<rect x="${vx+8}" y="${vy+vh-12}" width="${vw-16}" height="5" rx="2" fill="#6B5444" opacity=".8"/>`;
   }
   const el=q&&prog>0?Math.round((q.res.kind==='mirror'&&q.onset?Math.min(q.tObs!=null?q.tObs:q.onset,WINDOW):WINDOW)*Math.min(1,prog)):0;
@@ -637,9 +639,12 @@ function renderRun(){
   const r=S.run,d=r.design;
   const total=r.queue.length,doneN=r.queue.filter(q=>q.done).length;
   const q=curQ();
-  const safety=['질산 은 용액이 피부에 닿으면 바로 물로 씻어요. 몇 시간 뒤 검게 물들어요. 보안경과 장갑을 벗지 않아요.','암모니아수와 수산화 나트륨 수용액은 부식성이에요. 눈에 들어가면 바로 흐르는 물로 15분 이상 씻어요.'];
-  if(d.temps.some(t=>t>22))safety.push('물중탕은 뜨거워요. 바이알은 집게로 넣고 꺼내요.');
-  safety.push('남은 시약은 보관하지 않아요. 실험이 끝나면 바로 묽은 질산을 넣어 중금속 폐액통에 모아요. 오래 두면 폭발성 물질이 생길 수 있어요.');
+  const hot=d.temps.some(t=>t>22);
+  const safety=[`보안경과 장갑을 끼고 해요. 질산 은${d.ammo==='none'?'':' · 암모니아수'}${d.naoh?' · 수산화 나트륨':''} 용액이 묻으면 곧바로 선생님께 알리고, 묻은 옷과 장갑을 벗고 흐르는 물로 15분 이상 씻은 뒤 병원에 가요. 피부에서 중화하지 않아요. 눈에 들어가면 흐르는 물로 15분 이상 씻고 바로 병원에 가요. 질산 은이 묻은 곳은 몇 시간 뒤 검게 물들어요.`];
+  if(d.ammo!=='none')safety.push('암모니아수는 눈과 코를 자극해요. 창문을 열거나 후드 안에서 쓰고, 뚜껑은 짧게만 열어요.');
+  if(hot)safety.push(`물중탕은 뜨거워요. ${d.vessel==='vial'?'바이알':'시험관'}은 집게로 넣고 꺼내요. 데면 바로 흐르는 시원한 물로 20분 동안 식히고 선생님께 알려요.`);
+  if(d.ammo!=='none'&&hot)safety.push(`은이 든 시약은 뜨겁게 오래 두면 폭발성 물질이 생길 수 있어요. 불꽃으로 데우지 않아요.${d.pre?' 따로 데울 때는 온도가 맞으면 바로 시료와 섞어요.':''}${d.temps.includes(80)?' 80 °C는 화면에서만 해 보고, 실제 실험에서는 70 °C까지만 데워요.':''}`);
+  safety.push(d.ammo==='none'?'은이 든 용액은 개수대에 버리지 않고 중금속 폐액통에 모아요.':'남은 시약과 은거울은 그대로 폐액통에 모아 두거나 마르게 두지 않아요. 폭발성 물질이 생길 수 있어요. 섞은 뒤 30분 안에 선생님이 흄후드 안에서 묽은 질산으로 처리해요. 은이 녹을 때 독성 기체가 나와요. 처리한 것은 선생님이 알려 주시는 곳에 버려요.');
   const allDone=doneN===total;
   let body='';
   if(q&&!allDone){
@@ -721,7 +726,8 @@ function chartSVG(pts,o){
 function questionsFor(gs){
   const d=S.run.design,q=[];
   if(!d.samples.includes('dw'))q.push('증류수 대조군을 두지 않았어요. 거울이 시료 때문에 생겼다는 것을 무엇으로 보증할 수 있을까요?');
-  if(d.ammo==='none')q.push('암모니아수 없이 하니 거울 대신 앙금과 가루만 생겼어요. Ag⁺가 [Ag(NH₃)₂]⁺로 바뀌면 무엇이 달라지는지(용해도, 은이 생기는 속도) 적어 보세요.');
+  if(d.ammo==='none'&&!d.naoh)q.push('암모니아수도 수산화 나트륨 수용액도 넣지 않으니 아무 변화가 없었어요. 은거울 반응에 왜 염기성 용액이 필요한지 ③의 반응식을 보고 적어 보세요.');
+  if(d.ammo==='none'&&d.naoh)q.push('암모니아수 없이 하니 거울 대신 앙금과 가루만 생겼어요. Ag⁺가 [Ag(NH₃)₂]⁺로 바뀌면 무엇이 달라지는지(용해도, 은이 생기는 속도) 적어 보세요.');
   if(d.ammo==='excess')q.push('암모니아수를 넉넉히 넣었어요. 같은 온도에서 거울이 늦게 생긴 까닭을 착이온과 평형으로 설명해 보세요.');
   if(d.ammo==='short')q.push('갈색 앙금을 남긴 채 시작했어요. 남은 Ag₂O가 거울 품질에 어떤 영향을 주었을까요?');
   if(d.clean==='water')q.push('수돗물로만 헹군 용기에서 거울이 얼룩졌어요. 은이 벽에 고르게 붙으려면 유리 표면이 어때야 할까요?');
@@ -741,7 +747,7 @@ function renderAnalysis(){
   const tested=d.samples.filter(s=>gs.some(g=>g.s===s));
   const mirrorBy=s=>gs.some(g=>g.s===s&&g.mirN>0);
   const tbl=`<div class="tablewrap"><table><thead><tr><th>시료</th><th>온도</th><th>거울</th><th>은빛까지 t${d.reps>1?' (평균)':''}</th>${d.reps>1?'<th>표준 편차</th>':''}<th>모습</th></tr></thead><tbody>
-    ${gs.map(g=>`<tr><td>${SAMPLES[g.s].name}</td><td class="mono">${g.Tm===22&&g.T===22&&!P('thermo')?'실온':fx(g.Tm,g.Tm%1?1:0)+' °C'}</td><td class="mono">${g.mirN}/${g.n}</td><td class="mono">${g.m!=null?fx(g.m,0)+' s':(g.mAny!=null?`${fx(g.mAny,0)} s*`:(g.mirN?'재지 않음':'—'))}</td>${d.reps>1?`<td class="mono">${g.sd!=null&&g.allMir?fx(g.sd,0)+' s':'—'}</td>`:''}<td>${g.mirN?`<span class="qbadge q${g.qmode}">${qShort(g.qmode)}</span>`:`<span class="fine">${d.ammo==='none'?'앙금만, 거울 없음':'변화 없음'}</span>`}</td></tr>`).join('')}
+    ${gs.map(g=>`<tr><td>${SAMPLES[g.s].name}</td><td class="mono">${g.Tm===22&&g.T===22&&!P('thermo')?'실온':fx(g.Tm,g.Tm%1?1:0)+' °C'}</td><td class="mono">${g.mirN}/${g.n}</td><td class="mono">${g.m!=null?fx(g.m,0)+' s':(g.mAny!=null?`${fx(g.mAny,0)} s*`:(g.mirN?'재지 않음':'—'))}</td>${d.reps>1?`<td class="mono">${g.sd!=null&&g.allMir?fx(g.sd,0)+' s':'—'}</td>`:''}<td>${g.mirN?`<span class="qbadge q${g.qmode}">${qShort(g.qmode)}</span>`:`<span class="fine">${d.ammo==='none'&&d.naoh?'앙금만, 거울 없음':'변화 없음'}</span>`}</td></tr>`).join('')}
   </tbody></table></div>${gs.some(g=>g.m==null&&g.mAny!=null)?'<p class="fine">* 반복 중 일부만 15분 안에 거울이 생긴 조건이에요. 평균은 생긴 시행만으로 냈어요.</p>':''}`;
   // ① 포밀기 판정
   const q1=`<div class="field"><h3>① 사슬 모양 구조에 포밀기(−CHO)가 있을까요?</h3>
@@ -845,13 +851,13 @@ function renderAnalysis(){
     <ol class="qs">
       <li>여기서 정한 시료, 온도, 암모니아수 넣는 방법, NaOH 여부, 세척 방법을 그대로 들고 키트 실험으로 가져가세요.</li>
       <li>실제 실험에서는 "은빛이 보이기 시작한 순간"의 기준(예: 바이알 아래쪽 벽이 회색으로 변한 순간)을 미리 정하고, 같은 사람이 같은 기준으로 재세요.</li>
-      <li>질산 은·암모니아수·수산화 나트륨을 다뤄요. 보안경과 장갑을 끼고, 시약은 쓸 만큼만 그때그때 만들고, 남은 용액은 바로 묽은 질산으로 처리해 중금속 폐액통에 모아요. 만든 시약을 보관하지 않아요.</li>
-      <li>이 실험은 은 화합물과 부식성 시약을 써서, 키트 구성은 원장 검토 후 확정이에요.</li>
+      <li>질산 은·암모니아수·수산화 나트륨을 다뤄요. 보안경과 장갑을 끼고, 시약은 쓸 만큼만 그때그때 만들어 바로 써요. 데울 때는 물중탕으로 70 °C까지만 데워요. 남은 시약과 은거울은 그대로 모아 두거나 마르게 두지 않고, 섞은 뒤 30분 안에 선생님이 흄후드 안에서 묽은 질산으로 처리해요. 처리한 것은 선생님이 알려 주시는 곳에 버려요.</li>
+      <li>이 실험은 은 화합물과 부식성 시약을 써요. 실제로 할 때는 보안경과 장갑을 끼고 선생님과 함께 해요.</li>
     </ol>
   </section>`:''}`;
   const val=id=>{const el=$('#'+id);return el?el.value:'';};
   const keep=()=>{['3','4'].forEach(n=>{const v=val('in'+n);if(v!=='')A['s'+n]=v;});};
-  ['in3','in4'].forEach(id=>{const el=$('#'+id);if(el)el.oninput=keep;});
+  ['3','4'].forEach(n=>{const el=$('#in'+n);if(el)el.oninput=()=>{A['s'+n]=el.value;if(A['s'+n+'ok']===undefined)return;A['s'+n+'ok']=undefined;A['s'+n+'fb']=null;el.className='';const m=el.closest('.field').querySelector('.fb');if(m)m.remove();};});
   const on=(id,fn)=>{const el=$('#'+id);if(el)el.onclick=fn;};
   tested.forEach(s=>app.querySelectorAll(`.chip[data-f="cho${s}"]`).forEach(c=>c.onclick=()=>{A.cho[s]=c.dataset.v;A.q1fb=null;renderAnalysis();const nb=app.querySelector(`.chip[data-f="cho${s}"][data-v="${c.dataset.v}"]`);nb&&nb.focus();}));
   on('chk1',()=>{
@@ -892,7 +898,7 @@ function renderAnalysis(){
         `용기: ${d.vessel==='vial'?'바이알':'시험관'}, ${MOTION[d.motion].name}, ${CLEAN[d.clean].name} · 반복 ${d.reps}번 · ${d.timing?'초시계로 첫 은빛까지 잼':'시간 재지 않음'}`,
         `가설: ${d.hyp||'(기록 없음)'}`,`설계 이유: ${d.why||'(기록 없음)'}`,
         '결과 (시료 · 온도 · 거울 수/시행 수 · 평균 t · 모습):',
-        ...gs.map(g=>`  ${SAMPLES[g.s].name} · ${g.T===22&&!P('thermo')?'실온':fx(g.Tm,g.Tm%1?1:0)+' °C'} · ${g.mirN}/${g.n} · ${g.m!=null?fx(g.m,0)+' s':'—'} · ${g.mirN?qShort(g.qmode):(d.ammo==='none'?'앙금만, 거울 없음':'변화 없음')}`),
+        ...gs.map(g=>`  ${SAMPLES[g.s].name} · ${g.T===22&&!P('thermo')?'실온':fx(g.Tm,g.Tm%1?1:0)+' °C'} · ${g.mirN}/${g.n} · ${g.m!=null?fx(g.m,0)+' s':'—'} · ${g.mirN?qShort(g.qmode):(d.ammo==='none'&&d.naoh?'앙금만, 거울 없음':'변화 없음')}`),
         '① 포밀기 판정: '+tested.map(s=>`${SAMPLES[s].name} ${A.cho[s]==='y'?'있음':'없음'}`).join(', '),
         `③ 은의 최대 질량: ${fx(mAg,1)} mg (Ag⁺가 한계 반응물)`,
         A.s4ok?`④ 겉보기 활성화 에너지 (${SAMPLES[A.ts].name}): ${fx(A._ea,0)} kJ/mol · ln(1/t)–1/T 직선 R² ${fx(fitL?fitL.r2:0,3)}`:'',

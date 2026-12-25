@@ -198,7 +198,7 @@ const U=(a,b)=>a+Math.random()*(b-a);
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fx=(n,d=2)=>Number(n).toFixed(d).replace(/^-/,'−');
-const numIn=v=>parseFloat(String(v).replace(/[−–]/g,'-').replace(',','.').replace(/[^\d.\-eE+]/g,''));
+const numIn=v=>parseFloat(String(v).replace(/[−–]/g,'-').replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.').replace(/[^\d.\-eE+]/g,''));
 const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- 화학 모델 (모든 값은 자료 외 값 · 검수 요청문에 근거 정리) ----------
@@ -269,8 +269,9 @@ const icon=id=>`<svg class="ico" viewBox="0 0 48 48" aria-hidden="true">${ICON[i
 const itemName=id=>ITEMS.find(x=>x.id===id).name;
 
 /* ---------- 상태 ---------- */
+const newCalc=()=>({co:'',ca:'',d:'',ok:false,kd:'',kf:'',fitOk:false,ed:false,fed:false});
 const fresh=()=>({step:0,kit:new Set(),cfg:{solv:null,vaq:25,vorg:25,mI2:0.100,kis:[],shakes:20,vent:true,wait:180,starch:'late',orgKI:true,aliq:'pip',method:'tit',thio:'thio1',reps:2},
-  hyp:'',why:'',runs:[],memos:[],answers:{},calc:{co:'',ca:'',d:'',ok:false,kd:'',kf:'',fitOk:false}});
+  hyp:'',why:'',runs:[],memos:[],answers:{},calc:newCalc()});
 let S=fresh();
 const has=id=>S.kit.has(id);
 const solvsOnBench=()=>['chx','eta','dcm','eth'].filter(has);
@@ -299,7 +300,13 @@ function prepChecks(){
   if(has('dcm'))o.push(['safe','다이클로로메테인은 <b>실험실 전용 · 키트 미포함</b> 시약이에요. 키트 실험에서는 고를 수 없어요.']);
   if(!has('ki'))o.push(['note','KI가 없으면 물에 아이오딘이 거의 녹지 않아요(약 0.34 g/L). 그래도 진행할 수는 있어요.']);
   if(has('bur')&&!has('starch'))o.push(['note','녹말 없이 적정하면 연노랑이 사라지는 순간을 눈으로 잡아야 해요.']);
-  if(has('lamp'))o.push(['note','이 실험의 용매는 모두 불이 잘 붙어요. 실험대에 불꽃을 두지 않는 편이 좋아요.']);
+  const fl=solvsOnBench().filter(k=>k!=='dcm').map(k=>SOLV[k].name);
+  if(has('lamp')){
+    if(fl.length)o.push(['block',`${fl.join(' · ')}은 불이 아주 잘 붙어요. <b>알코올램프</b>를 실험대에서 내려놓아야 넘어갈 수 있어요.`]);
+    if(has('dcm'))o.push(['block','다이클로로메테인 증기가 불꽃에 닿으면 염화 수소 · 포스젠 같은 독한 기체가 생겨요. <b>알코올램프</b>를 실험대에서 내려놓아야 넘어갈 수 있어요.']);
+    if(!solvsOnBench().length)o.push(['note','이 실험에서는 불꽃을 쓰지 않아요. 알코올램프는 내려놓아요.']);
+  }
+  if(fl.length&&!has('hood'))o.push(['safe',`흄 후드가 없으면 창문을 열어 환기하면서 해요. ${fl.join(' · ')}의 증기를 들이마시지 않아요.`]);
   if(has('nacl'))o.push(['note','염화 나트륨을 어디에 쓸지 생각해 보세요. 이 설계에는 넣을 칸이 없어요.']);
   return o;
 }
@@ -396,7 +403,7 @@ function refreshDesignBtn(){const iss=designIssues();$('#toRun').disabled=iss.le
 
 /* ---------- 3. 실험 (시뮬레이션) ---------- */
 let QUEUE=[];
-function buildQueue(){QUEUE=[];S.runs=[];S.cfg.kis.forEach(k=>{for(let r=0;r<S.cfg.reps;r++)QUEUE.push({ki:k,rep:r+1});});}
+function buildQueue(){QUEUE=[];S.runs=[];S.calc=newCalc();S.cfg.kis.forEach(k=>{for(let r=0;r<S.cfg.reps;r++)QUEUE.push({ki:k,rep:r+1});});}
 /* 평형: n(mmol) = Vorg·KD·x + Vaq·(x + [I3−]),  [I3−] = Kf·x·[I−],  [I−] = cKI/(1+Kf·x) */
 function equil(n,Vaq,Vorg,cKI,KD){
   const f=x=>{const I=cKI/(1+KF*x);return Vorg*KD*x+Vaq*(x+KF*x*I)-n;};
@@ -495,7 +502,7 @@ function renderRun(){
   const total=QUEUE.length,done=S.runs.length,next=QUEUE[done];
   app.innerHTML=`<section class="panel">
     <h2>3. 실험</h2>
-    <ul class="notes">${note('safe','분액 깔때기는 마개를 손으로 누르고 거꾸로 든 채, 콕을 사람이 없는 쪽으로 향하게 해서 가스를 빼요. 아이오딘 묻은 장갑은 바로 벗어요.')}${note('safe','유기 용매는 모두 인화성이에요. 불꽃 없는 곳에서, 남은 용액은 정해진 폐액통에 모아요.')}${S.cfg.solv==='dcm'?note('safe','다이클로로메테인은 후드 안에서만 다뤄요. 실험실 전용 · 키트 미포함.'):''}</ul>
+    <ul class="notes">${note('safe','분액 깔때기는 마개를 손으로 누르고 거꾸로 든 채, 콕을 사람이 없는 쪽으로 향하게 해서 가스를 빼요. 아이오딘 묻은 장갑은 바로 벗어요.')}${note('safe','아이오딘은 맨손으로 만지지 않고, 증기를 들이마시지 않아요. 피부에 묻으면 흐르는 물로 15분 이상 씻고 선생님께 알려요. 눈에 들어가면 흐르는 물로 15분 이상 씻고 바로 병원에 가요.')}${S.cfg.solv==='dcm'?note('safe','다이클로로메테인 증기를 들이마시면 어지럽고, 암을 일으킬 수 있다고 의심돼요. 흄 후드 안에서만 다루고, 장갑에 묻으면 금방 스며드니 바로 벗고 새 장갑을 껴요. 불꽃이나 뜨거운 면에 닿으면 염화 수소 · 포스젠 같은 독한 기체가 생겨요. 실험실 전용 · 키트 미포함.'):note('safe',`${SOLV[S.cfg.solv].name}은 불이 잘 붙어요. 불꽃과 뜨거운 것을 가까이 두지 않고, ${has('hood')?'흄 후드 안에서':'창문을 열어 환기하면서'} 해요.`)}${note('safe',`남은 용액은 싱크대에 버리지 않아요. ${S.cfg.solv==='dcm'?'유기층은 할로젠 유기 폐액통에 따로':S.cfg.solv==='eth'?'에탄올이 섞인 용액은 유기 폐액통에':'유기층은 유기 폐액통에'}${S.cfg.solv==='eth'?'':', 물층은 선생님이 정한 폐액통에'} 모아요.`)}</ul>
     <div class="status">${next?`다음 시행 <b class="mono">${done+1}/${total}</b> · KI ${fx(next.ki,2)} M · ${SOLV[S.cfg.solv].name} ${S.cfg.vorg} mL + 수층 ${S.cfg.vaq} mL`:'설계한 시행을 모두 마쳤어요.'}</div>
     <div class="row">${next?`<button class="btn accent" id="doRun">흔들고 나눈 뒤 재기</button><button class="btn ghost" id="doAll">남은 시행 모두</button>`:`<button class="btn accent" id="toAna">결과 분석으로</button>`}</div>
     <ol class="queue">${QUEUE.map((q,i)=>`<li class="${i<done?'done':(i===done?'cur':'')}"><span>${i+1}. KI ${fx(q.ki,2)} M${S.cfg.reps>1?' · '+q.rep:''}</span><span class="mono">${i<done?(S.runs[i].fail?'실패':'완료'):''}</span></li>`).join('')}</ol>
@@ -537,6 +544,8 @@ function fit(G){
   const ym=sy/n,ssT=P.reduce((s,q)=>s+(q.y-ym)**2,0),ssR=P.reduce((s,q)=>s+(q.y-a-b*q.x)**2,0);
   return {mode:'inv',a,b,r2:ssT>0?1-ssR/ssT:1,KD:a>0?1/a:null,Kf:a>0?b/a:null,P,ok:a>0};
 }
+/* 작은 절편은 더 자세히 보여 줌(보이는 값으로 K_D 를 구할 수 있게) */
+const fA=a=>fx(a,Math.abs(a)<0.01?6:4);
 function ticks(a,b,n){const st=Math.pow(10,Math.floor(Math.log10((b-a)/n)));const m=[1,2,5,10].find(k=>(b-a)/(st*k)<=n)*st;const o=[];for(let v=Math.ceil(a/m)*m;v<=b+1e-9;v+=m)o.push(+v.toFixed(6));return o;}
 function chart(F,ylab,aria){
   const P=F.P;const W=520,H=280,L=56,R=14,T=14,B=44;
@@ -563,6 +572,7 @@ const QS=[
  {id:'q4',q:'내가 구한 K_D와 Kf로 계산해 보세요. KI 0.10 M 수층 25 mL에 든 아이오딘을 유기 용매 25 mL로 한 번 뽑을 때와 12.5 mL씩 두 번 뽑을 때, 물층에 남는 비율은 각각 얼마일까요?',a:'한 번 뽑을 때 남는 비율은 1/(1 + D·Vorg/Vaq)이고, 두 번이면 [1/(1 + D·Vorg/2/Vaq)]²예요. 여기서 D ≈ K_D/(1 + Kf·0.10)예요. 예를 들어 K_D 50, Kf 720이면 D ≈ 0.68이고, 한 번 뽑으면 약 59 %, 두 번 뽑으면 약 55 %가 남아요. 같은 양의 용매라도 나눠서 여러 번 뽑는 쪽이 늘 더 많이 뽑아요. 다만 D가 작을 때는 그 이득도 작아요.'},
  {id:'q5',q:'다이클로로메테인을 쓰면 분액 깔때기에서 무엇이 달라지나요? 이 용매가 키트에 들어가지 않는 이유도 생각해 보세요.',a:'다이클로로메테인은 밀도가 1.33으로 물보다 무거워 유기층이 아래로 가요. 그래서 콕으로 먼저 받아 내는 쪽이 유기층이에요. 끓는점이 약 40 ℃라 흔들 때 압력이 빨리 오르고, 증기를 들이마시지 않도록 후드가 필요해요. 가정에서 폐액을 처리할 수 없는 할로젠 용매라 키트 배포 불가 물질로 정해져 있어요.'}
 ];
+const qHint=q=>(S.answers[q.id]||'').trim().length>=10?`<details><summary class="fine">예시 설명 보기</summary><p class="fb">${q.a}</p></details>`:'<p class="fine">10자 이상 쓰면 예시 설명을 볼 수 있어요.</p>';
 function renderAnalysis(){
   const c=S.calc,G=groups(),F=fit(G),first=okRuns()[0],sv=SOLV[S.cfg.solv];
   let h=`<section class="panel"><h2>4. 결과 분석</h2>`;
@@ -575,7 +585,7 @@ function renderAnalysis(){
   h+=`<div class="field"><h3>① 시행 하나로 계산 확인</h3>
    <p class="help">시행 1(KI ${fx(first.ki,2)} M)의 측정값으로 두 층의 아이오딘 농도와 분배비 D = c(유기층) ÷ c(물층)을 구해요. ${isTit?'적정 부피 V로 n(I₂) = c(S₂O₃²⁻)·V ÷ 2, 농도 = n ÷ 10.00 mL예요.':'앱 값을 유기층 농도로 쓰고, 물층은 넣은 양에서 빼서 구해요.'} 농도는 mM(10⁻³ M)으로 써요.</p>
    <div class="grid2"><label>c(유기층) mM<input type="text" id="cco" value="${esc(c.co)}" inputmode="decimal"></label><label>c(물층) mM<input type="text" id="cca" value="${esc(c.ca)}" inputmode="decimal"></label><label>D<input type="text" id="cd" value="${esc(c.d)}" inputmode="decimal"></label></div>
-   <div class="row"><button class="btn" id="cChk">확인</button><span class="fine" id="cFb">${c.ok?`맞아요. 유기층 ${fx(first.co*1000,3)} mM, 물층 ${fx(first.ca*1000,3)} mM, D = ${fx(first.D,3)}.`:''}</span></div></div>`;
+   <div class="row"><button class="btn" id="cChk">확인</button><span class="fine" id="cFb">${c.ok&&!c.ed?`맞아요. 유기층 ${fx(first.co*1000,3)} mM, 물층 ${fx(first.ca*1000,3)} mM, D = ${fx(first.D,3)}.`:''}</span></div></div>`;
   if(c.ok){
     h+=`<div class="field"><h3>② KI 농도별 분배비</h3>
      <p class="help">자유 I⁻ ≈ c(KI) − c(물층)이에요. 물층 아이오딘은 거의 I₃⁻로 있어서 그만큼 I⁻가 쓰였어요.</p>
@@ -588,15 +598,15 @@ function renderAnalysis(){
       ${F.P.length?`<div class="chart">${chart(F,'K_D/D − 1','자유 아이오딘화 이온 농도에 따른 K_D/D − 1 그래프')}</div>
       <p class="fine mono">원점을 지나는 최소제곱 직선: K_D/D − 1 = ${fx(F.b,1)}·[I⁻] · R² = ${fx(F.r2,3)}</p>`:`<ul class="notes">${note('note','KI가 든 조건이 없어서 Kf는 구할 수 없어요. K_D만 구해요.')}</ul>`}
       <div class="grid2"><label>K_D (KI 0 M의 D)<input type="text" id="ikd" value="${esc(c.kd)}" inputmode="decimal"></label>${F.P.length?`<label>Kf (M⁻¹)<input type="text" id="ikf" value="${esc(c.kf)}" inputmode="decimal"></label>`:''}</div>
-      <div class="row"><button class="btn" id="fChk">확인</button><span class="fine" id="fFb">${c.fitOk?`맞아요. K_D ≈ ${fx(F.KD,1)}${F.Kf!=null?`, Kf ≈ ${fx(F.Kf,0)} M⁻¹`:''}.`:''}</span></div>
+      <div class="row"><button class="btn" id="fChk">확인</button><span class="fine" id="fFb">${c.fitOk&&!c.fed?`맞아요. K_D ≈ ${fx(F.KD,1)}${F.Kf!=null?`, Kf ≈ ${fx(F.Kf,0)} M⁻¹`:''}.`:''}</span></div>
       <details><summary class="fine">1/D로 직선화하면 안 되나요?</summary><p class="fb">1/D = 1/K_D + (Kf/K_D)[I⁻]로도 직선이 돼요. 하지만 1/K_D는 아주 작은 절편이라, 진한 KI 쪽 점이 조금만 흔들려도 절편이 크게 바뀌어요. K_D를 KI 없는 조건에서 따로 재는 편이 훨씬 믿을 만해요.</p></details>`;
     }else if(F){
       h+=`<p class="help">KI 0 M 조건이 없어서 K_D를 따로 잴 수 없었어요. 대신 1/D = 1/K_D + (Kf/K_D)·[I⁻]로 직선화해 절편과 기울기로 구해요.</p>
       <div class="chart">${chart(F,'1/D','자유 아이오딘화 이온 농도에 따른 1/D 그래프')}</div>
-      <p class="fine mono">최소제곱 직선: 1/D = ${fx(F.a,4)} + ${fx(F.b,3)}·[I⁻] · R² = ${fx(F.r2,3)}</p>
+      <p class="fine mono">최소제곱 직선: 1/D = ${fA(F.a)} + ${fx(F.b,3)}·[I⁻] · R² = ${fx(F.r2,3)}</p>
       <ul class="notes">${note('note','절편 1/K_D는 진한 KI 쪽 점에 비해 아주 작은 값이라, 점이 조금만 흔들려도 K_D가 크게 바뀌어요. 다음 설계에는 KI 0 M을 넣어 K_D를 따로 재 보세요.')}${F.a<=0?note('block','절편이 0 이하로 나와 K_D와 Kf를 구할 수 없어요.'):''}</ul>
       ${F.a>0?`<div class="grid2"><label>K_D (1 ÷ 절편)<input type="text" id="ikd" value="${esc(c.kd)}" inputmode="decimal"></label><label>Kf (기울기 ÷ 절편, M⁻¹)<input type="text" id="ikf" value="${esc(c.kf)}" inputmode="decimal"></label></div>
-      <div class="row"><button class="btn" id="fChk">확인</button><span class="fine" id="fFb">${c.fitOk?`맞아요. K_D ≈ ${fx(F.KD,1)}, Kf ≈ ${fx(F.Kf,0)} M⁻¹.`:''}</span></div>`:''}`;
+      <div class="row"><button class="btn" id="fChk">확인</button><span class="fine" id="fFb">${c.fitOk&&!c.fed?`맞아요. K_D ≈ ${fx(F.KD,1)}, Kf ≈ ${fx(F.Kf,0)} M⁻¹.`:''}</span></div>`:''}`;
     }else h+=`<ul class="notes">${note('note','자유 I⁻ 농도가 다른 점이 두 개 이상 있어야 직선을 그릴 수 있어요. 설계에서 KI 농도를 더 골라 보세요.')}</ul>`;
     h+=`</div>`;
     if(c.fitOk||!F||!F.ok){
@@ -606,9 +616,9 @@ function renderAnalysis(){
        ${sv.partial?note('note','아세트산 에틸은 물에 약 8 % 녹고 물을 약 3 % 머금어서, 흔든 뒤 두 층의 부피가 처음과 달라요. 농도비로 구한 D는 영향이 작지만, 물층을 빼서 계산하는 방법은 크게 흔들려요.'):''}
       </ul></div>`;
     }
-    h+=`<div class="field"><h3>생각해 보기</h3><ol class="qs">${QS.map(q=>`<li><p>${q.q}</p><textarea data-q="${q.id}" placeholder="내 생각">${esc(S.answers[q.id]||'')}</textarea>${(S.answers[q.id]||'').trim().length>=10?`<details><summary class="fine">예시 설명 보기</summary><p class="fb">${q.a}</p></details>`:'<p class="fine">10자 이상 쓰면 예시 설명을 볼 수 있어요.</p>'}</li>`).join('')}</ol></div>
+    h+=`<div class="field"><h3>생각해 보기</h3><ol class="qs">${QS.map(q=>`<li><p>${q.q}</p><textarea data-q="${q.id}" placeholder="내 생각">${esc(S.answers[q.id]||'')}</textarea>${qHint(q)}</li>`).join('')}</ol></div>
     <div class="field"><h3>키트 실험으로 넘어갈 때</h3><ul class="notes">
-     ${note('note','<b>키트 구성은 원장 검토 후 확정</b>이에요. 이 실험은 안전성 검토 대상이라 어떤 용매와 아이오딘 양을 키트에 넣을지 아직 정하지 않았어요.')}
+     ${note('note','이 실험은 아이오딘과 유기 용매를 써요. 환기되는 실험실에서 선생님과 함께, 보안경과 장갑을 끼고 불꽃 없이 해요. 남은 용액은 싱크대에 버리지 않고 폐액통에 모아요.')}
      ${note('good','내가 고른 KI 농도 범위, 흔드는 횟수, 기다리는 시간을 그대로 옮겨 두세요. 실제 실험에서는 같은 조건을 두 번 이상 반복해 D의 흩어짐부터 확인해요.')}
      ${note('good','분액 깔때기의 가스 빼기와 층 받기 순서(아래층을 콕으로, 위층은 입구로)를 먼저 물과 기름으로 연습해 두면 좋아요.')}
     </ul></div>
@@ -616,7 +626,10 @@ function renderAnalysis(){
   }
   h+='</section>';
   app.innerHTML=h;
+  /* 칠 때마다 저장하고, 답을 고치면 앞 판정을 지움 */
+  [['#cco','co'],['#cca','ca'],['#cd','d'],['#ikd','kd'],['#ikf','kf']].forEach(([id,k],i)=>{const e=$(id);if(e)e.oninput=()=>{c[k]=e.value;e.className='';if(i<3)c.ed=true;else c.fed=true;$(i<3?'#cFb':'#fFb').textContent='';};});
   $('#cChk').onclick=()=>{
+    c.ed=false;
     c.co=$('#cco').value;c.ca=$('#cca').value;c.d=$('#cd').value;
     const ok1=Math.abs(numIn(c.co)-first.co*1000)/(first.co*1000)<=0.02,ok2=Math.abs(numIn(c.ca)-first.ca*1000)/(first.ca*1000)<=0.02,ok3=Math.abs(numIn(c.d)-first.D)/first.D<=0.03;
     $('#cco').className=ok1?'ok':'bad';$('#cca').className=ok2?'ok':'bad';$('#cd').className=ok3?'ok':'bad';
@@ -624,13 +637,14 @@ function renderAnalysis(){
     $('#cFb').textContent=isTit?'다시 확인: 몰수는 농도(M) × 부피(mL)이면 mmol이에요. I₂ 하나에 S₂O₃²⁻ 두 개가 반응해요.':'다시 확인: 물층 몰수 = 넣은 몰수 − 유기층 농도 × 유기층 부피예요.';
   };
   if($('#fChk'))$('#fChk').onclick=()=>{
+    c.fed=false;
     c.kd=$('#ikd').value;c.kf=$('#ikf')?$('#ikf').value:'';
     const ok1=Math.abs(numIn(c.kd)-F.KD)/Math.abs(F.KD)<=0.03,ok2=F.Kf==null||Math.abs(numIn(c.kf)-F.Kf)/Math.abs(F.Kf)<=0.03;
     $('#ikd').className=ok1?'ok':'bad';if($('#ikf'))$('#ikf').className=ok2?'ok':'bad';
     c.fitOk=ok1&&ok2;if(c.fitOk){rerenderKeep();return;}
     $('#fFb').textContent=F.mode==='k0'?'K_D는 KI 0 M 조건의 평균 D, Kf는 원점을 지나는 직선의 기울기예요.':'K_D = 1 ÷ 절편, Kf = 기울기 ÷ 절편이에요.';
   };
-  app.querySelectorAll('textarea[data-q]').forEach(t=>{t.oninput=e=>{S.answers[t.dataset.q]=e.target.value;};t.onblur=()=>rerenderKeep();});
+  app.querySelectorAll('textarea[data-q]').forEach(t=>{t.oninput=e=>{S.answers[t.dataset.q]=e.target.value;};t.onchange=()=>{const n=t.nextElementSibling,h=qHint(QS.find(q=>q.id===t.dataset.q));if((n.tagName==='DETAILS')!==h.startsWith('<details'))n.outerHTML=h;};});
 }
 function reportText(G,F){
   const c=S.cfg,sv=SOLV[c.solv];
@@ -639,7 +653,7 @@ function reportText(G,F){
   G.forEach(g=>L.push(`KI ${fx(g.ki,2)} M: D = ${fx(g.D,3)}${g.sd!=null?` ± ${fx(g.sd,3)}`:''} (n=${g.n}), 자유 I⁻ ${fx(g.If,4)} M`));
   S.runs.filter(r=>r.fail).forEach(r=>L.push(`실패: KI ${fx(r.ki,2)} M · ${r.fail}`));
   if(F&&F.mode==='k0')L.push(`K_D = ${fx(F.KD,1)} (KI 0 M의 D)${F.Kf!=null?`, K_D/D − 1 = ${fx(F.b,1)}[I⁻] (R² ${fx(F.r2,3)}) → Kf ${fx(F.Kf,0)} M⁻¹`:''}`);
-  else if(F)L.push(`1/D = ${fx(F.a,4)} + ${fx(F.b,3)}[I⁻] (R² ${fx(F.r2,3)}) → K_D ${F.ok?fx(F.KD,1):'구할 수 없음'}, Kf ${F.ok?fx(F.Kf,0)+' M⁻¹':'구할 수 없음'}`);
+  else if(F)L.push(`1/D = ${fA(F.a)} + ${fx(F.b,3)}[I⁻] (R² ${fx(F.r2,3)}) → K_D ${F.ok?fx(F.KD,1):'구할 수 없음'}, Kf ${F.ok?fx(F.Kf,0)+' M⁻¹':'구할 수 없음'}`);
   S.memos.forEach(m=>L.push(`메모 ${m.t}: ${m.text}`));
   return L.join('\n');
 }

@@ -233,6 +233,9 @@ const I={
  lamp:'<svg class="ico" viewBox="0 0 48 48"><path d="M14 26h20l-2 16H16z"/><path d="M24 26v-8"/><path class="y" d="M24 6c4 5 4 10 0 12-4-2-4-7 0-12z"/></svg>',
  thermo:'<svg class="ico" viewBox="0 0 48 48"><path d="M22 6a2 2 0 0 1 4 0v28a5 5 0 1 1-4 0z"/><circle class="p" cx="24" cy="38" r="3"/></svg>',
  bottle:(c,t)=>`<svg class="ico" viewBox="0 0 48 48"><path d="M19 4h10v6l4 6v26a2 2 0 0 1-2 2H17a2 2 0 0 1-2-2V16l4-6z"/><path d="M15 24h18" stroke-width="1"/><path style="fill:${c};stroke:none" d="M16 30h16v12H16z"/><rect class="lab" x="17" y="17" width="14" height="10"/><text class="lt" x="24" y="24" text-anchor="middle">${t}</text></svg>`,
+ goggles:'<svg class="ico" viewBox="0 0 48 48"><path d="M5 20c0-4 4-6 8-6h22c4 0 8 2 8 6v6c0 4-3 6-7 6h-6l-3-4h-6l-3 4h-6c-4 0-7-2-7-6z"/><path class="f" d="M9 20h11v7H9zM28 20h11v7H28z"/></svg>',
+ gloves:'<svg class="ico" viewBox="0 0 48 48"><path d="M16 44V24l-4-6v-6l3-1 3 6V8h3v10V6h3v12V7h3v11l2-8h3l-2 14v20z"/></svg>',
+ waste:'<svg class="ico" viewBox="0 0 48 48"><path d="M10 10h28M12 10v30a3 3 0 0 0 3 3h18a3 3 0 0 0 3-3V10"/><path class="f" d="M13 28h22v14H13z"/></svg>',
  card:'<svg class="ico" viewBox="0 0 48 48"><rect x="8" y="10" width="32" height="26" rx="2"/><path d="M13 18h22M13 24h16M13 30h10" stroke-width="1.2"/></svg>'
 };
 const ITEMS=[
@@ -248,6 +251,9 @@ const ITEMS=[
  {id:'wash',cat:'t',name:'증류수 세척병',sub:'희석 · 벽에 묻은 방울 씻기',ico:I.wash},
  {id:'paper',cat:'t',name:'흰 종이',sub:'플라스크 밑에 깔기',ico:I.paper},
  {id:'balance',cat:'t',name:'전자저울',sub:'0.01 g까지',ico:I.balance},
+ {id:'goggles',cat:'t',name:'보안경',sub:'눈 보호',ico:I.goggles},
+ {id:'gloves',cat:'t',name:'실험용 장갑',sub:'니트릴',ico:I.gloves},
+ {id:'waste',cat:'t',name:'폐액 비커',sub:'빼낸 NaOH와 남은 용액 모으기',ico:I.waste},
  {id:'lamp',cat:'t',name:'알코올램프',sub:'가열 도구',ico:I.lamp},
  {id:'thermo',cat:'t',name:'온도계',sub:'−10~110 ℃',ico:I.thermo},
  {id:'naoh',cat:'c',name:'NaOH 수용액',sub:'라벨: 0.1 M',ico:I.bottle('var(--tint)','NaOH')},
@@ -287,6 +293,8 @@ function prepCheck(){
  if(!tools.length){n.push(['block','식초의 부피를 정확히 잴 기구(피펫·실린더)가 없어요.']);ok=false;}
  if(!has('flask')){n.push(['block','식초와 지시약을 담아 흔들 삼각 플라스크가 없어요.']);ok=false;}
  if(!has('php')&&!has('mo')){n.push(['block','중화점을 눈으로 알려 줄 지시약이 없어요.']);ok=false;}
+ if(!has('goggles')||!has('gloves'))n.push(['note','안전 · NaOH 수용액은 묽어도 눈과 피부를 자극해요. 보안경과 장갑을 함께 골라요.']);
+ if(!has('waste'))n.push(['note','안전 · 뷰렛 꼭지에서 빼낸 NaOH와 남은 용액을 받을 폐액 비커가 없어요.']);
  if(!has('funnel'))n.push(['note','깔때기 없이 뷰렛을 채우면 흘리기 쉬워요. 실험은 할 수 있어요.']);
  if(!has('dropper'))n.push(['note','스포이트가 없으면 지시약을 병째 기울여 넣게 돼요. 양을 조절하기 어려워요.']);
  if(!has('wash'))n.push(['note','세척병이 없으면 플라스크 벽에 튄 NaOH 방울을 씻어 내릴 수 없어요.']);
@@ -391,6 +399,7 @@ function bindDesign(){
  $('#toRun').onclick=()=>{
   const vols=d.method==='same'?Array(d.reps).fill(d.vol):d.vols;
   S.r.plan=[];d.vins.forEach(v=>vols.forEach(x=>S.r.plan.push({v,vs:x})));
+  S.a={q1:S.a.q1,q2:S.a.q2,q3:S.a.q3,q4:S.a.q4,q5:S.a.q5};
   S.r.trials=[];S.r.cur=null;S.r.level=null;S.r.bubble=0;S.r.bubbleSet=false;S.r.dens={};
   log(`설계 확정 · ${d.vins.map(v=>VIN[v].name).join(', ')} · ${d.method==='same'?`${d.vol} mL × ${d.reps}번`:`${d.vols.join(', ')} mL`} · ${IT[d.ind].name} · 뷰렛 ${S.r.cap} mL`);
   go(2);};
@@ -496,7 +505,7 @@ function viewRun(){
  ${r.plan.map((p,i)=>{const t=r.trials[i];const cur=!t&&c&&i===r.trials.length;
   return `<tr class="${cur?'cur':''}"><td>${i+1}</td><td>${VIN[p.v].name}</td><td class="mono">${p.vs}</td><td class="mono">${t?t.segs.map(s=>f2(s[0])).join(' / '):(cur?f2(c.r0):'')}</td><td class="mono">${t?t.segs.map(s=>f2(s[1])).join(' / '):''}</td><td class="mono">${t?f2(t.V):''}</td></tr>`;}).join('')}</table></div>`;
  return `<section class="panel"><div class="row" style="justify-content:space-between"><h2>실험</h2><span class="fine">${r.trials.length}/${r.plan.length}회 완료</span></div>
- <p class="safety">NaOH 수용액은 묽어도 눈에 들어가면 위험해요. 보안경과 장갑을 껴요. 뷰렛은 눈높이보다 낮게 내려서 깔때기로 채우고, 채운 뒤에는 깔때기를 빼요. 피펫은 입으로 빨지 말고 필러를 써요.</p>
+ <p class="safety">NaOH 수용액은 묽어도 눈에 들어가면 위험해요. 보안경과 장갑을 껴요. 뷰렛은 눈높이보다 낮게 내려서 깔때기로 채우고, 채운 뒤에는 깔때기를 빼요. 피펫은 입으로 빨지 말고 필러를 써요. 용액이 피부에 묻으면 묻은 장갑과 옷을 벗고 바로 흐르는 물로 충분히 씻은 뒤 선생님께 알려요. 눈에 들어가면 흐르는 물로 15분 이상 씻고 병원에 가요.${S.d.vins.includes('D')?' 2배식초는 산도가 10 %를 넘어서 보통 식초와 달리 눈과 피부를 자극해요.':''}</p>
  <div class="benchwrap"><div class="bench">${svgBench()}</div>
  <div class="side">
   <div class="readout"><span class="fine">${c?'기록한 처음 눈금':'뷰렛 눈금은 왼쪽 확대 창에서 읽어요'}</span>${c?`<span class="lcd">${f2(c.r0)}</span><span class="fine">mL · 0.01 mL 자리는 어림</span>`:''}</div>
@@ -622,7 +631,8 @@ function bindAna(){
  const a=S.a;
  document.querySelectorAll('textarea[data-q]').forEach(t=>t.oninput=()=>a[t.dataset.q]=t.value);
  document.querySelectorAll('[data-c]').forEach(c=>c.onchange=()=>{a.c=a.c||{};a.c[c.dataset.c]=c.checked;});
- $('#bCM').onclick=()=>{const v=parseFloat(($('#cM').value||'').replace(',','.'));a.cM=$('#cM').value;const M=analyze()[0].M;a.cMok=isFinite(v)&&Math.abs(v-M)/M<0.015;log(`몰 농도 계산 ${a.cMok?'맞음':'다시'} · ${a.cM} M`);render();renderNotebook();};
+ $('#cM').oninput=()=>{a.cM=$('#cM').value;if(a.cMok!==undefined){delete a.cMok;$('#cM').className='';const m=$('#mCM');m.className='msg ';m.textContent='';}};
+ $('#bCM').onclick=()=>{const v=parseFloat(($('#cM').value||'').replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.'));a.cM=$('#cM').value;const M=analyze()[0].M;a.cMok=isFinite(v)&&Math.abs(v-M)/M<0.015;log(`몰 농도 계산 ${a.cMok?'맞음':'다시'} · ${a.cM} M`);render();renderNotebook();};
  $('#bReveal').onclick=()=>{a.rev=!a.rev;if(a.rev)log('숨겨진 값 확인');render();};
  $('#bCopy').onclick=()=>{const t=$('pre.report').textContent;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{$('#bCopy').textContent='복사했어요';},()=>{$('#bCopy').textContent='직접 선택해 복사해요';});};
 }

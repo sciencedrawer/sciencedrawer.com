@@ -260,6 +260,7 @@ const ITEMS={
  loupe:{name:'돋보기',spec:'3배'},
  scope:{name:'광학 현미경',spec:'100배'},
  gloves:{name:'일회용 장갑',spec:'니트릴'},
+ goggles:{name:'보안경',spec:'눈 보호용'},
  lamp:{name:'알코올램프',spec:'가열용'},
  filter:{name:'거름종이',spec:'원형'},
  litmus:{name:'리트머스 종이',spec:'붉은색·푸른색'},
@@ -277,7 +278,7 @@ const ITEMS={
  cellB:{name:'표준 B 적혈구',spec:'혈장 속 응집소 확인용'},
  iodine:{name:'아이오딘 용액',spec:'녹말 검출'}
 };
-const TOOL_ORDER=['plate','slide','stick','drop1','dropN','timer','loupe','scope','gloves','lamp','filter','litmus'];
+const TOOL_ORDER=['plate','slide','stick','drop1','dropN','timer','loupe','scope','gloves','goggles','lamp','filter','litmus'];
 const REAG_ORDER=['pt','b1','b2','b3','b4','antiA','antiB','antiD','saline','water','cellA','cellB','iodine'];
 const DISTRACT=['lamp','filter','litmus','iodine'];
 const SAMPLES=['pt','b1','b2','b3','b4'];
@@ -325,7 +326,8 @@ const dryAt=t=>t>=300?1.0:(t>=120?0.25:0);
 const READ={eye:{n:'눈으로',off:.55,sd:.35},loupe:{n:'돋보기로',off:.35,sd:.25},scope:{n:'현미경으로',off:.15,sd:.15}};
 
 let S;
-function newSession(){S={step:0,picked:new Set(),checked:null,design:null,run:null,log:[],ans:{type:{},tx:new Set(),txDone:false,cls:null,clsIn:{}},chartW:'A'};shuffleID();}
+function newAns(){return {type:{},tx:new Set(),txDone:false,cls:null,clsIn:{}};}
+function newSession(){S={step:0,picked:new Set(),checked:null,design:null,run:null,log:[],ans:newAns(),chartW:'A'};shuffleID();}
 newSession();
 const P=id=>S.picked.has(id);
 function setSteps(){[...$('#steps').children].forEach((li,i)=>{li.className=i===S.step?'on':(i<S.step?'done':'');});const b=$('#navBack');b.disabled=S.step===0;b.textContent=['← 이전 단계','← 준비물로','← 설계로','← 실험으로'][S.step];}
@@ -333,7 +335,7 @@ function go(step){S.step=step;setSteps();render();window.scrollTo({top:0,behavio
 function render(){[renderPrep,renderDesign,renderRun,renderAnalysis][S.step]();renderNotebook();}
 const armed={};
 function twoTap(btn,key,label,armedLabel,fn){if(armed[key]){clearTimeout(armed[key]);armed[key]=null;btn.textContent=label;fn();return;}btn.textContent=armedLabel;armed[key]=setTimeout(()=>{armed[key]=null;btn.textContent=label;},3500);}
-$('#navBack').onclick=function(){if(S.step===0)return;if(S.step===2&&S.run&&S.run.trials.length){twoTap(this,'back','← 설계로','한 번 더 누르면 이번 실험 기록을 지우고 설계로 가요',()=>{log('실험을 멈추고 설계로 돌아감');S.run=null;go(1);});return;}if(S.step===2)S.run=null;go(S.step-1);};
+$('#navBack').onclick=function(){if(S.step===0)return;if(S.step===2&&S.run&&S.run.trials.length){twoTap(this,'back','← 설계로','한 번 더 누르면 이번 실험 기록을 지우고 설계로 가요',()=>{log('실험을 멈추고 설계로 돌아감');S.run=null;go(1);});return;}if(S.step===2){if(S.run)S.design.old=S.run.design.old;S.run=null;}go(S.step-1);};
 $('#navReset').onclick=function(){twoTap(this,'reset','처음부터 다시','한 번 더 누르면 모든 기록이 지워져요',()=>{newSession();$('#memo').value='';go(0);});};
 function stamp(){const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
 function log(text,kind='auto'){S.log.push({t:stamp(),text,kind,where:['준비물','설계','실험','분석'][S.step]});}
@@ -353,6 +355,7 @@ function ico(id){
     case 'loupe':return w(`<circle cx="19" cy="19" r="9"/><path d="M26 26l10 10"/>`);
     case 'scope':return w(`<path d="M14 38h20M22 38v-6M16 32h14"/><path d="M19 8l8 4-6 12-8-4z"/>`);
     case 'gloves':return w(`<path d="M14 38V22l-3-6 2-1 4 5V8h3v10-12h3v12-10h3v12-8h3v18c0 5-3 8-6 8z"/>`);
+    case 'goggles':return w(`<path d="M7 18h30v9a4 4 0 0 1-4 4h-6l-3-4h-4l-3 4h-6a4 4 0 0 1-4-4z" class="f"/><path d="M7 20l-3-4M37 20l3-4"/>`);
     case 'lamp':return w(`<path d="M12 38h20l-3-14H15z"/><path d="M22 24v-6"/><path d="M22 8c3 4 3 7 0 9-3-2-3-5 0-9z" class="f"/>`);
     case 'filter':return w(`<circle cx="22" cy="22" r="14"/><path d="M22 8v28M8 22h28"/>`);
     case 'litmus':return w(`<rect x="12" y="8" width="7" height="28" rx="1" class="red"/><rect x="25" y="8" width="7" height="28" rx="1" class="f"/>`);
@@ -374,6 +377,7 @@ function checkPrep(){
   if(!P('plate')&&!P('slide')) blocks.push('혈액과 시약을 섞을 자리가 없어요.');
   if(!P('drop1')&&!P('dropN')) blocks.push('시료와 시약을 옮길 도구가 없어요.');
   if(!P('stick')) blocks.push('혈액과 혈청을 고르게 섞을 도구가 필요해요.');
+  if(!P('goggles')) notes.push('혈액이 튀면 눈에 들어갈 수 있어요. 눈을 보호할 것도 골라요.');
   if(P('antiA')!==P('antiB')) notes.push('항A와 항B 중 하나만 있으면, 응집하지 않은 혈액이 무슨 형인지 끝까지 가려낼 수 있을까요?');
   if(!P('antiD')) notes.push('Rh식 혈액형은 어떻게 확인할까요? 수혈에서는 Rh식도 맞춰야 해요.');
   if(!P('saline')&&!P('water')) notes.push('시약을 넣지 않은 홈과 비교하지 않으면, 엉긴 것이 정말 응집 반응 때문인지 어떻게 알까요?');
@@ -391,7 +395,7 @@ function renderPrep(){
     <p class="lede">응집원(적혈구 표면)과 응집소(혈장)가 짝이 맞으면 적혈구가 엉겨요. 무엇을 섞어 무엇을 보면 혈액형을 알 수 있을지 생각하며 골라요. 필요 없는 것도 섞여 있어요.</p>
     <div class="shelf-title"><h3>기구 선반</h3><span class="fine mono">${TOOL_ORDER.length}종</span></div><div class="items">${TOOL_ORDER.map(itemBtn).join('')}</div>
     <div class="shelf-title"><h3>시료와 시약</h3><span class="fine mono">${REAG_ORDER.length}종</span></div><div class="items">${REAG_ORDER.map(itemBtn).join('')}</div>
-    <p class="safety">실제 혈액은 감염 위험이 있어요. 실험실에서는 장갑과 보안경을 쓰고, 쓴 이쑤시개·장갑·혈액이 묻은 것은 의료 폐기물로 따로 버려요. 키트 실험에서는 채혈하지 않고 모의 혈액만 써요.</p>
+    <p class="safety">실제 혈액은 감염 위험이 있어요. 실험실에서는 장갑과 보안경을 쓰고, 쓴 이쑤시개·장갑·혈액이 묻은 것은 의료 폐기물로 따로 버려요. 채혈 바늘이나 이쑤시개를 다른 사람과 나눠 쓰지 않아요. 키트 실험에서는 채혈하지 않고 모의 혈액만 써요.</p>
     ${c?`<ul class="notes">${c.blocks.map(b=>`<li class="block">${esc(b)}</li>`).join('')}${c.notes.map(n=>`<li class="note">${esc(n)}</li>`).join('')}${!c.blocks.length?'<li>실험을 설계할 수 있어요. 노트는 참고만 하세요.</li>':''}</ul>`:''}
     <div class="row end"><span class="fine">고른 준비물 <span class="mono">${S.picked.size}</span>개</span><button class="btn ghost" id="check">준비물 점검</button><button class="btn" id="next" ${c&&!c.blocks.length?'':'disabled'}>실험 설계로</button></div></section>`;
   app.querySelectorAll('.item').forEach(b=>b.onclick=()=>{const id=b.dataset.id;P(id)?S.picked.delete(id):S.picked.add(id);S.checked=null;renderPrep();renderNotebook();});
@@ -434,7 +438,7 @@ function renderDesign(){
       <span class="fine">읽는 방법</span>${chips('read',readAvail(),c.read,v=>READ[v].n+' 보기')}
       <span class="fine">같은 조건 반복: <b class="rangeval" id="nval">${d.n}</b>회</span><input type="range" min="1" max="3" value="${d.n}" id="nrng" aria-label="반복 횟수">
       <p class="fine">홈판 <span class="mono">${nPlates}</span>판, 판마다 홈 <span class="mono">${wellsFor(c).length}</span>개를 읽게 돼요.</p></div>
-    <div class="field"><h3>가설과 설계 이유</h3><input type="text" id="hypo" placeholder="예: 섞은 뒤 오래 기다릴수록 약한 응집도 보이지만, 너무 오래 두면 대조 홈도 엉긴 것처럼 보일 것이다" value="${esc(d.hypo)}">
+    <div class="field"><h3>가설과 설계 이유</h3>${d.old&&(d.old.hypo||d.old.why)?'<p class="fine" id="oldNote">앞 실험에서 쓴 글이에요. 이번 실험에 맞게 고쳐요.</p>':''}<input type="text" id="hypo" placeholder="예: 섞은 뒤 오래 기다릴수록 약한 응집도 보이지만, 너무 오래 두면 대조 홈도 엉긴 것처럼 보일 것이다" value="${esc(d.hypo)}">
       <textarea id="why" placeholder="이 변인을 고른 까닭과, 판정을 믿을 수 있게 하려고 통제한 것을 적어 보세요">${esc(d.why)}</textarea></div>
     <div class="row end"><button class="btn" id="start" ${d.iv&&d.levels.length>=2&&c.samples.length?'':'disabled'}>이 설계로 실험 시작</button></div></section>`;
   app.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{const f=b.dataset.f,s=b.dataset.v;
@@ -445,15 +449,19 @@ function renderDesign(){
     else{const k=f.slice(2);c[k]=parseOpt(VARS[k].opts,s);}
     renderDesign();renderNotebook();});
   $('#nrng').oninput=e=>{d.n=+e.target.value;$('#nval').textContent=d.n;};$('#nrng').onchange=()=>renderDesign();
-  $('#hypo').oninput=e=>d.hypo=e.target.value;$('#why').oninput=e=>d.why=e.target.value;$('#start').onclick=startRun;
+  const oldGone=k=>{if(d.old){d.old[k]=false;if(!d.old.hypo&&!d.old.why)$('#oldNote')?.remove();}renderNotebook();};
+  $('#hypo').oninput=e=>{d.hypo=e.target.value;oldGone('hypo');};$('#why').oninput=e=>{d.why=e.target.value;oldGone('why');};$('#start').onclick=startRun;
 }
 
 /* ---------- 3. 실험 ---------- */
 function startRun(){
   const d=JSON.parse(JSON.stringify(S.design));const queue=[];
   for(let r=1;r<=d.n;r++)d.levels.forEach(lv=>d.ctrl.samples.forEach(s=>queue.push({s,lv,r})));
-  S.run={design:d,queue,trials:[],cur:null,wells:wellsFor(d.ctrl)};
-  log(`실험 시작: ${VARS[d.iv].short} ${d.levels.map(VARS[d.iv].fmt).join('/')} × 시료 ${d.ctrl.samples.length}개 × ${d.n}회`);
+  // 앞 실험의 판정 · 수혈 결정 · 학급 계산은 비우고, 정체를 이미 봤으면 혈액을 새로 바꿈
+  const fresh=S.ans.txDone;if(fresh)shuffleID();
+  S.ans=newAns();S.design.old={hypo:!!d.hypo.trim(),why:!!d.why.trim()};
+  S.run={design:d,queue,trials:[],cur:null,wells:wellsFor(d.ctrl),fresh};
+  log(`실험 시작: ${VARS[d.iv].short} ${d.levels.map(VARS[d.iv].fmt).join('/')} × 시료 ${d.ctrl.samples.length}개 × ${d.n}회${fresh?' · 환자와 팩의 혈액을 새로 바꿈':''}`);
   nextPlate();go(2);
 }
 function condFor(lv){const d=S.run.design;const c=Object.assign({},d.ctrl);c[d.iv]=lv;return c;}
@@ -496,7 +504,7 @@ function renderRun(){
   const r=S.run,d=r.design,cur=r.cur,total=r.trials.length+(cur?1:0)+r.queue.length;
   const done=r.trials.length;
   let html=`<section class="panel"><div><span class="eyebrow">3단계</span><h2>응집 판정하기</h2></div>
-    <p class="safety">실제 실험이라면 장갑을 낀 채로, 홈판에 혈액이 튀지 않게 천천히 섞어요. 다 쓴 홈판은 소독한 뒤 버려요.</p>
+    <p class="safety">실제 실험이라면 장갑과 보안경을 쓰고, 홈판에서 혈액이 튀지 않게 천천히 섞어요. 혈액이 살갗에 묻으면 곧바로 물과 비누로 씻고 선생님께 알려요. 뾰족한 것에 찔리거나 눈에 들어가면 흐르는 물로 15분 이상 씻고 바로 병원에 가요. 다 쓴 홈판은 소독한 뒤 버려요.</p>${r.fresh?'<p class="fine">앞 실험에서 정체를 봤으니, 환자와 헌혈 팩의 혈액을 새로 바꿨어요. 혈액형을 처음부터 다시 판정해 보세요.</p>':''}
     <div class="timebar" aria-hidden="true"><i style="width:${(done/total*100).toFixed(0)}%"></i></div>`;
   if(cur){
     const c=cur.c;
@@ -545,9 +553,22 @@ const ABO_OPTS=['A','B','AB','O','?'],RH_OPTS=['+','-','?'];
 function expectRev(abo){return {A:[0,1],B:[1,0],O:[1,1],AB:[0,0]}[abo];}
 function revCheck(s){
   const d=S.run.design;if(!d.ctrl.reverse)return '';const a=S.ans.type[s];if(!a||!a.abo||a.abo==='?')return '';
-  const obs=['rA','rB'].map(w=>{const v=d.levels.map(lv=>agg(s,w,lv)).filter(x=>x!==null);return v.length&&Math.max(...v)>=1?1:0;});
-  const e=expectRev(a.abo);
-  return e[0]===obs[0]&&e[1]===obs[1]?`<span class="fine ok">혈청 검사 결과가 이 판정과 맞아요.</span>`:`<span class="fine bad">혈청 검사에서는 표준 A 적혈구 ${obs[0]?'응집':'응집 없음'}, 표준 B 적혈구 ${obs[1]?'응집':'응집 없음'}이었어요. ${a.abo}형이라면 어떻게 나와야 할까요?</span>`;
+  const all=S.run.trials.filter(t=>t.q.s===s),wet=all.filter(t=>!t.flags.includes('dry')),dry=!wet.length;
+  const obs=['rA','rB'].map(w=>revWell(dry?all:wet,w,dry)),e=expectRev(a.abo);
+  const word={1:'응집',0:'응집 없음',2:'뚜렷하지 않음'},cut=all.length>wet.length&&!dry?' 말라 버린 5분 판은 빼고 봤어요.':'';
+  if(obs.some((o,i)=>o!==2&&o!==e[i]))return `<span class="fine bad">혈청 검사에서는 표준 A 적혈구 ${word[obs[0]]}, 표준 B 적혈구 ${word[obs[1]]}이었어요.${cut} ${a.abo}형이라면 어떻게 나와야 할까요?</span>`;
+  if(obs.includes(2))return `<span class="fine">혈청 검사에서는 표준 A 적혈구 ${word[obs[0]]}, 표준 B 적혈구 ${word[obs[1]]}이었어요.${cut} 이 조건으로는 판정이 맞는지 가리기 어려워요. 혈청 검사는 응집이 늦게 나타나니, 읽는 시점과 혈장 방울 수, 섞는 시간을 살펴보세요.</span>`;
+  return `<span class="fine ok">혈청 검사 결과가 이 판정과 맞아요.${cut}</span>`;
+}
+/* 혈청 검사 홈 하나의 결과: 1 응집 · 0 응집 없음 · 2 뚜렷하지 않음
+   그 판의 조건에서 응집이 났다면 보였을 등급(혈청 검사 3등급, τ 40초)과 기록한 등급을 비교함. 응집이 났어도 안 보일 만큼 이른 판은 셈에서 뺌 */
+function revWell(ts,w,dry){
+  let sum=0,full=0;
+  ts.forEach(t=>{const x=t.wells.find(x=>x.w===w),c=t.c;if(!x||x.grade===null)return;
+    const v=3*{1:0.7,2:1,3:0.95}[c.drops]*(1-Math.exp(-t.tread/(40*{0:2.5,10:1.4,30:1}[c.stir])))+(dry?1:0)-READ[c.read].off;
+    if(v>=1){sum+=x.grade;full+=v;}});
+  if(!full)return 2;const k=sum/full;
+  return dry?(k>=.6?1:k<=.45?0:2):(k>=.5?1:k<=.2?0:2);
 }
 function newClass(){const N=30;const c={A:0,B:0,O:0,AB:0};for(let i=0;i<N;i++)c[pickW(ABOW)]++;return {N,x:c.A+c.AB,y:c.B+c.AB,z:c.O,ans:c};}
 function renderAnalysis(){
@@ -621,7 +642,7 @@ function renderNotebook(){
   if(ds&&S.step>=1){const c=ds.ctrl;h+=`<section><h3>설계</h3><dl class="dl"><dt>조작 변인</dt><dd>${ds.iv?esc(VARS[ds.iv].short+' '+ds.levels.map(VARS[ds.iv].fmt).join('/')):'–'}</dd>
     ${IV_ORDER.filter(k=>k!==ds.iv).map(k=>`<dt>${esc(VARS[k].short)}</dt><dd>${esc(VARS[k].fmt(c[k]))}</dd>`).join('')}
     <dt>이쑤시개</dt><dd>${c.stickMode==='new'?'홈마다 새것':'닦아 가며'}</dd><dt>대조</dt><dd>${esc(LIQ[c.ctrl])}</dd><dt>판정</dt><dd>${c.reverse?'혈구+혈청':'혈구만'} · ${READ[c.read].n}</dd><dt>반복</dt><dd>${ds.n}회</dd></dl>
-    ${ds.hypo?`<p class="fine">가설: ${esc(ds.hypo)}</p>`:''}</section>`;}
+    ${ds.hypo?`<p class="fine">가설: ${(ds.old||{}).hypo?'(앞 실험에서 쓴 글) ':''}${esc(ds.hypo)}</p>`:''}</section>`;}
   h+=`<section><h3>기록</h3><ul class="entries">${S.log.slice(-40).map(e=>`<li class="${e.kind}"><time>${e.t}</time><span>${esc(e.text)} <small>${e.where}</small></span></li>`).join('')||'<li class="fine">아직 기록이 없어요.</li>'}</ul></section>`;
   $('#nbdyn').innerHTML=h;
 }

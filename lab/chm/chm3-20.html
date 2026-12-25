@@ -320,7 +320,7 @@ function prepCheck(){
  if(!has('water'))N.push('증류수가 없으면 ‘물에 먼저 녹이는 길’은 설계할 수 없어요.');
  if(!has('rod'))N.push('젓개가 없으면 처음에 한 번 흔드는 것밖에 할 수 없어요.');
  if(!has('timer'))N.push('초시계가 없으면 시간에 따른 온도를 적을 수 없어 최고 온도만 기록할 수 있어요.');
- if(!has('ppe'))N.push('수산화 나트륨(s)은 피부에 닿으면 화학 화상을 일으켜요. 보안경과 장갑을 꼭 챙기세요.');
+ if(!has('ppe'))B.push('수산화 나트륨(s)은 피부와 눈에 닿으면 화학 화상을 일으켜요. 기구 선반에서 ‘보안경·니트릴 장갑’을 골라야 설계로 넘어갈 수 있어요.');
  if(has('hot'))N.push('가열판은 이 실험에 쓰이지 않아요. 열량계는 외부 열을 받지 않아야 해요.');
  if(has('php'))N.push('페놀프탈레인은 중화 여부를 보여 주지만, 이 실험에서 재는 것은 온도예요. 넣어도 결과에는 영향이 없어요.');
  if(has('nacl'))N.push('염화 나트륨은 이 반응의 생성물이에요. 반응물로는 쓰이지 않아요.');
@@ -333,7 +333,7 @@ function viewPrep(){
  <p class="help">필요 없는 물건도 섞여 있어요. 고른 열량계와 온도계에 따라 다음 단계에서 고를 수 있는 것과 결과가 달라져요.</p>
  ${shelf('tool','기구 선반','열을 가두고, 재고, 기록하는 도구')}
  ${shelf('chem','시약장','고체 시약은 뚜껑을 빨리 닫아요')}
- <p class="safety">수산화 나트륨(s)은 강염기라 피부와 눈을 상하게 해요. 맨손으로 만지지 말고, 물에 녹을 때 열이 나므로 컵을 손으로 감싸지 마세요. 염산이 피부에 묻으면 흐르는 물로 충분히 씻어요.</p>
+ <p class="safety">수산화 나트륨(s)은 강염기라 피부와 눈을 상하게 해요. 맨손으로 만지지 말고, 물에 녹을 때 열이 나므로 컵을 손으로 감싸지 마세요. 수산화 나트륨이나 염산이 피부나 눈에 닿으면 곧바로 선생님께 알리고 흐르는 물로 15분 이상 씻어요. 눈에 들어갔거나 피부가 아프고 빨개지면 바로 병원에 가요.</p>
  <ul class="notes">${B.map(t=>`<li class="block">${t}</li>`).join('')}${N.map(t=>`<li class="note">${t}</li>`).join('')}</ul>
  <div class="row end"><button class="btn accent" id="toDesign" ${B.length?'disabled':''}>실험 설계로</button></div></section>`;
 }
@@ -355,6 +355,14 @@ const chips=(g,opts,cur,dis={})=>`<div class="chips">${opts.map(([v,t])=>`<butto
 function moles(){
  const d=S.d;const nN=d.m/MW;const nH=HC[d.hcl]*d.vh/1000;return {nN,nH};
 }
+/* 고른 양에서 오르는 온도 어림(열 손실 없음, 비열 4.2) */
+function heatUp(){
+ const d=S.d;if(!d.m||!d.hcl)return 0;
+ const {nN,nH}=moles(),qs=-HSOL*1000*nN,qn=-HNEU*1000*Math.min(nN,nH);const v=[0];
+ if(d.paths.has('A')){const a=qs/(CST*(d.vw+d.m)),mA=d.vw+d.m;v.push(a,(qn+(d.cool==='now'?qs:0))/(CST*(mA+d.vh)));}
+ if(d.paths.has('B'))v.push((qs+qn)/(CST*(d.vh+d.m)));
+ return Math.max(...v);
+}
 function viewDesign(){
  const d=S.d;const {nN,nH}=moles();
  const calOpts=[['cup','스티로폼 컵 두 겹'],['beaker','유리 비커']];
@@ -366,7 +374,8 @@ function viewDesign(){
  if(d.paths.size<2)warn.push('길을 하나만 고르면 두 길의 열을 비교할 수 없어요. 그래도 진행할 수는 있어요.');
  if(ratio&&ratio>1.02)warn.push(`NaOH ${fx(nN,3)} mol이 HCl ${fx(nH,3)} mol보다 많아요. 남는 NaOH는 중화되지 않아요.`);
  if(ratio&&ratio<0.98)warn.push(`HCl ${fx(nH,3)} mol이 NaOH ${fx(nN,3)} mol보다 많아요. 남는 HCl은 반응하지 않아요.`);
- if(d.m===6)warn.push('NaOH 6 g을 녹이면 온도가 15 ℃ 넘게 올라 손으로 잡기 어려울 만큼 뜨거워져요. 키트 실험에서는 4 g 이하를 권해요.');
+ const up=heatUp();
+ if(up>=20)warn.push(`이 양이면 온도가 약 ${fx(up,0)} ℃ 올라 ${fx(S.room+up,0)} ℃ 가까이 뜨거워져요. ${d.cal==='cup'?'컵을':'비커를'} 맨손으로 감싸지 마세요.${d.m/Math.min(d.paths.has('A')?d.vw:d.vh,d.paths.has('B')?d.vh:d.vw)>0.04?' 키트 실험에서는 물이나 염산 100 mL에 NaOH 4 g 이하(50 mL이면 2 g 이하)를 권해요.':''}`);
  return `<section class="panel"><h2>실험을 설계해요</h2>
  <div class="field"><h3>어느 길로 갈까요</h3>
   <div class="eq">길 A (두 단계)  NaOH(s) → NaOH(aq)  그다음  NaOH(aq) + HCl(aq) → NaCl(aq) + H₂O(l)<br>길 B (한 단계)  NaOH(s) + HCl(aq) → NaCl(aq) + H₂O(l)</div>
@@ -412,6 +421,7 @@ function bindDesign(){
    if(d.paths.has('B'))q.push({k,p:'B'});
   }
   S.r={queue:q,idx:0,runs:[],live:null};
+  S.a.use=null;S.a.dh={};S.a.reveal=false;
   log(`설계 확정: ${[...d.paths].map(p=>'길 '+p).join('·')}, NaOH ${fx(d.m,1)} g, 염산 ${HC[d.hcl]} M ${d.vh} mL, ${CAL[d.cal].name}${d.cal==='cup'?(d.lid==='lid'?' 뚜껑':' 뚜껑 없음'):''}, ${TH[d.th].name}, ${d.mode==='curve'?'10초 기록':'최고 온도'}, ${d.n}회`);
   go(2);};
 }
@@ -520,7 +530,7 @@ function viewRun(){
  return `<section class="panel"><div class="shelf-title"><h2>${job.k+1}회차 · ${PNAME[job.p]}</h2><span class="clock">실험실 온도 ${fx(S.room,1)} ℃</span></div>
  ${qhtml}
  <p>${what}</p>
- ${job.p!=='A2'?'<p class="safety">NaOH 알갱이는 약숟가락으로 옮기고, 넣은 뒤 바로 뚜껑을 덮어요. 녹으면서 뜨거워지니 컵을 손으로 감싸지 마세요.</p>':''}
+ ${job.p!=='A2'?`<p class="safety">보안경과 장갑을 끼고 해요. NaOH 알갱이는 약숟가락으로 옮기고${d.cal==='cup'&&d.lid==='lid'?', 넣은 뒤 바로 뚜껑을 덮어요':' 튀지 않게 넣어요'}. 녹으면서 뜨거워지니 ${d.cal==='cup'?'컵을':'비커를'} 손으로 감싸거나 얼굴을 가까이 대지 마세요.</p>`:`<p class="safety">보안경과 장갑을 끼고 튀지 않게 부어요. 섞이면서 열이 나니 ${d.cal==='cup'?'컵을':'비커를'} 손으로 감싸지 마세요.</p>`}
  <div class="benchwrap"><div class="bench">${benchSVG(o,t,L&&L.started&&t<8&&job.p!=='A2')}</div>
   <div class="side">
    <div class="readout"><span class="fine">${th.name}</span><span class="lcd" id="lcd">${shown!=null?fx(shown,th.dp):'—'}</span><span class="fine">℃</span><span class="clock" id="clk">${L&&L.started?`${t} s`:''}</span></div>
@@ -642,7 +652,7 @@ function viewAna(){
  const lab={A1:'ΔH₁ (길 A 1단계)',A2:'ΔH₂ (길 A 2단계)',B:'ΔH₃ (길 B)'};
  const theory={A1:HSOL,A2:HNEU,B:HSOL+HNEU};
  const rows=Object.entries(sm).map(([p,s])=>`<tr><td>${lab[p]}</td><td class="mono">${s.dts.map(v=>fx(v,1)).join(', ')}</td><td class="mono">${fx(s.dt,2)}</td><td class="mono">${fx(s.m,1)}</td><td class="mono">${fx(s.Q,0)}</td><td class="mono">${fx(s.n,4)}</td></tr>`).join('');
- const inputs=Object.keys(sm).map(p=>`<label class="calcrow"><span class="dhlab">${lab[p]}</span><input type="text" inputmode="decimal" data-dh="${p}" value="${esc(a.dh[p]||'')}" aria-label="${lab[p]} kJ/mol"> kJ/mol <span class="msg" id="msg-${p}"></span></label>`).join('');
+ const inputs=Object.keys(sm).map(p=>`<label class="calcrow"><span class="dhlab">${lab[p]}</span><input type="text" inputmode="text" data-dh="${p}" value="${esc(a.dh[p]||'')}" aria-label="${lab[p]} kJ/mol"> kJ/mol <span class="msg" id="msg-${p}"></span></label>`).join('');
  const ok=p=>{const v=parseFloat(a.dh[p]);return isFinite(v)&&Math.abs(v-sm[p].dH)/Math.abs(sm[p].dH)<=0.03;};
  const both=sm.A1&&sm.A2&&sm.B;
  const allOk=Object.keys(sm).every(ok);
@@ -674,14 +684,21 @@ function viewAna(){
    <p>실제 키트 실험의 값은 이 설정과 달라요. 이론값과 다르다고 틀린 것이 아니라, 왜 다른지를 설명하는 것이 이 실험의 목표예요.</p></div>`:`<button class="btn ghost sm" id="reveal">설정값 보기</button><span class="fine"> 분석 질문에 답한 뒤에 열어 보세요.</span>`}</div>
  <div class="field"><h3>키트 실험으로 넘어갈 때</h3><ul class="notes">
    <li>여기서 정한 열량계·젓기·기록 방법을 그대로 쓰고, 초시계로 10초마다 온도를 적어 같은 방법으로 냉각 보정을 해 봐요.</li>
-   <li>NaOH는 저울 위 약포지에 재빨리 달고 병뚜껑을 바로 닫아요. 보안경과 장갑을 끼고 다뤄요.</li>
+   <li>NaOH는 공기 중 수분을 빨아들여 젖어요. 종이인 약포지보다 작은 비커나 시계 접시에 다는 편이 좋아요. 재빨리 달고 병뚜껑을 바로 닫아요. 보안경과 장갑을 끼고 다뤄요.</li>
    <li>길 A의 1단계 수용액은 찬물 수조에 담가 처음 온도와 0.2 ℃ 이내로 맞춘 뒤 염산과 섞어요.</li>
    <li>NaOH와 HCl의 몰수가 같아지도록 질량과 부피를 정해요. 예: NaOH 2.00 g(0.050 mol)이면 1 M 염산 50 mL 또는 0.5 M 염산 100 mL.</li>
-   <li>다 쓴 용액은 거의 중성인 소금물이에요. 물을 충분히 흘려보내며 버려요. 남은 NaOH 수용액은 묽은 산으로 중화한 뒤 버려요.</li>
+   <li>${wasteText()}</li>
+   <li>쓰지 않고 남은 NaOH 수용액과 염산도 그대로 버리지 말고 중화한 뒤 버려요.</li>
   </ul></div>
  <div class="field"><h3>보고서 초안</h3><pre class="report" id="report">${esc(report(sm))}</pre>
   <div class="row"><button class="btn ghost sm" id="copy">복사하기</button><span class="fine" id="copied"></span></div></div>
  </section>`;
+}
+function wasteText(){
+ const {nN,nH}=moles(),x=nN-nH;
+ if(Math.abs(x)<=0.002)return '이 설계는 NaOH와 HCl의 몰수가 같아서 다 쓴 용액이 거의 중성인 소금물이에요. 그래도 산이나 염기가 조금 남을 수 있으니, pH 시험지로 pH 6~8인지 확인한 뒤 물을 충분히 흘려보내며 버려요.';
+ if(x>0)return `이 설계에서는 NaOH가 약 ${fx(x,3)} mol 남아서 다 쓴 용액이 pH 13이 넘는 강한 염기성이에요. 그대로 버리면 안 돼요. 보안경과 장갑을 낀 채 묽은 염산을 조금씩 넣어 중화하고, pH 시험지로 pH 6~8인지 확인한 뒤 선생님 안내에 따라 버려요.`;
+ return `이 설계에서는 HCl이 약 ${fx(-x,3)} mol 남아서 다 쓴 용액이 pH가 1보다 낮은 강한 산성이에요. 그대로 버리면 안 돼요. 보안경과 장갑을 낀 채 탄산수소 나트륨을 조금씩 넣어 중화하고(거품이 나요), pH 시험지로 pH 6~8인지 확인한 뒤 선생님 안내에 따라 버려요.`;
 }
 function report(sm){
  const d=S.d,a=S.a;const L=[];
@@ -720,7 +737,7 @@ function bindAna(){
  const a=S.a;
  $$('.chip[data-g="use"]').forEach(b=>b.onclick=()=>{a.use=b.dataset.v;log(`Δt 정하는 방법: ${a.use==='ex'?'냉각 보정':'최고 온도'}`);render();renderNotebook();});
  const upd=()=>{$('#report').textContent=report(summary());};
- $$('[data-dh]').forEach(x=>{x.oninput=e=>{a.dh[x.dataset.dh]=e.target.value;checkDH();upd();};x.onchange=()=>{setTimeout(()=>{if(S.step===3)render();},0);};});
+ $$('[data-dh]').forEach(x=>{x.oninput=e=>{a.dh[x.dataset.dh]=e.target.value.replace(/[−–]/g,'-');checkDH();upd();};x.onchange=()=>{setTimeout(()=>{if(S.step===3)render();},0);};});
  $$('[data-q]').forEach(x=>x.oninput=e=>{a.q[x.dataset.q]=e.target.value;upd();});
  $$('[data-e]').forEach(x=>x.onchange=()=>{x.checked?a.err.add(x.dataset.e):a.err.delete(x.dataset.e);upd();});
  const rv=$('#reveal');if(rv)rv.onclick=()=>{a.reveal=true;log('이론값과 설정값 확인');render();renderNotebook();};

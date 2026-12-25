@@ -238,7 +238,7 @@ const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();r
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fx=(n,d=2)=>Number(n).toFixed(d);
-const num=v=>parseFloat(String(v).replace(',','.').replace(/[^\d.eE-]/g,''));
+const num=v=>parseFloat(String(v).replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.').replace(/[^\d.eE-]/g,''));
 const roundTo=(x,r)=>Math.round(x/r)*r;
 const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
 
@@ -256,6 +256,7 @@ const LEVELS=[0,0.5,1,2,5,10,20];
 /* ---------- 준비물 ---------- */
 const TOOLS=[
  {id:'goggle',name:'보안경·내산 장갑',spec:'진한 산·아세트산 무수물을 다룰 때',ic:'goggle'},
+ {id:'hood',name:'흄 후드',spec:'산·아세트산 무수물 증기를 뽑아냄',ic:'hood'},
  {id:'bal01',name:'전자저울',spec:'0.1 g 단위',ic:'bal'},
  {id:'bal001',name:'전자저울',spec:'0.01 g 단위',ic:'bal'},
  {id:'boat',name:'칭량 접시',spec:'시약을 올려 무게를 잼',ic:'boat'},
@@ -293,6 +294,7 @@ const REAGENTS=[
 const ALL={};[...TOOLS,...REAGENTS].forEach(t=>ALL[t.id]=t);
 const ICONS={
  goggle:'<path d="M6 22c0-4 4-6 18-6s18 2 18 6v4c0 5-4 8-9 8-4 0-6-4-9-4s-5 4-9 4c-5 0-9-3-9-8z"/><path class="f" d="M10 23h11v6c-2 1-4 2-6 2-3 0-5-2-5-4zM27 23h11v4c0 2-2 4-5 4-2 0-4-1-6-2z"/>',
+ hood:'<path d="M6 6h36v34H6zM6 18h36"/><path class="f" d="M9 21h30v16H9z"/><path d="M18 10h12"/>',
  bal:'<rect x="5" y="26" width="38" height="16" rx="2"/><path d="M10 21h28M14 21v5M34 21v5M30 34h8"/><rect class="f" x="10" y="31" width="15" height="6" rx="1"/>',
  boat:'<path class="f" d="M10 28h28l-4 8H14z"/><path d="M8 26h32l-5 12H13z"/>',
  rbf:'<circle class="f" cx="24" cy="32" r="9"/><path d="M20 4h8M21 4v15a12 12 0 1 0 6 0V4"/>',
@@ -420,6 +422,7 @@ function doCheck(){
   if(!P('bal01')&&!P('bal001')) blk('질량을 잴 저울이 없어요. 수득률을 구할 수 없어요.');
   if(!P('water')&&!P('ice')) blk('남은 아세트산 무수물을 분해하고 결정을 씻을 물이 없어요.');
   if(!P('goggle')) blk('진한 산과 아세트산 무수물은 눈과 피부를 상하게 해요. 보안경과 장갑 없이는 시작하지 않아요.');
+  if((P('ac2o')||P('hoac'))&&!P('hood')) blk((P('ac2o')?'아세트산 무수물':'빙초산')+'은 코와 목을 상하게 하는 증기가 나와서 흄 후드 안에서만 다뤄요. 기구 선반에서 흄 후드를 골라요.');
   if(P('ac2o')&&P('hoac')) note('아세틸화 시약이 두 가지예요. 설계에서 하나를 고르거나, 둘을 비교하는 조작 변인으로 쓸 수 있어요.');
   if(!P('h2so4')&&!P('h3po4')) note('산 촉매 없이 진행해요. 어떤 차이가 생길지는 결과로 확인해 보세요.');
   if(!P('thermo')) note('온도계가 없으면 물중탕의 실제 온도를 확인할 수 없어요. 설정한 온도와 실제 온도가 다를 수 있어요.');
@@ -443,7 +446,9 @@ function doCheck(){
   });
   if(P('h2so4')) safe('진한 황산은 피펫이나 스포이트로 한 방울씩 넣어요. 물과 만나면 열이 나요.');
   if(P('ac2o')) safe('아세트산 무수물은 자극성 증기가 나와요. 흄 후드 안에서 다루고 냄새를 직접 맡지 않아요.');
-  if(P('bath')) safe('끓는 물중탕과 뜨거운 플라스크는 집게나 장갑으로 잡아요.');
+  if(P('hoac')) safe('빙초산은 피부를 상하게 하고 증기가 자극적이에요. 흄 후드 안에서 다뤄요.');
+  safe('만든 아스피린은 약이 아니에요. 남은 살리실산과 산이 섞여 있을 수 있으니 절대 먹거나 맛보지 않아요.');
+  if(P('bath')) safe('끓는 물중탕과 뜨거운 플라스크는 집게로 잡아요. 내산 장갑은 열을 막는 장갑이 아니에요.');
   S.checked=n;
   const blocked=n.some(x=>x.k==='block');
   if(!blocked) log('준비물 확정: '+[...S.picked].map(id=>ALL[id].name).join(', '));
@@ -730,15 +735,18 @@ function procList(run){
 function runTabs(){
   return `<div class="parttabs">${S.runs.map((r,i)=>`<span class="${i===S.cur?'on':(r.stage>=STAGES.length?'done':'')}">${i+1}. ${esc(VAR[S.design.vary].short(r.lv))}${S.design.repeats>1?'·'+r.rep:''}</span>`).join('')}</div>`;
 }
+const WASH='피부에 묻으면 곧바로 선생님께 알리고, 묻은 옷과 장갑을 벗고 흐르는 물로 15분 이상 씻은 뒤 병원에 가요. 피부에서 중화하지 않아요. 눈에 들어가면 흐르는 물로 15분 이상 씻고 바로 병원에 가요.';
 function safetyFor(run){
   const id=STAGES[run.stage]?STAGES[run.stage].id:'';
   const c=run.c, t=[];
-  if(id==='agent'&&c.agent==='ac2o') t.push('아세트산 무수물은 흄 후드 안에서 따르고, 증기를 직접 맡지 않아요. 피부에 묻으면 바로 많은 물로 씻어요.');
-  if(id==='agent'&&c.agent==='hoac') t.push('빙초산은 피부를 상하게 하고 증기가 자극적이에요. 흄 후드 안에서 따라요.');
-  if(id==='cat'&&c.cat==='h2so4') t.push('진한 황산은 한 방울씩 플라스크 벽을 따라 넣어요. 보안경을 벗지 않아요.');
-  if(id==='cat'&&c.cat==='h3po4') t.push('85 % 인산도 부식성이 있어요. 스포이트로 조금씩 넣어요.');
+  if(id==='agent'&&c.agent==='ac2o') t.push('아세트산 무수물은 흄 후드 안에서 따르고, 증기를 직접 맡지 않아요. '+WASH);
+  if(id==='agent'&&c.agent==='hoac') t.push('빙초산은 피부를 상하게 하고 증기가 자극적이에요. 흄 후드 안에서 따라요. '+WASH);
+  if(id==='cat'&&c.cat==='h2so4') t.push('진한 황산은 한 방울씩 플라스크 벽을 따라 넣어요. 보안경을 벗지 않아요. '+WASH);
+  if(id==='cat'&&c.cat==='h3po4') t.push('85 % 인산도 부식성이 있어요. 스포이트로 조금씩 넣어요. '+WASH);
   if(id==='heat') t.push('끓는 물중탕은 화상 위험이 있어요. 플라스크는 집게로 고정하고, 마개를 막지 않아요.');
-  if(id==='cool') t.push('물을 넣을 때 남은 아세트산 무수물이 반응하며 열과 아세트산 증기가 나와요. 흄 후드 안에서 천천히 넣어요.');
+  if(id==='cool') t.push(c.agent==='ac2o'?'물을 넣을 때 남은 아세트산 무수물이 반응하며 열과 아세트산 증기가 나와요. 흄 후드 안에서 천천히 넣어요.':'뜨거운 빙초산 용액에서 아세트산 증기가 나와요. 흄 후드 안에서 식힌 뒤 물을 천천히 넣어요.');
+  if(id==='filt') t.push('거름액은 산성이에요. 장갑을 낀 채 다루고, 개수대에 붓지 않고 폐액통에 모아요.'+(c.wash==='etoh'?' 에탄올은 불이 붙기 쉬우니 가까이에 불꽃이나 뜨거운 가열판을 두지 않아요.':''));
+  if(id==='dry') t.push('만든 결정은 약이 아니에요. 절대 먹거나 맛보지 않아요.');
   if(id==='mp') t.push('녹는점 측정기의 가열 블록은 150 °C 넘게 뜨거워요. 모세관은 식은 뒤에 버려요.');
   return t.length?`<div class="safety">${t.map(esc).join('<br>')}</div>`:'';
 }
@@ -838,14 +846,14 @@ function stCool(run,sp){
 }
 function stFilt(run,sp){
   const r=run.sim; const run1=S.runs.indexOf(run)+1;
-  stageUI(sp,'거르고 씻기',obsList(r.obs.filt),
+  stageUI(sp,'거르고 씻기',safetyFor(run)+obsList(r.obs.filt),
     nextBtn('다음',()=>{log(`시행 ${run1}: ${VAR.wash.lab(run.c.wash)}로 씻음`+(run.c.wash==='etoh'?' · 에탄올에 결정 일부가 녹음':''));advance(run);}));
 }
 function stDry(run,sp){
   const r=run.sim, d2=P('bal001')?2:1; const run1=S.runs.indexOf(run)+1;
   const done=run.res.crude!=null;
   stageUI(sp,'말리고 질량 재기',
-    `${obsList(r.obs.dry)}<div class="scale"><div class="lcd">${done?fx(r.crudeRead,d2):'0.'+'0'.repeat(d2)} <small>g</small></div>
+    `${safetyFor(run)}${obsList(r.obs.dry)}<div class="scale"><div class="lcd">${done?fx(r.crudeRead,d2):'0.'+'0'.repeat(d2)} <small>g</small></div>
     <div class="wcard"><span class="fine">거름종이째 재지 않고, 결정만 덜어 영점을 맞춘 접시에서 재요.</span></div></div>`,
     done?nextBtn('다음',()=>advance(run)):nextBtn('질량 재기',()=>{run.res.crude=r.crudeRead;log(`시행 ${run1}: 건조한 생성물 ${fx(r.crudeRead,d2)} g (${VAR.dry.short(run.c.dry)})`);renderExp();renderNotebook();}));
 }
@@ -982,13 +990,14 @@ function renderAnalysis(){
       <li>녹는점이 문헌값보다 낮고 범위가 넓게 나왔다면 이유는 무엇일까요? 가열을 빠르게 하면 측정값은 어느 쪽으로 어긋날까요?</li>
       <li>수득률과 순도가 서로 반대로 움직인 장면(에탄올 세척, 재결정 등)이 있었나요? 실제 실험에서 무엇을 우선할지 정해 보세요.</li>
     </ol>
-    <div class="sub"><label for="next"><b>다음 설계에서 바꿀 한 가지</b></label><textarea id="next" placeholder="예: 건조를 하룻밤으로 바꾸고 녹는점으로 다시 확인한다"></textarea>
+    <div class="sub"><label for="next"><b>다음 설계에서 바꿀 한 가지</b></label><textarea id="next" placeholder="예: 건조를 하룻밤으로 바꾸고 녹는점으로 다시 확인한다">${esc(S.nextMemo||'')}</textarea>
       <div class="row end"><button class="btn ghost" id="nextSave">기록지에 남기기</button></div></div>
   </section>
   <section class="panel">
     <h2>실제 실험으로 넘어갈 때</h2>
     <p>여기서 정한 조작 변인, 같게 둘 조건, 순도 확인 방법을 실험 노트에 그대로 옮겨 두세요. 실제 실험에서는 저울 표시값, 가열 시간, 건조 방법을 시행마다 꼭 함께 적어요.</p>
-    <div class="kitnote">이 실험은 아세트산 무수물, 진한 황산 또는 85 % 인산을 써요. 흄 후드가 있는 실험실에서 지도자와 함께 수행하는 실험이며, 이 시약들은 키트에 들어가지 않아요. 키트 구성은 원장 검토 후 확정돼요.</div>
+    <div class="kitnote">${esc(labNote())}</div>
+    <ul class="notes"><li class="safe">만든 결정은 약이 아니에요. 절대 먹지 않아요. 이름표를 붙여 음식과 따로 두고, 다 쓴 뒤에는 선생님께 내요.</li><li class="safe">거름액과 씻은 물은 산성이에요. 개수대에 붓지 않고 선생님이 정한 폐액통에 모아요.</li></ul>
   </section>
   <section class="panel">
     <h2>실험 요약</h2>
@@ -1003,8 +1012,15 @@ ${agNm}: ${fx(th.v,1)} mL × ${R.c.agent==='ac2o'?'1.08':'1.05'} g/mL ÷ ${R.c.a
 반응 몰비 1 : 1 → 몰수가 작은 ${th.lim==='sa'?'살리실산':agNm}이 한계 반응물
 이론 생성량: ${Math.min(th.nSA,th.nAg).toFixed(4)} mol × 180.16 g/mol = ${fx(th.m,2)} g
 수득률: ${fx(R.res.crude,d2)} g ÷ ${fx(th.m,2)} g × 100 = ${fx(R.res.crude/th.m*100,1)} %`)}</pre>`;});
-  $('#nextSave').addEventListener('click',()=>{const v=$('#next').value.trim();if(v){log('다음 설계: '+v,'memo');$('#next').value='';renderNotebook();}});
+  $('#next').addEventListener('input',e=>{S.nextMemo=e.target.value;});
+  $('#nextSave').addEventListener('click',()=>{const v=$('#next').value.trim();if(v){log('다음 설계: '+v,'memo');$('#next').value='';S.nextMemo='';renderNotebook();}});
   if(C.ok) drawChartListeners();
+}
+function labNote(){
+  const d=S.design, u=k=>d.vary===k?d.levels:[d.base[k]];
+  const id=[...u('agent'),...u('cat').filter(v=>v!=='none')];
+  const nm=id.map(v=>v==='h3po4'?'85 % 인산':ALL[v].name), only=nm.filter((_,i)=>ALL[id[i]].labOnly);
+  return `이 실험은 ${nm.join(', ')}을 써요. 흄 후드가 있는 실험실에서 지도자와 함께 하는 실험이에요.${only.length?` ${only.join(', ')}은 키트에 들어가지 않아요.`:''}`;
 }
 function saveCalc(){const C=S.calc;['c1','c2','c3','c4'].forEach(k=>{const el=$('#'+k);if(el)C.inp[k]=el.value;});}
 function checkCalc(){

@@ -1,4 +1,4 @@
-<meta charset="utf-8">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="sdlab-version" content="2026-12-17">
 <title>세포 크기 측정 실험실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -264,7 +264,7 @@ const app=$('#app');
 const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fx=(n,d=1)=>Number(n).toFixed(d);
-const num=v=>parseFloat(String(v).replace(',','.').replace(/[^\d.eE-]/g,''));
+const num=v=>parseFloat(String(v).replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.').replace(/[^\d.eE-]/g,''));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const sum=a=>a.reduce((x,y)=>x+y,0);
 const mean=a=>a.length?sum(a)/a.length:NaN;
@@ -288,6 +288,7 @@ const ITEMS={
  phone:{name:'스마트폰',spec:'카메라로 접안렌즈 촬영'},
  adapter:{name:'현미경용 폰 거치대',spec:'접안렌즈에 폰을 고정'},
  gloves:{name:'실험용 장갑',spec:'니트릴'},
+ goggles:{name:'보안경',spec:'눈 보호용'},
  loupe:{name:'손 돋보기',spec:'3배'},
  lamp:{name:'알코올램프',spec:'심지형'},
  thermo:{name:'온도계',spec:'−10~110 °C'},
@@ -300,7 +301,7 @@ const ITEMS={
  cheek:{name:'입안 상피세포',spec:'내 뺨 안쪽'},
  yeast:{name:'빵 효모',spec:'미지근한 물에 불려 둠'}
 };
-const TOOL_ORDER=['scope','ocmic','stmic','slides','forceps','razor','dropper','swab','tissue','phone','adapter','gloves','loupe','lamp','thermo'];
+const TOOL_ORDER=['scope','ocmic','stmic','slides','forceps','razor','dropper','swab','tissue','phone','adapter','gloves','goggles','loupe','lamp','thermo'];
 const REAG_ORDER=['water','mblue','etoh','hcl'];
 const SAMPLES=['onionOut','onionIn','cheek','yeast'];
 const DISTRACT=['loupe','lamp','thermo','etoh','hcl'];
@@ -322,7 +323,7 @@ const K=380/18000, PX=3000/380, NA={4:.10,10:.25,40:.65};
 const res=o=>0.61*0.55/NA[o];
 let S,Wd;
 function world(){const M={};[4,10,40].forEach(o=>M[o]=o*(1+clamp(gauss()*0.015,-0.03,0.03)));return {ret:Math.random()<0.5?100:50,M};}
-function newSession(){Wd=world();S={step:0,picked:new Set(),checked:null,design:null,run:null,log:[],ans:{},reveal:false};}
+function newSession(){Wd=world();S={step:0,picked:new Set(),checked:null,design:null,run:null,log:[],ans:{},reveal:false,qa:{},old:{}};}
 const du=()=>K*Wd.ret;
 const U=o=>K*Wd.M[o];
 const perTrue=o=>Wd.ret/Wd.M[o];
@@ -366,9 +367,9 @@ function twoTap(btn,key,label,armedLabel,fn){
 $('#navBack').onclick=function(){
   if(S.step===0) return;
   if(S.step===2&&S.run&&(S.run.trials.length>0||Object.keys(S.run.cal).length>0)){
-    twoTap(this,'back','← 설계로','한 번 더 누르면 이번 측정 기록을 지우고 설계로 가요',()=>{log('측정을 멈추고 설계로 돌아감');S.run=null;go(1);});return;
+    twoTap(this,'back','← 설계로','한 번 더 누르면 이번 측정 기록을 지우고 설계로 가요',()=>{log('측정을 멈추고 설계로 돌아감');if(!S.run.trials.length)S.design.old=S.run.design.old;S.run=null;go(1);});return;
   }
-  if(S.step===2) S.run=null;
+  if(S.step===2){if(S.run)S.design.old=S.run.design.old;S.run=null;}
   go(S.step-1);
 };
 $('#navReset').onclick=function(){twoTap(this,'reset','처음부터 다시','한 번 더 누르면 모든 기록이 지워져요',()=>{newSession();$('#memo').value='';go(0);});};
@@ -393,6 +394,7 @@ function ico(id){
    case 'phone':return w(`<rect x="13" y="5" width="18" height="34" rx="3"/><circle cx="22" cy="12" r="2.5"/><path d="M19 35h6"/>`);
    case 'adapter':return w(`<rect x="12" y="6" width="20" height="14" rx="2"/><path d="M22 20v6M14 26h16v6H14zM18 32v6M26 32v6"/>`);
    case 'gloves':return w(`<path d="M14 38V20l-3-8a2 2 0 0 1 4-1l3 6V8a2 2 0 0 1 4 0v8-10a2 2 0 0 1 4 0v10-8a2 2 0 0 1 4 0v14l2-4a2 2 0 0 1 4 1l-5 13v6z"/>`);
+   case 'goggles':return w(`<path d="M7 18h30v9a4 4 0 0 1-4 4h-6l-3-4h-4l-3 4h-6a4 4 0 0 1-4-4z" class="f"/><path d="M7 20l-3-4M37 20l3-4"/>`);
    case 'loupe':return w(`<circle cx="18" cy="18" r="11"/><path d="M26 26l11 11" stroke-width="3.5"/>`);
    case 'lamp':return w(`<path d="M12 22h20v12a4 4 0 0 1-4 4H16a4 4 0 0 1-4-4z"/><path d="M20 22v-5h4v5"/><path d="M22 6c4 4 2 8 0 9-2-1-4-5 0-9z"/>`);
    case 'thermo':return w(`<path d="M19 30V8a3 3 0 0 1 6 0v22a6 6 0 1 1-6 0z"/><circle class="red" cx="22" cy="34" r="3.5"/><path d="M22 31V16" stroke="#D2524A" stroke-width="2"/>`);
@@ -427,6 +429,7 @@ function checkPrep(){
   if(P('cheek')&&P('swab')&&!P('mblue')) n.push('입안 상피세포는 거의 투명해요. 염색하지 않으면 경계가 잘 보일까요?');
   if(!P('water')&&SAMPLES.some(P)) n.push('시료를 물 한 방울에 띄워 덮어야 공기 방울이 덜 생겨요.');
   if(P('mblue')&&!P('gloves')) n.push('메틸렌 블루는 손과 옷을 파랗게 물들여요.');
+  if(P('mblue')&&!P('goggles')) n.push('메틸렌 블루가 튀면 눈을 자극할 수 있어요. 눈을 보호할 것도 골라요.');
   if(P('razor')) n.push('면도칼은 날이 몸 바깥쪽을 향하게 쓰고, 쓰지 않을 때는 덮개를 씌워 두세요.');
   if(availSamples().length===1) n.push('쓸 수 있는 시료가 하나뿐이면 시료끼리 크기를 비교하는 탐구는 할 수 없어요.');
   const dis=DISTRACT.filter(P);
@@ -506,6 +509,7 @@ function renderDesign(){
       <p class="help">모두 <span class="mono">${total}</span>개 세포를 재요.${ncal?` 측정 전에 대물마이크로미터로 보정을 <span class="mono">${ncal}</span>번 해요.`:' 보정 없이 바로 재요.'}</p>
     </div>
     <div class="field"><h3>가설</h3>
+      ${d.old&&(d.old.hypo||d.old.why)?'<p class="fine" id="oldNote">앞 실험에서 쓴 글이에요. 이번 실험에 맞게 고쳐요.</p>':''}
       <textarea id="hypo" placeholder="예: 안쪽 어린 비늘의 세포는 바깥쪽 비늘의 세포보다 짧을 것이다">${esc(d.hypo)}</textarea>
       <h3>이렇게 설계한 이유</h3>
       <textarea id="why" placeholder="예: 세포 크기는 제각각이라 조건마다 10개씩 재서 평균을 비교하려고">${esc(d.why)}</textarea>
@@ -524,8 +528,9 @@ function renderDesign(){
     else if(f.startsWith('ctrl:')){const k=f.slice(5);d.ctrl[k]=parseV(k,s);}
     renderDesign();renderNotebook();
   });
-  $('#hypo').oninput=e=>{d.hypo=e.target.value;const okk=d.iv&&d.levels.length>=2&&d.hypo.trim().length>0;$('#start').disabled=!okk;};
-  $('#why').oninput=e=>{d.why=e.target.value;};
+  const oldGone=k=>{if(d.old){d.old[k]=false;if(!d.old.hypo&&!d.old.why)$('#oldNote')?.remove();}renderNotebook();};
+  $('#hypo').oninput=e=>{d.hypo=e.target.value;oldGone('hypo');const okk=d.iv&&d.levels.length>=2&&d.hypo.trim().length>0;$('#start').disabled=!okk;};
+  $('#why').oninput=e=>{d.why=e.target.value;oldGone('why');};
   $('#start').onclick=()=>{startRun();log(`측정 시작: ${VARS[d.iv].short} ${d.levels.map(VARS[d.iv].ax).join(' / ')}, 조건마다 ${d.n}개`);go(2);};
 }
 
@@ -535,7 +540,7 @@ function startRun(){
   const d=JSON.parse(JSON.stringify(S.design));
   const queue=[];d.levels.forEach((lv,li)=>{for(let k=0;k<d.n;k++)queue.push({lv,li,k});});
   S.run={design:d,calQ:calNeeds(d),cal:{},queue,trials:[],cur:null,view:{z:1,vx:200},taps:[],hand:0,msg:''};
-  S.reveal=false;S.ans={};
+  S.reveal=false;S.ans={};S.old={};Object.keys(S.qa).forEach(q=>{if(S.qa[q].trim())S.old[q]=true;});S.design.old={hypo:!!d.hypo.trim(),why:!!d.why.trim()};
   advance();
 }
 function advance(){
@@ -678,9 +683,9 @@ function safetyList(){
   const d=S.run.design,a=[];
   if(d.levels.some(lv=>condOf(d,lv).obj===40))a.push('40×에서는 대물렌즈와 덮개 유리 사이가 1 mm도 안 돼요. 옆에서 보며 재물대를 올린 뒤, 접안렌즈를 보면서는 재물대를 내리는 방향으로만 초점을 맞춰요.');
   if(P('razor'))a.push('면도칼로 양파에 칼집을 낼 때는 날이 몸 바깥쪽을 향하게 해요.');
-  if(d.levels.some(lv=>condOf(d,lv).sample==='cheek'))a.push('면봉은 내 것만, 내 뺨만 살살 긁어요. 쓴 면봉과 표본은 바로 비닐에 담아 버려요.');
-  if(P('mblue'))a.push('메틸렌 블루는 장갑을 끼고 다뤄요. 피부와 옷에 묻으면 잘 지워지지 않아요.');
-  a.push('대물마이크로미터와 덮개 유리는 얇은 유리예요. 깨지면 손으로 줍지 말고 알려요.');
+  if(d.levels.some(lv=>condOf(d,lv).sample==='cheek'))a.push('면봉은 내 것만, 내 뺨만 살살 긁어요. 쓴 면봉과 표본은 바로 비닐에 담아 버리고, 남의 표본은 맨손으로 만지지 않아요. 끝나면 비누로 손을 씻어요.');
+  if(P('mblue'))a.push('메틸렌 블루는 장갑과 보안경을 쓰고 다뤄요. 피부와 옷에 묻으면 잘 지워지지 않아요. 눈에 들어가면 바로 흐르는 물로 15분 이상 씻고 선생님께 알려요. 계속 아프면 병원에 가요.');
+  a.push('대물마이크로미터와 덮개 유리는 얇은 유리예요. 깨지면 손으로 줍지 말고 선생님께 알려요.');
   return a;
 }
 function renderRun(){
@@ -830,7 +835,7 @@ function renderNotebook(){
       <dt>조작</dt><dd>${esc(VARS[d.iv].short)}: ${esc(d.levels.map(VARS[d.iv].ax).join(' / '))}</dd>
       ${varsFor(d.method).filter(k=>k!==d.iv).map(k=>`<dt>${esc(VARS[k].short)}</dt><dd>${esc(VARS[k].ax(d.ctrl[k]))}</dd>`).join('')}
       <dt>세포 수</dt><dd>조건마다 ${d.n}개</dd>
-    </dl>${d.hypo?`<p class="fine">가설: ${esc(d.hypo)}</p>`:''}</section>`;
+    </dl>${d.hypo?`<p class="fine">가설: ${(d.old||{}).hypo?'(앞 실험에서 쓴 글) ':''}${esc(d.hypo)}</p>`:''}</section>`;
   }
   if(S.run){
     const R=S.run,isA=R.design.method==='A';
@@ -955,7 +960,7 @@ function renderAnalysis(){
   ${diag.length?`<section class="panel"><h3>설계 돌아보기</h3><ul class="notes">${diag.map(x=>`<li class="note">${esc(x)}</li>`).join('')}</ul></section>`:''}
   <section class="panel">
     <h3>생각해 볼 질문</h3>
-    <ol class="qs">${Q.map((x,i)=>`<li><p>${esc(x)}</p><textarea data-q="${i}" placeholder="내 생각">${esc(ans['q'+i]||'')}</textarea></li>`).join('')}</ol>
+    <ol class="qs">${Q.map((x,i)=>`<li><p>${esc(x)}</p>${S.old[x]?`<p class="fine" data-old="${i}">앞 실험에서 쓴 글이에요. 이번 결과에 맞게 고쳐요.</p>`:''}<textarea data-q="${i}" placeholder="내 생각">${esc(S.qa[x]||'')}</textarea></li>`).join('')}</ol>
   </section>
   <section class="panel">
     <div class="phase"><h3>실제 값과 비교하기</h3>${S.reveal?'':'<button class="btn ghost" id="rev">실제 값 공개</button>'}</div>
@@ -977,14 +982,16 @@ function renderAnalysis(){
   </section>`;
   $('#chk').onclick=()=>{
     const msgs=[];let all=true;
-    const test=(id,ansv,tolRel)=>{const el=$('#'+id);if(!el)return;S.ans[id]=el.value;const v=num(el.value);const ok=isFinite(v)&&Math.abs(v-ansv)<=Math.abs(ansv)*tolRel+0.006;el.className=ok?'good':'bad';if(!ok)all=false;return ok;};
-    if(cal0){const a=isA?cal0.b*10/cal0.a:cal0.n*10/cal0.px;if(!test('k1',a,0.006))msgs.push(isA?'접안 1칸 = (겹친 대물 칸 수 × 10 μm) ÷ 겹친 접안 칸 수':'1 px = (칸 수 × 10 μm) ÷ px 수');}
-    if(t0){if(!test('k2',t0.value,0.01))msgs.push(isA?'길이 = 읽은 칸 수 × 1칸의 길이':'길이 = px 수 × 1 px의 길이');}
+    // seen: 화면에 보이는(반올림한) 수로 계산한 답도 맞음
+    const test=(id,ansv,tolRel,seen=ansv)=>{const el=$('#'+id);if(!el)return;S.ans[id]=el.value;const v=num(el.value);const ok=isFinite(v)&&[ansv,seen].some(a=>Math.abs(v-a)<=Math.abs(a)*tolRel+0.006);el.className=ok?'good':'bad';if(!ok)all=false;return ok;};
+    if(cal0){const a=isA?cal0.b*10/cal0.a:cal0.n*10/cal0.px;if(!test('k1',a,0.006,isA?a:cal0.n*10/Math.round(cal0.px)))msgs.push(isA?'접안 1칸 = (겹친 대물 칸 수 × 10 μm) ÷ 겹친 접안 칸 수':'1 px = (칸 수 × 10 μm) ÷ px 수');}
+    if(t0){if(!test('k2',t0.value,0.01,+fx(t0.reading,isA?1:0)*+sig3(t0.cal)))msgs.push(isA?'길이 = 읽은 칸 수 × 1칸의 길이':'길이 = px 수 × 1 px의 길이');}
     if(g0){if(!test('k3',g0.m,0.01))msgs.push('평균은 제외하지 않은 값을 모두 더해 개수로 나눠요.');}
     $('#chkmsg').textContent=all?'모두 맞아요. 이 계산이 화면 속 모든 값에 똑같이 쓰였어요.':'다시 해 보세요. '+msgs.join(' ');
     log(`계산 확인: ${all?'모두 정답':'다시 계산 필요'}`);renderNotebook();
   };
-  app.querySelectorAll('textarea[data-q]').forEach(t=>t.oninput=e=>{ans['q'+t.dataset.q]=e.target.value;$('#report').textContent=report(G,d);});
+  ['k1','k2','k3'].forEach(id=>{const el=$('#'+id);if(el)el.oninput=()=>{S.ans[id]=el.value;['k1','k2','k3'].forEach(k=>{const x=$('#'+k);if(x)x.className='';});$('#chkmsg').textContent='';};});
+  app.querySelectorAll('textarea[data-q]').forEach(t=>t.oninput=e=>{const q=Q[t.dataset.q];S.qa[q]=e.target.value;delete S.old[q];const n=$(`[data-old="${t.dataset.q}"]`);if(n)n.remove();$('#report').textContent=report(G,d);});
   if($('#rev'))$('#rev').onclick=()=>{S.reveal=true;log('실제 값 공개');renderAnalysis();renderNotebook();};
   $('#copy').onclick=function(){const txt=report(G,d);const done=()=>{this.textContent='복사했어요';setTimeout(()=>this.textContent='요약 복사',1800);};
     if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done,()=>{selectReport();});}else selectReport();};
@@ -997,8 +1004,8 @@ function report(G,d){
   L.push(`조작 변인: ${VARS[d.iv].label} — ${d.levels.map(VARS[d.iv].fmt).join(' / ')}`);
   L.push('통제 변인: '+varsFor(d.method).filter(k=>k!==d.iv).map(k=>`${VARS[k].short} ${VARS[k].ax(d.ctrl[k])}`).join(', '));
   L.push(`조건마다 세포 ${d.n}개`);
-  if(d.hypo) L.push(`가설: ${d.hypo}`);
-  if(d.why) L.push(`설계 이유: ${d.why}`);
+  if(d.hypo) L.push(`가설: ${(d.old||{}).hypo?'(앞 실험에서 쓴 글) ':''}${d.hypo}`);
+  if(d.why) L.push(`설계 이유: ${(d.old||{}).why?'(앞 실험에서 쓴 글) ':''}${d.why}`);
   const cals=Object.values(R.cal).sort((a,b)=>a.o-b.o);
   if(cals.length)L.push('보정: '+cals.map(c=>isA?`${c.o}× 접안 ${c.a}칸=대물 ${c.b}칸 → ${sig3(c.perDiv)} μm/칸`:`${c.o}× ${c.n}칸=${fx(c.px,0)} px → ${sig3(c.umPerPx)} μm/px`).join('; '));
   L.push('결과 (평균 ± 표준편차, n):');
@@ -1006,7 +1013,7 @@ function report(G,d){
   const ex=R.trials.filter(t=>t.excluded);
   if(ex.length) L.push(`제외한 세포: ${ex.map(t=>'#'+t.i).join(', ')}`);
   const Q=questions(d);
-  Q.forEach((q,i)=>{const a=(S.ans['q'+i]||'').trim();if(a)L.push(`Q${i+1}. ${a}`);});
+  Q.forEach((q,i)=>{const a=(S.qa[q]||'').trim();if(a)L.push(`Q${i+1}. ${S.old[q]?'(앞 실험에서 쓴 글) ':''}${a}`);});
   return L.join('\n');
 }
 

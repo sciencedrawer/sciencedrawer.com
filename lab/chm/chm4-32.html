@@ -227,6 +227,7 @@ const sd=a=>{if(a.length<2)return 0;const m=mean(a);return Math.sqrt(a.reduce((s
    반응 시간 상수(옥살산: 80 °C 0.5 s · 60 °C 1.5 s · 실온 20 s, Mn²⁺가 없을 때 처음 0.2 mL 동안 최대 26배 느림 — 자기 촉매;
    과산화 수소: 실온 0.6 s · 80 °C 0.2 s), 염산 속 Cl⁻이 MnO₄⁻을 소모하는 시간 상수(실온 120 s, 60 °C 45 s, 80 °C 20 s),
    80 °C에서 과산화 수소 자체 분해 시간 상수 2400 s(+ 미리 데우는 120 s),
+   산이 없을 때 생긴 MnO₂가 과산화 수소를 분해하는 속도 상수 0.02 /(s·mmol MnO₂) (어림값, 확인 필요),
    눈에 보이는 MnO₄⁻ 농도 2×10⁻⁶ M(흰 종이) · 5×10⁻⁶ M(종이 없음), 한 방울 0.05 ± 0.005 mL,
    눈금 읽기 표준편차(메니스커스 위 0.015 mL, 아래 0.05 mL — 진한 보라색이라 아래가 잘 안 보임),
    부피 기구 허용 오차(A급: 1 mL 피펫 ±0.006, 10 mL 피펫 ±0.02, 100 mL 메스 플라스크 ±0.08, 10 mL 눈금실린더로 1 mL 표준편차 0.08 mL, 스포이트 20방울 6 %),
@@ -235,6 +236,9 @@ const M_OX=133.999,M_HP=34.0147,RHO=1.010,C_LABEL=0.0200,BURET=50;
 const OXM=[0.067,0.134,0.268];
 const TNAME={rt:'실온(약 22 °C)',60:'약 60 °C',80:'약 80 °C'};
 const ACID={h2so4:'3 M 황산 10 mL',hcl:'3 M 염산 10 mL',none:'산을 넣지 않음'};
+/* 안전 글: 준비물 · 설계 · 실험에서 같이 씀 */
+const CL2='염산과 KMnO₄가 만나면 독성이 있는 염소 기체가 생겨요. 염산은 이 화면에서만 골라 보고, 실제 실험에서는 KMnO₄와 섞지 않아요.';
+const WASH='산이나 KMnO₄ 용액, 과산화 수소수가 피부나 눈에 닿으면 바로 흐르는 물로 15분 이상 씻고, 선생님께 알리고 병원에 가요.';
 const SAMP={
  p1:{name:'1 mL 부피 피펫으로 원액 1.00 mL',short:'1 mL 피펫',need:['pip1'],kind:'v'},
  dil:{name:'원액 10.00 mL를 100 mL 메스 플라스크로 묽힌 뒤 10.00 mL 덜기 (원액 1 mL에 해당)',short:'10배 묽혀 10 mL',need:['pip10','vflask'],kind:'v'},
@@ -257,6 +261,7 @@ const I={
  spoon:'<svg class="ico" viewBox="0 0 48 48"><path d="M10 40L28 22"/><ellipse cx="33" cy="17" rx="7" ry="4.5" transform="rotate(-45 33 17)"/><path d="M6 44h18l4-6H10z" stroke-width="1.2"/></svg>',
  wash:'<svg class="ico" viewBox="0 0 48 48"><path d="M16 18h16v24a2 2 0 0 1-2 2H18a2 2 0 0 1-2-2z"/><path class="f" d="M16.8 28h14.4v14H16.8z"/><path d="M20 18v-4h8v4M24 14V8l10-3"/></svg>',
  paper:'<svg class="ico" viewBox="0 0 48 48"><path d="M6 34l18-8 18 8-18 8z" class="lab"/><path d="M20 10h8M21 10v8l-6 10h18l-6-10v-8" /></svg>',
+ goggle:'<svg class="ico" viewBox="0 0 48 48"><path d="M6 20c0-3 3-5 6-5h24c3 0 6 2 6 5v6c0 3-3 5-6 5h-6l-3-4h-6l-3 4h-6c-3 0-6-2-6-5z"/></svg>',
  ph:'<svg class="ico" viewBox="0 0 48 48"><rect x="5" y="8" width="20" height="16" rx="2"/><rect class="lab" x="8" y="11" width="14" height="6"/><path d="M25 16h6l3-8M34 8v32"/><path d="M31.5 40a2.5 3 0 0 0 5 0"/></svg>',
  lamp:'<svg class="ico" viewBox="0 0 48 48"><path d="M14 26h20l-2 16H16z"/><path d="M24 26v-8"/><path class="y" d="M24 6c4 5 4 10 0 12-4-2-4-7 0-12z"/></svg>',
  bottle:(c,t)=>`<svg class="ico" viewBox="0 0 48 48"><path d="M19 4h10v6l4 6v26a2 2 0 0 1-2 2H17a2 2 0 0 1-2-2V16l4-6z"/><path style="fill:${c};stroke:none" d="M16 30h16v12H16z"/><rect class="lab" x="16.5" y="17" width="15" height="10"/><text class="lt" x="24" y="24" text-anchor="middle">${t}</text></svg>`
@@ -270,12 +275,13 @@ const ITEMS=[
  {id:'cyl10',cat:'t',name:'10 mL 눈금실린더',sub:'0.2 mL 눈금',ico:I.cyl},
  {id:'cyl20',cat:'t',name:'20 mL 눈금실린더',sub:'물·산을 대략 재요',ico:I.cyl},
  {id:'drop',cat:'t',name:'스포이트',sub:'한 방울 약 0.05 mL',ico:I.drop},
- {id:'hot',cat:'t',name:'가열 자석 교반기·온도계',sub:'데우면서 저어 줘요',ico:I.hot},
+ {id:'hot',cat:'t',name:'가열 자석 교반기·온도계·내열 장갑',sub:'데우면서 저어 줘요',ico:I.hot},
  {id:'bal3',cat:'t',name:'전자저울 0.001 g',sub:'0.001 g까지',ico:I.bal},
  {id:'bal2',cat:'t',name:'전자저울 0.01 g',sub:'0.01 g까지',ico:I.bal},
  {id:'spoon',cat:'t',name:'약숟가락·칭량 접시',sub:'가루를 덜어요',ico:I.spoon},
  {id:'wash',cat:'t',name:'세척병',sub:'증류수로 헹궈요',ico:I.wash},
  {id:'white',cat:'t',name:'흰 종이',sub:'플라스크 밑에 깔아요',ico:I.paper},
+ {id:'goggle',cat:'t',name:'보안경·장갑',sub:'산과 산화제가 튀는 것을 막아요',ico:I.goggle},
  {id:'ph',cat:'t',name:'pH 미터',sub:'0.01 단위로 표시',ico:I.ph},
  {id:'lamp',cat:'t',name:'알코올램프',sub:'불꽃으로 가열',ico:I.lamp},
  {id:'water',cat:'c',name:'증류수',sub:'묽히고 헹굴 때',ico:I.bottle('var(--tint)','H₂O')},
@@ -316,6 +322,8 @@ const canMeasureLiquids=()=>has('cyl20')||has('pip10');
 /* ── 준비물 판정 ── */
 function prepCheck(){
  const n=[];let ok=true;const B=t=>{n.push(['block',t]);ok=false;};const N=t=>n.push(['note',t]);
+ if(!has('goggle'))B('산과 KMnO₄ 용액, 과산화 수소수가 튀면 눈과 피부를 다칠 수 있어요. 보안경·장갑을 골라 주세요.');
+ if(has('hcl'))n.push(['note','안전: '+CL2]);
  if(!has('buret'))B('KMnO₄ 용액을 조금씩 떨어뜨리고 부피를 읽을 뷰렛이 없어요.');
  if(!has('kmno4'))B('적정할 KMnO₄ 용액이 없어요.');
  if(!has('flask'))B('적정할 용액을 담을 삼각 플라스크가 없어요.');
@@ -349,7 +357,7 @@ function viewPrep(){
   <p>기구 선반과 시약장에서 실험대에 올릴 것을 골라요. 필요 없는 물품도 섞여 있어요. 무엇을 고르느냐에 따라 설계에서 고를 수 있는 방법이 달라져요.</p>
   ${shelf('t','기구 선반','눌러 올리고, 다시 눌러 내려요')}
   ${shelf('c','시약장','표준 물질·산·시료·그 밖의 시약')}
-  <p class="safety">KMnO₄는 강한 산화제라 피부와 옷을 갈색으로 물들이고, 3 M 황산·염산은 피부와 눈을 상하게 해요. 과산화 수소수도 눈에 들어가면 위험해요. 보안경과 장갑을 끼고, 쓰고 난 용액은 개수대에 붓지 말고 폐액통에 모아요.</p>
+  <p class="safety">KMnO₄는 강한 산화제라 피부와 옷을 갈색으로 물들이고, 3 M 황산·염산은 피부와 눈을 상하게 해요. 과산화 수소수도 눈에 들어가면 위험해요. 옥살산 나트륨은 삼키거나 피부에 닿으면 해로우니 가루를 손으로 만지지 않아요. 보안경과 장갑을 끼고 다뤄요. ${WASH} 쓰고 난 용액은 개수대에 붓지 않고 폐액통에 모아요.</p>
   <ul class="notes">${c.n.map(([k,t])=>`<li class="${k}">${esc(t)}</li>`).join('')||'<li>무엇을 올릴지 골라 보세요.</li>'}</ul>
   <div class="row end"><button class="btn accent" id="toDesign" ${c.ok?'':'disabled'}>실험 설계로</button></div></section>`;
 }
@@ -395,7 +403,7 @@ function viewDesign(){
   ${field('② 어느 병을 잴까',`<div class="chips">${['A','B'].map(b=>`<button class="chip" data-bot="${b}" aria-pressed="${d.bottles.includes(b)}" ${has('hp'+b)?'':'disabled'}>${BOT[b].name} · ${BOT[b].sub}</button>`).join('')}</div>
    <div class="sub"><span class="fine">병마다 반복</span><div class="chips">${[1,2,3].map(n=>chip('hpN',n,n+'번',d.hpN===n,false,true)).join('')}</div></div>`)}
   ${field('③ 시료를 무엇으로 덜까',sampBody,'원액 1 mL에는 과산화 수소가 약 30 mg 들어 있어요. 덜어 낸 양의 오차가 그대로 농도 오차가 돼요. 덜어 낸 시료에 물 20 mL를 더해요.')}
-  ${field('④ 플라스크에 넣을 산',`<div class="chips">${['h2so4','hcl','none'].map(a=>chip('acid',a,ACID[a],d.acid===a,!acids().includes(a))).join('')}</div>`,'MnO₄⁻가 Mn²⁺로 바뀌며 전자 5개를 받으려면 H⁺가 넉넉해야 해요. 표준화와 시료 적정에 같은 산을 써요.')}
+  ${field('④ 플라스크에 넣을 산',`<div class="chips">${['h2so4','hcl','none'].map(a=>chip('acid',a,ACID[a]+(a==='hcl'?' (화면에서만)':''),d.acid===a,!acids().includes(a))).join('')}</div>${d.acid==='hcl'?`<p class="safety">${CL2}</p>`:''}`,'MnO₄⁻가 Mn²⁺로 바뀌며 전자 5개를 받으려면 H⁺가 넉넉해야 해요. 표준화와 시료 적정에 같은 산을 써요.')}
   ${field('⑤ 과산화 수소 적정 온도',`<div class="chips">${['rt','80'].map(t=>chip('hpT',t,TNAME[t],d.hpT===t,!temps().includes(t))).join('')}</div>`)}
   ${field('⑥ 뷰렛 준비와 읽기',`<div class="sub"><span class="fine">채우기 전 헹굼</span><div class="chips">${chip('rinse','kmno4','증류수 → KMnO₄ 용액으로 2번',d.rinse==='kmno4')}${chip('rinse','water','증류수로만',d.rinse==='water',!has('wash'))}</div></div>
    <div class="sub"><span class="fine">콕을 잠깐 열어 끝의 공기 빼기</span><div class="chips">${chip('air','1','뺌',d.air)}${chip('air','0','빼지 않음',!d.air)}</div></div>
@@ -414,6 +422,7 @@ function bindDesign(){
  $('#hyp').oninput=e=>{d.hyp=e.target.value;};
  $('#why').oninput=e=>{d.why=e.target.value;renderNotebook();};
  $('#toRun').onclick=()=>{S.r.plan=planRuns();S.r.done=[];S.r.cur=null;S.r.first=true;
+  {const ans={};Object.keys(S.a.ans).forEach(k=>{if(/^q/.test(k))ans[k]=S.a.ans[k];});S.a={incl:{},chk:{},rev:false,ans};} /* 앞 실험의 답과 판정은 비우고 질문에 쓴 글만 남김 */
   log(`설계 확정: ${d.std==='ox'?'옥살산 나트륨 표준화 '+d.oxN+'번':'라벨 농도 사용'}, ${d.bottles.map(b=>'병 '+b).join('·')} 각 ${d.hpN}번, ${SAMP[d.samp].short}, ${ACID[d.acid]}`);go(2);};
 }
 
@@ -460,6 +469,7 @@ function advance(run,dt){
  const h=0.25;let n=Math.ceil(dt/h);
  for(let k=0;k<n;k++){
   if(run.dec&&run.red>0)run.red-=run.red*run.dec*h;
+  if(run.p.type==='hp'&&run.mno2>0&&run.red>0)run.red-=run.red*0.02*run.mno2*h; /* MnO₂가 과산화 수소를 분해 */
   let rr=0;
   if(run.red>0&&run.pend>0){rr=run.pend/run.tau()*(run.red/(run.red+0.01))*h;rr=Math.min(rr,run.pend,run.red/run.ne);}
   run.pend-=rr;run.red-=rr*run.ne;run.reacted+=rr;if(run.ne===3)run.mno2+=rr;
@@ -490,7 +500,7 @@ function addVol(run,v){
   else if(tauNow<60)o.push('보라색이 사라지는 데 수십 초가 걸려요.');
   else o.push('보라색이 좀처럼 사라지지 않아요.');
  }
- if(run.p.type==='hp'&&run.red>0)o.push('작은 기포가 생겨요.');
+ if(run.p.type==='hp'&&run.red>0)o.push(run.mno2*1000>0.02?'갈색 침전 둘레에서 기포가 계속 생겨요.':'작은 기포가 생겨요.');
  if(run.mno2*1000>0.02)o.push('용액이 점점 갈색으로 흐려지고 있어요.');
  o.push(`지금 플라스크: ${LV[lvl(run)]}`);
  run.obs.unshift(o.join(' '));
@@ -549,11 +559,12 @@ function viewRun(){
   ?`플라스크: 옥살산 나트륨 ${d.oxbal==='bal3'?fx(run.mRead,3):fx(run.mRead,2)} g + 물 약 20 mL + ${ACID[d.acid]}${d.mn?' + 황산 망가니즈(Ⅱ) 5방울':''} · ${TNAME[d.oxT]}`
   :`플라스크: ${run.amtTxt} + 물 20 mL + ${ACID[d.acid]} · ${TNAME[d.hpT]}`;
  const nearHelp=r.done.length===0?'<p class="help">처음 한 번은 1 mL씩 넣으며 대략 어디쯤에서 색이 남는지 찾고, 다음 시행부터 그 근처에서 한 방울씩 넣어 보세요.</p>':'';
- const safe=(run.T!=='rt')?'<p class="safety">가열한 플라스크와 교반기 윗판은 뜨거워요. 집게나 내열 장갑으로 잡아요.</p>':'';
+ const safe=(run.T!=='rt')?'<p class="safety">가열한 플라스크와 교반기 윗판은 뜨거워요. 내열 장갑을 끼고 잡아요.</p>':'';
+ const safe2=`${d.acid==='hcl'?`<p class="safety">${CL2}</p>`:''}${run.added===0?`<p class="safety">보안경과 장갑을 껴요. 뷰렛은 입구가 눈높이보다 낮게 오도록 내린 뒤 천천히 채워요. ${WASH}</p>`:''}`;
  return `<section class="panel"><div class="shelf-title"><h2>${esc(run.label)}</h2><span class="fine mono">${r.done.length+1} / ${r.plan.length}</span></div>
   <p class="fine">${esc(prep)}</p>
   <p class="fine">시작 눈금(읽은 값): <b class="mono">${fx(run.segs[0].r0,2)} mL</b>${run.segs.length>1?' · 다시 채운 뒤 '+run.segs.slice(1).map(g=>fx(g.r0,2)).join(', ')+' mL':''}</p>
-  ${nearHelp}${safe}
+  ${nearHelp}${safe}${safe2}
   <div class="titr"><div class="rig">${flaskSVG(run)}</div>
    <div class="ctl">
     <div class="readout"><span class="fine">뷰렛 눈금 대략</span><span class="lcd">${fx(run.level,1)}</span><span class="fine">mL · 경과 ${Math.round(run.t)} s</span></div>
@@ -589,8 +600,8 @@ function flags(){const d=S.d,h=S.hid,f=[];
  if(d.std==='ox'&&d.oxT==='rt')f.push('옥살산 나트륨을 실온에서 적정했어요. 반응이 느려 보라색이 오래 남으니, 끝까지 기다리지 않았다면 종말점을 일찍 잡았을 거예요. 그러면 KMnO₄ 농도가 크게 나오고 과산화 수소 농도도 크게 나와요.');
  if(d.std==='ox'&&!d.mn)f.push('황산 망가니즈(Ⅱ)를 넣지 않았어요. 처음 몇 방울은 Mn²⁺가 생길 때까지 느리게 사라져요(자기 촉매).');
  if(d.std==='ox'&&d.oxbal==='bal2')f.push(`옥살산 나트륨 약 ${fx(d.oxm,3)} g을 0.01 g 저울로 쟀어요. 읽은 값의 마지막 자리만으로도 ±${fx(0.005/d.oxm*100,1)} % 오차가 생겨요.`);
- if(d.acid==='hcl')f.push('염산을 썼어요. Cl⁻도 MnO₄⁻에 산화되어 KMnO₄를 더 쓰게 하고, 종말점의 분홍색이 금방 옅어져요. 표준화와 시료 적정에서 이 효과의 크기가 달라 결과가 틀어져요.');
- if(d.acid==='none')f.push('산을 넣지 않았어요. MnO₄⁻가 Mn²⁺가 아니라 갈색 MnO₂로 바뀌며 전자를 3개만 받아요. 5개로 계산하면 결과가 크게 틀어져요.');
+ if(d.acid==='hcl')f.push('염산을 썼어요. Cl⁻이 MnO₄⁻에 산화되어 독성이 있는 염소 기체가 생겨요. 그래서 실제 실험에서는 염산을 쓰지 않아요. KMnO₄도 더 쓰게 되고, 종말점의 분홍색이 금방 옅어져요. 표준화와 시료 적정에서 이 효과의 크기가 달라 결과가 틀어져요.');
+ if(d.acid==='none')f.push('산을 넣지 않았어요. MnO₄⁻가 Mn²⁺가 아니라 갈색 MnO₂로 바뀌며 전자를 3개만 받아요. '+(d.std==='ox'?'표준화에도 산을 넣지 않아서 전자 수의 차이는 계산에서 서로 지워져요. 하지만 생긴 MnO₂가 과산화 수소를 물과 산소로 빨리 분해해서, KMnO₄와 반응할 과산화 수소가 줄고 결과가 실제보다 작게 나와요.':'5개로 계산하면 결과가 실제보다 크게 나와요. 하지만 생긴 MnO₂가 과산화 수소를 물과 산소로 분해해서 결과를 작게 만들기도 해요. 두 가지가 반대로 작용해서, 결과가 실제 값과 가깝게 나와도 믿을 수 없어요.')+' 얼마나 달라지는지는 이 화면에서 어림한 크기예요. 실제로는 온도와 흔드는 정도에 따라 달라요.');
  if(d.hpT==='80')f.push('과산화 수소를 80 °C로 데워 적정했어요. 데우는 동안 일부가 물과 산소로 분해되어 결과가 작게 나와요.');
  if(d.rinse==='water')f.push(`뷰렛을 증류수로만 헹궜어요. 첫 시행에서 KMnO₄ 용액이 약 ${fx(h.rinseDil*100,1)} % 묽어졌어요.`);
  if(!d.air)f.push(`뷰렛 끝 공기를 빼지 않았어요. 첫 시행 중 공기 방울(${fx(h.bubble,2)} mL)이 빠져나가며 그만큼 더 쓴 것처럼 읽혔어요.`);
@@ -640,7 +651,7 @@ function viewAna(){
   '산으로 황산을 쓰고 염산은 쓰지 않는 까닭을 반응으로 설명해 보세요. 산을 넣지 않으면 무엇이 달라질까요?',
   '병 B의 농도가 병 A와 다르다면 그 까닭은 무엇일까요? 반응식과 함께, 과산화 수소수를 어떻게 보관해야 할지 써 보세요.',
   '내 결과가 실제 값과 다른 가장 큰 원인 하나를 고르고, 다음 실험에서 설계를 어떻게 바꿀지 써 보세요.'];
- const kit=`<div class="hidden-box"><h3>키트 실험으로 넘어갈 때</h3><p>여기서 정한 설계 가운데 산의 종류, 시료를 덜 도구, KMnO₄ 농도를 정하는 방법, 종말점을 판단한 기준(몇 초 동안 분홍색이 남으면 멈출지)을 기록지에서 그대로 옮겨 가요. 실제 적정에서는 한 방울 넣을 때마다 플라스크를 충분히 흔들고, 흰 종이 위에서 색을 봐요.</p><p class="safety">이 실험은 안전성 검토 대상이에요(3 M 황산·KMnO₄ 사용). 키트 구성은 원장 검토 후 확정이에요.</p></div>`;
+ const kit=`<div class="hidden-box"><h3>키트 실험으로 넘어갈 때</h3><p>여기서 정한 설계 가운데 산의 종류, 시료를 덜 도구, KMnO₄ 농도를 정하는 방법, 종말점을 판단한 기준(몇 초 동안 분홍색이 남으면 멈출지)을 기록지에서 그대로 옮겨 가요. 실제 적정에서는 한 방울 넣을 때마다 플라스크를 충분히 흔들고, 흰 종이 위에서 색을 봐요.</p><p class="safety">이 실험은 3 M 황산과 KMnO₄를 써요. 실제로 할 때는 보안경과 장갑을 끼고 선생님과 함께 해요. 염산은 쓰지 않아요. KMnO₄와 만나면 독성이 있는 염소 기체가 생겨요. ${WASH} 쓰고 난 용액은 개수대에 붓지 않고 폐액통에 모아요.</p></div>`;
  return `<section class="panel"><h2>결과 분석</h2>${stdTbl}${hpTbl}<div class="stats">${stat}</div>
   <div class="curve">${chartSVG()}</div><p class="fine">점: 시행별 결과(빈 점은 계산에서 뺀 시행) · 실선: 평균 · 파선: 표시 3 %${a.rev?' · 점선: 실제 값':''}</p>
   ${reveal}
@@ -664,14 +675,14 @@ function bindAna(){
  document.querySelectorAll('textarea[data-q]').forEach(t=>t.oninput=()=>{a.ans['q'+t.dataset.q]=t.value;});
  const cin=$('#cin');
  if(cin){cin.oninput=()=>{a.ans.c=cin.value;};
-  $('#cchk').onclick=()=>{const v=Number(String(a.ans.c||'').replace(',','.'));const ok=near(v,cUsed(),0.006);a.chk.c=ok;
+  $('#cchk').onclick=()=>{const v=Number(String(a.ans.c||'').replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.'));const ok=near(v,cUsed(),0.006);a.chk.c=ok;
    if(ok){log(`KMnO₄ 농도 계산: ${fx(cUsed(),5)} M`);render();renderNotebook();}
    else{$('#cmsg').className='msg bad';$('#cmsg').textContent='다시 계산해 보세요. 옥살산 나트륨 몰수 × 2/5가 MnO₄⁻ 몰수예요. 부피는 L로 바꿔요.';cin.className='bad';}};
   $('#cshow').onclick=()=>{a.chk.c=true;a.ans.c=fx(cUsed(),5);log('KMnO₄ 농도 풀이 보기');render();};}
  d.bottles.forEach(b=>{const el=$('#p'+b);if(el)el.oninput=()=>{a.ans['p'+b]=el.value;};});
  const pchk=$('#pchk');
  if(pchk){pchk.onclick=()=>{if(d.std==='ox'&&!a.chk.c){$('#pmsg').className='msg bad';$('#pmsg').textContent='먼저 KMnO₄ 농도를 확인해요.';return;}
-   let all=true;d.bottles.forEach(b=>{const v=Number(String(a.ans['p'+b]||'').replace(',','.'));const ok=near(v,bottleMean(b),0.012);a.chk['p'+b]=ok;if(!ok)all=false;});
+   let all=true;d.bottles.forEach(b=>{const v=Number(String(a.ans['p'+b]||'').replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.'));const ok=near(v,bottleMean(b),0.012);a.chk['p'+b]=ok;if(!ok)all=false;});
    a.chk.p=all;if(all){log('과산화 수소 농도 계산: '+d.bottles.map(b=>'병 '+b+' '+fx(bottleMean(b),2)+' %').join(', '));render();renderNotebook();}
    else{$('#pmsg').className='msg bad';$('#pmsg').textContent='틀린 병이 있어요. MnO₄⁻ 2개가 H₂O₂ 5개와 반응해요. mmol과 mg, mL 단위를 확인해요.';d.bottles.forEach(b=>{const el=$('#p'+b);if(el)el.className=a.chk['p'+b]?'good':'bad';});}};
   $('#pshow').onclick=()=>{if(d.std==='ox'&&!a.chk.c){a.chk.c=true;a.ans.c=fx(cUsed(),5);}a.chk.p=true;d.bottles.forEach(b=>{a.chk['p'+b]=true;a.ans['p'+b]=fx(bottleMean(b),2);});log('과산화 수소 농도 풀이 보기');render();};}

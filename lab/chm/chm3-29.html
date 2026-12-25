@@ -232,6 +232,7 @@ const cTxt=c=>c>=1?'1 M':c>=0.1?'0.1 M':'0.01 M';
 const WAIT={now:'연결하자마자',s10:'연결 10초 뒤',s60:'연결 1분 뒤'};
 const cName=cid=>{const [a,b]=cid.split('|');return `${MET[a].sym}–${MET[b].sym}`;};
 const SCOL=['var(--s1)','var(--s2)','var(--s3)','var(--s4)'];
+const pTxt=p=>p==null?'–':fx(p,p<0.01?Math.min(8,1-Math.floor(Math.log10(p))):p<0.1?3:2)+' mW';
 const vTxt=v=>v==null?'–':Math.abs(v)<0.2?(v*1000).toFixed(1)+' mV':v.toFixed(3)+' V';
 
 /* ── 아이콘 ── */
@@ -316,7 +317,7 @@ function prepCheck(){
  if(!has('res'))note('저항 세트가 없으면 전류를 흘려 볼 수 없어서 저항을 잇지 않은 전압만 재게 돼요. 내부 저항은 구할 수 없어요.');
  if(!has('sand'))note('사포가 없으면 금속 표면의 산화 막을 벗길 수 없어요.');
  if(!(has('water')&&has('cyl')))note('증류수와 눈금 실린더가 모두 있어야 용액을 0.1 M, 0.01 M로 묽힐 수 있어요. 없으면 1 M만 써요.');
- if(!has('goggle'))note('보안경과 장갑 없이 황산 구리(Ⅱ) 용액을 다루면 눈과 피부를 다칠 수 있어요.');
+ if(!has('goggle')){if(has('cuso4')||has('znso4'))block('황산 구리(Ⅱ) 용액과 황산 아연 용액은 눈을 심하게 다치게 할 수 있어요. 기구 선반에서 보안경 · 장갑을 골라요.');else note('안전 · 금속 이온 용액은 눈과 피부를 자극할 수 있어요. 보안경 · 장갑을 함께 골라요.');}
  if(has('lamp'))note('이 실험에는 가열이 필요 없어요. 마그네슘 리본은 불이 잘 붙으니 불꽃 가까이 두지 않아요.');
  if(has('rod'))note('탄소 막대는 이번 설계에서 쓰지 않아요. 금속마다 그 금속 이온 용액을 짝지어 반쪽 전지를 만들어요.');
  if(has('lemon'))note('레몬즙도 전해질이지만 이번에는 금속과 그 금속 이온 용액으로만 반쪽 전지를 만들어요.');
@@ -430,6 +431,7 @@ function bindDesign(){
  $('#dnotes').innerHTML=n.map(([k,t])=>`<li class="${k}">${esc(t)}</li>`).join('');
  $('#toRun').onclick=()=>{
   S.r={plan:plan(),runs:[],busy:false,live:null,obs:'',builds:{},Ract:S.r.Ract,led:{}};
+  Object.assign(S.a,{sel:'',e0:'',e0Ok:null,rr:'',rOk:null,pp:'',pOk:null,cap:'',capOk:null,rev:false,c:{}});
   log(`설계 확정 · ${d.cells.map(cName).join(', ')} · ${GEO[d.cont].nm} 깊이 ${d.depth} cm · ${BR[d.br].nm} · 저항 ${d.loads.length}가지 · ${WAIT[d.wait]} · 반복 ${d.reps}번`);go(2);};
 }
 
@@ -519,7 +521,7 @@ function viewRun(){
  const measured=[...new Set(r.runs.map(x=>x.cid))];
  const ledBox=has('led')&&measured.length?`<div class="field"><h3>LED 켜 보기</h3><p class="fine">LED의 긴 다리를 COM 반대쪽 전극에, 짧은 다리를 COM 쪽 전극에 이어요. 저항은 빼요.</p><div class="chips">${measured.map(c=>`<button class="chip" data-led="${c}">${cName(c)}</button>`).join('')}</div><ul class="notes">${Object.entries(r.led).map(([c,t])=>`<li>${cName(c)} · ${esc(t)}</li>`).join('')}</ul></div>`:'';
  return `<section class="panel"><div class="row" style="justify-content:space-between"><h2>실험</h2><span class="fine">${r.runs.length}/${r.plan.length}번 완료</span></div>
- <p class="safety">보안경과 장갑을 껴요. 황산 구리(Ⅱ) 용액과 황산 아연 용액은 눈에 들어가면 위험해요. 금속 이온 용액은 물에 사는 생물에 해로우니 하수구에 버리지 않고 폐액통에 모아요. 마그네슘 리본은 불꽃 가까이 두지 않고, 집게 전선의 쇠 부분이 용액에 닿지 않게 해요.</p>
+ <p class="safety">보안경과 장갑을 껴요. 황산 구리(Ⅱ) 용액과 황산 아연 용액은 눈을 심하게 다치게 할 수 있어요. 눈에 들어가면 곧바로 선생님께 알리고, 흐르는 물로 15분 이상 씻은 뒤 바로 병원에 가요. 피부에 묻으면 묻은 장갑을 벗고 물로 충분히 씻어요. 금속 이온 용액은 물에 사는 생물에 해로우니 하수구에 버리지 않고 폐액통에 모아요. 마그네슘 리본은 불꽃 가까이 두지 않고, 집게 전선의 쇠 부분이 용액에 닿지 않게 해요.</p>
  <div class="benchwrap"><div class="bench">${benchSVG()}</div>
  <div class="side"><div class="readout"><span class="fine">멀티미터 (DC V)</span><span class="lcd">${esc(lt)}</span></div>
   <div class="obs" aria-live="polite">${esc(r.obs||'전지를 꾸미고 저항을 이은 뒤 전압을 읽어요.')}</div>
@@ -589,7 +591,7 @@ function viewAna(){
  const a=S.a,d=S.d,cds=d.cells.map(cellData);
  const fin=d.loads.some(R=>R!==Infinity);
  const tbl=`<div class="tablewrap"><table><tr><th class="l">전지</th><th>개방 전압</th><th>절편 E</th><th>내부 저항 r</th><th>최대 출력</th><th>R²</th><th class="l">메모</th></tr>
-  ${cds.map(c=>`<tr><td class="l">${cName(c.cid)}</td><td class="mono">${c.Eopen!=null?fx(c.Eopen,3)+' V':'–'}</td><td class="mono">${c.E!=null?fx(c.E,3)+' V':'–'}</td><td class="mono">${c.r!=null?Math.round(c.r)+' Ω':'–'}</td><td class="mono">${c.P!=null?fx(c.P,c.P<0.1?3:2)+' mW':'–'}</td><td class="mono">${c.f?fx(c.f.r2,3):'–'}</td><td class="l fine">${[c.neg?'음수 값은 부호를 바꿔 계산함':'',c.dead?'전압이 거의 0이라 직선을 그을 수 없음':''].filter(Boolean).join(' · ')}</td></tr>`).join('')}</table></div>
+  ${cds.map(c=>`<tr><td class="l">${cName(c.cid)}</td><td class="mono">${c.Eopen!=null?fx(c.Eopen,3)+' V':'–'}</td><td class="mono">${c.E!=null?fx(c.E,3)+' V':'–'}</td><td class="mono">${c.r!=null?Math.round(c.r)+' Ω':'–'}</td><td class="mono">${pTxt(c.P)}</td><td class="mono">${c.f?fx(c.f.r2,3):'–'}</td><td class="l fine">${[c.neg?'음수 값은 부호를 바꿔 계산함':'',c.dead?'전압이 거의 0이라 직선을 그을 수 없음':''].filter(Boolean).join(' · ')}</td></tr>`).join('')}</table></div>
   <p class="fine">같은 저항에서 잰 값은 평균을 냈고, 전류는 '전압 ÷ 저항 표시값'으로 계산했어요. 절편·내부 저항·최대 출력(E²÷4r)은 아래 그래프의 직선에서 나온 값이에요.</p>`;
  const sel=cds.find(c=>c.cid===a.sel)||cds.find(c=>c.r!=null)||cds[0];
  const ca=sel?caOf(sel.cid):null;
@@ -632,7 +634,7 @@ function viewAna(){
   <li>저항은 내부 저항보다 훨씬 큰 것부터 내부 저항과 비슷한 것까지 골고루 골라야 직선이 잘 나와요. 이 화면에서 구한 내부 저항을 기준으로 삼아요.</li>
   <li>금속판은 사포로 닦아 산화 막을 벗기고, 전압은 모든 저항에서 같은 때(예: 연결 10초 뒤)에 읽어요. 멀티미터의 COM 단자에 어느 전극을 이었는지 적어 둬요.</li>
   <li>저항 세트의 실제 값을 멀티미터 저항 범위로 한 번씩 재 두면 전류 계산이 더 정확해져요.</li>
-  <li class="note">이 실험은 안전성 검토 대상이라 키트 구성은 원장 검토 후 확정돼요. 보안경과 장갑을 끼고, 금속 이온 용액은 폐액통에 모아요.</li>
+  <li class="note">보안경과 장갑을 끼고, 금속 이온 용액이 눈에 들어가면 흐르는 물로 15분 이상 씻고 바로 병원에 가요. 금속 이온 용액은 하수구에 버리지 않고 폐액통에 모아요.</li>
  </ul></section>
  <section class="panel"><h3>실험 보고서 요약</h3><pre class="report">${esc(report(cds))}</pre><div class="row end"><button class="btn ghost" id="bCopy">복사하기</button></div></section>`;
 }
@@ -651,7 +653,7 @@ function report(cds){
   `설계: ${d.cells.map(c=>`${cName(c)}(COM ${d.com[c]?MET[d.com[c]].sym:'?'})`).join(', ')} · ${GEO[d.cont].nm} 깊이 ${d.depth} cm · ${d.sand==='yes'?'사포로 닦음':'닦지 않음'} · ${BR[d.br].nm} · 농도 ${MORD.filter(m=>d.cells.some(c=>c.includes(m))).map(m=>`${MET[m].fm} ${cTxt(d.conc[m])}`).join(', ')}`,
   `측정: 저항 ${d.loads.slice().sort((x,y)=>y-x).map(lTxt).join(', ')} · ${WAIT[d.wait]} · ${d.order==='down'?'큰 저항부터':'작은 저항부터'} · 반복 ${d.reps}번`,
   `설계 이유: ${d.why||'(비어 있음)'}`,''];
- cds.forEach(c=>{L.push(`${cName(c.cid)}  개방 전압 ${c.Eopen!=null?fx(c.Eopen,3)+' V':'–'} · 절편 ${c.E!=null?fx(c.E,3)+' V':'–'} · r ${c.r!=null?Math.round(c.r)+' Ω':'–'} · 최대 출력 ${c.P!=null?fx(c.P,3)+' mW':'–'}`);
+ cds.forEach(c=>{L.push(`${cName(c.cid)}  개방 전압 ${c.Eopen!=null?fx(c.Eopen,3)+' V':'–'} · 절편 ${c.E!=null?fx(c.E,3)+' V':'–'} · r ${c.r!=null?Math.round(c.r)+' Ω':'–'} · 최대 출력 ${pTxt(c.P)}`);
   c.pts.forEach(p=>L.push(`   ${lTxt(p.R)}  ${fx(p.V,4)} V  ${fx(p.I,4)} mA`));});
  const led=Object.entries(S.r.led);if(led.length)L.push('',...led.map(([c,t])=>`LED · ${cName(c)} · ${t}`));
  L.push('',`전압의 순서: ${a.q1||''}`,`절편과 기울기: ${a.q2||''}`,`내부 저항: ${a.q3||''}`,`농도와 용량: ${a.q4||''}`,`효율적인 전지: ${a.q5||''}`,`오차: ${a.q6||''}`);
@@ -664,7 +666,9 @@ function bindAna(){
  document.querySelectorAll('[data-sel]').forEach(b=>b.onclick=()=>{a.sel=b.dataset.sel;a.e0=a.rr=a.pp=a.cap='';a.e0Ok=a.rOk=a.pOk=a.capOk=null;render();});
  document.querySelectorAll('textarea[data-q]').forEach(t=>t.oninput=()=>a[t.dataset.q]=t.value);
  document.querySelectorAll('[data-c]').forEach(c=>c.onchange=()=>{a.c[c.dataset.c]=c.checked;});
- const chk=(btn,inp,key,okKey,target,tol,abs,label)=>{const b=$('#'+btn);if(!b)return;b.onclick=()=>{a[key]=$('#'+inp).value;const v=num(a[key]);a[okKey]=isFinite(v)&&(abs?Math.abs(v-target)<=tol:Math.abs(v-target)<=Math.abs(target)*tol);log(`${cName(sel.cid)} ${label} ${a[okKey]?'맞음':'다시'} · ${a[key]}`);render();renderNotebook();};};
+ const chk=(btn,inp,key,okKey,target,tol,abs,label)=>{const b=$('#'+btn);if(!b)return;const el=$('#'+inp);
+  el.oninput=()=>{a[key]=el.value;if(a[okKey]!==null){a[okKey]=null;el.className='';const m=el.closest('.calc').nextElementSibling;m.className='msg';m.textContent='';}};
+  b.onclick=()=>{a[key]=$('#'+inp).value;const v=num(a[key]);a[okKey]=isFinite(v)&&(abs?Math.abs(v-target)<=tol:Math.abs(v-target)<=Math.abs(target)*tol);log(`${cName(sel.cid)} ${label} ${a[okKey]?'맞음':'다시'} · ${a[key]}`);render();renderNotebook();};};
  if(sel){chk('bE0','cE0','e0','e0Ok',e0Of(sel.cid),0.011,true,'E°');
   if(sel.r!=null){chk('bR','cR','rr','rOk',sel.r,0.12,false,'내부 저항');chk('bP','cP','pp','pOk',sel.P,0.12,false,'최대 출력');}
   chk('bC','cC','cap','capOk',capOf(sel.cid),0.05,false,'용량');}

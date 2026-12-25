@@ -204,7 +204,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const fx=(n,d=2)=>Number(n).toFixed(d);
 const sgn=(n,d)=>(n>=0?'+':'')+fx(n,d);
 const shuffle=a=>{const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;};
-const numIn=v=>parseFloat(String(v).replace(',','.').replace(/[^\d.\-eE+]/g,''));
+const numIn=v=>parseFloat(String(v).replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.').replace(/[^\d.\-eE+]/g,''));
 const sig=(x,n=4)=>{if(!isFinite(x)||x===0)return String(x);const d=Math.max(0,n-1-Math.floor(Math.log10(Math.abs(x))));return x.toFixed(d);};
 
 /* ---------- 과학 모델 (근거는 검수 요청문에 정리) ----------
@@ -256,6 +256,9 @@ function seriesPlan(path,Vf){
  return path==='direct'?[{parent:0,Va:Vf/2},{parent:0,Va:Vf/10},{parent:0,Va:Vf/100}]
   :[{parent:0,Va:Vf/2},{parent:1,Va:Vf/5},{parent:2,Va:Vf/10}];
 }
+/* 앞 용액에서 덜어야 할 부피의 합이 그 용액보다 크거나 같으면 만들 수 없음(헹굴 양과 벽에 남는 양도 있어야 함) */
+const needFrom=(path,Vf,k,from=1)=>seriesPlan(path,Vf).reduce((a,p,j)=>a+(p.parent===k&&j+1>=from?p.Va:0),0);
+const shortOf=d=>{const need=needFrom(d.path,FL[d.dfl].nom,0),have=FL[d.sfl].nom;return need>=have-1e-9?{need,have}:null;};
 const vfmt=v=>v<1?fx(v,2):(v<10?fx(v,1):fx(v,0));
 
 /* ---------- 준비물 ---------- */
@@ -287,7 +290,7 @@ const TOOLS=[
  {id:'filter',name:'거름종이',spec:'원형'}
 ];
 const REAGENTS=[
- {id:'cuso4',name:'황산 구리(Ⅱ) 오수화물',spec:'파란 결정 · 라벨 CuSO₄·5H₂O',tag:'삼키면 유해 · 눈 자극'},
+ {id:'cuso4',name:'황산 구리(Ⅱ) 오수화물',spec:'파란 결정 · 라벨 CuSO₄·5H₂O',tag:'삼키면 유해 · 눈에 심한 손상'},
  {id:'dw',name:'증류수',spec:'2 L'},
  {id:'nacl',name:'염화 나트륨',spec:'고체 · 시약용'},
  {id:'naoh',name:'수산화 나트륨',spec:'고체 알갱이',tag:'부식성'}
@@ -403,6 +406,7 @@ function checkPrep(){
  if(!pickedF().length)blocks.push('정해진 부피의 용액을 만들 기구가 없어요. 눈금실린더나 비커로는 몰 농도 용액의 부피를 정확히 맞출 수 없어요.');
  if(!pickedT().length)blocks.push('원액을 덜어 옮길 기구가 없어요.');
  if(pickedT().some(k=>TT[k].kind!=='cy')&&!P('filler'))blocks.push('피펫을 입으로 빨아올리면 안 돼요. 피펫 필러를 함께 골라야 해요.');
+ if(!P('goggles'))blocks.push('황산 구리(Ⅱ)는 눈에 들어가면 눈을 심하게 다치게 할 수 있어요. 기구 선반에서 보안경을 골라요.');
  if(!blocks.length){
   if(!P('spat'))notes.push('약숟가락이 없으면 시약병을 기울여 부어야 해요. 많이 쏟아지면 덜어 낼 방법이 없어요.');
   if(!P('wash'))notes.push('씻기병이 없으면 비커·칭량 보트를 헹구거나 표선 근처에서 물을 조금씩 넣기 어려워요.');
@@ -410,7 +414,6 @@ function checkPrep(){
   if(!P('funnel'))notes.push('깔때기가 없으면 좁은 플라스크 목으로 옮길 때 흘릴 수 있어요.');
   if(pickedF().length===1)notes.push('부피 플라스크를 한 가지 크기만 골랐어요. 원액과 희석 용액을 모두 같은 크기로 만들게 돼요.');
   if(P('burner'))notes.push('부피 플라스크는 부피가 변하지 않도록 가열하지 않아요. 결정은 흔들거나 저어서 녹여요.');
-  if(!P('goggles'))safe.push('황산 구리(Ⅱ) 용액이 눈에 들어가면 자극이 심해요. 보안경을 쓰세요.');
   if(!P('gloves'))safe.push('결정 가루와 용액이 피부에 닿지 않도록 장갑을 끼세요.');
   if(!P('waste'))safe.push('구리 이온은 물속 생물에게 해로워서 하수구에 버리면 안 돼요. 남은 용액을 모을 폐액통이 필요해요.');
  }
@@ -428,7 +431,7 @@ function renderPrep(){
   <div class="items">${TOOL_ORDER.map(itemBtn).join('')}</div>
   <div class="shelf-title"><h3>시약장</h3><span class="fine mono">${REAGENTS.length}종</span></div>
   <div class="items">${REAG_ORDER.map(itemBtn).join('')}</div>
-  ${c?`<ul class="notes">${c.blocks.map(b=>`<li class="block">${esc(b)}</li>`).join('')}${c.safe.map(b=>`<li class="safe">안전 · ${esc(b)}</li>`).join('')}${c.notes.map(n=>`<li class="note">${esc(n)}</li>`).join('')}${!c.blocks.length?'<li class="good">실험을 시작할 수 있어요. 노란 칸은 참고만 하세요.</li>':''}</ul>`:''}
+  ${c?`<ul class="notes">${c.blocks.map(b=>`<li class="block">${esc(b)}</li>`).join('')}${c.safe.map(b=>`<li class="safe">안전 · ${esc(b)}</li>`).join('')}${c.notes.map(n=>`<li class="note">${esc(n)}</li>`).join('')}${!c.blocks.length?'<li class="good">실험을 시작할 수 있어요. '+(c.safe.length?'‘안전’이라고 쓴 칸은 꼭 지키고, 나머지 노란 칸은 참고만 하세요.':'노란 칸은 참고만 하세요.')+'</li>':''}</ul>`:''}
   <div class="row end">
    <span class="fine">고른 준비물 <span class="mono">${S.picked.size}</span>개</span>
    <button class="btn ghost" id="check">준비물 점검</button>
@@ -482,7 +485,7 @@ function renderDesign(){
   <div>${chips('tool'+i,opts,v=>d.tools[i]===v,v=>{const q=planTool(v,p.Va);return TT[v].short+(q&&q.n>1?` ×${q.n}`:'');},v=>!planTool(v,p.Va))}
   ${d.tools[i]?'':`<p class="help" style="color:var(--warn)">고른 기구로는 ${vfmt(p.Va)} mL를 옮길 수 없어요.</p>`}</div></div>`;
  }).join('');
- const blocked=d.tools.some(t=>!t);
+ const noTool=d.tools.some(t=>!t),lack=shortOf(d),blocked=noTool||!!lack;
  app.innerHTML=`
  <section class="panel">
   <div><span class="eyebrow">2단계</span><h2>실험 설계하기</h2></div>
@@ -520,7 +523,8 @@ function renderDesign(){
    <label class="help" for="why">이렇게 설계한 이유</label>
    <textarea id="why" placeholder="예: 0.5 mL를 정확히 옮길 피펫이 없어서 이어서 묽히는 경로를 골랐다">${esc(d.why)}</textarea>
   </div>
-  ${blocked?'<ul class="notes"><li class="block">옮길 수 없는 단계가 있어요. 희석 경로나 플라스크 크기를 바꾸거나, 준비물로 돌아가 기구를 더 고르세요.</li></ul>':''}
+  ${noTool?'<ul class="notes"><li class="block">옮길 수 없는 단계가 있어요. 희석 경로나 플라스크 크기를 바꾸거나, 준비물로 돌아가 기구를 더 고르세요.</li></ul>':''}
+  ${lack?`<ul class="notes"><li class="block">원액이 모자라요. 묽힐 때 원액을 모두 ${vfmt(lack.need)} mL 덜어야 하는데 원액은 ${lack.have} mL만 만들어요.${lack.need===lack.have?' 피펫을 헹구거나 벽에 남는 양까지 생각하면 부족해요.':''} 원액 플라스크를 더 큰 것으로 바꾸거나, 희석 플라스크를 더 작은 것으로 바꿔요.${fs.length===1?'':d.path==='direct'?' 앞 용액을 이어서 묽혀도 원액이 덜 들어요.':''}</li></ul>`:''}
   <div class="row end">
    <button class="btn ghost" id="back">준비물 다시 고르기</button>
    <button class="btn" id="start" ${blocked?'disabled':''}>실험 시작</button>
@@ -544,11 +548,13 @@ function renderDesign(){
 /* ---------- 3. 실험 ---------- */
 function startRun(){
  const d=JSON.parse(JSON.stringify(S.design));
- S.run={design:d,phase:0,sub:'mass',sol:[],bal:{boat:0,tare:0,solid:0,onPan:false,tared:false},entered:null,mixF:{},eye:'level',overPending:false};
+ S.ans={};S.revealed=false; /* 새로 재면 앞 실험의 답과 정리는 비움 */
+ S.run={design:d,phase:0,sub:'mass',sol:[],used:[0,0,0,0],bal:{boat:0,tare:0,solid:0,onPan:false,tared:false},entered:null,mixF:{},eye:'level',overPending:false};
  newSol(0);
 }
 function newSol(i){
  const r=S.run,d=r.design,fid=i===0?d.sfl:d.dfl,f=FL[fid];
+ r.used[i]=0;
  r.sol[i]={i,fid,Vnom:f.nom,off:U(-0.6,0.6)*f.tol,rec:null,mTrue:null,loss:0,n:null,Va:null,tool:null,nDraw:0,Vdel:null,wres:0,parentF:1,filled:false,over:0,eye:null,mixed:false,cTrue:null};
 }
 const curSol=()=>S.run.sol[S.run.phase];
@@ -582,8 +588,16 @@ function transfer(){
  let V=0;for(let k=0;k<q.n;k++){V+=t.cap>=p.Va-1e-9?p.Va:t.cap;V+=clamp(gauss()*t.tol*0.45,-t.tol,t.tol);if(t.kind==='cy')V-=U(t.cling[0],t.cling[1]);}
  const w=d.pre==='none'?(t.kind==='cy'?U(0.05,0.15):U(0.02,0.05)):0;
  const par=r.sol[p.parent],mf=mixFactor(p.parent);
+ r.used[p.parent]+=p.Va;
  s.Va=p.Va;s.tool=d.tools[i-1];s.nDraw=q.n;s.Vdel=V;s.wres=w;s.parentF=mf;s.parent=p.parent;
  s.n=par.cTrue*mf*(V-w)/1000;
+}
+/* 넘친 용액을 다시 만들 만큼 앞 용액이 남았는지(뒤에 덜 양까지 셈) */
+function redoLack(){
+ const r=S.run,d=r.design,i=r.phase;if(i===0)return null;
+ const Vf=FL[d.dfl].nom,k=seriesPlan(d.path,Vf)[i-1].parent;
+ const left=r.sol[k].Vnom-r.used[k],need=needFrom(d.path,Vf,k,i);
+ return need>=left-1e-9?{k,left,need}:null;
 }
 /* 표선 맞추기 */
 function fill(){
@@ -633,8 +647,9 @@ function renderRun(){
  stopTicker();
  const r=S.run,d=r.design,bl=BAL[d.bal],i=r.phase,s=curSol(),f=FL[s.fid];
  const pl=seriesPlan(d.path,FL[d.dfl].nom);
- const safety=['황산 구리(Ⅱ)는 삼키면 해롭고 눈과 피부를 자극해요. 보안경과 장갑을 끼세요.','남은 용액과 헹군 물은 하수구가 아니라 중금속 폐액통에 모아요.'];
+ const safety=['황산 구리(Ⅱ)는 삼키면 해롭고, 눈에 들어가면 눈을 심하게 다칠 수 있어요. 보안경과 장갑을 끼고, 가루가 날리지 않게 다뤄요.','눈에 들어가면 바로 흐르는 물로 15분 이상 씻고 선생님께 알린 뒤 병원에 가요. 피부에 묻으면 물로 씻어요. 실험이 끝나면 손을 씻어요.','남은 용액과 헹군 물은 하수구가 아니라 중금속 폐액통에 모아요.'];
  if(i>0&&TT[d.tools[i-1]].kind!=='cy')safety.push('피펫은 입으로 빨지 말고 필러로 채워요. 필러를 끼울 때는 피펫 윗부분을 잡고 살살 돌려 끼워요.');
+ const rl=r.overPending?redoLack():null;
  let main='';
  if(i===0&&r.sub==='mass'){
   main=`<div class="status" role="status">원액 ${fx(d.c0,4)} M를 ${f.nom} mL 만들어요. 시약병 라벨은 <b>CuSO₄·5H₂O</b>예요. 결정이 몇 g 필요할까요?</div>
@@ -666,8 +681,8 @@ function renderRun(){
   main=`<div class="status" role="status">증류수를 넣고 플라스크를 돌려 섞은 뒤, 표선까지 채워요. 메니스커스 바닥이 표선에 닿게 해요.</div>
   <p class="fine">눈 위치</p>${chips('eye',['above','level','below'],x=>r.eye===x,x=>EYE[x])}
   <div>${neckSVG(r.eye,s.fid)}</div>
-  ${r.overPending?`<ul class="notes"><li class="note">물이 표선을 넘었어요. 물만 빼낼 수는 없어요(용질도 함께 빠져요). 이 플라스크를 다시 만들거나, 넘친 상태 그대로 기록할 수 있어요.</li></ul>
-  <div class="row"><button class="btn ghost" id="redo">이 용액 다시 만들기</button><button class="btn" id="keep">넘친 채로 계속</button></div>`:
+  ${r.overPending?`<ul class="notes"><li class="note">물이 표선을 넘었어요. 물만 빼낼 수는 없어요(용질도 함께 빠져요). 이 플라스크를 다시 만들거나, 넘친 상태 그대로 기록할 수 있어요.</li>${rl?`<li class="block">${SOLN[rl.k]}이 약 ${vfmt(Math.max(0,rl.left))} mL 남아서 이 용액을 다시 만들 수 없어요(앞으로 ${vfmt(rl.need)} mL보다 많이 있어야 해요). 넘친 채로 계속하거나, 맨 위 “← 설계로”를 눌러 원액부터 다시 만들어요.</li>`:''}</ul>
+  <div class="row"><button class="btn ghost" id="redo" ${rl?'disabled':''}>이 용액 다시 만들기</button><button class="btn" id="keep">넘친 채로 계속</button></div>`:
   `<div class="row"><button class="btn accent" id="goFill">${P('drop')?'씻기병으로 채우고 스포이트로 한 방울씩 맞추기':P('wash')?'씻기병으로 조금씩 채우기':'병을 기울여 채우기'}</button></div>`}`;
  }else if(r.sub==='mix'){
   main=`<div class="status" role="status">표선을 맞췄어요. ${d.mix==='none'?'설계대로 섞지 않고 넘어가요.':`마개를 닫고 거꾸로 세워 ${d.mix==='few'?'3번':'5번 이상'} 뒤집어 섞어요.`}</div>
@@ -856,7 +871,7 @@ function renderAnalysis(){
    <li>여기서 정한 원액 부피·희석 경로·옮기는 기구를 그대로 들고 키트 실험으로 가세요. 필요한 결정 질량은 미리 계산해 노트에 적어 가요.</li>
    <li>만든 네 용액을 같은 크기의 병에 담아 흰 종이 위에 나란히 놓고 색을 비교해 보세요. 1/100 용액은 색이 거의 보이지 않아요. 눈으로 확인할 수 없는 농도를 무엇으로 믿을 수 있을지 생각해 보세요.</li>
    <li>남은 용액과 헹군 물은 모두 중금속 폐액통에 모아요. 보안경과 장갑은 끝까지 벗지 않아요.</li>
-   <li>키트 구성은 원장 검토 후 확정돼요. 화면 결과로만 정리하지 말고 실제 측정값으로 다시 확인하세요.</li>
+   <li>화면 결과로만 정리하지 말고 실제 측정값으로 다시 확인하세요.</li>
   </ol></section>`;
  }
  app.innerHTML=h;

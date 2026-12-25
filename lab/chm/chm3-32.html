@@ -215,7 +215,7 @@ const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();r
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fx=(n,d=2)=>Number(n).toFixed(d).replace(/^-/,'−');
 const shuffle=a=>{const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;};
-const numIn=v=>parseFloat(String(v).replace(/[−–]/g,'-').replace(',','.').replace(/[^\d.\-eE+]/g,''));
+const numIn=v=>parseFloat(String(v).replace(/[−–]/g,'-').replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.').replace(/[^\d.\-eE+]/g,''));
 const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 
@@ -388,6 +388,8 @@ function checkPrep(){
   if(!P('cyl'))blocks.push('아세트산 무수물과 물의 부피를 잴 눈금 실린더가 없어요.');
   if(!P('dw'))blocks.push('증류수가 없어요. 반응이 끝난 뒤 남은 아세트산 무수물을 분해하고 결정을 석출시킬 물이 필요해요.');
   if(!P('vac')&&!P('funnel'))blocks.push('결정을 걸러 낼 장치(감압 여과 장치 또는 깔때기·거름종이)가 없어요.');
+  const ppe=['goggles','gloves','hood'].filter(id=>!P(id)).map(id=>ALL[id].name);
+  if(ppe.length)blocks.push(`안전 장비가 빠졌어요: ${ppe.join(' · ')}. 아세트산 무수물과 산 촉매는 피부와 눈에 심한 화상을 일으키고, 증기는 코와 목을 상하게 해요. 기구 선반에서 모두 골라야 실험할 수 있어요.`);
   if(!P('h2so4')&&!P('h3po4'))notes.push('촉매가 없어요. 촉매 없이도 실험은 할 수 있지만 반응이 아주 느릴 수 있어요.');
   if((P('h2so4')||P('h3po4'))&&!P('drop'))notes.push('스포이트가 없으면 촉매를 몇 방울만 넣을 수 없어 촉매를 쓰지 못해요.');
   if(!P('bath'))notes.push('항온 수조가 없으면 실온에서만 반응시킬 수 있어요.');
@@ -397,9 +399,9 @@ function checkPrep(){
   if(P('lamp'))notes.push('알코올램프는 이 실험에서 쓰지 않아요. 아세트산 무수물은 불이 붙기 쉬워서 불꽃으로 직접 가열하지 않고 수조로 데워요.');
   const dn=DISTRACT.filter(id=>id!=='lamp'&&P(id)).length;
   if(dn)notes.push(`고른 것 중 ${dn}개는 이 실험에 쓰지 않아요. 왜 골랐는지 노트에 적어 두면 좋은 기록이 돼요.`);
-  if(!P('goggles')||!P('gloves'))safe.push('아세트산 무수물과 산 촉매는 눈과 피부를 상하게 해요. 보안경과 장갑을 함께 갖추세요.');
-  if(P('aa')&&!P('hood'))safe.push('아세트산 무수물은 코를 찌르는 증기가 나와요. 시약을 덜고 반응시키는 일은 흄후드 안에서 해요.');
+  if(P('aa'))safe.push('아세트산 무수물은 코를 찌르는 증기가 나와요. 시약을 덜고 반응시키는 일은 흄후드 안에서 해요.');
   if(P('h2so4'))safe.push('진한 황산은 키트에 넣지 않는 실험실 전용 시약이에요. 실제 실험실에서도 지도 교사와 함께 다뤄요.');
+  safe.push('만든 아스피린은 약이 아니에요. 남은 살리실산과 산이 섞여 있으니 절대 먹거나 맛보지 않아요.');
   return {blocks,notes,safe};
 }
 function renderPrep(){
@@ -542,6 +544,9 @@ function startRun(){
   const d=JSON.parse(JSON.stringify(S.design));
   const q=[];d.levels.forEach(lv=>{for(let k=0;k<d.reps;k++)q.push({lv,k,done:false});});
   S.run={design:d,queue:q,qi:0,phase:'idle',stage:-1};
+  S.ans={};S.revealed=false;
+  if(S.concl.trim())log(`앞 실험의 결론: ${S.concl.trim()}`,'memo');
+  S.concl='';
 }
 const cond=(d,lv)=>Object.assign({},d.base,{[d.iv]:lv});
 let ANIM=null;
@@ -608,10 +613,13 @@ function renderRun(){
   const total=r.queue.length,doneN=r.queue.filter(q=>q.done).length,allDone=doneN===total&&r.phase!=='anim';
   const q=r.queue[r.qi];
   const c=q?cond(d,q.lv):d.base;
-  const safety=['아세트산 무수물은 흄후드 안에서 덜고, 피부에 닿으면 바로 물로 오래 씻어요.'];
+  const safety=['보안경과 장갑을 끼고, 시약을 덜고 데우고 물을 넣는 일은 모두 흄후드 안에서 해요.',
+    '시약이 피부에 닿으면 곧바로 선생님께 알리고, 묻은 옷과 장갑을 벗고 흐르는 물로 15분 이상 씻은 뒤 병원에 가요. 피부에서 중화하지 않아요. 눈에 들어가면 흐르는 물로 15분 이상 씻고 바로 병원에 가요.'];
   if(c.cat!=='none')safety.push(`${VARS.cat.lab(c.cat)}: 산 촉매는 부식성이에요. 스포이트로 몇 방울만, 장갑을 끼고 넣어요.${c.cat==='h2so4'?' 진한 황산은 키트에 넣지 않는 실험실 전용 시약이에요.':''}`);
   if(c.temp>22)safety.push('수조로만 데워요. 불꽃으로 직접 가열하지 않아요.');
+  if(c.recry==='yes')safety.push('재결정에 쓰는 에탄올은 불이 붙기 쉬워요. 가까이에 불꽃을 두지 않고 수조로만 데워요.');
   safety.push('반응 뒤 물을 넣으면 남은 아세트산 무수물이 분해되며 열과 아세트산 증기가 나와요. 조금씩 천천히 부어요.');
+  safety.push('만든 결정은 약이 아니에요. 절대 먹거나 맛보지 않아요.');
   let body='';
   if(q&&!allDone){
     const pending=r.phase==='idle';
@@ -717,7 +725,7 @@ function renderAnalysis(){
   const d=r.design,A=S.ans,gs=groups();
   const theo=gs[0].theo;
   const first=r.queue.find(q=>q.done);
-  const fYield=(first.res.reading-(d.tare?0:first.res.paper))/first.res.theo*100;
+  const fYield=(first.res.reading-(d.tare?0:0.90))/first.res.theo*100;
   const limTxt=c=>{const nSA=c.sa/M_SA,nAA=c.aa*D_AA/M_AA;return nAA<nSA?'아세트산 무수물':'살리실산';};
   const c0=cond(d,first.lv);
   const ivTheo=d.iv==='sa'||d.iv==='aa';
@@ -793,9 +801,10 @@ function renderAnalysis(){
     <span class="eyebrow">다음 단계</span>
     <h3>키트로 직접 확인해 보세요</h3>
     <ol class="qs">
-      <li>여기서 정한 조작 변인과 통제 변인을 그대로 들고 키트 실험으로 가져가세요. 키트 구성은 원장 검토 후 확정이에요.</li>
+      <li>여기서 정한 조작 변인과 통제 변인을 그대로 들고 키트 실험으로 가져가세요.</li>
       <li>진한 황산은 키트에 넣지 않는 실험실 전용 시약이에요. 아세트산 무수물과 산 촉매를 다루는 단계는 실험실에서 흄후드와 보호 장비를 갖추고 지도 교사와 함께 해요.</li>
       <li>거름종이와 시계접시의 질량을 미리 재 두고, 결정은 질량이 더 줄지 않을 때까지 말린 뒤 재세요.</li>
+      <li>만든 결정은 약이 아니에요. 살리실산과 산이 섞여 있을 수 있으니 절대 먹지 않아요. 이름표를 붙여 음식과 따로 두고, 다 쓴 뒤에는 선생님께 내요.</li>
       <li>남은 거름액과 세척 물은 산성이에요. 개수대에 바로 버리지 말고 정해진 폐액통에 모아요.</li>
     </ol>
   </section>`:''}`;
@@ -809,7 +818,7 @@ function renderAnalysis(){
       :(isFinite(x)&&Math.abs(x-c0.sa)<0.05?'살리실산 질량을 그대로 쓰면 안 돼요. 몰수로 바꾼 뒤 아스피린의 몰질량을 곱해요.':'다시 해 보세요. 아세트산 무수물은 부피 × 밀도로 질량을 구한 뒤 몰수로 바꿔요. 두 몰수 중 작은 쪽이 아스피린의 최대 몰수예요.');
     log(A.ok1?'① 이론 수득량 계산 완료':'① 이론 수득량 다시 계산');renderAnalysis();});
   on('chk2',()=>{keep();const x=numIn(A.s2);A.ok2=isFinite(x)&&Math.abs(x-fYield)<=Math.max(1.5,fYield*0.02);
-    A.fb2=A.ok2?`맞아요. ${fx(first.res.reading)} g${d.tare?'':' − 0.90 g'} ÷ ${fx(first.res.theo)} g × 100 ≈ ${fx(fYield,1)} %.${d.tare?'':' 거름종이를 어림한 만큼 이 값에는 ±3 % 정도의 불확실성이 있어요.'}`
+    A.fb2=A.ok2?`맞아요. ${d.tare?`${fx(first.res.reading)} g`:`(${fx(first.res.reading)} g − 0.90 g)`} ÷ ${fx(first.res.theo)} g × 100 ≈ ${fx(fYield,1)} %.${d.tare?'':' 거름종이를 어림한 만큼 이 값에는 ±3 % 정도의 불확실성이 있어요.'}`
       :`다시 해 보세요. ${d.tare?'':'먼저 거름종이 0.90 g을 빼고, '}이론 수득량으로 나눈 뒤 100을 곱해요.`;
     log(A.ok2?'② 수득률 계산 완료':'② 수득률 다시 계산');renderAnalysis();});
   app.querySelectorAll('.chip[data-f="q3"]').forEach(b=>b.onclick=()=>{A.q3=b.dataset.v;const big=biggestLoss(gs);

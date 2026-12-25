@@ -252,8 +252,8 @@ const TOOLS=[
 const REAGENTS=[
  {id:'w',name:'증류수',spec:'500 mL'},
  {id:'e',name:'에탄올',spec:'95 %',tag:'인화성 · 불꽃 금지'},
- {id:'h',name:'n-헥세인',spec:'시약 1급',tag:'인화성 · 실험실 전용 · 키트 포함 여부 원장 검토'},
- {id:'i2',name:'아이오딘',spec:'결정',tag:'잠금 보관 · 실험실 전용 · 키트 포함 여부 원장 검토'},
+ {id:'h',name:'n-헥세인',spec:'시약 1급',tag:'인화성 · 실험실 전용'},
+ {id:'i2',name:'아이오딘',spec:'결정',tag:'잠금 보관 · 실험실 전용'},
  {id:'cuso4',name:'황산 구리(Ⅱ) 오수화물',spec:'파란 결정',tag:'유해 · 중금속 폐액'},
  {id:'sugar',name:'설탕',spec:'흰 결정'},
  {id:'nacl',name:'염화 나트륨',spec:'흰 결정'},
@@ -335,6 +335,7 @@ function usedIds(){
   if(d.mix==='stopper')u.add('stopper'); if(d.mix==='rod')u.add('rod');
   u.add(d.vol); if(d.solutes.length||d.layer) u.add(d.mass);
   if(d.oil)u.add('oil');
+  if((d.solutes.length||d.layer)&&P('spoon'))u.add('spoon');
   ['goggles','gloves','waste'].forEach(x=>{if(P(x))u.add(x);});
   return u;
 }
@@ -388,16 +389,23 @@ function checkPrep(){
   if(!soluteOpts().length&&!P('oil')) blocks.push('녹여 볼 물질(고체나 식용유)을 고르지 않았어요.');
   if(soluteOpts().length&&!P('balance')&&!P('spoon')) blocks.push('고체를 덜어 낼 도구(전자저울이나 약숟가락)가 필요해요.');
   if(!P('cylinder')&&!P('dropper')) blocks.push('용매 부피를 잴 도구(눈금 실린더나 스포이트)가 필요해요.');
+  if(P('i2')&&P('balance')&&!P('spoon')) blocks.push('아이오딘은 손으로 만지면 안 돼요. 저울에 올릴 때 쓸 약숟가락을 고르거나, 아이오딘을 빼요.');
+  const risky=['h','e','i2','cuso4'].filter(P).map(x=>ALL[x].name);
+  if(risky.length&&!P('goggles')) blocks.push(`눈에 튀면 위험한 시약이 있어요(${risky.join(', ')}). 보안경을 골라요.`);
+  const skin=['h','i2'].filter(P).map(x=>ALL[x].name);
+  if(skin.length&&!P('gloves')) blocks.push(`피부에 닿으면 안 되는 시약이 있어요(${skin.join(', ')}). 실험용 장갑을 골라요.`);
   if(P('spoon')&&!P('balance')) notes.push('약숟가락만 있으면 한 번에 넣는 양이 매번 조금씩 달라져요.');
   if(P('dropper')&&!P('cylinder')) notes.push('스포이트에는 눈금이 없어요. 5 mL를 어림으로 맞춰야 해요.');
   if(P('h')&&!P('stopper')) notes.push('마개가 없으면 헥세인 시험관을 세게 흔들 수 없어요. 엄지로 막고 흔들면 헥세인이 피부에 닿아요.');
   if(!P('rack')) notes.push('시험관대가 없으면 여러 시험관을 나란히 두고 비교하기 어려워요.');
-  if((P('h')||P('e'))&&!P('waste')) notes.push('헥세인·에탄올 폐액을 모을 통이 없어요. 하수구에 버리면 안 돼요.');
-  if(P('h')||P('e')) safe.push('n-헥세인과 에탄올은 증기에도 불이 붙어요. 불꽃 근처에서 쓰지 말고, 헥세인은 환기가 잘되는 곳(흄후드)에서 다뤄요.');
+  const flam=[P('h')?'헥세인':'',P('e')?'에탄올':''].filter(Boolean).join('·');
+  if(flam&&!P('waste')) notes.push(`${flam} 폐액을 모을 통이 없어요. 하수구에 버리면 안 돼요.`);
+  if(flam) safe.push(`${flam}의 증기에는 불이 붙어요. 불꽃 근처에서 쓰지 않아요.${P('h')?' 헥세인은 환기가 잘되는 곳(흄후드)에서 다뤄요.':''}`);
   if(P('lamp')&&(P('h')||P('e'))) safe.push('알코올 램프는 이 실험대에 두면 안 돼요. 용매 증기에 불이 옮겨붙을 수 있어요. 이 실험은 가열하지 않아요.');
-  if(P('i2')) safe.push('아이오딘은 피부·눈을 자극하고 실온에서도 조금씩 승화해 증기가 나와요. 손으로 만지지 말고 약숟가락으로만 덜어요.');
+  if(P('i2')) safe.push('아이오딘은 피부·눈을 자극하고 실온에서도 조금씩 승화해 증기가 나와요. 손으로 만지지 말고 약숟가락으로만 덜어요. 피부에 묻으면 곧바로 선생님께 알리고 흐르는 물로 15분 이상 씻어요.');
   if(P('cuso4')) safe.push('황산 구리(Ⅱ)는 삼키면 해롭고 물에 사는 생물에 독성이 있어요. 남은 용액은 중금속 폐액통에 모아요.');
-  if((P('h')||P('i2')||P('cuso4'))&&(!P('goggles')||!P('gloves'))) safe.push('보안경과 장갑을 함께 갖춰요.');
+  if(P('cuso4')&&!P('gloves')&&!skin.length) safe.push('황산 구리(Ⅱ)가 손에 묻지 않게 장갑도 함께 갖춰요.');
+  if(risky.length) safe.push('시약이 눈에 들어가면 곧바로 선생님께 알리고, 흐르는 물로 씻은 뒤 바로 병원에 가요.');
   const dn=DISTRACT.filter(P).length;
   if(dn) notes.push(`고른 것 중 ${dn}개는 이 실험에 쓰이지 않아요. 왜 골랐는지 노트에 적어 두면 좋은 기록이 돼요.`);
   return {blocks,notes,safe};
@@ -506,6 +514,7 @@ function startRun(){
   if(d.layer) q.push({kind:'layer',trial:1,label:'물·헥세인 두 층'});
   if(d.oil) q.push({kind:'oil',trial:1,label:'식용유 섞임'});
   S.run={design:d,queue:q,idx:0,records:[],cur:null};
+  S.revealed=false;S.cls={};S.rank=['','',''];S.calc={};
   prepCur();
 }
 function prepCur(){
@@ -587,7 +596,10 @@ function liquidColor(m){
   if(m.solute==='i2'&&m.solvent==='h') return `rgba(140,58,170,${Math.min(.85,.12+k/0.8*.7)})`;
   return null;
 }
+/* 기록이 늘면 앞서 본 정답과 계산 판정을 닫음(고른 판정과 쓴 글은 남김) */
+function reopen(){S.revealed=false;delete S.calc.sOk;delete S.calc.sFb;}
 function recordCur(){
+  reopen();
   const r=S.run,m=r.queue[r.idx],c=r.cur;
   const cap=c.masses.length>=CAP&&!c.lastVisible;
   const n=cap?CAP:c.n;
@@ -619,6 +631,7 @@ function layerDesc(c){
   return {top,bottom};
 }
 function recordLayer(){
+  reopen();
   const r=S.run,c=r.cur,ld=layerDesc(c);
   const shown=`위 ${ld.top} / 아래 ${ld.bottom}`;
   r.records.push({kind:'layer',label:'물·헥세인 두 층',trial:1,shown,with:c.with});
@@ -628,6 +641,7 @@ function recordLayer(){
 const OIL={w:'두 층 · 기름이 위',e:'두 층 · 기름이 아래 (약간 뿌옇게)',h:'한 층으로 섞임'};
 function oilTry(sv){const c=S.run.cur;c.done[sv]=OIL[sv];log(`식용유 + ${SOLV[sv].short} · ${OIL[sv]}`);renderRun();}
 function recordOil(){
+  reopen();
   const r=S.run,c=r.cur;
   const shown=Object.entries(c.done).map(([k,v])=>`${SOLV[k].short}: ${v}`).join(' / ');
   r.records.push({kind:'oil',label:'식용유 섞임',trial:1,shown,done:{...c.done}});
@@ -667,10 +681,11 @@ function renderRun(){
   }).join('');
   let rig='',ctrl='',status='';
   const safety=[];
-  if(d.solvents.includes('h')||d.solvents.includes('e')||d.layer||d.oil) safety.push('헥세인·에탄올 근처에 불꽃을 두지 않아요. 헥세인은 환기되는 곳에서 다뤄요.');
-  if(d.solutes.includes('i2')) safety.push('아이오딘은 약숟가락으로만 덜고, 증기를 들이마시지 않아요.');
-  if(d.solutes.includes('cuso4')) safety.push('황산 구리(Ⅱ) 용액은 중금속 폐액통에, 헥세인·에탄올 폐액은 유기 폐액통에 모아요.');
-  if(!P('goggles')||!P('gloves')) safety.push('지금 실험대에는 보안경이나 장갑이 없어요.');
+  const hx=d.solvents.includes('h')||d.layer, et=d.solvents.includes('e');
+  const flam=[hx?'헥세인':'',et?'에탄올':''].filter(Boolean).join('·');
+  if(flam) safety.push(`${flam} 근처에 불꽃을 두지 않아요.${hx?' 헥세인은 환기되는 곳에서 다뤄요.':''}${d.mix==='stopper'?' 마개를 막고 흔든 뒤에는 시험관 입구를 사람이 없는 쪽으로 두고, 마개를 살짝 열어 증기를 빼요.':''} 폐액은 유기 폐액통에 모아요.`);
+  if(d.solutes.includes('i2')||(d.layer&&P('i2'))) safety.push('아이오딘은 약숟가락으로만 덜고, 증기를 들이마시지 않아요. 피부에 묻으면 곧바로 선생님께 알리고 흐르는 물로 15분 이상 씻어요. 아이오딘이 든 물도 하수구에 버리지 않고 따로 모아요.');
+  if(d.solutes.includes('cuso4')||(d.layer&&P('cuso4'))) safety.push(`황산 구리(Ⅱ) 용액은 중금속 폐액통에 모아요.${P('gloves')?'':' 지금 실험대에는 장갑이 없으니 손에 묻지 않게 해요.'}`);
   if(done){
     status='설계한 측정을 모두 마쳤어요.';
   } else if(m.kind==='sol'){
@@ -736,7 +751,7 @@ function renderRun(){
 }
 
 /* ---------- 4. 분석 ---------- */
-const numIn=v=>parseFloat(String(v).replace(',','.').replace(/[^\d.\-eE]/g,''));
+const numIn=v=>parseFloat(String(v).replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.').replace(/[^\d.\-eE]/g,''));
 function cells(){
   const r=S.run,d=r.design,out=[];
   d.solutes.forEach(su=>d.solvents.forEach(sv=>{
@@ -775,7 +790,7 @@ function questionsFor(cs,d){
   const r=S.run,q=[];
   if(r.records.some(x=>x.shortShake)) q.push('충분히 녹을 수 있는 양인데도 알갱이가 남은 채로 기록한 시험관이 있어요. 섞는 시간이나 방법이 결과를 어떻게 바꿨는지, 그 값을 어떻게 보정하면 좋을지 설명해 보세요.');
   if(d.shake===10) q.push('10초만 섞었어요. "녹지 않는다"와 "아직 덜 녹았다"를 구별하려면 어떤 측정을 더 해야 할까요?');
-  if(d.mass==='spoon') q.push('약숟가락 끝으로 넣은 양은 매번 달라요. 녹은 양 추정값의 오차가 대략 얼마쯤일지 생각해 보고, 줄일 방법을 적어 보세요.');
+  if(d.mass==='spoon'&&cs.length) q.push('약숟가락 끝으로 넣은 양은 매번 달라요. 녹은 양 추정값의 오차가 대략 얼마쯤일지 생각해 보고, 줄일 방법을 적어 보세요.');
   if(d.vol==='dropper') q.push('스포이트로 5 mL를 어림했어요. 부피가 10 % 다르면 녹은 양 추정값은 어떻게 달라질까요?');
   const ie=cs.find(c=>c.su==='i2'&&c.sv==='e'), ih=cs.find(c=>c.su==='i2'&&c.sv==='h');
   if(ie&&ih&&ie.mean>ih.mean) q.push('아이오딘이 무극성 용매인 헥세인보다 에탄올에 더 많이 녹았어요. 에탄올 분자의 어느 부분이 아이오딘과 어울릴 수 있을지, 그리고 용액 색이 헥세인에서는 보라색, 에탄올에서는 갈색으로 다른 까닭이 무엇일지 조사해 보세요.');
@@ -786,7 +801,7 @@ function questionsFor(cs,d){
   if(lay) q.push('두 층 실험에서 위층과 아래층은 각각 어떤 용매였나요? 밀도로 설명하고, 아이오딘이 섞은 뒤 어느 층으로 옮겨 갔는지 그 까닭을 적어 보세요.');
   const oil=r.records.find(x=>x.kind==='oil');
   if(oil&&oil.done&&oil.done.e&&oil.done.w) q.push('식용유는 물 위에 뜨지만 에탄올에서는 아래로 가라앉았어요. 둘 다 "섞이지 않았다"는 같은 결과인데 층의 위치가 다른 까닭은 무엇일까요?');
-  if(d.trials===1) q.push('한 번씩만 측정했어요. "조금 녹음"과 "거의 안 녹음"의 경계에 있는 결과는 반복하면 바뀔 수도 있어요. 어떤 칸을 다시 재 보고 싶나요?');
+  if(d.trials===1&&cs.length) q.push('한 번씩만 측정했어요. "조금 녹음"과 "거의 안 녹음"의 경계에 있는 결과는 반복하면 바뀔 수도 있어요. 어떤 칸을 다시 재 보고 싶나요?');
   if(d.solvents.length<3) q.push('세 용매 중 일부만 썼어요. 빠진 용매를 넣으면 용매의 극성 순서를 더 확실하게 세울 수 있을까요?');
   if(!q.length) q.push('이 설계에서 판단을 가장 흐리게 할 수 있었던 요인은 무엇이었을까요? 설계를 하나만 바꿔 다시 실험해 보세요.');
   return q.slice(0,6);
@@ -804,7 +819,8 @@ function renderAnalysis(){
     <div class="row"><input id="sIn" type="text" inputmode="decimal" style="max-width:120px" value="${esc(k.s||'')}" class="${k.sOk===undefined?'':k.sOk?'ok':'bad'}" aria-label="녹은 양 추정값"><span class="mono">g / 100 mL</span><button class="btn ghost" id="chkS">확인</button></div>
     <p class="fine">${esc(k.sFb||'')}</p></div>`:'';
   const sols=d.solutes.filter(su=>cs.some(c=>c.su===su));
-  const allJudged=sols.length&&sols.every(su=>S.cls[su]&&S.cls[su].c);
+  // 고체 기록이 없으면 용매 순서만 고르고 정답을 확인
+  const allJudged=sols.length?sols.every(su=>S.cls[su]&&S.cls[su].c):(d.solvents.length<2||d.solvents.every((_,i)=>S.rank[i]));
   const cards=sols.map(su=>{
     const J=S.cls[su]||(S.cls[su]={c:'',why:''}); const t=SOLUTE[su];
     return `<div class="card"><h3>${esc(t.name)}</h3>
@@ -833,7 +849,7 @@ function renderAnalysis(){
     ${sv.length>1?`<div class="field"><h3>용매의 극성 순서</h3><p class="help">측정 결과로 볼 때, 극성이 큰 용매부터 차례로 놓아 보세요.</p>
       <div class="rank">${sv.map((_,i)=>`<label>${i===0?'가장 큼':i===sv.length-1?'가장 작음':'중간'}<select data-rk="${i}">${rankOpts(S.rank[i])}</select></label>`).join('')}</div>
       ${S.revealed?`<p class="fine">${rankOk?'순서가 맞아요. ':'순서를 다시 생각해 보세요. '}물 > 에탄올 > 헥세인. 에탄올은 –OH 부분은 극성, 에틸기 부분은 무극성이라 둘 사이에 있어요.</p>`:''}</div>`:''}
-    <div class="row"><button class="btn" id="reveal" ${allJudged&&!S.revealed?'':'disabled'}>${S.revealed?'정답을 확인했어요':'판정 마치고 정답 확인'}</button></div>
+    <div class="row"><button class="btn" id="reveal" ${allJudged&&!S.revealed?'':'disabled'}>${S.revealed?'정답을 확인했어요':'판정 마치고 정답 확인'}</button>${!allJudged&&!S.revealed?`<span class="fine">${sols.length?'고체를 모두 판정하면 누를 수 있어요.':'용매의 극성 순서를 모두 고르면 누를 수 있어요.'}</span>`:''}</div>
   </section>
   ${S.revealed?`
   <section class="panel">
@@ -860,7 +876,7 @@ function renderAnalysis(){
       <li>여기서 정한 섞는 방법과 시간, 한 번에 넣는 양, 기록하는 기준(바닥에 알갱이가 남기 시작하는 때)을 그대로 키트 실험에 가져가세요.</li>
       <li>실제 시험관에서는 알갱이가 다 녹았는지 판단하기가 화면보다 어려워요. 시험관 뒤에 흰 종이와 검은 종이를 번갈아 대고 바닥을 보세요.</li>
       <li>헥세인·에탄올 폐액은 유기 폐액통에, 황산 구리(Ⅱ) 용액은 중금속 폐액통에 모아요. 하수구에 버리지 않아요.</li>
-      ${safeLow?'<li>키트 구성은 원장 검토 후 확정돼요. 이 실험의 일부 시약(n-헥세인, 아이오딘, 황산 구리(Ⅱ))은 실험실에서만 쓸 수 있어 키트에 들어가지 않거나 다른 물질로 바뀔 수 있어요.</li>':''}
+      ${safeLow?'<li>이 실험의 일부 시약(n-헥세인, 아이오딘, 황산 구리(Ⅱ))은 실험실에서만 쓸 수 있어 키트에 들어가지 않거나 다른 물질로 바뀔 수 있어요.</li>':''}
       <li>온라인 결과와 실제 결과가 어디서 같고 어디서 달랐는지 비교해 보고서 고찰에 적어 보세요.</li>
     </ol>
   </section>`:''}`;
@@ -874,21 +890,21 @@ function renderAnalysis(){
   };
   app.querySelectorAll('.chip[data-f^="c"]').forEach(b=>b.onclick=()=>{if(S.revealed)return;const su=b.dataset.f.slice(1);S.cls[su].c=b.dataset.v;renderAnalysis();});
   app.querySelectorAll('textarea[data-jw]').forEach(el=>el.oninput=()=>{S.cls[el.dataset.jw].why=el.value;});
-  app.querySelectorAll('select[data-rk]').forEach(el=>el.onchange=()=>{S.rank[Number(el.dataset.rk)]=el.value;});
+  app.querySelectorAll('select[data-rk]').forEach(el=>el.onchange=()=>{const i=el.dataset.rk;S.rank[Number(i)]=el.value;if(!sols.length){renderAnalysis();const s=app.querySelector(`select[data-rk="${i}"]`);s&&s.focus();}});
   $('#reveal').onclick=()=>{S.revealed=true;log('판정을 마치고 정답을 확인함');renderAnalysis();};
   if(S.revealed){
     const fill=()=>{
       const L=[
         '[극성과 용해성 탐구 기록 · 과학자의 서랍 온라인 실험실 CHM3-10]',
         `용매: ${d.solvents.map(s=>SOLV[s].name).join(', ')} (각 5 mL, ${volName(d.vol)})`,
-        `고체: ${d.solutes.map(s=>SOLUTE[s].name).join(', ')}`,
-        `넣는 양: ${massName(d.mass)}, 최대 ${CAP}회 / 섞기: ${mixName(d.mix)} ${d.shake}초 / 반복 ${d.trials}회`,
+        `고체: ${d.solutes.map(s=>SOLUTE[s].name).join(', ')||'(따로 녹여 보지 않음)'}`,
+        `${d.solutes.length?`넣는 양: ${massName(d.mass)}, 최대 ${CAP}회 / `:''}섞기: ${mixName(d.mix)} ${d.shake}초 / 반복 ${d.trials}회`,
         `가설: ${d.hyp||'(기록 없음)'}`,
         `설계 이유: ${d.why||'(기록 없음)'}`,
         '측정값:',...cs.map(c=>`  ${SOLUTE[c.su].short} → ${SOLV[c.sv].short}: ${c.recs.map(x=>x.cap?CAP+'+':x.n).join(', ')}회 · 추정 ${c.cap?'≥ ':''}${fx(c.s,2)} g/100 mL · ${c.color} · ${c.cls}`),
         ...r.records.filter(x=>x.kind!=='sol').map(x=>`${x.label}: ${x.shown}`),
         k.sOk?`계산: ${k.s} g/100 mL`:'',
-        '판정:',...sols.map(su=>`  ${SOLUTE[su].name}: ${TYPE_NAME[S.cls[su].c]} · 근거 ${S.cls[su].why||'(기록 없음)'} → 정답 ${TYPE_NAME[SOLUTE[su].type]}`),
+        sols.length?'판정:':'',...sols.map(su=>`  ${SOLUTE[su].name}: ${TYPE_NAME[S.cls[su].c]||'(판정 안 함)'} · 근거 ${S.cls[su].why||'(기록 없음)'} → 정답 ${TYPE_NAME[SOLUTE[su].type]}`),
         sv.length>1?`용매 극성 순서(내 판단): ${S.rank.slice(0,sv.length).map(x=>x?SOLV[x].short:'?').join(' > ')}`:'',
         '생각해 볼 질문:',...qs.map((x,i)=>`  ${i+1}. ${x}`),
         '실험 메모:',...S.log.filter(e=>e.kind==='memo').map(e=>`  [${e.t} ${e.where}] ${e.text}`),

@@ -218,7 +218,7 @@ const fx=(n,d=2)=>Number(n).toFixed(d);
 const sgn=(n,d)=>(n>=0?'+':'')+fx(n,d);
 const rnd=(v,step)=>Math.round(v/step)*step;
 const shuffle=a=>{const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;};
-const numIn=v=>parseFloat(String(v).replace(',','.').replace(/[^\d.\-eE+]/g,''));
+const numIn=v=>parseFloat(String(v).replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.').replace(/[^\d.\-eE+]/g,''));
 const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
 const sdev=a=>{if(a.length<2)return 0;const m=mean(a);return Math.sqrt(a.reduce((s,x)=>s+(x-m)**2,0)/(a.length-1));};
 const pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -287,7 +287,7 @@ const TOOLS=[
 ];
 const REAGENTS=[
  {id:'water',name:'증류수',spec:'씻기병 500 mL'},
- {id:'hcl',name:'묽은 염산',spec:'1 M · 100 mL',tag:'산 · 피부 주의'},
+ {id:'hcl',name:'묽은 염산',spec:'1 M · 100 mL',tag:'산 · 눈과 피부 주의'},
  {id:'etoh',name:'에탄올',spec:'95 % · 막대 기름기 닦기',tag:'인화성'}
 ];
 const DISTRACT=['burner','filter','phpaper','hcl'];
@@ -416,7 +416,7 @@ function checkPrep(){
  if(P('ruler')&&!P('vcal'))notes.push('자는 1 mm 눈금이에요. 지름 12 mm를 1 mm 눈금으로 읽으면 부피의 상대 오차가 얼마나 될지 계산해 두세요. 지름은 제곱으로 들어가요.');
  if(canArch()&&!P('dthermo'))notes.push('물속 무게로 부피를 구하면 물의 밀도가 필요해요. 온도계가 없으면 1.000 g/mL로 둘 수밖에 없어요.');
  if(P('cyl100')&&!P('cyl25')&&!P('cyl10'))notes.push('100 mL 실린더는 1 mL 눈금이에요. 막대 부피는 4 mL 안팎이에요.');
- if(P('hcl'))safe.push('묽은 염산은 금속 막대(특히 마그네슘·알루미늄·철)를 녹여 수소를 내고 표면을 상하게 해요. 이 실험에서는 쓰지 않아요. 손에 묻으면 바로 흐르는 물로 씻어요.');
+ if(P('hcl'))safe.push('묽은 염산은 금속 막대(특히 마그네슘·알루미늄·철)를 녹여 수소를 내고 표면을 상하게 해요. 수소는 불이 잘 붙어요. 이 실험에서는 쓰지 않아요. 손에 묻으면 바로 흐르는 물로 씻고, 눈에 들어가면 15분 이상 씻고 병원에 가요. 선생님께도 알려요.');
  if(P('etoh'))safe.push('에탄올은 인화성이에요. 막대를 닦은 뒤 완전히 마르고 나서 재요. 불 가까이 두지 않아요.');
  if(P('burner')&&P('etoh'))safe.push('알코올램프와 에탄올을 함께 올려 두었어요. 이 실험은 가열이 필요 없어요. 불은 켜지 않아요.');
  const dn=DISTRACT.filter(P).length;
@@ -434,7 +434,7 @@ function renderPrep(){
  <div class="items">${TOOL_ORDER.map(itemBtn).join('')}</div>
  <div class="shelf-title"><h3>시약장</h3><span class="fine mono">${REAGENTS.length}종</span></div>
  <div class="items">${REAG_ORDER.map(itemBtn).join('')}</div>
- ${c?`<ul class="notes">${c.blocks.map(b=>`<li class="block">${esc(b)}</li>`).join('')}${c.safe.map(b=>`<li class="safe">안전 · ${esc(b)}</li>`).join('')}${c.notes.map(n=>`<li class="note">${esc(n)}</li>`).join('')}${!c.blocks.length?'<li class="good">실험을 시작할 수 있어요. 노란 칸은 참고만 하세요.</li>':''}</ul>`:''}
+ ${c?`<ul class="notes">${c.blocks.map(b=>`<li class="block">${esc(b)}</li>`).join('')}${c.safe.map(b=>`<li class="safe">안전 · ${esc(b)}</li>`).join('')}${c.notes.map(n=>`<li class="note">${esc(n)}</li>`).join('')}${!c.blocks.length?'<li class="good">실험을 시작할 수 있어요. '+(c.safe.length?'‘안전’이라고 쓴 칸은 꼭 지키고, 나머지 노란 칸은 참고만 하세요.':'노란 칸은 참고만 하세요.')+'</li>':''}</ul>`:''}
  <div class="row end">
  <span class="fine">고른 준비물 <span class="mono">${S.picked.size}</span>개</span>
  <button class="btn ghost" id="check">준비물 점검</button>
@@ -602,6 +602,7 @@ function nbrSVG(s,cut,big,confirmed){
 function startRun(){
  const d=JSON.parse(JSON.stringify(S.design));
  const list=[];d.samples.forEach(id=>{for(let i=0;i<d.reps;i++)list.push(id);});
+ S.ans={};S.dec={};S.revealed=false; /* 새로 재면 앞 실험의 답과 정리는 비움 */
  S.run={design:d,phase:'build',build:{list:d.structs.slice(),idx:0,mode:'cell',big:false,cut:4,ok:{},ans:{},fb:{}},
  list,idx:0,trials:[],cur:null,stage:'mass'};
 }
@@ -763,6 +764,7 @@ function renderMeasure(){
  <div class="controls">
  ${ro.length?`<div class="readout">${ro.map(([k,v])=>`<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>`:''}
  ${evs.length?`<div class="status ev" role="status">${esc(evs.join('. '))}.</div>`:''}
+ ${t.ev.includes('crack')?'<ul class="notes"><li class="safe">안전 · 금이 간 실린더는 더 쓰지 않아요. 맨손으로 만지지 말고 선생님께 알려요. 다음 측정부터는 새 실린더를 써요.</li></ul>':''}
  ${st!=='done'?`<div class="status" role="status">${esc(label)}</div><div class="row"><button class="btn accent" id="act">${st==='mass'?'질량 읽기':st==='dims'?'재기':st==='v0'?'물 담고 읽기':st==='insert'?'막대 넣고 읽기':'담그고 읽기'}</button></div>`:
  `<div class="row"><button class="btn" id="keep">${t.out?'기록하고 다음으로':'기록하고 다음 측정으로'}</button><button class="btn ghost" id="redo">이 회차는 빼고 같은 막대로 다시</button></div>`}
  ${r.trials.filter(x=>!x.out).length>=1&&left>1&&st==='mass'?`<div class="row"><button class="btn ghost small" id="fast">남은 ${left}번을 같은 방법으로 이어서 하기</button></div>`:''}
@@ -830,11 +832,20 @@ function chartSVG(stats,built){
  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="구조별 예측 밀도와 잰 밀도의 비">${g}</svg>`;
 }
 const DEC={sc:'단순 입방',bcc:'체심 입방',fcc:'면심 입방',hcp:'육방 밀집',cp:'면심 입방이나 육방 밀집 (밀도로는 못 가름)',none:'쌓아 본 구조 중에는 맞는 것이 없음'};
-function verdict(ch,T,built){
+function verdict(ch,T,built,st,s){
+ /* 예측점이 불확도 띠 안에 있는지: 띠를 바르게 읽은 판단을 틀렸다고 하지 않게 함 */
+ const inB=k=>Math.abs(predRho(k,s.M,s.r)-st.rho)<=st.u+0.0005,off=!inB(T);
  const cpT=T==='fcc'||T==='hcp',other=T==='fcc'?'육방 밀집':'면심 입방';
+ if(ch!=='none'&&ch!==T&&!(cpT&&['cp','fcc','hcp'].includes(ch))&&inB(ch==='cp'?'fcc':ch))return ['half',off?`불확도 띠는 맞게 읽었어요. 그런데 실제는 ${ST[T].name}이에요. 잰 밀도가 한쪽으로 치우쳐 다른 구조의 예측과 겹쳤어요. 무엇이 밀도를 치우치게 했는지 찾아보세요.`:`이 예측도 불확도 띠 안에 있었어요. 그런데 실제는 ${ST[T].name}이에요. 두 예측이 모두 띠 안에 있어 이번 측정으로는 가를 수 없었어요.`];
  if(ch==='cp')return cpT?['ok','맞아요. 두 구조는 충전율이 74 %로 같아서 밀도로는 가를 수 없어요.']:['bad',`아니에요. 실제는 ${ST[T].name}이에요. 오차 막대와 예측점을 다시 보세요.`];
  if(ch===T)return cpT?['half',`구조는 맞았어요. 그런데 밀도만으로는 ${other}와 가를 수 없어요. 근거가 밀도였다면 운이 따른 셈이에요.`]:['ok','맞아요.'];
  if((ch==='fcc'||ch==='hcp')&&cpT)return ['half',`밀도로 보면 맞는 판단이었지만 실제는 ${ST[T].name}이에요. 두 구조는 충전율이 같아요.`];
+ const inn=built.filter(inB);
+ if(ch==='none'&&inn.length&&!inn.includes(T))return ['bad',`띠 안에 ${inn.map(k=>ST[k].name).join(', ')} 예측이 있었어요. 띠를 다시 읽어 보세요. ${built.includes(T)?`다만 실제 구조(${ST[T].name})의 예측은 띠 밖에 있었어요. 무엇이 밀도를 치우치게 했는지도 찾아보세요.`:`실제 구조(${ST[T].name})는 쌓아 보지 않았어요.${cpT&&inn.some(k=>k==='fcc'||k==='hcp')?` ${ST[T].name}은 ${other}과 충전율이 같아서 밀도로는 가를 수 없어요.`:''}`}`];
+ if(ch==='none'&&built.includes(T)&&off){
+  const gap=(predRho(T,s.M,s.r)/st.rho-1)*100;
+  return ['half',`띠는 맞게 읽었어요. 실제 구조(${ST[T].name})의 예측이 잰 밀도의 불확도 띠 밖에 있었어요. ${s.key==='Mg'&&gap>0&&gap<1.2?'마그네슘은 공을 쌓은 모형의 예측이 실제보다 0.5 % 정도 커서 정밀하게 잴수록 띠에서 벗어나요.':'측정이나 모형에서 무엇이 치우쳤는지 찾아보세요.'}`];
+ }
  if(ch==='none')return built.includes(T)?['bad',`실제 구조(${ST[T].name})를 쌓아 보았는데 그 예측과 맞았어요. 불확도 띠를 다시 보세요.`]:['ok',`맞아요. 실제 구조(${ST[T].name})는 쌓아 보지 않았어요.`];
  return ['bad',`아니에요. 실제는 ${ST[T].name}이에요.`];
 }
@@ -892,7 +903,7 @@ function renderAnalysis(){
  qs=questionsFor(stats,built);
  h+=`<section class="panel"><h3>정리</h3>
  <div class="tablewrap"><table><thead><tr><th>막대</th><th>금속</th><th>실제 구조</th><th>문헌 밀도</th><th>잰 밀도</th><th>차이</th><th>내 판단</th></tr></thead><tbody>
- ${S.samples.filter(s=>d.samples.includes(s.id)).map(s=>{const st=stats.find(x=>x.id===s.id),m=METALS[s.key],v=st.n?verdict(S.dec[s.id],m.s,built):null;return `<tr><td>${s.id}</td><td>${m.name}</td><td>${ST[m.s].name}</td><td class="mono">${fx(s.rho,3)}</td><td class="mono">${st.n?fx(st.rho,3):'—'}</td><td class="mono">${st.n?sgn((st.rho/s.rho-1)*100,2)+' %':''}</td><td>${v?`<span class="v-${v[0]}">${esc(DEC[S.dec[s.id]])}</span><span class="sub">${esc(v[1])}</span>`:'—'}</td></tr>`;}).join('')}
+ ${S.samples.filter(s=>d.samples.includes(s.id)).map(s=>{const st=stats.find(x=>x.id===s.id),m=METALS[s.key],v=st.n?verdict(S.dec[s.id],m.s,built,st,s):null;return `<tr><td>${s.id}</td><td>${m.name}</td><td>${ST[m.s].name}</td><td class="mono">${fx(s.rho,3)}</td><td class="mono">${st.n?fx(st.rho,3):'—'}</td><td class="mono">${st.n?sgn((st.rho/s.rho-1)*100,2)+' %':''}</td><td>${v?`<span class="v-${v[0]}">${esc(DEC[S.dec[s.id]])}</span><span class="sub">${esc(v[1])}</span>`:'—'}</td></tr>`;}).join('')}
  </tbody></table></div>
  <ul class="notes">
  <li>단순 입방(52 %) · 체심 입방(68 %) · 면심 입방과 육방 밀집(74 %). 원자 반지름이 같아도 쌓는 방식에 따라 같은 부피에 들어가는 원자 수가 달라져 밀도가 바뀌어요. 체심과 면심의 예측은 약 9 % 차이가 나요.</li>

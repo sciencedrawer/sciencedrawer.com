@@ -341,9 +341,9 @@ const ico=(k,cls='ico')=>`<svg class="${cls}" viewBox="0 0 48 48" aria-hidden="t
 
 /* ---------- 상태 ---------- */
 let S;
+const POOL=[{r:'scn',d:[3,6]},{r:'fe',d:[3,6]},{r:'ag',d:[2,4]},{r:'kcl',d:[6,12]},{r:'naoh',d:[1,2]},{r:'dw',d:[12,20]}];
 function pickTarget(){
- const pool=[{r:'scn',d:[3,6]},{r:'fe',d:[3,6]},{r:'ag',d:[2,4]},{r:'kcl',d:[6,12]},{r:'naoh',d:[1,2]},{r:'dw',d:[12,20]}];
- const t=pool[Math.floor(Math.random()*pool.length)];
+ const t=POOL[Math.floor(Math.random()*POOL.length)];
  return {r:t.r,k:Math.round(rand(t.d[0],t.d[1])),drops:null};
 }
 function fresh(){
@@ -366,13 +366,13 @@ function checkKit(){
  need(has('beaker'),'기본 용액을 섞을 비커가 없어요.');
  need(has('cyl'),'증류수 양을 잴 도구가 없어요.');
  need(has('drop')||has('mpip'),'시약을 조금씩 넣을 도구(스포이트나 메스피펫)가 없어요.');
- need(has('goggle'),'질산 은과 수산화 나트륨은 눈과 피부를 다치게 할 수 있어요. 보안경과 장갑부터 챙겨요.');
+ need(has('goggle'),'질산 철(Ⅲ) 용액에 든 1.0 M 질산, 질산 은, 수산화 나트륨은 눈과 피부를 다치게 할 수 있어요. 보안경과 장갑부터 챙겨요.');
  if(has('fe')&&has('scn')&&!adds().some(r=>r!=='dw'))n.push(['note','목표 색을 만들려면 기본 용액에 넣을 시약이 필요해요. 시약장을 다시 살펴보세요.']);
  if(!has('mpip')&&has('drop'))n.push(['','메스피펫이 없으면 기본 용액의 질산 철(Ⅲ)·KSCN 1.0 mL도 스포이트 20방울로 재요. 방울 크기만큼 오차가 생겨요.']);
  if(!has('paper'))n.push(['note','흰 종이를 받치지 않으면 실험대 색이 비쳐서 색 차이가 덜 보여요. 그대로 진행해도 돼요.']);
  if(!has('app'))n.push(['','색 측정 앱이 없으면 눈으로만 비교해요.']);
  if(!has('rod'))n.push(['','유리 막대가 없으면 반응판을 흔들어서만 섞을 수 있어요.']);
- if(has('lamp'))n.push(['note','이 실험은 가열하지 않아요. KSCN 용액을 가열하거나 강산과 섞으면 유독한 기체가 생길 수 있어요.']);
+ if(has('lamp'))n.push(['note','이 실험은 가열하지 않아요. KSCN 용액을 가열하거나 진한 산과 섞으면 독성 기체가 생길 수 있어요.']);
  if(has('filter'))n.push(['','침전이 생겨도 거르지 않고 그대로 비교해요. 침전의 색과 양도 관찰 결과예요.']);
  return {ok,n};
 }
@@ -437,13 +437,25 @@ function rStep2(){
  $('#next2').onclick=()=>{makeBase();go(2);};
 }
 function dropVol(){return S.design.tool==='mpip'?0.05*(1+gauss()*0.01):0.05*(1+gauss()*0.08);}
+/* 목표를 만든 양이 학생 홈에도 들어가야 한다(한 홈 최대 부피, 한 방울 오차 10 %까지) */
+function targetDrops(r,k,b){return r==='naoh'?Math.ceil(b.h*S.design.vwell/1000/(STOCK.naoh*0.05/1000))+k-1:k;}
+function fitTarget(b){
+ const T=S.target,D=S.design,max=Math.floor((CAP()-D.vwell)/0.055);
+ if(targetDrops(T.r,T.k,b)<=max)return;
+ const c=[];
+ POOL.forEach(p=>{for(let k=p.d[0];k<=p.d[1];k++){const n=targetDrops(p.r,k,b);if(n>max)continue;
+  const dE=dist(lab(colorOf(solve(totals(b,D.vwell,[{r:p.r,ml:0.05*n,drops:n}])),cfg()).lin),lab(colorOf(solve(totals(b,D.vwell,[])),cfg()).lin));
+  c.push({r:p.r,k,dE});}});
+ const seen=c.filter(x=>x.dE>=6),same=seen.filter(x=>x.r===T.r),from=same.length?same:seen.length?seen:c;
+ const p=from[Math.floor(Math.random()*from.length)];T.r=p.r;T.k=p.k;
+}
 function makeBase(){
  const D=S.design,acc=has('mpip')?0.005:0.03;
  const vFe=1*(1+gauss()*acc),vS=1*(1+gauss()*acc),vw=D.vw+gauss()*0.3;
  const b=baseConc(vFe,vS,vw);S.base={...b,vFe,vS,vw};
  S.wells=[];S.meas=[];S.final=null;S.reps=[];S.nextW=1;
- const T=S.target;
- if(T.r==='naoh'){const nH=b.h*D.vwell/1000;T.drops=Math.ceil(nH/(STOCK.naoh*0.05/1000))+T.k-1;}else T.drops=T.k;
+ S.guess={r:'',drops:''};S.guessDone=false;S.dir={};S.dirChecked={};S.qk=null;
+ fitTarget(b);const T=S.target;T.drops=targetDrops(T.r,T.k,b);
  S.wells.push({id:'T',kind:'T',adds:[{r:T.r,ml:0.05*T.drops,drops:T.drops}],m:1});
  if(D.ctrl)S.wells.push({id:'C',kind:'C',adds:[],m:1});
  newWell();
@@ -544,9 +556,10 @@ function rStep3(){
  const left=S.base.Vt-baseUsed();
  app.innerHTML=`<section class="safety" role="note"><b>안전</b><ul>
   <li>보안경과 장갑을 끼고 해요. 질산 은 용액이 피부에 묻으면 몇 시간 뒤 검게 변하고, 눈에 들어가면 다쳐요.</li>
-  <li>수산화 나트륨 용액은 피부를 상하게 해요. 질산 철(Ⅲ) 용액도 질산이 들어 있는 산성 용액이에요. 묻으면 바로 물로 충분히 씻어요.</li>
-  <li>KSCN 용액을 가열하거나 강한 산과 섞지 않아요. 유독한 기체가 생길 수 있어요.</li>
-  <li>은이 들어간 폐액은 따로 모으고, 나머지 폐액도 하수구에 버리지 않고 폐액통에 모아요.</li></ul></section>
+  <li>질산 철(Ⅲ) 용액에는 1.0 M 질산이 들어 있어 피부와 눈을 상하게 해요. 수산화 나트륨 용액도 눈과 피부를 자극해요.</li>
+  <li>용액이 묻으면 곧바로 선생님께 알리고, 묻은 옷과 장갑을 벗고 흐르는 물로 15분 이상 씻은 뒤 병원에 가요. 피부에서 중화하지 않아요. 눈에 들어가면 흐르는 물로 15분 이상 씻고 바로 병원에 가요.</li>
+  <li>KSCN 용액을 가열하거나 진한 산과 섞지 않아요. 독성 기체가 생길 수 있어요. 기본 용액에도 묽은 질산이 들어 있으니 정한 양만 쓰고, 환기가 잘되는 곳에서 해요.</li>
+  <li>은이 들어간 폐액은 따로 모으고, 나머지 폐액도 하수구에 버리지 않고 폐액통에 모아요. 폐액통에 산을 더 넣지 않아요.</li></ul></section>
  <section class="panel"><div class="trialhead"><h2>${w?esc(wellName(w)):''}</h2><span class="progress">기본 용액 남은 양 ${fx(left,1)} mL</span></div>
   <div class="compare">${compareSVG()}</div>
   ${w?`<p class="addlist"><b>넣은 것</b> ${esc(addSum(w.adds))} · 부피 ${fx(vol,2)} mL${w.m<0.85&&w.adds.length?' · <b>아직 덜 섞였어요</b>':''}</p>`:''}
@@ -695,7 +708,7 @@ function rStep4(){
   <li>기본 용액의 진하기를 바꾸면 같은 시약 같은 방울 수에도 색 변화가 다르게 보였어요. 색을 비교하는 실험에서 ‘알맞은 진하기’는 어떻게 정할 수 있을까요?</li>
   <li>“농도가 바뀌어도 K는 변하지 않는다”와 “KNO₃를 넣으면 K가 조금 작아진다”는 서로 모순일까요?</li></ol></section>
  <section class="panel"><h3>키트 실험으로 넘어갈 때</h3><ul class="notes">
-  <li class="note">키트 구성은 원장 검토 후 확정이에요. 질산 은·수산화 나트륨·질산 산성 철(Ⅲ) 용액이 들어가는 실험이라, 키트에 어떤 시약을 어떤 농도로 넣을지는 아직 정해지지 않았어요.</li>
+  <li class="note">질산 은·수산화 나트륨·질산 산성 철(Ⅲ) 용액을 쓰는 실험이에요. 실제로 할 때는 보안경과 장갑을 끼고 선생님과 함께 해요. 묻으면 바로 흐르는 물로 15분 이상 씻고 병원에 가요. KSCN 용액은 가열하거나 진한 산과 섞지 않아요.</li>
   <li>이 화면에서 정한 증류수 양, 홈마다 담을 양, 섞는 방법, 대조 홈을 그대로 실험 계획으로 옮겨요.</li>
   <li>흰 종이 위에서 목표 홈과 내 홈을 나란히 놓고, 같은 거리·같은 조명에서 비교해요. 휴대폰으로 찍는다면 한 장에 함께 찍어요.</li>
   <li>폐액은 은이 들어간 것과 아닌 것을 나눠 모아요.</li></ul></section>
@@ -706,7 +719,7 @@ function rStep4(){
   if(g==='qk')S.qk=+v;rStep4();nb();});
  const gR=$('#gR'),gD=$('#gD');
  gR.onchange=e=>{S.guess.r=e.target.value;S.guessDone=false;rStep4();};
- gD.oninput=e=>{S.guess.drops=e.target.value;S.guessDone=false;$('#gOk').disabled=!(S.guess.r&&S.guess.drops);};
+ gD.oninput=e=>{S.guess.drops=e.target.value;S.guessDone=false;const f=gD.closest('.field').querySelector('.feedback');if(f)f.remove();$('#gOk').disabled=!(S.guess.r&&S.guess.drops);};
  $('#gOk').onclick=()=>{S.guessDone=true;log(`목표 추리: ${ADD[S.guess.r].s} ${S.guess.drops}방울 → 실제 ${ADD[T.r].s} ${T.drops}방울`);rStep4();nb();};
  const dOk=$('#dOk');if(dOk)dOk.onclick=()=>{used.forEach(r=>S.dirChecked[r]=true);rStep4();};
 }

@@ -447,7 +447,7 @@ function renderPrep(app){
     <div class="shelf-title"><h2>시약장</h2><span class="fine">산, 알코올, 촉매, 중화·씻기 용액을 골라요.</span></div>
     <div class="items">${sec('r')}</div>
     <ul class="notes">
-      <li class="safe">진한 황산은 피부에 닿으면 심한 화상을 입혀요. 보안경과 장갑을 끼고 흄후드 안에서 다뤄요. 묻으면 바로 많은 물로 씻고 5~10 % 탄산수소 나트륨 용액으로 중화한 뒤 다시 물로 씻어요.</li>
+      <li class="safe">진한 황산은 피부에 닿으면 심한 화상을 입혀요. 보안경과 장갑을 끼고 흄후드 안에서 다뤄요. 피부에 묻으면 묻은 옷과 장갑을 바로 벗고 흐르는 물로 15분 이상 씻은 뒤 선생님께 알리고 병원에 가요. 피부에서 중화하지 않아요. 중화할 때 나는 열로 더 다칠 수 있어요. 눈에 들어가도 흐르는 물로 15분 이상 씻고 바로 병원에 가요.</li>
       <li class="safe">아세트산, 아이소아밀 알코올, 에탄올은 모두 불이 붙는 액체예요. 불꽃 가까이에서 다루지 않아요.</li>
     </ul>
   </section>
@@ -473,6 +473,9 @@ function prepMissing(){
   if(!has('iso')&&!has('eth'))m.push('알코올이 없어요.');
   if(!has('bath')&&!has('lamp'))m.push('가열할 방법이 없어요.');
   if(!has('bic')&&!has('naoh')&&!has('water'))m.push('반응 뒤 씻거나 중화할 용액이 없어요.');
+  if(!has('gog'))m.push('보안경·내산성 장갑이 없어요. 산과 알코올을 다루려면 꼭 골라야 해요.');
+  const strong=[['gaa','빙초산'],['h2so4','진한 황산'],['hcl','진한 염산']].filter(([k])=>has(k)).map(([,n])=>n);
+  if(strong.length&&!has('hood'))m.push(`흄후드가 없어요. 고른 ${strong.join(' · ')}은 코와 목을 상하게 하는 증기가 나오거나 튀면 크게 다쳐서 흄후드 안에서만 다뤄요. 기구 선반에서 흄후드를 골라요.`);
   return m;
 }
 function prepCheck(){
@@ -480,7 +483,6 @@ function prepCheck(){
   if(!has('h2so4')&&!has('hcl'))w.push('촉매를 고르지 않았어요. 그대로 해 볼 수도 있어요.');
   if(!has('funnel')&&!has('dropper'))w.push('두 층을 나눌 도구가 없어요. 나누지 않으면 무엇을 얼마나 얻었는지 잴 수 없어요.');
   if(!has('gtube')&&!has('cyl')&&!has('bal'))w.push('얻은 양을 잴 기구가 없어요. 냄새로만 비교하게 돼요.');
-  if(!has('gog'))w.push('보안경·장갑 없이는 진한 산을 다룰 수 없어요.');
   if(!has('pip'))w.push('눈금 피펫이 없으면 시약 양을 눈대중으로 덜게 돼요.');
   $('#prepCheck').innerHTML=`<h3>실험대 점검</h3><ul class="notes">${m.map(x=>`<li class="block">${x}</li>`).join('')}${w.map(x=>`<li class="note">${x}</li>`).join('')}${!m.length&&!w.length?'<li class="good">준비가 됐어요. 필요 없는 물품을 올렸다면 지금 내려도 돼요.</li>':''}</ul>`;
   $('#toDesign').disabled=m.length>0;
@@ -562,6 +564,9 @@ function renderDesign(app){
   $('#toRun').disabled=issues.length>0;
   $('#toRun').onclick=()=>{
     S.runs=[];S.keep=null;S.cur=null;
+    S.calc={};S.ans={};S.revealed=false;
+    if(S.concl.trim())log(`앞 실험의 결론: ${S.concl.trim()}`,'memo');
+    S.concl='';
     log(`설계: ${IV[d.iv].name}을(를) ${d.levels.map(v=>lvLabel(d.iv,v)).join(', ')}로 바꿈, 반복 ${d.reps}번`);
     go(2);
   };
@@ -624,6 +629,17 @@ function scaleSVG(v,res){
     <text x="146" y="${fx(yv+3,2)}" class="mono" font-size="10" fill="var(--muted)">액면</text>
   </svg>`;
 }
+const WASTE='다 쓴 용액은 개수대에 그냥 붓지 않고 선생님 안내에 따라 모아요. 아래층과 씻은 물은 중화해 pH 시험지로 확인한 뒤 수용액 폐액통에, 위층(에스터·알코올)은 불이 붙는 액체라 유기 폐액통에 따로 모아요.';
+function runSafety(c){
+  const s=[`보안경과 장갑을 끼고${has('hood')?' 흄후드 안에서':''} 시약을 덜고 섞어요.`],ct=c.cat&&c.vc>0?c.cat:null;
+  if(ct==='h2so4')s.push('진한 황산은 산과 알코올을 섞은 뒤 마지막에 조금씩 넣고 흔들어요. 넣을 때 열이 나요.');
+  if(ct==='hcl')s.push('진한 염산은 자극적인 염화 수소 기체가 나와요. 흄후드 안에서 병을 열고, 산과 알코올을 섞은 뒤 마지막에 조금씩 넣어요.');
+  s.push(`데운 시험관에 바로 물이나 용액을 넣지 않아요. ${has('ice')?'얼음물 비커에 담가':'실온까지'} 식힌 뒤 넣어요.${ct==='h2so4'?' 황산이 든 뜨거운 액체에 물이 닿으면 끓어 튈 수 있어요.':''}`);
+  if(c.workup==='naoh')s.push('수산화 나트륨으로 중화하면 열이 많이 나요. 조금씩 넣어요.');
+  if(c.workup==='gentle'||c.workup==='dump')s.push(`탄산수소 나트륨이 산과 만나면 이산화 탄소 기체가 생겨요. ${c.workup==='dump'?'한 번에 부으면 거품이 솟아 산이 튈 수 있으니 실제 실험에서는 조금씩 넣어요. ':''}${c.tool==='funnel'?'분별 깔때기를 흔들 때는 뒤집어 콕을 열고 기체를 자주 빼요.':'시험관 입구를 막지 않아요. 기체가 빠져나가게 열어 둔 채 살살 섞어요.'}`);
+  s.push('냄새는 코를 대지 말고 손으로 부채질해 살짝 맡아요.');
+  return s;
+}
 function renderRun(app){
   const d=S.design, q=queue();
   const doneN=S.runs.length, next=q[doneN];
@@ -632,7 +648,7 @@ function renderRun(app){
   app.innerHTML=`
   <section class="panel">
     <div class="shelf-title"><h2>실험</h2><span class="fine">${doneN}/${q.length} 시행</span></div>
-    ${has('hood')?'':'<ul class="notes"><li class="safe">흄후드를 고르지 않았어요. 진한 산과 알코올 증기가 실험실에 퍼지니 창을 열고 최소량으로 해요.</li></ul>'}
+    ${has('hood')?'':'<ul class="notes"><li class="safe">흄후드를 고르지 않았어요. 알코올 증기는 불이 붙기 쉬우니 환기를 하고 불꽃을 가까이 두지 않아요.</li></ul>'}
     <div class="bench">
       <div class="rig" id="rig">${rigSVG({phase:'heat',col:'무색',on:false,cover:d.cover,label:next?lvLabel(d.iv,next.c.lv)+' · '+next.rep+'회':'모두 끝남'})}</div>
       <div class="controls">
@@ -645,10 +661,10 @@ function renderRun(app){
   const box=$('#runBox');
   if(blockGear){box.innerHTML='<ul class="notes"><li class="block">보안경·내산성 장갑 없이는 진한 산을 덜 수 없어요. 준비물로 돌아가 보호구를 챙겨요.</li></ul>';return;}
   if(flame){box.innerHTML='<ul class="notes"><li class="block">알코올 램프로 직접 데우면 아이소아밀 알코올·에탄올 증기에 불이 붙을 수 있어요. 실험실에서는 이 방법을 쓰지 않아요. 설계로 돌아가 물중탕으로 바꿔요.</li></ul>';return;}
-  if(!next){box.innerHTML='<div class="status">모든 시행을 마쳤어요. 결과 분석으로 넘어가요.</div>';$('#toAna').onclick=()=>{log('실험을 마치고 분석을 시작함');go(3);};return;}
+  if(!next){box.innerHTML=`<div class="status">모든 시행을 마쳤어요. 결과 분석으로 넘어가요.</div><ul class="notes"><li class="safe">${WASTE}</li></ul>`;$('#toAna').onclick=()=>{log('실험을 마치고 분석을 시작함');go(3);};return;}
   if(S.cur&&S.cur.idx===doneN){showResult(S.cur);return;}
   box.innerHTML=`<div class="status">${esc(lvLabel(d.iv,next.c.lv))} 조건: 아세트산 ${next.c.va} mL, ${ALC[next.c.alc].name} ${next.c.vb} mL, ${next.c.cat&&next.c.vc>0?CAT[next.c.cat].name+' '+next.c.vc+' mL':'촉매 없음'}, ${next.c.temp} °C에서 ${next.c.time}분.</div>
-    <ul class="notes"><li class="safe">진한 황산은 산과 알코올을 섞은 뒤 마지막에 조금씩 넣고 흔들어요. 넣을 때 열이 나요.</li></ul>
+    <ul class="notes">${runSafety(next.c).map(x=>`<li class="safe">${x}</li>`).join('')}</ul>
     <button class="btn" id="go">섞고 물중탕에 넣기</button>`;
   $('#go').onclick=()=>{
     const r=simulate(next.c);
@@ -662,7 +678,7 @@ function showResult(cur){
   const d=S.design,r=cur.r,c=cur.c,box=$('#runBox');
   if(cur.phase==='heat'){$('#runBox').innerHTML='<div class="status">데우는 중이에요…</div>';return;}
   $('#rig').innerHTML=rigSVG({phase:'sep',top:r.Vorg,bottom:r.Vaq,emul:r.emul,label:r.Vorg<0.15?'층이 거의 없음':'두 층'});
-  const obs=[`가열 뒤 색: ${r.col}`,...r.notes, r.emul?'두 층 경계가 뿌옇게 흐려 잘 안 보여요.':''].filter(Boolean);
+  const obs=[`가열 뒤 색: ${r.col}`,`시험관을 ${has('ice')?'얼음물 비커에 담가':'실온에 두어'} 식혔어요.`,...r.notes, r.emul?'두 층 경계가 뿌옇게 흐려 잘 안 보여요.':''].filter(Boolean);
   if(has('ph'))obs.push(`씻은 뒤 pH 시험지: 약 ${fx(r.pH,0)}`);
   if(c.cat==='hcl'&&c.vc>0)obs.push('진한 염산을 넣자 자극적인 염화 수소 냄새가 났어요. 흄후드 안에서만 다뤄요.');
   if(has('thermo'))obs.push(`온도계로 잰 시험관 속 온도: ${fx(r.T,1)} °C`);
@@ -691,7 +707,7 @@ function showResult(cur){
       <div class="row"><input type="text" id="rd" inputmode="decimal" placeholder="예: 1.46" style="max-width:120px"> <span>mL</span><button class="btn" id="ok">기록하고 다음 시행</button></div><p class="fine" id="rdfb"></p></div>`;
     box.innerHTML=html;
     $('#ok').onclick=()=>{
-      const v=parseFloat(($('#rd').value||'').replace(',','.'));
+      const v=parseFloat(($('#rd').value||'').replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.'));
       if(!Number.isFinite(v)){$('#rdfb').textContent='읽은 값을 숫자로 적어요.';return;}
       if(Math.abs(v-shown)>res*0.8&&!cur.warned){cur.warned=true;$('#rdfb').textContent='눈금과 차이가 커 보여요. 한 번 더 확인하고, 그대로 기록하려면 다시 눌러요.';return;}
       commit(cur,v);
@@ -784,8 +800,10 @@ function renderAnalysis(app){
   <section class="panel">
     <h2>키트 실험으로 넘어갈 때</h2>
     <ul class="notes">
-      <li class="note">이 실험은 안전성 평가 2점이에요. 키트 구성은 원장 검토 후 확정해요.</li>
+      <li class="note">이 실험은 위험한 시약을 써서 실험실에서 선생님과 함께 해요.</li>
       <li class="note">진한 황산은 키트에 넣지 않는 실험실 전용 시약이에요. 화면의 촉매 조건은 실험실 실험 기준이에요.</li>
+      <li class="note">데운 시험관은 식힌 뒤에 물이나 용액을 조금씩 넣고, 탄산수소 나트륨을 넣은 분별 깔때기는 콕을 열어 기체를 자주 빼요.</li>
+      <li class="note">${WASTE}</li>
       <li>여기서 정한 조작 변인, 비교할 값, 처리 방법, 측정 방법을 실험 노트에 옮겨 적고, 실제로는 눈금 기구의 최소 눈금과 기구 벽에 남는 양까지 기록해요.</li>
     </ul>
   </section>
@@ -801,7 +819,7 @@ function renderAnalysis(app){
   ['#cna','#cnb','#cth'].forEach(s=>$(s).oninput=sv);
   app.querySelectorAll('[data-f="lim"] .chip').forEach(b=>b.onclick=()=>{S.calc.lim=b.dataset.v;app.querySelectorAll('[data-f="lim"] .chip').forEach(x=>x.setAttribute('aria-pressed',x===b));fill();});
   $('#chk').onclick=()=>{
-    const p=s=>parseFloat(String(s||'').replace(',','.'));
+    const p=s=>parseFloat(String(s||'').replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.'));
     const ok=(v,t)=>Number.isFinite(v)&&Math.abs(v-t)/t<0.03;
     const thv=d.meas==='bal'?t0.mass:t0.vol;
     const r=[ok(p(S.calc.na),t0.na),ok(p(S.calc.nb),t0.nb),S.calc.lim===t0.lim,ok(p(S.calc.th),thv)];

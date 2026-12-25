@@ -210,7 +210,7 @@ const fx=(n,d=2)=>Number(n).toFixed(d);
 const sgn=(n,d)=>(n>=0?'+':'')+fx(n,d);
 const rnd=(v,step)=>Math.round(v/step)*step;
 const shuffle=a=>{const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;};
-const numIn=v=>parseFloat(String(v).replace(',','.').replace(/[^\d.\-eE+]/g,''));
+const numIn=v=>parseFloat(String(v).replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.').replace(/[^\d.\-eE+]/g,''));
 const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 function fit(pts){const mx=mean(pts.map(p=>p.x)),my=mean(pts.map(p=>p.y));let sxy=0,sxx=0;pts.forEach(p=>{sxy+=(p.x-mx)*(p.y-my);sxx+=(p.x-mx)**2;});const m=sxx?sxy/sxx:0;return {m,b:my-m*mx};}
@@ -253,6 +253,7 @@ const TOOLS=[
  {id:'funnel',name:'깔때기와 거름종이',spec:'중력 거름'},
  {id:'oven',name:'건조기',spec:'105 °C'},
  {id:'goggle',name:'보안경과 장갑',spec:'착용 필수'},
+ {id:'holder',name:'시험관 집게와 내열 장갑',spec:'뜨거운 시험관 · 비커 옮기기'},
  {id:'sep',name:'분별 깔때기',spec:'250 mL'},
  {id:'lamp',name:'알코올램프',spec:'가열용'},
  {id:'mortar',name:'막자사발',spec:'가루 빻기'}
@@ -283,6 +284,7 @@ const ICONS={
  buch:`<path d="M10 6h28l-4 8H14zM24 14v8M14 44l4-20h12l4 20zM30 32h10"/>`,
  funnel:`<path d="M8 8h32L26 26v16h-4V26z"/><path class="f" d="M12 10h24L25 22h-2z"/>`,
  oven:`<rect x="6" y="8" width="36" height="32" rx="3"/><rect x="11" y="14" width="22" height="20" rx="1"/><circle cx="38" cy="18" r="1.5"/><circle cx="38" cy="26" r="1.5"/>`,
+ holder:`<path d="M8 40L30 14c3-4 8-4 10-1M8 34l22-16M30 14a5 5 0 1 0 8 6"/>`,
  goggle:`<path d="M6 20h36v10a4 4 0 0 1-4 4h-9l-5-5-5 5h-9a4 4 0 0 1-4-4z"/>`,
  sep:`<path d="M16 6h16M18 6l-4 18a10 10 0 0 0 20 0L30 6M24 34v10M20 38h8"/>`,
  lamp:`<path d="M14 26h20l-2 16H16zM22 26v-6h4v6M24 20c-3-3-2-7 0-10 2 3 3 7 0 10z"/>`,
@@ -387,7 +389,8 @@ function checkPrep(){
  if(!P('oven'))notes.push('건조기가 없으면 결정을 공기 중에서만 말릴 수 있어요.');
  if(P('kno3'))safe.push('질산 칼륨은 산화제예요. 종이·알코올 같은 탈 것과 불 가까이 두지 않아요.');
  if(P('lamp'))safe.push('질산 칼륨 옆에서 알코올램프 불꽃을 쓰지 않아요. 가열은 핫플레이트로 해요.');
- if(P('agno3'))safe.push('질산 은이 피부에 묻으면 검게 물들고 부식될 수 있어요. 장갑을 끼고 다뤄요.');
+ if(!P('holder'))safe.push('물중탕에서 꺼낸 시험관과 가열한 비커는 뜨거워요. 기구 선반에서 시험관 집게와 내열 장갑을 골라요.');
+ if(P('agno3'))safe.push('질산 은이 피부에 묻으면 검게 물들고 상할 수 있어요. 장갑을 끼고 다뤄요. 묻으면 묻은 장갑과 옷을 벗고 흐르는 물로 15분 이상 씻은 뒤 선생님께 알려요. 눈에 들어가면 바로 흐르는 물로 15분 이상 씻고 병원에 가요.');
  if(P('ether'))safe.push('다이에틸 에터는 아주 쉽게 불이 붙고 실험실 전용이에요(키트 미포함).');
  safe.push('혼합 가루를 끓는점 가까이 가열하면 용액이 갑자기 튈 수 있어요. 온도가 오르면 가열을 약하게 해요.');
  const dn=DISTRACT.filter(P).length;
@@ -404,7 +407,7 @@ function renderPrep(){
  <div class="items">${TOOL_ORDER.map(itemBtn).join('')}</div>
  <div class="shelf-title"><h3>시약장</h3><span class="fine mono">${REAGENTS.length}종</span></div>
  <div class="items">${REAG_ORDER.map(itemBtn).join('')}</div>
- ${c?`<ul class="notes">${c.blocks.map(b=>`<li class="block">${esc(b)}</li>`).join('')}${c.safe.map(b=>`<li class="safe">안전 · ${esc(b)}</li>`).join('')}${c.notes.map(n=>`<li class="note">${esc(n)}</li>`).join('')}${!c.blocks.length?'<li class="good">실험을 시작할 수 있어요. 노란 칸은 참고만 하세요.</li>':''}</ul>`:''}
+ ${c?`<ul class="notes">${c.blocks.map(b=>`<li class="block">${esc(b)}</li>`).join('')}${c.safe.map(b=>`<li class="safe">안전 · ${esc(b)}</li>`).join('')}${c.notes.map(n=>`<li class="note">${esc(n)}</li>`).join('')}${!c.blocks.length?'<li class="good">실험을 시작할 수 있어요. ‘안전’이라고 쓴 칸은 꼭 지키고, 나머지 노란 칸은 참고만 하세요.</li>':''}</ul>`:''}
  <div class="row end">
  <span class="fine">고른 준비물 <span class="mono">${S.picked.size}</span>개</span>
  <button class="btn ghost" id="check">준비물 점검</button>
@@ -491,7 +494,7 @@ function renderDesign(){
  <ul class="notes">${a.masses.length<3?'<li class="block">A에서 곡선을 그리려면 질산 칼륨 양을 3가지 이상 골라요.</li>':''}${n>10?`<li class="block">A 측정이 ${n}번이에요. 10번 이하로 줄여요.</li>`:''}${!b.stds.length?'':''}</ul>
  <div class="field"><h3>순도 확인 · 비교 표준 (질산 칼륨에 섞은 염화 나트륨 %)</h3>
  ${chips('stds',STDS,v=>b.stds.includes(v),v=>v+' %')}
- <p class="help">결정 1.00 g을 물에 녹여 질산 은을 넣으면 염화 이온만큼 뿌옇게 흐려져요. 같은 방법으로 만든 표준과 탁도를 견주어 순도 범위를 정해요. 표준을 몇 개, 어느 범위로 만들어야 판단할 수 있을까요?</p>
+ <p class="help">결정 1.00 g을 물에 녹여 100 mL로 만들고 10 mL만 덜어 질산 은을 넣으면 염화 이온만큼 뿌옇게 흐려져요. 질산 은이 모자라면 진한 표준끼리 똑같이 흐려지니, 10 % 표준의 염화 이온이 모두 앙금이 될 만큼 넉넉히 넣어요. 같은 방법으로 만든 표준과 탁도를 견주어 순도 범위를 정해요. 표준을 몇 개, 어느 범위로 만들어야 판단할 수 있을까요?</p>
  ${b.stds.length<2?'<ul class="notes"><li class="block">비교 표준을 2개 이상 골라요.</li></ul>':''}</div>
  <div class="row end">
  <span class="fine">A 측정 ${n}번 + B 처리 1번</span>
@@ -518,6 +521,7 @@ function renderDesign(){
 function startA(){
  const a=JSON.parse(JSON.stringify(S.design.A)),list=[];
  a.masses.forEach(m=>{for(let i=0;i<a.reps;i++)list.push({m});});
+ S.ans={};S.revealed=false; /* 새로 재면 앞 실험의 답과 정리는 비움 */
  S.A={design:a,list,idx:0,trials:[],stage:'ready',cur:null,done:false};S.B=null;S.Bdraft=null;
 }
 function newATrial(){
@@ -574,7 +578,7 @@ function renderRun(){
  app.innerHTML=`
  <section class="panel">
  <div class="shelf-title"><div><span class="eyebrow">3단계 · A</span><h2>결정이 처음 보이는 온도 재기</h2></div><span class="fine">${A.design.stir?'저으며':'젓지 않고'} · ${A.design.cool==='air'?'공기 중':'얼음물'} · ${THERM[A.design.therm].name}</span></div>
- <ul class="notes"><li class="safe">안전 · 보안경을 써요. 물중탕은 뜨거우니 시험관 집게로 옮겨요.</li><li class="safe">안전 · 질산 칼륨 근처에 불꽃을 두지 않아요.</li></ul>
+ <ul class="notes"><li class="safe">안전 · 보안경을 써요. 물중탕은 뜨거우니 시험관은 시험관 집게로 옮겨요. 데면 바로 흐르는 시원한 물로 20분 동안 식히고 선생님께 알려요.</li><li class="safe">안전 · 질산 칼륨 근처에 불꽃을 두지 않아요.</li></ul>
  <div class="bench"><div class="rig" id="rig">${tubeRig()}</div>
  <div class="controls">${main}<ul class="queue" aria-label="측정 순서">${queue}</ul></div></div>
  </section>
@@ -679,7 +683,7 @@ function renderRunB(){
  else if(st==='cooled')main=`<div class="status" role="status">${fx(B.Tread,1)} °C까지 식혔어요. 비커 바닥에 결정이 쌓였어요. ${FILT[d.filter].name}로 거르고 ${WASH[d.wash].name==='씻지 않음'?'씻지 않아요':WASH[d.wash].name+' 씻어요'}.</div><div class="row"><button class="btn" id="b4">거르고 씻기</button></div>`;
  else if(st==='filtered')main=d.re&&B.phase===1?`<div class="status" role="status">1차 결정을 얻었어요. 설계대로 물 ${d.w2} mL에 넣고 80 °C로 가열해 다시 녹인 뒤 같은 방법으로 식히고 걸러요.</div><div class="row"><button class="btn accent" id="b5">재결정하기</button></div>`:`<div class="status" role="status">결정을 시계 접시에 옮겼어요. ${d.dry==='oven'?'건조기 105 °C에서 30분':'공기 중에서 10분'} 말려요.</div><div class="row"><button class="btn" id="b6">말리기</button></div>`;
  else if(st==='dried')main=`<div class="status" role="status">다 말렸어요. 저울로 질량을 재요.</div><div class="row"><button class="btn" id="b7">질량 재기</button></div>`;
- else if(st==='weighed')main=`<div class="status" role="status">얻은 결정 ${fx(B.Pread,2)} g. 이제 결정 1.00 g과 비교 표준을 각각 물 50 mL에 녹이고 질산 은 용액을 5방울씩 넣어요.</div><div class="row"><button class="btn" id="b8">탁도 비교하기</button></div>`;
+ else if(st==='weighed')main=`<div class="status" role="status">얻은 결정 ${fx(B.Pread,2)} g. 이제 결정 1.00 g과 비교 표준 1.00 g을 각각 물에 녹여 100 mL로 만들어요. 여기서 10 mL씩 시험관에 덜고, 시험관마다 0.1 M 질산 은 용액을 2 mL씩 넣어 섞어요.</div><div class="row"><button class="btn" id="b8">탁도 비교하기</button></div>`;
  else if(st==='purity'||st==='done'){
  const stds=d.stds,me=B.res.pN;
  main=`<div class="status" role="status">검은 바탕 앞에 세워 놓고 견주어 보세요. 내 결정의 흐림은 어느 표준 사이일까요?</div>
@@ -691,7 +695,7 @@ function renderRunB(){
  app.innerHTML=`
  <section class="panel">
  <div class="shelf-title"><div><span class="eyebrow">3단계 · B</span><h2>혼합 가루에서 질산 칼륨 건지기</h2></div><span class="fine">물 ${d.water} mL · ${d.Td}→${d.Tc} °C · ${FILT[d.filter].name}</span></div>
- <ul class="notes"><li class="safe">안전 · 끓는점 가까이 가열하면 용액이 퍽 튈 수 있어요. 온도가 오르면 가열을 약하게 해요.</li><li class="safe">안전 · 질산 은은 장갑을 끼고 다루고, 남은 용액은 정해진 폐액통에 모아요.</li></ul>
+ <ul class="notes"><li class="safe">안전 · 끓는점 가까이 가열하면 용액이 퍽 튈 수 있어요. 보안경을 쓰고, 온도가 오르면 가열을 약하게 해요. 뜨거운 비커는 내열 장갑을 끼고 옮겨요. 데면 바로 흐르는 시원한 물로 20분 동안 식히고 선생님께 알려요.</li>${d.filter==='buch'&&st==='cooled'?'<li class="safe">안전 · 감압하기 전에 거름 플라스크에 금이나 흠집이 없는지 살펴봐요.</li>':''}${['cooled','filtered'].includes(st)?'<li class="safe">안전 · 질산 칼륨이 밴 거름종이는 마르면 아주 잘 타요. 불과 핫플레이트에서 멀리 두고, 물에 적셔 선생님이 알려 준 곳에 버려요.</li>':''}<li class="safe">안전 · 질산 은은 보안경과 장갑을 쓰고 다뤄요. 피부에 묻으면 흐르는 물로 15분 이상 씻고 선생님께 알려요. 눈에 들어가면 바로 흐르는 물로 15분 이상 씻고 병원에 가요. 남은 용액과 앙금은 싱크대에 버리지 않고 중금속 폐액통에 모아요.</li></ul>
  <div class="bench"><div class="rig" id="rig">${rigB()}</div><div class="controls">${ro}${main}</div></div>
  </section>`;
  const on=(id,fn)=>{const el=$('#'+id);if(el)el.onclick=fn;};
@@ -718,7 +722,9 @@ function renderRunB(){
  B.res={K,N,wet:wetW,P:Pm,pN:N/Pm*100,pK:K/Pm*100};B.stage='dried';addRec('말리기',d.dry==='oven'?'건조기 105 °C 30분':'공기 중 10분');log('B · 결정 말림');renderRunB();renderNotebook();});
  on('b7',()=>{B.Pread=rnd(B.res.P+gauss()*0.004,bl);B.stage='weighed';addRec('질량',`${fx(B.Pread,2)} g`);log(`B · 얻은 결정 ${fx(B.Pread,2)} g`);renderRunB();renderNotebook();});
  on('b8',()=>{B.stage='purity';log('B · 질산 은으로 탁도 비교');renderRunB();renderNotebook();});
- app.querySelectorAll('.chip[data-f="pb"]').forEach(x=>x.onclick=()=>{B.bracket=x.dataset.v;renderRunB();});
+ app.querySelectorAll('.chip[data-f="pb"]').forEach(x=>x.onclick=()=>{
+ if(B.bracket!==x.dataset.v){['k','kOk','yFb'].forEach(k=>delete S.ans[k]);S.revealed=false;} /* 순도 범위가 바뀌면 그 범위로 구한 답을 비움 */
+ B.bracket=x.dataset.v;renderRunB();});
  on('toA',()=>{addRec('순도',bracketName(B.bracket));log(`순도 판단 · 염화 나트륨 ${bracketName(B.bracket)}`);log('실험 완료');go(3);});
 }
 function bracketOpts(){const s=S.B.design.stds,o=['lt'];for(let i=0;i<s.length-1;i++)o.push('b'+i);o.push('gt');return o;}
@@ -785,7 +791,7 @@ function renderAnalysis(){
  else{
  h+=`<div class="field"><h3>① ${p0.t.no}번 관 바꾸기</h3>
  <div class="eq">질산 칼륨 ${fx(p0.t.m,2)} g · 물 ${fx(p0.t.w,2)} g · 결정 온도 ${p0.T} °C</div>
- ${fieldIn('sin','용해도 s (g / 100 g 물)',Ans.s,Ans.sOk)}${fieldIn('xin','1/T (× 10⁻³ K⁻¹)',Ans.x,Ans.xOk)}
+ ${fieldIn('sin','용해도 s (g / 100 g 물)',Ans.s,Ans.sOk)}${fieldIn('xin','1/T (× 10⁻³ K⁻¹, 소수 셋째 자리까지)',Ans.x,Ans.xOk)}
  <div class="row"><button class="btn ghost" id="chkS">확인</button></div>${Ans.sFb?`<p class="fb">${esc(Ans.sFb)}</p>`:''}</div>`;
  if(Ans.sOk&&Ans.xOk){
  const curveTrue=x=>Math.log(sK(1/(x/1000)-273.15));
@@ -875,7 +881,7 @@ function renderAnalysis(){
  ['sin','xin','cin','pin','yin','kin'].forEach(id=>{const el=$('#'+id);if(el)el.oninput=keep;});
  const on=(id,fn)=>{const el=$('#'+id);if(el)el.onclick=fn;};
  on('chkS',()=>{keep();const s=numIn(Ans.s),x=numIn(Ans.x),ts=p0.s,tx=1000/(p0.T+273.15);
- Ans.sOk=isFinite(s)&&Math.abs(s-ts)<=ts*0.006;Ans.xOk=isFinite(x)&&Math.abs(x-tx)<=0.003;
+ Ans.sOk=isFinite(s)&&Math.abs(s-ts)<=ts*0.006;Ans.xOk=isFinite(x)&&Math.abs(x-tx)<=0.0051;
  Ans.sFb=Ans.sOk&&Ans.xOk?`맞아요. s = ${fx(ts,1)} g / 100 g 물, 1/T = ${fx(tx,4)} × 10⁻³ K⁻¹. 나머지 점도 같은 방법으로 그래프에 올렸어요.`:(!Ans.sOk?'용해도는 (질산 칼륨 g ÷ 물 g) × 100이에요. 물을 10 g이 아니라 잰 값으로 나눠 보세요.':'온도를 켈빈으로 바꾼 뒤 역수를 구하고, 1000을 곱해 × 10⁻³ 단위로 적어요.');
  log('A 점 변환 확인');renderAnalysis();});
  on('chkC',()=>{keep();const x=numIn(Ans.c),t=sFit(fitA,d.Tc);Ans.cOk=isFinite(x)&&Math.abs(x-t)<=t*0.03;

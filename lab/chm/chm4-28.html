@@ -219,7 +219,8 @@ const sdev=a=>{if(a.length<2)return 0;const m=mean(a);return Math.sqrt(a.reduce(
 const SUP='⁰¹²³⁴⁵⁶⁷⁸⁹';
 const sup=n=>String(n).split('').map(c=>c==='-'?'⁻':SUP['0123456789'.indexOf(c)]).join('');
 const sci=(x,d)=>{if(!isFinite(x))return '—';if(x===0)return '0';const e=Math.floor(Math.log10(Math.abs(x)));return `${(x/10**e).toFixed(d==null?2:d)}×10${sup(e)}`;};
-const num=raw=>{const s=String(raw||'').replace(/\s/g,'').replace(/[×x]10\^?([−-]?\d+)/i,'e$1').replace('−','-').replace(',','.');return parseFloat(s);};
+/* 2.02×10⁻⁵ · 2.02×10^-5 · 2.02e-5 를 모두 읽어요 */
+const num=raw=>{const s=String(raw||'').replace(/\s/g,'').replace(/[⁺⁻⁰¹²³⁴-⁹]+/g,t=>'^'+[...t].map(c=>'0123456789+-'['⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻'.indexOf(c)]).join('')).replace(/[−–]/g,'-').replace(/[×x*·]10\^*\(?([+-]?\d+)\)?/i,'e$1').replace(/^10\^+\(?([+-]?\d+)\)?/,'1e$1').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.');return parseFloat(s);};
 
 /* ── 물질 값과 모형 ──
    반응: Fe³⁺(aq) + SCN⁻(aq) ⇌ FeSCN²⁺(aq), K = [FeSCN²⁺]/([Fe³⁺][SCN⁻])
@@ -264,6 +265,8 @@ const I={
  beaker:'<svg class="ico" viewBox="0 0 48 48"><path d="M10 8h28M12 8v32a3 3 0 0 0 3 3h18a3 3 0 0 0 3-3V8"/><path class="f" d="M12.8 22h22.4v18a2 2 0 0 1-2 2H14.8a2 2 0 0 1-2-2z"/></svg>',
  hot:'<svg class="ico" viewBox="0 0 48 48"><rect x="6" y="26" width="36" height="14" rx="2"/><path d="M10 22h28" stroke-width="2.2"/><circle class="p" cx="14" cy="33" r="2.2"/></svg>',
  therm:'<svg class="ico" viewBox="0 0 48 48"><path d="M22 4a2 2 0 0 1 4 0v32a5 5 0 1 1-4 0z"/><circle class="p" cx="24" cy="40" r="3"/><path d="M26 10h3M26 16h3M26 22h3M26 28h3" stroke-width="1"/></svg>',
+ gog:'<svg class="ico" viewBox="0 0 48 48"><path d="M7 18h34v9a6 6 0 0 1-6 6h-5a5 5 0 0 1-4.5-3L24 27.5 22.500 30a5 5 0 0 1-4.500 3h-5a6 6 0 0 1-6-6z"/><path d="M7 21H3M41 21h4" stroke-width="1.4"/></svg>',
+ glove:'<svg class="ico" viewBox="0 0 48 48"><path d="M16 43V28l-5-6a2.500 2.500 0 0 1 4-3l3 3V9a2.200 2.200 0 0 1 4.400 0v9V6.500a2.200 2.200 0 0 1 4.400 0V18V8a2.200 2.200 0 0 1 4.400 0v11v-7a2.200 2.200 0 0 1 4.300 0V30l-3 6v7z"/><path d="M15 38h18" stroke-width="1.2"/></svg>',
  ph:'<svg class="ico" viewBox="0 0 48 48"><rect x="16" y="5" width="16" height="38" rx="1"/><path class="p" d="M16 30h16v13H16z"/></svg>',
  bottle:(c,t)=>`<svg class="ico" viewBox="0 0 48 48"><path d="M19 4h10v6l4 6v26a2 2 0 0 1-2 2H17a2 2 0 0 1-2-2V16l4-6z"/><path style="fill:${c};stroke:none" d="M16 30h16v12H16z"/><rect class="lab" x="16.5" y="17" width="15" height="10"/><text class="lt" x="24" y="24" text-anchor="middle">${t}</text></svg>`
 };
@@ -280,6 +283,8 @@ const ITEMS=[
  {id:'hot',cat:'t',name:'가열판',sub:'용액을 데워요',ico:I.hot},
  {id:'therm',cat:'t',name:'알코올 온도계',sub:'실험실 온도 확인',ico:I.therm},
  {id:'ph',cat:'t',name:'pH 시험지',sub:'산성도 확인',ico:I.ph},
+ {id:'gog',cat:'t',name:'보안경',sub:'시작부터 끝까지 써요',ico:I.gog},
+ {id:'glove',cat:'t',name:'실험용 장갑',sub:'산과 싸이오사이안산염이 묻지 않게',ico:I.glove},
  {id:'fehi',cat:'c',name:'0.20 M 질산 철(Ⅲ)',sub:'0.5 M 질산에 녹임 · 연한 노란색',ico:I.bottle('#F3E3A6','Fe 0.2')},
  {id:'felo',cat:'c',name:'2.0×10⁻³ M 질산 철(Ⅲ)',sub:'0.5 M 질산에 녹임 · 거의 무색',ico:I.bottle('#F8F3DC','Fe 2mM')},
  {id:'scn',cat:'c',name:'2.0×10⁻³ M 싸이오사이안산 칼륨',sub:'KSCN · 0.5 M 질산에 녹임 · 무색',ico:I.bottle('var(--tint)','SCN')},
@@ -321,7 +326,9 @@ function prepCheck(){
  if((has('spec')||has('col'))&&!has('cuv'))n.push(['note','광도계나 비색계는 큐벳이 있어야 쓸 수 있어요.']);
  if(!has('fehi'))n.push(['note','0.20 M 질산 철(Ⅲ)이 없으면 표준 용액도 묽은 철 용액으로 만들어야 해요. 그래도 괜찮을지 결과에서 확인해 봐요.']);
  if(has('eyeset')&&!has('drop'))n.push(['note','눈으로 비교할 때는 표준 용액을 스포이트로 조금씩 덜어 내며 높이를 맞춰요. 이번 화면에서는 슬라이더로 대신해요.']);
- if(has('hot'))n.push(['block','가열판은 쓰지 않아요. 싸이오사이안산염이 든 산성 용액을 가열하면 유독한 기체가 생길 수 있어요. 선반에 돌려놓아요.']);
+ if(has('hot'))B('안전 · 가열판은 쓰지 않아요. 싸이오사이안산염이 든 산성 용액을 가열하면 독한 기체가 생길 수 있어요. 가열판을 한 번 더 눌러 선반에 돌려놓으면 넘어갈 수 있어요.');
+ const ppe=[has('gog')?'':'보안경',has('glove')?'':'실험용 장갑'].filter(Boolean);
+ if(ppe.length)n.push(['note',`안전 · ${ppe.join('과 ')}도 골라요. 0.5 M 질산은 눈과 피부를 자극하고, 싸이오사이안산 칼륨은 피부에 닿거나 삼키면 해로워요.`]);
  if(has('fecl3'))n.push(['note','염화 철(Ⅲ)을 쓰면 Cl⁻도 Fe³⁺와 결합해 다른 평형이 섞여요. 이 실험의 철 공급원은 질산 철(Ⅲ)이에요. 기록지에 이유를 적어 두면 좋아요.']);
  if(has('therm'))n.push(['note','평형 상수는 온도에 따라 달라져요. 이번 화면은 25 °C로 고정되어 있지만, 키트 실험에서는 실험실 온도를 기록해 둬요.']);
  if(has('ph'))n.push(['note','모든 원액이 0.5 M 질산으로 만들어져 있어서 pH 시험지로 얻을 정보는 거의 없어요.']);
@@ -341,7 +348,7 @@ function viewPrep(){
   <p>기구 선반과 시약장에서 실험대에 올릴 것을 골라요. 필요 없는 물품도 섞여 있어요. 무엇으로 색을 잴지, 무엇으로 부피를 덜지에 따라 다음 단계의 선택지가 달라져요.</p>
   ${shelf('t','기구 선반','눌러 올리고, 다시 눌러 내려요')}
   ${shelf('c','시약장','원액은 모두 0.5 M 질산으로 만들어 두었어요')}
-  <p class="safety">싸이오사이안산 칼륨은 독성이 있고, 질산 철(Ⅲ)과 질산은 피부와 눈을 자극해요. 보안경과 장갑을 끼고, 용액을 가열하지 않아요. 쓴 용액은 개수대에 버리지 않고 정해진 폐액통에 모아요.</p>
+  <p class="safety">싸이오사이안산 칼륨은 피부에 닿거나 들이마시거나 삼키면 해롭고, 질산 철(Ⅲ)과 질산은 피부와 눈을 자극해요. 보안경과 장갑을 끼고, 용액을 가열하거나 진한 산과 섞지 않아요. 쓴 용액은 개수대에 버리지 않고 정해진 폐액통에 모아요.</p>
   <ul class="notes">${c.n.map(([k,t])=>`<li class="${k}">${esc(t)}</li>`).join('')||'<li>무엇을 올릴지 골라 보세요.</li>'}</ul>
   <div class="row end"><button class="btn accent" id="toDesign" ${c.ok?'':'disabled'}>실험 설계로</button></div></section>`;
 }
@@ -412,7 +419,7 @@ function bindDesign(){
   S.sol=[];
   stdVols().forEach((v,i)=>S.sol.push({id:'s'+i,kind:'std',v,label:`표준 ${stdVols().length>1?i+1:''}`.trim(),nomC:STK.scn*v/10,feNom:STDFE[d.stdFe].fe(v),m:mix(stdRecipe(v))}));
   d.tubes.forEach((t,i)=>S.sol.push({id:'t'+i,kind:'tube',label:`${i+1}번 관`,fe:t.fe,scn:t.scn,a0:STK.felo*t.fe/10,b0:STK.scn*t.scn/10,m:mix({felo:t.fe,scn:t.scn,dil:10-t.fe-t.scn})}));
-  S.rd={};S.eye={};S.scan=false;S.eyeDepth=null;S.a={kcor:null,iters:[]};
+  S.rd={};S.eye={};S.scan=false;S.eyeDepth=null;{const o=S.a;S.a={kcor:null,iters:[],old:{}};['q1','q2','q3','q4','q5'].forEach(k=>{if((o[k]||'').trim()){S.a[k]=o[k];S.a.old[k]=true;}});} // 질문에 쓴 글은 남김
   const where=d.meth==='spec'?` · ${d.lam} nm`:d.meth==='col'?` · ${LED[d.led].name}`:'';
   log(`설계 확정 · ${METH[d.meth].name}${where} · 표준 ${STDFE[d.stdFe].name} ×${stdVols().length} · 시료 ${d.tubes.length}관(${d.tubes.map(t=>t.fe+'/'+t.scn).join(', ')} mL) · ${DIL[d.dil]} · ${VT[d.vtool].name} · ${d.reps}번`);
   go(2);};
@@ -459,7 +466,7 @@ function viewRun(){
   return `<tr><td class="l">${s.label}</td><td class="mono">${r.map(x=>fx(x,3)).join(' · ')}</td><td>${r.length<d.reps?`<button class="btn sm" data-read="${s.id}">측정</button>`:'✓'}</td></tr>`;}).join('');
  const head=eye?'<tr><th class="l">용액</th><th>시료 깊이 (cm)</th><th class="l">표준 높이 / 시료 높이 (cm)</th><th></th></tr>':'<tr><th class="l">용액</th><th>흡광도 A</th><th></th></tr>';
  return `<section class="panel"><div class="row" style="justify-content:space-between"><h2>실험</h2><span class="fine">${S.sol.filter(doneSol).length}/${S.sol.length} 완료</span></div>
- <p class="safety">보안경과 장갑을 껴요. 피펫은 반드시 필러로 빨아올리고, 용액이 손에 묻으면 바로 물로 씻어요. 용액을 가열하지 않아요.</p>
+ <p class="safety">보안경과 장갑을 껴요. 피펫은 반드시 필러로 빨아올려요. 용액이 피부에 묻으면 바로 흐르는 물로 충분히 씻고 선생님께 알려요. 눈에 들어가면 흐르는 물로 15분 이상 씻고 바로 병원에 가요. 용액을 가열하지 않아요. 쓴 용액은 폐액통에 모으고, 끝나면 손을 씻어요.</p>
  <h3>만든 용액</h3><div class="swatches">${sw}</div><p class="fine">옆에서 본 색이에요. 같은 시약을 넣어도 비율에 따라 붉은 정도가 달라요.</p>
  ${body}
  <div class="tablewrap"><table>${head}${rows}</table></div>
@@ -492,7 +499,7 @@ function analyze(kc){
   let cx;
   if(d.meth==='eye'){const st=stdEye();cx=st.nomC*fOf(st,kc)*mean(S.eye[t.id].map(r=>r.ls/r.lx));}
   else cx=(mean(S.rd[t.id])-cal.b)/cal.a;
-  const fe=t.a0-cx,sc=t.b0-cx,ok=cx>0&&fe>0&&sc>0;
+  const fe=t.a0-cx,sc=t.b0-cx,ok=cx>0&&fe>1e-9&&sc>1e-9&&(!cal||cal.a>0);
   return {t,A:d.meth==='eye'?null:mean(S.rd[t.id]),cx,fe,sc,K:ok?cx/(fe*sc):NaN,ok};
  });
  const Ks=rows.filter(r=>r.ok).map(r=>r.K);
@@ -515,21 +522,34 @@ function linSVG(R){
  g+=ok.map(r=>`<circle cx="${X(r.lx)}" cy="${Y(r.ly)}" r="4" fill="var(--s2)"/><text x="${X(r.lx)+6}" y="${Y(r.ly)-6}" font-size="10" fill="var(--muted)">${r.t.label}</text>`).join('');
  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${yn} 대 ${xn} 그래프"><line x1="${L}" y1="${H-B}" x2="${W-Rm}" y2="${H-B}" stroke="var(--ink)"/><line x1="${L}" y1="${T}" x2="${L}" y2="${H-B}" stroke="var(--ink)"/>${g}<text x="${(L+W)/2}" y="${H-6}" font-size="11" text-anchor="middle" fill="var(--ink)">평형의 ${xn} (×10⁻⁴ M)</text><text x="13" y="${(T+H-B)/2}" font-size="11" text-anchor="middle" fill="var(--ink)" transform="rotate(-90 13 ${(T+H-B)/2})">${yn}</text></svg>`;
 }
+/* 직접 계산할 관: 속의 값으로도 보이는 값으로도 K를 구할 수 있는 첫 관. 없으면 계산 문제를 건너뛰고 아래를 열어요 */
+const seenC=(R,r)=>S.d.meth==='eye'?stdEye().nomC*+fx(mean(S.eye[r.t.id].map(q=>q.ls/q.lx)),3):(+fx(r.A,3)-+fx(R.cal.b,4))/+fx(R.cal.a,0); // 화면에 보이는 값으로 구한 [FeSCN²⁺]
+const seenOk=(R,r)=>{const c=seenC(R,r);return isFinite(c)&&[c,+c.toPrecision(2)].every(v=>v>0&&v<Math.min(r.t.a0,r.t.b0)*0.999);};
+const anaTube=R=>R.rows.find(r=>r.ok&&seenOk(R,r))||null;
+const anaOpen=t1=>!t1||!!S.a.open;
+function anaWhy(R,t1){
+ if(t1===R.rows[0])return '';
+ const d=S.d,weak=d.meth!=='eye'&&epsUsed()<EPS*0.25,low=R.cal&&!(R.cal.a>0);
+ const why=low?'표준 용액의 흡광도가 0 이하로 나와 기준을 잡을 수 없어요.':'[FeSCN²⁺]가 0 이하로 나오거나 처음 농도와 거의 같거나 더 크게 나오면 K를 구할 수 없어요.';
+ const tip=weak?` 지금 고른 빛은 FeSCN²⁺가 거의 흡수하지 않아 흡광도가 너무 작아요. 설계로 돌아가 ${d.meth==='spec'?'파장을':'빛의 색을'} 바꿔 보세요.`:'';
+ return `<p class="safety">${t1?`${R.rows.slice(0,R.rows.indexOf(t1)).map(r=>r.t.label).join(', ')}은 화면에 보이는 값으로 K를 구할 수 없어서 ${t1.t.label}으로 계산해요. `:'화면에 보이는 값으로는 어느 관에서도 K를 구할 수 없어요. '}${why}${tip}${t1?'':' 계산하지 못한 까닭을 아래 질문에 적어 보세요.'}</p>`;
+}
 function viewAna(){
- const d=S.d,a=S.a,R=analyze(null),Rc=analyze(a.kcor),eye=d.meth==='eye',t1=R.rows[0];
+ const d=S.d,a=S.a,R=analyze(null),Rc=analyze(a.kcor),eye=d.meth==='eye',t1=anaTube(R);
  const calTxt=eye?`표준 용액 [FeSCN²⁺] = ${sci(stdEye().nomC,2)} M로 가정하고, 같은 색에서 c(시료) = c(표준) × l(표준) ÷ l(시료)로 구해요.`
   :R.cal.b===0?`표준 용액 A = ${fx(mean(S.rd[S.sol[0].id]),3)}, [FeSCN²⁺] = ${sci(S.sol[0].nomC,2)} M로 가정 → 비례 상수 εl = ${fx(R.cal.a,0)} M⁻¹. 시료의 [FeSCN²⁺] = A ÷ εl.`
   :`검량선 A = ${fx(R.cal.a,0)} × c ${R.cal.b>=0?'+':'−'} ${fx(Math.abs(R.cal.b),4)} (표준 3개, [FeSCN²⁺] = 넣은 SCN⁻로 가정). 시료의 [FeSCN²⁺] = (A − 절편) ÷ 기울기.`;
- const box=(id,label,unit,hint)=>`<div class="calc"><div class="row"><label for="${id}"><b>${label}</b></label><input type="text" id="${id}" inputmode="decimal" value="${esc(a[id]||'')}" class="${a[id+'ok']===true?'good':a[id+'ok']===false?'bad':''}"><span>${unit}</span><button class="btn sm" data-chk="${id}">확인</button></div><p class="help">${hint}</p><p class="msg ${a[id+'ok']?'good':a[id+'ok']===false?'bad':''}">${a[id+'ok']===true?'맞아요.':a[id+'ok']===false?'다시 계산해 봐요. 단위와 지수를 확인해요.':''}</p></div>`;
- const showAll=a.c1ok&&a.c2ok;
+ const box=(id,label,unit,hint)=>`<div class="calc"><div class="row"><label for="${id}"><b>${label}</b></label><input type="text" id="${id}" value="${esc(a[id]||'')}" class="${a[id+'ok']===true?'good':a[id+'ok']===false?'bad':''}"><span>${unit}</span><button class="btn sm" data-chk="${id}">확인</button></div><p class="help">${hint}</p><p class="msg ${a[id+'ok']?'good':a[id+'ok']===false?'bad':''}">${a[id+'ok']===true?'맞아요.':a[id+'ok']===false?'다시 계산해 봐요. 단위와 지수를 확인해요.':''}</p></div>`;
+ const showAll=anaOpen(t1);
+ const oldQ=k=>a.old&&a.old[k]?`<p class="fine" data-old="${k}">앞 실험에서 쓴 글이에요. 이번 결과에 맞게 고쳐요.</p>`:'';
  const table=`<div class="tablewrap"><table><tr><th class="l">관</th><th>[Fe³⁺]₀</th><th>[SCN⁻]₀</th>${eye?'<th>l표준/l시료</th>':'<th>A 평균</th>'}<th>[FeSCN²⁺]</th><th>[Fe³⁺]</th><th>[SCN⁻]</th><th>K</th></tr>
-  ${Rc.rows.map((r,i)=>`<tr><td class="l">${r.t.label}</td><td class="mono">${sci(r.t.a0,1)}</td><td class="mono">${sci(r.t.b0,1)}</td><td class="mono">${eye?fx(mean(S.eye[r.t.id].map(q=>q.ls/q.lx)),3):fx(r.A,3)}</td>${i===0&&!showAll?'<td colspan="4" class="l fine">위에서 직접 계산해요</td>':`<td class="mono">${sci(r.cx,2)}</td><td class="mono ${r.fe<=0?'bad':''}">${sci(r.fe,2)}</td><td class="mono ${r.sc<=0?'bad':''}">${sci(r.sc,2)}</td><td class="mono ${r.ok?'':'bad'}">${r.ok?fx(r.K,0):'계산 불가'}</td>`}</tr>`).join('')}</table></div>`;
+  ${Rc.rows.map((r,i)=>`<tr><td class="l">${r.t.label}</td><td class="mono">${sci(r.t.a0,1)}</td><td class="mono">${sci(r.t.b0,1)}</td><td class="mono">${eye?fx(mean(S.eye[r.t.id].map(q=>q.ls/q.lx)),3):fx(r.A,3)}</td>${!showAll&&r.t===t1.t?'<td colspan="4" class="l fine">위에서 직접 계산해요</td>':`<td class="mono">${sci(r.cx,2)}</td><td class="mono ${r.fe<=0?'bad':''}">${sci(r.fe,2)}</td><td class="mono ${r.sc<=0?'bad':''}">${sci(r.sc,2)}</td><td class="mono ${r.ok?'':'bad'}">${r.ok?fx(r.K,0):'계산 불가'}</td>`}</tr>`).join('')}</table></div>`;
  const causes=[['std','표준 용액의 SCN⁻가 전부 FeSCN²⁺가 되지는 않았다'],['vol','부피를 덜 때 오차가 있었다'],['read','흡광도나 높이를 읽을 때 흔들림이 있었다'],['lam','파장(빛의 색)이 FeSCN²⁺의 흡수와 잘 맞지 않았다'],['ion','관마다 질산 농도(이온 세기)가 달랐다'],['eye','눈으로 색이 같다고 판단하는 데 한계가 있었다'],['cal','표준 용액의 흡광도가 시료보다 훨씬 커서 기준의 범위가 맞지 않았다']];
  return `<section class="panel"><h2>결과 분석</h2>
  <p>${calTxt}</p>
  <p>각 관에서 Fe³⁺와 SCN⁻는 FeSCN²⁺가 생긴 만큼 줄어요. 처음 농도에서 [FeSCN²⁺]를 빼면 평형 농도가 되고, K = [FeSCN²⁺] ÷ ([Fe³⁺][SCN⁻])예요. 지수는 2.1e-5처럼 적어도 돼요.</p>
- ${box('c1',`① ${t1.t.label}의 [FeSCN²⁺]`,'M',eye?`l표준/l시료 평균 ${fx(mean(S.eye[t1.t.id].map(q=>q.ls/q.lx)),3)}을 표준 농도에 곱해요.`:`${t1.t.label}의 A 평균은 ${fx(t1.A,3)}이에요.`)}
- ${box('c2',`② ${t1.t.label}의 K`,'','[Fe³⁺] = [Fe³⁺]₀ − [FeSCN²⁺], [SCN⁻] = [SCN⁻]₀ − [FeSCN²⁺]를 먼저 구해요.')}
+ ${anaWhy(R,t1)}
+ ${t1?box('c1',`① ${t1.t.label}의 [FeSCN²⁺]`,'M',eye?`l표준/l시료 평균 ${fx(mean(S.eye[t1.t.id].map(q=>q.ls/q.lx)),3)}을 표준 농도에 곱해요.`:`${t1.t.label}의 A 평균은 ${fx(t1.A,3)}이에요.`)+box('c2',`② ${t1.t.label}의 K`,'','[Fe³⁺] = [Fe³⁺]₀ − [FeSCN²⁺], [SCN⁻] = [SCN⁻]₀ − [FeSCN²⁺]를 먼저 구해요.'):''}
  <h3>관별 평형 농도와 K</h3>${table}
  ${showAll?`<div class="stats"><div class="stat"><span class="k">K 평균</span><span class="v">${isFinite(Rc.Km)?fx(Rc.Km,0):'—'}</span></div><div class="stat"><span class="k">관 사이 상대 표준 편차</span><span class="v">${Rc.nOk>1?fx(Rc.Ksd/Rc.Km*100,1)+' %':'—'}</span></div><div class="stat"><span class="k">계산된 관</span><span class="v">${Rc.nOk}/${Rc.rows.length}</span></div></div>`:''}
  </section>
@@ -544,12 +564,12 @@ function viewAna(){
  <div class="row"><button class="btn" id="bIter" ${isFinite(Rc.Km)&&a.iters.length<6?'':'disabled'}>한 번 더 보정</button>${a.iters.length?'<button class="btn ghost" id="bIterReset">보정 지우기</button>':''}</div>
  </section>
  <section class="panel"><h3>질문</h3><ol class="qs">
-  <li><b>표준 용액.</b> 표준 용액에 철을 SCN⁻보다 훨씬 많이 넣는 이유는 무엇인가요? 내가 고른 표준 용액에서 SCN⁻의 몇 %가 FeSCN²⁺가 되었다고 볼 수 있나요? 보정 전과 후의 K를 비교해 적어요.<textarea data-q="q1">${esc(a.q1||'')}</textarea></li>
-  <li><b>비율과 K.</b> 관마다 섞은 비율이 달랐는데 K는 일정했나요? 일정하지 않았다면 [Fe³⁺]₀/[SCN⁻]₀나 질산 농도와 어떤 관계가 있는지 찾아 적어요.<textarea data-q="q2">${esc(a.q2||'')}</textarea></li>
-  <li><b>철을 더 넣으면.</b> 철을 많이 넣은 관에서 FeSCN²⁺가 더 많이 생겼어요. 그런데도 K가 커지지 않는 이유를 평형 농도로 설명해요.<textarea data-q="q3">${esc(a.q3||'')}</textarea></li>
-  <li><b>재는 방법.</b> ${eye?'눈으로 깊이를 맞춘 방법의 장점과 한계는 무엇인가요? 같은 관을 반복해 맞춘 값이 얼마나 흔들렸나요?':d.meth==='spec'?`${d.lam} nm를 고른 결과는 어땠나요? 스펙트럼에서 흡광도가 가장 큰 파장을 쓰면 무엇이 좋아지나요?`:`${LED[d.led].name}를 쓴 결과는 어땠나요? 붉은 용액이 흡수하는 빛의 색과 연결해 설명해요.`}<textarea data-q="q4">${esc(a.q4||'')}</textarea></li>
+  <li><b>표준 용액.</b> 표준 용액에 철을 SCN⁻보다 훨씬 많이 넣는 이유는 무엇인가요? 내가 고른 표준 용액에서 SCN⁻의 몇 %가 FeSCN²⁺가 되었다고 볼 수 있나요? 보정 전과 후의 K를 비교해 적어요.${oldQ('q1')}<textarea data-q="q1">${esc(a.q1||'')}</textarea></li>
+  <li><b>비율과 K.</b> 관마다 섞은 비율이 달랐는데 K는 일정했나요? 일정하지 않았다면 [Fe³⁺]₀/[SCN⁻]₀나 질산 농도와 어떤 관계가 있는지 찾아 적어요.${oldQ('q2')}<textarea data-q="q2">${esc(a.q2||'')}</textarea></li>
+  <li><b>철을 더 넣으면.</b> 철을 많이 넣은 관에서 FeSCN²⁺가 더 많이 생겼어요. 그런데도 K가 커지지 않는 이유를 평형 농도로 설명해요.${oldQ('q3')}<textarea data-q="q3">${esc(a.q3||'')}</textarea></li>
+  <li><b>재는 방법.</b> ${eye?'눈으로 깊이를 맞춘 방법의 장점과 한계는 무엇인가요? 같은 관을 반복해 맞춘 값이 얼마나 흔들렸나요?':d.meth==='spec'?`${d.lam} nm를 고른 결과는 어땠나요? 스펙트럼에서 흡광도가 가장 큰 파장을 쓰면 무엇이 좋아지나요?`:`${LED[d.led].name}를 쓴 결과는 어땠나요? 붉은 용액이 흡수하는 빛의 색과 연결해 설명해요.`}${oldQ('q4')}<textarea data-q="q4">${esc(a.q4||'')}</textarea></li>
   <li><b>오차 진단.</b> 내 결과에 실제로 영향을 준 것을 고르고, 그중 하나가 K를 크게 했는지 작게 했는지 따져 봐요.
-   <div class="checks">${causes.map(([k,t])=>`<label><input type="checkbox" data-c="${k}" ${a.c&&a.c[k]?'checked':''}>${t}</label>`).join('')}</div><textarea data-q="q5">${esc(a.q5||'')}</textarea></li>
+   <div class="checks">${causes.map(([k,t])=>`<label><input type="checkbox" data-c="${k}" ${a.c&&a.c[k]?'checked':''}>${t}</label>`).join('')}</div>${oldQ('q5')}<textarea data-q="q5">${esc(a.q5||'')}</textarea></li>
  </ol>
  <div class="row end"><button class="btn ghost" id="bReveal">${a.rev?'숨겨진 값 닫기':'답을 적은 뒤, 숨겨진 값 보기'}</button></div>
  ${a.rev?reveal(Rc):''}
@@ -558,7 +578,7 @@ function viewAna(){
   <li>키트에서는 원액이 정해진 농도로 들어 있어요. 이 화면에서 정한 관별 부피, 표준 용액 조건, 재는 방법을 기록지 그대로 옮겨 가요.</li>
   <li>섞고 나서 바로 재요. 오래 두거나 밝은 곳에 두면 붉은색이 조금씩 옅어질 수 있어요. 잰 시각도 함께 적어요.</li>
   <li>온도를 함께 적어요. K는 온도에 따라 달라지므로 다른 날 잰 값과 비교할 때 필요해요.</li>
-  <li class="note">이 실험은 안전성 검토 대상이에요. 키트 구성은 원장 검토 후 확정돼요. 싸이오사이안산 칼륨과 질산 철(Ⅲ), 질산을 다루므로 보안경과 장갑을 끼고, 가열하지 않으며, 쓴 용액은 폐액통에 모아요.</li>
+  <li class="note">싸이오사이안산 칼륨과 질산 철(Ⅲ), 질산을 다루므로 보안경과 장갑을 끼고, 가열하지 않으며, 쓴 용액은 폐액통에 모아요.</li>
  </ul></section>
  <section class="panel"><h3>실험 보고서 요약</h3><pre class="report">${esc(report(Rc))}</pre><div class="row end"><button class="btn ghost" id="bCopy">복사하기</button></div></section>`;
 }
@@ -578,21 +598,27 @@ function report(R){
  const L=['CHM4-28 섞는 비율을 바꿔도 K는 같을까, 붉은 착이온의 색으로 재기',`가설: ${d.hyp||'(비어 있음)'}`,
   `설계: ${METH[d.meth].name}${where} · 표준 ${STDFE[d.stdFe].name} ${stdVols().length}개 · ${DIL[d.dil]} · ${VT[d.vtool].name} · ${d.reps}번 반복`,
   `설계 이유: ${d.why||'(비어 있음)'}`];
- const chk=S.a.c1ok&&S.a.c2ok;
+ const chk=anaOpen(anaTube(analyze(null)));
  R.rows.forEach(r=>L.push(`[${r.t.label}] Fe ${r.t.fe} mL + SCN ${r.t.scn} mL`+(chk?` → [FeSCN²⁺] ${sci(r.cx,2)} M, K ${r.ok?fx(r.K,0):'계산 불가'}`:'')));
  if(chk){L.push(`K 평균 ${isFinite(R.Km)?fx(R.Km,0):'—'}${R.nOk>1?` (상대 표준 편차 ${fx(R.Ksd/R.Km*100,1)} %)`:''}`);if(R.lin)L.push(`직선화 기울기 ${fx(R.lin.a,0)}, 절편 ${fx(R.lin.b,3)}`);}
  if(S.a.iters.length){const it=S.a.iters[S.a.iters.length-1];L.push(`표준 가정 보정 ${S.a.iters.length}회 → 비율 ${fx(it.f,3)}, K ${fx(it.Kout,0)}`);}
  return L.join('\n');
 }
 function bindAna(){
- const a=S.a,R=analyze(null),t1=R.rows[0];
- document.querySelectorAll('textarea[data-q]').forEach(t=>t.oninput=()=>a[t.dataset.q]=t.value);
+ const a=S.a,R=analyze(null),t1=anaTube(R);
+ document.querySelectorAll('textarea[data-q]').forEach(t=>t.oninput=()=>{const k=t.dataset.q;a[k]=t.value;if(a.old&&a.old[k]){delete a.old[k];const n=document.querySelector(`[data-old="${k}"]`);if(n)n.remove();}});
  document.querySelectorAll('[data-c]').forEach(c=>c.onchange=()=>{a.c=a.c||{};a.c[c.dataset.c]=c.checked;});
- const want={c1:t1.cx,c2:t1.ok?t1.K:NaN},name={c1:'[FeSCN²⁺]',c2:'K'};
+ const name={c1:'[FeSCN²⁺]',c2:'K'};
+ /* 속의 값, 화면에 보이는 반올림한 값, 내가 맞힌 ①로 구한 값 가운데 하나와 맞으면 돼요 */
+ const Kof=c=>c/((t1.t.a0-c)*(t1.t.b0-c));
+ const seen=()=>seenC(R,t1);
+ const wants=id=>(id==='c1'?[t1.cx,seen()]:[t1.K,Kof(seen())].concat(a.c1ok?[Kof(num(a.c1))]:[])).filter(w=>isFinite(w)&&w>0);
+ document.querySelectorAll('.calc input').forEach(e=>e.oninput=()=>{const id=e.id;a[id]=e.value;if(a[id+'ok']==null)return;delete a[id+'ok'];e.className='';const m=e.closest('.calc').querySelector('.msg');m.className='msg';m.textContent='';});
  document.querySelectorAll('[data-chk]').forEach(b=>b.onclick=()=>{
-  const id=b.dataset.chk,raw=$('#'+id).value,v=num(raw);a[id]=raw;const w=want[id];
-  a[id+'ok']=isFinite(w)&&isFinite(v)&&Math.abs(v-w)<=Math.abs(w)*0.03;
-  if(id==='c2'&&!isFinite(w)&&/불가|없/.test(raw))a.c2ok=true;
+  const id=b.dataset.chk,raw=$('#'+id).value,v=num(raw);a[id]=raw;
+  if(!raw.trim()){delete a[id+'ok'];render();return;}
+  a[id+'ok']=isFinite(v)&&wants(id).some(w=>Math.abs(v-w)<=w*0.03||(id==='c2'&&v>0&&v===Math.round(w))); // K는 표처럼 정수로 적어도 맞음
+  if(a.c1ok&&a.c2ok)a.open=true;
   log(`${t1.t.label} ${name[id]} 계산 ${a[id+'ok']?'맞음':'다시'} · ${raw}`);render();renderNotebook();});
  const bi=$('#bIter');if(bi)bi.onclick=()=>{const cur=analyze(a.kcor),Kin=cur.Km,st=stdEye()||S.sol[0];const f=fOf(st,Kin);a.kcor=Kin;const out=analyze(Kin);a.iters.push({Kin,f,Kout:out.Km});log(`표준 가정 보정 ${a.iters.length}회 · 비율 ${fx(f,3)} · K ${isFinite(out.Km)?fx(out.Km,0):'—'}`);render();renderNotebook();};
  const br=$('#bIterReset');if(br)br.onclick=()=>{a.kcor=null;a.iters=[];render();};

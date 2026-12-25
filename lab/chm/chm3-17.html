@@ -235,6 +235,8 @@ const I={
  lamp:'<svg class="ico" viewBox="0 0 48 48"><path d="M14 26h20l-2 16H16z"/><path d="M24 26v-8"/><path class="y" d="M24 6c4 5 4 10 0 12-4-2-4-7 0-12z"/></svg>',
  funnel:'<svg class="ico" viewBox="0 0 48 48"><path d="M8 8h32L27 26v16h-6V26z"/></svg>',
  ph:'<svg class="ico" viewBox="0 0 48 48"><path d="M14 6h20v36H14z"/><path class="p" d="M14 30h20v12H14z"/></svg>',
+ goggle:'<svg class="ico" viewBox="0 0 48 48"><path d="M5 20c0-4 4-6 8-6h22c4 0 8 2 8 6v6c0 4-3 6-7 6h-6l-3-4h-6l-3 4h-6c-4 0-7-2-7-6z"/><path class="f" d="M9 20h11v7H9zM28 20h11v7H28z"/></svg>',
+ glove:'<svg class="ico" viewBox="0 0 48 48"><path d="M16 44V24l-4-6v-6l3-1 3 6V8h3v10V6h3v12V7h3v11l2-8h3l-2 14v20z"/><path class="f" d="M17 36h15v7H17z"/></svg>',
  can:t=>`<svg class="ico" viewBox="0 0 48 48"><path d="M16 12h16v30a2 2 0 0 1-2 2H18a2 2 0 0 1-2-2z"/><path d="M20 12V7h8v5M24 7V4h5"/><rect class="lab" x="18" y="22" width="12" height="12"/><text class="lt" x="24" y="31.5" text-anchor="middle">${t}</text></svg>`
 };
 const ITEMS=[
@@ -251,6 +253,8 @@ const ITEMS=[
  {id:'thermo',cat:'t',name:'디지털 온도계',sub:'0.1 ℃까지',ico:I.thermo},
  {id:'baro',cat:'t',name:'기압계',sub:'1 mmHg까지',ico:I.baro},
  {id:'towel',cat:'t',name:'마른 수건',sub:'통 겉면 닦기',ico:I.towel},
+ {id:'goggle',cat:'t',name:'보안경',sub:'눈 보호',ico:I.goggle},
+ {id:'glove',cat:'t',name:'단열 장갑',sub:'차가워진 통 잡기',ico:I.glove},
  {id:'lamp',cat:'t',name:'알코올램프',sub:'가열 도구',ico:I.lamp},
  {id:'funnel',cat:'t',name:'깔때기',sub:'액체 옮기기',ico:I.funnel},
  {id:'ph',cat:'t',name:'pH 시험지',sub:'액성 확인',ico:I.ph},
@@ -284,6 +288,8 @@ function prepCheck(){
  const n=[];let ok=true;const cyl=cylsPicked(),bal=balsPicked(),cans=cansPicked();
  const water=cyl.length&&has('tub'),syr=has('syr');
  if(has('lamp')){n.push(['block','뷰테인은 불이 잘 붙고, 산소는 불을 더 세게 만들어요. 이 실험대에는 불꽃을 두지 않아요. 알코올램프를 내려놓으세요.']);ok=false;}
+ if(!has('goggle')){n.push(['block','보안경이 없어요. 통에서 뿜어 나온 차가운 액체나 물이 눈에 튈 수 있으니 기구 선반에서 보안경을 골라요.']);ok=false;}
+ if(!has('glove'))n.push(['note','단열 장갑이 없어요. 기체를 내보낸 통은 차가워져요. 액체가 손에 묻으면 피부가 얼 수 있으니 장갑을 함께 올려 두면 좋아요.']);
  if(!bal.length){n.push(['block','통에서 빠져나간 기체의 질량을 잴 저울이 없어요.']);ok=false;}
  if(bal.length===2)n.push(['note','저울을 두 개 골랐어요. 설계 단계에서 하나를 정해요.']);
  if(!cans.length){n.push(['block','가려낼 기체통을 하나 이상 골라요.']);ok=false;}
@@ -358,7 +364,7 @@ function viewDesign(){
  </div>
  ${d.coll==='water'?`<div class="field"><h3>압력을 어떻게 계산할까요?</h3><div class="chips">${chip('vap','yes','대기압에서 수증기압을 뺀다',d.vap==='yes')}${chip('vap','no','대기압을 그대로 쓴다',d.vap==='no')}</div>
   <p class="help">물 위에 모인 기체 속에는 수증기도 섞여 있어요. 어떤 값을 쓸지 정하고, 그 이유를 아래 칸에 적어 보세요.</p></div>`:''}
- <div class="field"><h3>미리 어림해 보기</h3><div class="plan">${est.map(e=>{const rel=balRes/e.m;const bad=rel>0.05;return `<div class="${bad?'over':''}"><span class="fine">${maxV} mL가 ${GAS[e.g].name}이라면 빠져나갈 질량</span><b>약 ${fx(e.m,2)} g</b><span class="fine">${IT[d.bal].name} 한 칸(${balRes} g)은 이 질량의 ${fx(rel*100,0)} %예요.${bad?' 세 기체를 가려내기엔 너무 거칠 수 있어요.':''}</span></div>`;}).join('')}</div>
+ <div class="field"><h3>미리 어림해 보기</h3><div class="plan">${est.map(e=>{const rel=balRes/e.m;const bad=rel>0.05;return `<div class="${bad?'over':''}"><span class="fine">${maxV} mL가 ${GAS[e.g].name}${e.g==='BUT'?'이라면':'라면'} 빠져나갈 질량</span><b>약 ${fx(e.m,2)} g</b><span class="fine">${IT[d.bal].name} 한 칸(${balRes} g)은 이 질량의 ${fx(rel*100,0)} %예요.${bad?' 세 기체를 가려내기엔 너무 거칠 수 있어요.':''}</span></div>`;}).join('')}</div>
   <p class="help">어림식: 질량 ≈ M × PV / RT. 25 ℃, 1기압에서 기체 1 mol은 약 24.5 L예요.</p></div>
  <div class="field"><h3>가설</h3><textarea id="hyp" placeholder="예: 분자량이 가장 큰 뷰테인 통은 같은 부피를 모았을 때 질량이 가장 많이 줄 것이다">${esc(d.hyp)}</textarea></div>
  <div class="field"><h3>이렇게 설계한 이유</h3><textarea id="why" placeholder="예: 0.01 g 저울로도 차이가 보이도록 부피를 400 mL로 크게 잡았다">${esc(d.why)}</textarea></div>
@@ -386,6 +392,7 @@ function bindDesign(){
   const vols=d.method==='same'?Array(d.reps).fill(d.vol):d.vols;
   S.r.plan=[];d.cans.forEach(cn=>vols.forEach(v=>S.r.plan.push({can:cn,target:v})));
   S.r.trials=[];S.r.cur=null;S.r.env=null;S.r.obs='';
+  const o=S.a;S.a={guess:{}};['q1','q2','q3','q4','q5'].forEach(k=>{if(o[k])S.a[k]=o[k];});
   log(`설계 확정 · 통 ${d.cans.join(', ')} · ${d.coll==='water'?'수상 치환 '+CYL[d.cyl].cap+' mL':'기체 주사기'} · ${d.method==='same'?d.vol+' mL × '+d.reps+'번':d.vols.join(', ')+' mL'} · ${IT[d.bal].name}${d.coll==='water'?' · '+(d.vap==='yes'?'수증기압 보정':'보정 안 함'):''}`);
   go(2);};
 }
@@ -424,7 +431,7 @@ function level(){const c=S.r.cur;c.h=gauss(0.25);c.leveled=true;S.r.obs='실린�
 function readV(){
  const c=S.r.cur,div=S.d.coll==='syr'?1:CYL[S.d.cyl].div;
  const V=vOf(c);c.Vread=Math.round((V+gauss(div*0.2))/(div/2))*(div/2);c.Vtrue=V;c.stage=2;
- S.r.obs=`눈금을 ${fx(c.Vread,div<2?1:0)} mL로 읽었어요. 이제 고무관을 빼고 통의 나중 질량을 재요.${['BUT','CO2'].includes(S.truth[c.can])?' 통이 손에 차갑게 느껴져요.':''}`;
+ S.r.obs=`눈금을 ${fx(c.Vread,div<2?1:0)} mL로 읽었어요. 이제 고무관을 빼고, 모은 기체는 후드 안이나 창밖으로 천천히 내보낸 뒤 통의 나중 질량을 재요.${['BUT','CO2'].includes(S.truth[c.can])?' 통이 손에 차갑게 느껴져요.':''}`;
  log(`부피 ${fx(c.Vread,1)} mL 기록${c.leveled||S.d.coll==='syr'?'':' (수면 높이 안 맞춤)'}`);
 }
 function wipe(){const c=S.r.cur;c.wiped=true;S.r.obs='마른 수건으로 통 겉면을 닦고, 통이 실온으로 돌아올 때까지 몇 분 기다렸어요.';log('통 닦고 실온까지 기다림');}
@@ -514,7 +521,9 @@ function viewRun(){
  }
  const env=r.env?`<dl class="dl"><dt>온도</dt><dd>${r.env.T==null?'25 ℃로 가정':r.env.T+' ℃'}</dd><dt>대기압</dt><dd>${r.env.P==null?'760 mmHg로 가정':r.env.P+' mmHg'}</dd></dl>`:'';
  return `<section class="panel"><div class="row" style="justify-content:space-between"><h2>실험</h2><span class="fine">${r.trials.length}/${r.plan.length}회 완료</span></div>
- <p class="safety">불꽃이 없는 곳, 환기가 잘 되는 곳에서 해요. 기체통은 반드시 똑바로 세운 채 눌러요. 거꾸로 들면 액체가 뿜어져 나와 피부가 얼 수 있어요. 산소는 불을 더 세게 만들고, 뷰테인은 불이 잘 붙어요.</p>
+ <p class="safety">불꽃이 없는 곳, 환기가 잘 되는 곳에서 해요. 기체통은 반드시 똑바로 세운 채 눌러요. 거꾸로 들면 액체가 뿜어져 나와 피부가 얼 수 있어요. 산소는 불을 더 세게 만들고, 뷰테인은 불이 잘 붙어요. 보안경은 다 정리할 때까지 벗지 않아요.</p>
+ <p class="safety"><b>모은 기체 내보내기</b> 어느 통이 뷰테인인지 모르니 세 통 모두 똑같이 해요. 부피를 읽고 나면 다음에 모으기 전에 후드 안이나 창밖으로 천천히 내보내요. 뷰테인은 공기보다 무거워 바닥 쪽에 고여요. 근처에서 불을 켜거나 전기 스위치와 플러그를 만지지 않아요.</p>
+ <p class="safety"><b>다쳤을 때</b> 피부에 액체가 묻어 얼면 옷을 억지로 벗기거나 문지르지 말고 물로 충분히 씻으며 선생님께 알리고 병원에 가요. 눈에 들어가면 흐르는 물로 씻고 바로 병원에 가요. 어지러우면 곧바로 맑은 공기를 마시러 나가요.</p>
  <div class="benchwrap"><div class="bench">${svgBench()}</div>
  <div class="side">${env}<div class="obs" aria-live="polite">${esc(r.obs||'먼저 실험실의 온도와 기압을 재요.')}</div>${ctrl}${done?'<p>계획한 측정을 모두 마쳤어요.</p>':''}</div></div>
  ${tbl}
@@ -567,13 +576,15 @@ function chart(res){
  <text x="${(L+W)/2}" y="${H-6}" font-size="12" text-anchor="middle" fill="var(--ink)">모은 부피 V (L)</text><text x="14" y="${(T+H-B)/2}" font-size="12" text-anchor="middle" fill="var(--ink)" transform="rotate(-90 14 ${(T+H-B)/2})">줄어든 질량 Δm (g)</text></svg>
  <div class="row fine">${res.map((r,i)=>`<span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${cols[i]};margin-right:5px"></span>통 ${r.can}</span>`).join('')}<span>실선: 최소 제곱 직선</span></div>`;
 }
+const NOGO='줄어든 질량이 0 이하로 나와서 이 저울로는 가려낼 수 없어요. 부피를 늘리거나 더 촘촘한 저울로 다시 재요.';
+const calcIdx=()=>S.r.trials.findIndex(t=>t.dm>0.005); // 줄어든 질량이 0보다 큰 첫 측정
 function viewAna(){
- const res=analyze(),u=used(),a=S.a,t0=S.r.trials[0];
+ const res=analyze(),u=used(),a=S.a,i0=calcIdx(),t0=S.r.trials[i0];
  const water=S.d.coll==='water';
  const card=r=>`<div class="stats">
   <div class="stat"><span class="k">통 ${r.can} · ${S.d.method==='same'?`분자량 평균 (${r.ts.length}회)`:'기울기 Δm/V'}</span><span class="v">${S.d.method==='same'?fx(r.M,1)+' g/mol':fx(r.k,3)+' g/L'}</span></div>
   ${S.d.method==='same'?`<div class="stat"><span class="k">표준 편차</span><span class="v">${fx(r.sd,1)}</span></div>`:`<div class="stat"><span class="k">기울기로 구한 분자량</span><span class="v">${fx(r.M,1)} g/mol</span></div><div class="stat"><span class="k">y 절편 · R²</span><span class="v">${fx(r.b,3)} g · ${fx(r.r2,3)}</span></div>`}
-  <div class="stat"><span class="k">가장 가까운 후보</span><span class="v">${GAS[r.near].f}</span></div></div>`;
+  <div class="stat"><span class="k">가장 가까운 후보</span><span class="v">${r.M>0?GAS[r.near].f:'구할 수 없음'}</span></div></div>${r.M>0?'':`<p class="msg bad">통 ${r.can}: ${NOGO}</p>`}`;
  const vt=[15,18,20,22,24,25,26,28,30].map(t=>`<td class="mono">${fx(Pw(t),1)}</td>`).join('');
  const causes=[['vap','물 위에 모은 기체 속 수증기를 빼지 않았다'],['lev','실린더 안팎의 수면 높이를 맞추지 않았다'],['dis','기체 일부가 수조의 물에 녹았다'],['cond','분사 뒤 차가워진 통 겉면에 물방울이 맺힌 채 쟀다'],['over','실린더나 주사기가 넘쳐 기체가 새어 나갔다'],['bal','저울의 한 칸이 줄어든 질량에 비해 컸다'],['asm','온도나 기압을 재지 않고 가정했다']];
  const guessChip=(cn,g)=>`<button class="chip" data-guess="${cn}" data-v="${g}" aria-pressed="${a.guess[cn]===g}">${GAS[g].f}</button>`;
@@ -584,10 +595,12 @@ function viewAna(){
  <p class="fine">계산에 쓴 값: R = 0.08206 atm·L/(mol·K) · T = ${fx(u.T,2)} K · 대기압 ${u.Patm} mmHg${water?(S.d.vap==='yes'?` − 수증기압 ${fx(u.vap,1)} mmHg = ${fx(u.P,1)} mmHg`:' (수증기압 빼지 않음)'):''}</p>
  ${water?`<div class="tablewrap"><table><tr><th>물의 온도(℃)</th>${[15,18,20,22,24,25,26,28,30].map(t=>`<th>${t}</th>`).join('')}</tr><tr><td>포화 수증기압(mmHg)</td>${vt}</tr></table></div>`:''}
  </section>
- <section class="panel"><h3>계산 과정 직접 해 보기</h3>
-  <p>1회 측정(통 ${t0.can})에서 줄어든 질량 ${fx(t0.dm,2)} g, 부피 ${fx(t0.V,1)} mL, 온도 ${fx(u.T,2)} K, 압력 ${fx(u.P,1)} mmHg를 써서 분자량을 구해 보세요. 단위를 atm과 L로 바꾸는 것을 잊지 마세요.</p>
+ <section class="panel"><h3>계산 과정 직접 해 보기</h3>${t0?`
+  ${i0>0?`<p class="fine">${i0>1?'1~':''}${i0}회는 줄어든 질량이 0 이하라서 분자량을 구할 수 없어요. ${i0+1}회 값으로 계산해요.</p>`:''}
+  <p>${i0+1}회 측정(통 ${t0.can})에서 줄어든 질량 ${fx(t0.dm,2)} g, 부피 ${fx(t0.V,1)} mL, 온도 ${fx(u.T,2)} K, 압력 ${fx(u.P,1)} mmHg를 써서 분자량을 구해 보세요. 단위를 atm과 L로 바꾸는 것을 잊지 마세요.</p>
   <div class="row calc"><label for="cM">분자량</label><input type="text" id="cM" inputmode="decimal" value="${esc(a.cM||'')}" class="${a.cMok===true?'good':a.cMok===false?'bad':''}"><span>g/mol</span><button class="btn sm" id="bCM">확인</button></div>
-  <p class="msg ${a.cMok?'good':a.cMok===false?'bad':''}">${a.cMok===true?`맞아요. ${fx(t0.dm,2)} × 0.08206 × ${fx(u.T,2)} ÷ (${fx(u.P/760,4)} × ${fx(t0.V/1000,4)}) = ${fx(Mof(t0),1)} g/mol`:a.cMok===false?'다시 해 봐요. P는 mmHg를 760으로 나눠 atm으로, V는 mL를 1000으로 나눠 L로 바꿔요.':''}</p>
+  <p class="msg ${a.cMok?'good':a.cMok===false?'bad':''}">${a.cMok===true?`맞아요. ${fx(t0.dm,2)} × 0.08206 × ${fx(u.T,2)} ÷ (${fx(u.P/760,4)} × ${fx(t0.V/1000,4)}) = ${fx(Mof(t0),1)} g/mol`:a.cMok===false?'다시 해 봐요. P는 mmHg를 760으로 나눠 atm으로, V는 mL를 1000으로 나눠 L로 바꿔요.':''}</p>`:`
+  <p class="msg bad">모든 측정에서 ${NOGO}</p>`}
  </section>
  <section class="panel"><h3>판정과 질문</h3><ol class="qs">
   <li><b>판정.</b> 각 통이 어떤 기체인지 골라요.${['A','B','C'].map(cn=>`<div class="row" style="margin-top:6px"><span class="mono" style="width:3.5em">통 ${cn}</span>${Object.keys(GAS).map(g=>guessChip(cn,g)).join('')}${S.d.cans.includes(cn)?'':'<span class="fine">재지 않음</span>'}</div>`).join('')}
@@ -607,7 +620,7 @@ function viewAna(){
    <li>이 화면에서 정한 모으는 방법, 목표 부피, 반복 횟수(또는 부피 단계), 저울, 수증기압 처리 방법을 기록지에서 그대로 옮겨 가요.</li>
    <li>실제 실험에서는 분사한 뒤 통을 닦고 몇 분 기다려 실온으로 돌아온 다음에 질량을 재요. 차가운 통에는 공기 중 수증기가 맺혀요.</li>
    <li>수상 치환이라면 눈금을 읽기 직전에 실린더를 움직여 안과 밖의 수면 높이를 맞추고, 수조 물의 온도로 수증기압을 찾아요.</li>
-   <li class="note">불꽃이 없는 곳에서, 환기를 하며 실험해요. 기체통은 똑바로 세운 채 짧게 나눠 눌러요. 다 쓴 통은 구멍을 내거나 불에 넣지 않고 분리배출 안내에 따라요.</li>
+   <li class="note">보안경을 쓰고, 불꽃과 전기 불꽃이 없는 곳에서 환기를 하며 실험해요. 기체통은 똑바로 세운 채 짧게 나눠 눌러요. 모은 기체는 한 번 잴 때마다 후드 안이나 창밖으로 천천히 내보내요. 다 쓴 통은 구멍을 내거나 불에 넣지 않고 분리배출 안내에 따라요.</li>
   </ul></section>
  <section class="panel"><h3>실험 보고서 요약</h3><pre class="report">${esc(report(res))}</pre><div class="row end"><button class="btn ghost" id="bCopy">복사하기</button></div></section>`;
 }
@@ -632,14 +645,15 @@ function report(res){
   `설계: ${d.coll==='water'?'수상 치환 '+CYL[d.cyl].cap+' mL':'기체 주사기 100 mL'} · ${d.method==='same'?d.vol+' mL × '+d.reps+'번':'부피 '+d.vols.join(', ')+' mL'} · ${IT[d.bal].name} · ${d.coll==='water'?(d.vap==='yes'?'수증기압 뺌':'수증기압 안 뺌'):'수증기 없음'}`,
   `설계 이유: ${d.why||'(비어 있음)'}`,`조건: T = ${fx(u.T,2)} K · P = ${fx(u.P,1)} mmHg`,'',
   ...S.r.trials.map((t,i)=>`${i+1}회 통 ${t.can}  Δm ${fx(t.m0,BAL[d.bal].res<0.1?2:1)}−${fx(t.m1,BAL[d.bal].res<0.1?2:1)} = ${fx(t.dm,BAL[d.bal].res<0.1?2:1)} g  V ${fx(t.V,1)} mL  M ${fx(Mof(t),1)}`),'',
-  ...res.map(r=>`통 ${r.can}: M ≈ ${fx(r.M,1)} g/mol${S.d.method==='same'?' (SD '+fx(r.sd,1)+')':' (R² '+fx(r.r2,3)+')'} → 판정 ${S.a.guess[r.can]?GAS[S.a.guess[r.can]].f:'(미정)'}`)].join('\n');
+  ...res.map(r=>`통 ${r.can}: M ≈ ${r.M>0?fx(r.M,1)+' g/mol':'구할 수 없음'}${S.d.method==='same'?' (SD '+fx(r.sd,1)+')':' (R² '+fx(r.r2,3)+')'} → 판정 ${S.a.guess[r.can]?GAS[S.a.guess[r.can]].f:'(미정)'}`)].join('\n');
 }
 function bindAna(){
  const a=S.a;
  document.querySelectorAll('textarea[data-q]').forEach(t=>t.oninput=()=>a[t.dataset.q]=t.value);
  document.querySelectorAll('[data-c]').forEach(c=>c.onchange=()=>{a.c=a.c||{};a.c[c.dataset.c]=c.checked;});
  document.querySelectorAll('[data-guess]').forEach(b=>b.onclick=()=>{a.guess[b.dataset.guess]=b.dataset.v;log(`판정 · 통 ${b.dataset.guess} = ${GAS[b.dataset.v].f}`);render();renderNotebook();});
- $('#bCM').onclick=()=>{const v=parseFloat(($('#cM').value||'').replace(',','.'));a.cM=$('#cM').value;const M=Mof(S.r.trials[0]);a.cMok=isFinite(v)&&Math.abs(v-M)/M<0.015;log(`분자량 계산 ${a.cMok?'맞음':'다시'} · ${a.cM}`);render();renderNotebook();};
+ const cm=$('#cM');if(cm)cm.oninput=()=>{a.cM=cm.value;a.cMok=undefined;cm.className='';const m=$('.calc+.msg');if(m)m.textContent='';};
+ if(cm)$('#bCM').onclick=()=>{const v=parseFloat(($('#cM').value||'').replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.'));a.cM=$('#cM').value;const M=Mof(S.r.trials[calcIdx()]);a.cMok=isFinite(v)&&Math.abs(v-M)<Math.abs(M)*0.015;log(`분자량 계산 ${a.cMok?'맞음':'다시'} · ${a.cM}`);render();renderNotebook();};
  $('#bReveal').onclick=()=>{a.rev=!a.rev;if(a.rev)log('숨겨진 값 확인');render();};
  $('#bCopy').onclick=()=>{const t=$('pre.report').textContent;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{$('#bCopy').textContent='복사했어요';},()=>{$('#bCopy').textContent='직접 선택해 복사해요';});};
 }

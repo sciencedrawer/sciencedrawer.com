@@ -344,7 +344,7 @@ function prepCheck(){
  if(has('meter')&&!has('std'))N('표준 완충 용액이 없으면 pH 미터를 보정하지 못한 채로 써야 해요.');
  if(has('std')&&!has('meter'))N('표준 완충 용액은 pH 미터를 보정할 때 써요. pH 미터가 없으면 쓸 곳이 없어요.');
  if(has('samples')&&!has('plate6'))N('시료를 시험할 6×4 홈판이 없어 시료 실험은 건너뛰어요.');
- if(has('heater'))N('가열판으로 증류수를 끓일 때는 데지 않게 집게를 쓰고, 페놀프탈레인(에탄올 용액) 병은 가열판에서 떨어뜨려 두어요.');
+ if(has('heater'))N('안전 · 가열판으로 증류수를 끓이면 비커가 식을 때까지 만지지 않아요. 페놀프탈레인(에탄올 용액)은 불이 붙으니 병을 가열판에서 멀리 두어요.');
  return {ok,n};
 }
 function setSteps(){$$('#steps li').forEach((li,i)=>{li.className=i===S.step?'on':(i<S.step?'done':'');});$('#navBack').disabled=S.step===0;$('#navBack').textContent='← 이전 단계';$('#navBack').dataset.arm='';}
@@ -508,7 +508,7 @@ function viewRun(){
  const samp=R.samp?sampBlock():'';
  return `<section class="panel"><h2>실험</h2>
   <p class="lede" style="color:var(--ink)">설계: ${esc(designSummary())}</p>
-  <div class="safety">0.1 M 염산·수산화 나트륨을 옮길 때는 보안경을 써요. 스포이트는 용액마다 따로 쓰고, 묽힌 칸에서 다음 칸으로 옮기기 전에 이쑤시개로 저어요.</div>
+  <div class="safety">보안경과 장갑은 시작부터 끝까지 써요. 염산이나 수산화 나트륨, 지시약이 피부에 묻으면 바로 흐르는 물로 충분히 씻고 선생님께 알려요. 눈에 들어가면 흐르는 물로 15분 이상 씻고 바로 병원에 가요.${d.lad.includes('dil')&&d.water==='boil'?' 끓인 물은 다 식은 뒤에 써요. 데면 흐르는 시원한 물로 20분 식히고 선생님께 알려요.':''} 스포이트는 용액마다 따로 쓰고, 묽힌 칸에서 다음 칸으로 옮기기 전에 이쑤시개로 저어요.</div>
   <div class="row">${made<d.trials?`<button class="btn accent" id="mk">판 ${made+1} 만들기 · 지시약 ${d.drops}방울씩</button>`:''}
    ${made&&sampOK()&&!R.samp?`<button class="btn" id="mks">시료 A~D 시험하기</button>`:''}</div>
   ${made?`<p class="fine">지시약을 넣고 ${d.tmin}분 뒤 모습이에요. 위 숫자는 칸에 붙인 이름표 pH예요.</p>`:''}
@@ -553,7 +553,7 @@ function bindRun(){
  $$('select[data-r]').forEach(s=>s.onchange=()=>{const r=+s.dataset.r;S.r.eye[r]=S.r.eye[r]||{};S.r.eye[r][s.dataset.k]=s.value;const btn=$('#toAna');btn.disabled=!runOK();renderNotebook();});
  $$('input[data-t]').forEach(i=>i.oninput=()=>{const t=i.dataset.t;S.r.est[t]=S.r.est[t]||{};S.r.est[t][i.dataset.k]=i.value;$('#toAna').disabled=!runOK();});
  $$('input[data-t]').forEach(i=>i.onchange=()=>renderNotebook());
- $('#toAna').onclick=()=>{log('측정 마침');S.a={fitRow:0,fitTrial:0,ch:null,x:'label',refA:null,refB:null,pka:'',rev:false,revS:false,qs:{}};go(3);};
+ $('#toAna').onclick=()=>{log('측정 마침');if(S.a.run!==S.r)S.a={run:S.r,fitRow:0,fitTrial:0,ch:null,x:'label',refA:null,refB:null,pka:'',rev:false,revS:false,qs:S.a.qs||{}};go(3);};
 }
 
 /* ═════════ 4. 결과 분석 ═════════ */
@@ -605,9 +605,10 @@ function viewAna(){
   <div class="row"><label class="fine">산성형 기준 칸 <select id="fA">${cellOpt(D.ia)}</select></label><label class="fine">염기성형 기준 칸 <select id="fB">${cellOpt(D.ib)}</select></label></div>
   <div class="chart">${fitSVG(D)}</div>
   ${D.fit?`<div class="stats"><div class="stat"><span class="k">기울기</span><span class="v">${fx(D.fit.m,2)}</span></div><div class="stat"><span class="k">절편</span><span class="v">${fx(D.fit.b,2)}</span></div><div class="stat"><span class="k">R²</span><span class="v">${fx(D.fit.r2,3)}</span></div><div class="stat"><span class="k">쓴 칸 수</span><span class="v">${D.fit.n}</span></div></div>
-  <div class="calc"><span>이 직선에서 구한 pKa는? (y = 0이 되는 pH)</span><div class="row"><input type="text" inputmode="decimal" id="pka" value="${esc(A.pka)}"><button class="btn sm" id="pkaChk">확인</button></div><span class="msg" id="pkaMsg"></span></div>`:'<p class="fine">f가 0.05~0.95인 칸이 두 개가 안 돼서 직선을 그릴 수 없어요. 기준 칸이나 채널을 바꿔 보거나, 사다리 칸이 이 지시약의 변색 구간을 지나치게 성기게 덮은 건 아닌지 생각해 보세요.</p>'}
+  <div class="calc"><span>이 직선에서 구한 pKa는? (y = 0이 되는 pH)</span><div class="row"><input type="text" id="pka" value="${esc(A.pka)}"><button class="btn sm" id="pkaChk">확인</button></div><span class="msg ${A.pkaMsg?A.pkaMsg[0]:''}" id="pkaMsg">${A.pkaMsg?esc(A.pkaMsg[1]):''}</span></div>`:'<p class="fine">f가 0.05~0.95인 칸이 두 개가 안 돼서 직선을 그릴 수 없어요. 기준 칸이나 채널을 바꿔 보거나, 사다리 칸이 이 지시약의 변색 구간을 지나치게 성기게 덮은 건 아닌지 생각해 보세요.</p>'}
   </div>`;
-  A._est=est;}
+  /* 화면에 보이는 기울기 · 절편(둘째 자리)으로 구한 값도 함께 둠 */
+  const mS=D.fit?+fx(D.fit.m,2):0;A._est=est;A._seen=mS?-(+fx(D.fit.b,2))/mS:null;}
  else fitBlock=`<div class="field"><h3>2. pKa 어림하기</h3><p class="help">색상 앱이 없어 칸 색을 숫자로 바꾸지 못했어요. 변색 구간 가운데쯤을 pKa로 어림할 수 있어요. 왜 가운데인지 1번 질문에서 설명해 보세요.</p></div>`;
  const samp=S.r.samp?`<div class="field"><h3>3. 시료 A~D</h3><div class="tablewrap"><table><tr><th class="l">시료</th><th>내 추정</th>${d.sampMeter?'<th>pH 미터</th>':''}<th>실제 pH(${d.tmin}분 뒤)</th><th class="l">정체</th></tr>
   ${S.r.samp.map(r=>{const e=S.r.est[r.tag];return `<tr><td class="l">${r.tag}</td><td class="mono">${esc(e.lo)}–${esc(e.hi)}</td>${d.sampMeter?`<td class="mono">${fx(r.met,2)}</td>`:''}<td class="mono">${A.revS?fx(r.truePH,2):'?'}</td><td class="l">${A.revS?esc(r.name):''}</td></tr>`;}).join('')}</table></div>
@@ -623,31 +624,34 @@ function viewAna(){
   ${A.rev?'':'<button class="btn ghost sm" id="rev">문헌값과 견주기</button>'} ${trueTbl}</div>
   ${fitBlock}${samp}
   <div class="field"><h3>4. 생각해 볼 질문</h3><ol class="qs">${Q.map(([k,q])=>`<li><p>${q}</p><textarea data-q="${k}">${esc(A.qs[k]||'')}</textarea></li>`).join('')}</ol></div>
-  <div class="field"><h3>키트 실험으로 넘어갈 때</h3><p>키트에서는 같은 홈판·점적병으로 사다리를 세워요. 이 화면에서 고른 사다리 방식, 지시약 조합, 읽는 시점을 그대로 들고 가서 결과가 같은지 비교해 보세요. 색상 앱을 쓸 때는 홈판 밑에 흰 종이를 깔고, 흰 바탕이 사진 한 장에 함께 찍히게 해요. 0.1 M 염산과 수산화 나트륨을 다룰 때는 보안경을 쓰고, 남은 용액은 서로 섞어 중화한 뒤 물을 많이 흘려 버려요.</p></div>
+  <div class="field"><h3>키트 실험으로 넘어갈 때</h3><p>키트에서는 같은 홈판·점적병으로 사다리를 세워요. 이 화면에서 고른 사다리 방식, 지시약 조합, 읽는 시점을 그대로 들고 가서 결과가 같은지 비교해 보세요. 색상 앱을 쓸 때는 홈판 밑에 흰 종이를 깔고, 흰 바탕이 사진 한 장에 함께 찍히게 해요. 보안경과 장갑은 시작부터 끝까지 쓰고, 남은 용액은 선생님 안내에 따라 폐액통에 모아요.</p></div>
   <div class="field"><h3>기록 정리</h3><pre class="report" id="report">${esc(report())}</pre></div></section>`;
 }
 function report(){
  const d=S.d,p=S.r.plates[0],L=[];
  L.push(`CHM4-31 · ${$('#nbdate').textContent}`,`설계: ${designSummary()}`,`가설: ${d.hyp}`,`설계 이유: ${d.why}`,'',' 눈으로 정한 변색 구간');
  p.rows.forEach((r,ri)=>{const e=S.r.eye[ri];const g=[nomRange(r,e,'s','e'),nomRange(r,e,'s2','e2')].filter(Boolean).map(x=>x.join('–')).join(' · ')||'바뀌지 않음';L.push(`  ${IND[r.ind].short}(${LADN[r.kind]}): ${g}`);});
- if(S.a.pka)L.push('',`직선화로 구한 pKa: ${S.a.pka}`);
+ if(S.a.pka&&S.a.pkaMsg&&S.a.pkaMsg[0]==='good')L.push('',`직선화로 구한 pKa: ${S.a.pka}`);
  if(S.r.samp){L.push('',' 시료 추정');S.r.samp.forEach(r=>{const e=S.r.est[r.tag];L.push(`  ${r.tag}: ${e.lo}–${e.hi}${r.met!=null?` (미터 ${fx(r.met,2)})`:''}`);});}
  const qs=Object.entries(S.a.qs).filter(([,v])=>v.trim());if(qs.length){L.push('',' 질문 답');qs.forEach(([k,v])=>L.push(`  ${k}: ${v}`));}
  return L.join('\n');
 }
 function bindAna(){
- const A=S.a,rr=()=>{render();renderNotebook();};
+ const A=S.a,rr=()=>{render();renderNotebook();},rl=()=>{A.pka='';A.pkaMsg=null;rr();}; // 직선이 바뀌면 앞 답과 판정을 비움
  const on=(id,fn)=>{const e=$(id);if(e)e.onchange=fn;};
- on('#fRow',e=>{A.fitRow=+e.target.value;A.ch=null;A.refA=null;A.refB=null;A.pka='';rr();});
- on('#fTr',e=>{A.fitTrial=+e.target.value;rr();});
- on('#fCh',e=>{A.ch=+e.target.value;rr();});
- on('#fX',e=>{A.x=e.target.value;rr();});
- on('#fA',e=>{A.refA=+e.target.value;rr();});
- on('#fB',e=>{A.refB=+e.target.value;rr();});
- const c=$('#pkaChk');if(c)c.onclick=()=>{const v=parseFloat(String($('#pka').value).replace(',','.'));A.pka=$('#pka').value;const m=$('#pkaMsg');
-  if(!isFinite(v)){m.className='msg bad';m.textContent='숫자로 적어요.';return;}
-  if(Math.abs(v-A._est)<=0.05){m.className='msg good';m.textContent=`맞아요. 직선이 y = 0을 지나는 pH는 ${fx(A._est,2)}이에요. 문헌값과 견주어 보세요.`;log(`pKa ${fx(v,2)} 계산`);}
-  else{m.className='msg bad';m.textContent='직선 식 y = 기울기 × pH + 절편에서 y = 0일 때의 pH를 다시 계산해 보세요.';}
+ on('#fRow',e=>{A.fitRow=+e.target.value;A.ch=null;A.refA=null;A.refB=null;rl();});
+ on('#fTr',e=>{A.fitTrial=+e.target.value;rl();});
+ on('#fCh',e=>{A.ch=+e.target.value;rl();});
+ on('#fX',e=>{A.x=e.target.value;rl();});
+ on('#fA',e=>{A.refA=+e.target.value;rl();});
+ on('#fB',e=>{A.refB=+e.target.value;rl();});
+ const pi=$('#pka');if(pi)pi.oninput=()=>{A.pka=pi.value;A.pkaMsg=null;const m=$('#pkaMsg');m.className='msg';m.textContent='';$('#report').textContent=report();};
+ const c=$('#pkaChk');if(c)c.onclick=()=>{const v=parseFloat(String($('#pka').value).replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.'));A.pka=$('#pka').value;const m=$('#pkaMsg');
+  const say=(k,t)=>{A.pkaMsg=[k,t];m.className='msg '+k;m.textContent=t;},near=w=>w!=null&&Math.abs(v-w)<=0.0501;
+  if(!isFinite(v))say('bad','숫자로 적어요.');
+  else if(near(A._est)){say('good',`맞아요. 직선이 y = 0을 지나는 pH는 ${fx(A._est,2)}이에요. 문헌값과 견주어 보세요.`);log(`pKa ${fx(v,2)} 계산`);}
+  else if(near(A._seen)){say('good',`맞아요. 화면의 기울기와 절편으로 구하면 ${fx(A._seen,2)}이에요. 반올림하지 않은 값으로 구하면 ${fx(A._est,2)}이라 조금 달라요. 문헌값과 견주어 보세요.`);log(`pKa ${fx(v,2)} 계산`);}
+  else say('bad','직선 식 y = 기울기 × pH + 절편에서 y = 0일 때의 pH를 다시 계산해 보세요.');
   $('#report').textContent=report();renderNotebook();};
  const b=(id,fn)=>{const e=$(id);if(e)e.onclick=fn;};
  b('#rev',()=>{A.rev=true;log('문헌값 공개');rr();});

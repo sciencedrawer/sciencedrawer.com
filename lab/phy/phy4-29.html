@@ -327,6 +327,7 @@ function renderPick(){
  const miss=NEED.filter(id=>!P(id)).map(id=>ALL[id].name);
  if(!P('screen')&&!P('pins'))miss.push('상의 위치를 잡을 도구(스크린 또는 시차용 핀)');
  h+=`<div class="status ${miss.length?'bad':'go'}">${miss.length?`두 거울로 상을 만들고 그 위치를 재려면 아직 빠진 것이 있어요: ${miss.map(esc).join(', ')}`:'상을 만들고 위치를 잴 준비가 됐어요. 쓰지 않는 준비물은 설계에서 자연히 빠져요.'}</div>
+ ${P('laser')?'<div class="safety"><b>안전</b> · 레이저 빛은 들여다보거나 사람에게 비추지 않아요. 이번 방법에는 쓰지 않으니 켜지 않아요.</div>':''}
  <div class="row end"><button class="btn" id="toDesign" ${miss.length?'disabled':''}>실험 설계로</button></div></section>`;
  app.innerHTML=h;
  app.querySelectorAll('.item').forEach(b=>b.onclick=()=>{const id=b.dataset.id;if(P(id)){S.picked.delete(id);log(`${ALL[id].name}을(를) 선반에 돌려놓음`);}else{S.picked.add(id);log(`${ALL[id].name}을(를) 실험대에 올림`);}renderPick();renderNotebook();});
@@ -377,7 +378,9 @@ function startRun(){
  const d=JSON.parse(JSON.stringify(S.design)),jobs=[];
  ['A','B'].forEach(m=>d.meth[m].forEach(k=>jobs.push({id:m+'-'+k,m,k})));
  S.run={design:d,jobs,cur:0,sel:{},geo:{},x:{},eye:0,stage:{},xI:{},c0:{},recs:[]};
- S.ana={type:{},sign:'neg',vtx:false,farUse:d.farTape?'tape':'inf',ans:{},revealed:false};
+ // 질문에 쓴 글은 남기고 결론·판정만 새로 시작
+ const w={},old={},pa=S.ana?S.ana.ans:{};Object.keys(pa).forEach(k=>{if(k[0]==='q'&&pa[k].trim()){w[k]=pa[k];old[k]=true;}});
+ S.ana={type:{},sign:'neg',vtx:false,farUse:d.farTape?'tape':'inf',ans:w,old,revealed:false};
 }
 const curJob=()=>S.run.jobs[S.run.cur];
 function selA(j){const r=S.run;if(r.sel[j.id]==null)r.sel[j.id]=r.design.aList[0];return r.sel[j.id];}
@@ -475,7 +478,7 @@ function renderRun(){
   <input type="range" id="pos" min="${lo}" max="${hi}" step="1" value="${x}">
   <div class="row">${[-10,-1,1,10].map(dv=>`<button class="btn ghost sm" data-dx="${dv}">${dv>0?'+':''}${dv} mm</button>`).join('')}</div>
   ${j.k==='P'?`<div class="chips"><span class="fine">눈 위치</span>${[-1,0,1].map(e=>chip(r.eye===e,e,['왼쪽','가운데','오른쪽'][e+1],'data-eye="1"')).join('')}</div><p class="help">눈을 옮겨도 빨간 상 끝과 파란 핀 끝이 붙어 있으면 시차가 없는 곳이에요. 더 먼 쪽이 눈과 같은 방향으로 따라 움직여요.</p>`:`<p class="help">${j.k==='C'||(j.k==='L'&&st===2)?'광원 판의 화살표 구멍 옆에 되돌아온 상을 보며 가장 선명한 곳을 찾아요.':'상이 가장 또렷한 곳을 찾아요. 선명해 보이는 구간이 있으면 그 폭도 메모해 두세요.'}</p>`}
-  ${j.k==='S'?`<label class="fine" for="hgt">상의 높이 (모눈으로 읽은 값, mm, 비워도 돼요)</label><input type="number" id="hgt" step="0.5" class="sm">`:''}
+  ${j.k==='S'?`<label class="fine" for="hgt">상의 높이 (모눈으로 읽은 값, mm, 비워도 돼요)</label><input type="number" id="hgt" step="0.5" class="sm" value="${esc(r.hv?.[kx]??'')}">`:''}
   <div class="row"><button class="btn" id="rec">이 위치 기록</button><button class="btn ghost" id="redo">다시 맞추기</button></div>
  </div></div>`;
  const sel=j.k==='S'||j.k==='P'?selA(j):null;
@@ -485,15 +488,16 @@ function renderRun(){
  h+=`<div class="row end"><button class="btn" id="toAna" ${r.recs.length?'':'disabled'}>결과 분석으로</button></div></section>`;
  app.innerHTML=h;
  const set=v=>{r.x[kx]=Math.max(lo,Math.min(hi,Math.round(v)));renderRun();const el=$('#pos');if(el)el.focus();};
+ if($('#hgt'))$('#hgt').oninput=e=>{(r.hv=r.hv||{})[kx]=e.target.value;};
  $('#pos').oninput=e=>{r.x[kx]=+e.target.value;renderRunLight();};
- app.querySelectorAll('[data-dx]').forEach(b=>b.onclick=()=>set(x+ +b.dataset.dx));
+ app.querySelectorAll('[data-dx]').forEach(b=>b.onclick=()=>set(r.x[kx]+ +b.dataset.dx));
  app.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{r.cur=+b.dataset.v;renderRun();renderNotebook();});
  app.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{r.sel[j.id]=+b.dataset.v;renderRun();});
  app.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{r.stage[j.id]=+b.dataset.v;renderRun();});
  app.querySelectorAll('[data-eye]').forEach(b=>b.onclick=()=>{r.eye=+b.dataset.v;renderRun();});
  $('#redo').onclick=()=>{r.x[kx]=Math.round(uni(lo,hi));r.c0[kx]=C0*uni(0.8,1.2);log(`거울 ${j.m} · ${METH[j.k].name}: 위치를 흩뜨리고 다시 맞추기 시작`);renderRun();renderNotebook();};
- $('#rec').onclick=()=>{const q={job:j.id,m:j.m,k:j.k,read:x};
-  if(j.k==='S'){q.a=sel;q.b=XM-x;const hv=$('#hgt').value;q.h=hv===''?null:+hv;}
+ $('#rec').onclick=()=>{const x=r.x[kx],q={job:j.id,m:j.m,k:j.k,read:x};
+  if(j.k==='S'){q.a=sel;q.b=XM-x;const hv=$('#hgt').value;q.h=hv===''?null:+hv;if(r.hv)delete r.hv[kx];}
   if(j.k==='P'){q.a=sel;q.bv=x-XM;}
   if(j.k==='C')q.R=XM-x;
   if(j.k==='F')q.b=XM-x;
@@ -570,6 +574,10 @@ const QS=[
  '구경 50 mm 거울의 가장자리 광선은 근축 초점보다 약 h²/(4R)만큼 거울 쪽에 모여요(h = 25 mm). 여러분 거울에서 이 값을 계산해 이번 측정의 흩어짐과 견줘 보세요.',
  '볼록 렌즈법을 썼다면 상이 되돌아오는 거울 위치가 두 군데 있었나요? 각각 거울의 어떤 점이 렌즈 상과 겹친 것인지 설명해 보세요.'
 ];
+function verdict(m){
+ const an=S.ana.ans[m]||{},M=TR.M[m],R0=Math.abs(2*M.f),er=an.R!=null&&isFinite(an.R)?(an.R-R0)/R0*100:NaN;
+ return (!an.type?'아직 종류를 고르지 않았어요.':an.type===M.type?'종류를 맞혔어요.':'종류가 달라요. 스크린에 상이 맺혔는지부터 다시 확인해 보세요.')+(an.R<=0&&an.R!=null?' |R|은 양수로 적어요.':isFinite(er)?` 내 |R|의 차이 ${er>0?'+':''}${fx(er,1)} %.`:'');
+}
 function renderAna(){
  const A=S.ana,r=S.run,d=r.design;
  if(d.farTape&&r.farMeas==null)r.farMeas=Math.round((TR.far+gauss()*25)/10)*10;
@@ -596,12 +604,12 @@ function renderAna(){
   if(E.length)h+=`<dl class="est">${E.map(e=>`<dt>${e.k}${e.n>1?` (${e.n}회)`:''}</dt><dd>${e.f!=null?`f = ${mmf(e.f)}${isFinite(e.s)?` ± ${fx(e.s,1)}`:''} → R = ${mmf(2*e.f)}`:`R = ${mmf(e.R)}${isFinite(e.s)?` ± ${fx(e.s,1)}`:''}${e.list&&e.list.length>1?` <span class="fine">(${e.list.map(v=>fx(v,0)).join(', ')})</span>`:''}`}</dd>`).join('')}</dl>`;
   const an=A.ans[m]||{};
   h+=`<div class="chips"><span class="fine">내 결론</span>${chip(an.type==='cc','cc','오목 거울',`data-ans="type" data-m="${m}"`)}${chip(an.type==='cv','cv','볼록 거울',`data-ans="type" data-m="${m}"`)}<label class="fine" for="R${m}">|R| (mm)</label><input type="number" id="R${m}" class="sm" data-m="${m}" value="${an.R!=null?an.R:''}"></div>`;
-  if(A.revealed){const M=TR.M[m],Rt=2*M.f,ok=an.type===M.type,er=an.R!=null&&isFinite(an.R)?(an.R-Math.abs(Rt))/Math.abs(Rt)*100:NaN;
-   h+=`<div class="reveal"><b>거울 ${m}은 ${M.type==='cc'?'오목':'볼록'} 거울, R = ${fx(Rt,1)} mm (f = ${fx(M.f,1)} mm)</b><span>${ok?'종류를 맞혔어요.':'종류가 달라요. 스크린에 상이 맺혔는지부터 다시 확인해 보세요.'}${isFinite(er)?` 내 |R|의 차이 ${er>0?'+':''}${fx(er,1)} %.`:''}</span><span class="fine">거울대 눈금선과 꼭짓점 사이 실제 거리 δ = ${fx(M.dl,1)} mm</span></div>`;}
+  if(A.revealed){const M=TR.M[m],Rt=2*M.f;
+   h+=`<div class="reveal"><b>거울 ${m}은 ${M.type==='cc'?'오목':'볼록'} 거울, R = ${fx(Rt,1)} mm (f = ${fx(M.f,1)} mm)</b><span id="vd${m}">${verdict(m)}</span><span class="fine">거울대 눈금선과 꼭짓점 사이 실제 거리 δ = ${fx(M.dl,1)} mm</span></div>`;}
   h+='</div>';
  });
  h+=`<div class="row end"><button class="btn accent" id="reveal" ${A.revealed?'disabled':''}>두 거울의 실제 값 보기</button></div>
- <div class="field"><h3>생각해 볼 질문</h3><ol class="qs">${QS.map((q,i)=>`<li><p>${q}</p><textarea data-q="${i}" placeholder="내 생각">${esc(A.ans['q'+i]||'')}</textarea></li>`).join('')}</ol></div>
+ <div class="field"><h3>생각해 볼 질문</h3><ol class="qs">${QS.map((q,i)=>`<li><p>${q}</p>${A.old['q'+i]?`<p class="fine" data-old="q${i}">앞 실험에서 쓴 글이에요. 이번 결과에 맞게 고쳐요.</p>`:''}<textarea data-q="${i}" placeholder="내 생각">${esc(A.ans['q'+i]||'')}</textarea></li>`).join('')}</ol></div>
  <div class="field"><h3>키트 실험으로 넘어갈 때</h3><ul class="notes">
   <li>키트 레일은 이 화면의 1.5 m보다 짧을 수 있어요. 고른 a에서 b가 레일 안에 들어오는지 거울 공식으로 먼저 계산해 두세요.</li>
   <li>광원과 스크린이 같은 쪽에 있으니 거울을 아주 조금 기울이거나 스크린을 광원 옆으로 비켜 세워요. 많이 기울이면 상이 번져요.</li>
@@ -611,8 +619,8 @@ function renderAna(){
  app.innerHTML=h;
  app.querySelectorAll('.chip[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k,v=b.dataset.v;if(k==='vtx')A.vtx=!A.vtx;else A[k]=v;log(`분석 방식 변경: ${b.textContent}`);renderAna();renderNotebook();});
  app.querySelectorAll('.chip[data-ans]').forEach(b=>b.onclick=()=>{const m=b.dataset.m;A.ans[m]=A.ans[m]||{};A.ans[m].type=b.dataset.v;renderAna();});
- app.querySelectorAll('input[data-m]').forEach(el=>el.oninput=e=>{const m=el.dataset.m;A.ans[m]=A.ans[m]||{};A.ans[m].R=e.target.value===''?null:+e.target.value;});
- app.querySelectorAll('textarea[data-q]').forEach(t=>t.oninput=e=>{A.ans['q'+t.dataset.q]=e.target.value;});
+ app.querySelectorAll('input[data-m]').forEach(el=>el.oninput=e=>{const m=el.dataset.m;A.ans[m]=A.ans[m]||{};A.ans[m].R=e.target.value===''?null:+e.target.value;const v=$('#vd'+m);if(v)v.textContent=verdict(m);});
+ app.querySelectorAll('textarea[data-q]').forEach(t=>t.oninput=e=>{const k='q'+t.dataset.q;A.ans[k]=e.target.value;if(A.old[k]){delete A.old[k];$(`[data-old="${k}"]`)?.remove();}});
  const rv=$('#reveal');if(rv)rv.onclick=()=>{['A','B'].forEach(m=>{const a=A.ans[m]||{};log(`내 결론 · 거울 ${m}: ${a.type?(a.type==='cc'?'오목':'볼록'):'종류 미정'}, |R| = ${a.R!=null?a.R+' mm':'미입력'}`);});A.revealed=true;log('두 거울의 실제 값을 확인함');renderAna();renderNotebook();};
 }
 

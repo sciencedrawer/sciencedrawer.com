@@ -256,6 +256,8 @@ const I={
  stand:'<svg class="ico" viewBox="0 0 48 48"><path d="M10 44h28M16 44V4"/><path d="M16 14h18M30 10v8"/></svg>',
  press:'<svg class="ico" viewBox="0 0 48 48"><rect x="24" y="8" width="18" height="26" rx="2"/><path d="M27 26l4-6 3 3 5-8" stroke-width="1.3"/><path d="M10 6v28"/><rect x="7" y="4" width="6" height="8" rx="1.5"/></svg>',
  ice:'<svg class="ico" viewBox="0 0 48 48"><path class="f" d="M10 18l12-6 12 6v14l-12 6-12-6z"/><path d="M10 18l12-6 12 6v14l-12 6-12-6zM10 18l12 6 12-6M22 24v14"/></svg>',
+ goggle:'<svg class="ico" viewBox="0 0 48 48"><path d="M6 20h36v10a4 4 0 0 1-4 4h-9l-5-5-5 5h-9a4 4 0 0 1-4-4z"/></svg>',
+ gloves:'<svg class="ico" viewBox="0 0 48 48"><path d="M14 40V22c0-2 3-2 3 0v-8c0-2 3-2 3 0v-2c0-2 3-2 3 0v2c0-2 3-2 3 0v10c1-3 4-2 4 0l-3 10v6z"/></svg>',
  bottle:(c,t)=>`<svg class="ico" viewBox="0 0 48 48"><path d="M19 4h10v6l4 6v26a2 2 0 0 1-2 2H17a2 2 0 0 1-2-2V16l4-6z"/><path style="fill:${c};stroke:none" d="M16 30h16v12H16z"/><rect class="lab" x="17" y="17" width="14" height="10"/><text class="lt" x="24" y="24" text-anchor="middle">${t}</text></svg>`
 };
 const ITEMS=[
@@ -276,6 +278,8 @@ const ITEMS=[
  {id:'stand',cat:'t',name:'스탠드와 클램프',sub:'장치와 온도계를 고정',ico:I.stand},
  {id:'press',cat:'t',name:'기체 압력 센서',sub:'실험실 기압을 hPa로 기록',ico:I.press},
  {id:'ice',cat:'t',name:'얼음 수조',sub:'얼음과 물',ico:I.ice},
+ {id:'goggle',cat:'t',name:'보안경',sub:'끓는 액체가 튈 때 눈을 지켜요',ico:I.goggle},
+ {id:'gloves',cat:'t',name:'내열 장갑',sub:'뜨거운 유리 기구를 잡을 때',ico:I.gloves},
  {id:'water',cat:'c',name:'증류수',sub:'용매',ico:I.bottle('var(--tint)','H₂O')},
  {id:'urea',cat:'c',name:'요소',sub:'CO(NH₂)₂ · 60.06 g/mol',ico:I.bottle('#F4F1E6','요소')},
  {id:'glucose',cat:'c',name:'포도당',sub:'C₆H₁₂O₆ · 180.16 g/mol',ico:I.bottle('#F4F1E6','포도당')},
@@ -314,8 +318,10 @@ function prepCheck(){
  if(!has('beaker'))B('용질을 물에 녹일 그릇이 없어요.');
  if(!heat())B('끓일 열원이 없어요.');
  if(apps().length&&!has('stand'))B('장치와 온도계를 세워 고정할 스탠드가 없어요.');
+ if(!has('goggle'))B('액체를 끓이면 뜨거운 방울이 튈 수 있어요. 보안경을 골라요.');
+ if(has('ethanol')&&has('lamp'))B('에탄올 증기는 불이 잘 붙어요. 알코올램프를 내려놓고, 불꽃이 없는 가열 맨틀을 골라요.');
+ if(!has('gloves'))n.push(['note','내열 장갑이 없으면 뜨거운 유리 기구를 잡을 수 없어요. 다 식을 때까지 만지지 말아요.']);
  if(has('ice'))n.push(['note','얼음 수조는 이 실험에서 쓰지 않아요. 왜 골랐는지 기록지에 적어 두면 좋아요.']);
- if(has('ethanol')&&has('lamp'))n.push(['note','에탄올은 불이 붙는 액체예요. 알코올램프 불꽃 가까이에서 다루면 위험해요.']);
  if(has('press'))n.push(['note','기체 압력 센서로 측정할 때마다 실험실 기압을 기록할 수 있어요.']);
  return {ok,n};
 }
@@ -416,6 +422,7 @@ function bindDesign(){
  $('#dnotes').innerHTML=notes.map(([k,t])=>`<li class="${k}">${t}</li>`).join('');
  $('#toRun').onclick=()=>{
   S.r.plan=planRuns();S.r.done=[];S.r.cur=null;S.r.P=S.hid.P;
+  ['c1','c2','c3'].forEach(k=>{delete S.a[k];delete S.a[k+'ok'];});S.a.rev=false; // 앞 실험의 답과 판정을 비움
   log(`설계 확정 · ${APP[d.app]} · ${TH[d.therm].name} · ${d.sols.map(s=>SOL[s].name).join(', ')} · ${d.concs.map(m=>fx(m,2)).join(', ')} m · 기준 ${({once:'처음 한 번',bracket:'매번 앞에',assume:'100 °C로 둠'})[d.ref]} · ${d.reps}번 반복`);
   go(2);};
 }
@@ -526,7 +533,7 @@ function viewRun(){
  const pRow=has('press')&&c?`<div class="readout"><span class="fine">기체 압력 센서(실험실 기압)</span><span class="lcd">${fx(c.Prec,1)}</span><span class="fine">hPa</span></div>`:'';
  const rows=r.plan.map((p,i)=>{const t=r.done[i];return `<tr class="${!t&&c&&i===r.done.length?'cur':''}"><td>${i+1}</td><td><span class="pill ${p.sol?'s':'w'}">${p.sol?'용액':'물'}</span></td><td>${p.sol?SOL[p.sol].name:'순수한 물'}</td><td class="mono">${p.sol?fx(p.m,2):'–'}</td><td class="mono">${t&&t.sol?fx(t.massShown,d.bal==='bal2'?2:1):''}</td><td class="mono">${t?(t.val==null?'–':fx(t.val,dg)):''}</td>${has('press')?`<td class="mono">${t?fx(t.Prec,1):''}</td>`:''}<td class="flag">${t?t.flags.join(', '):''}</td></tr>`;}).join('');
  return `<section class="panel"><div class="row" style="justify-content:space-between"><h2>실험</h2><span class="fine">${r.done.length}/${r.plan.length}번 완료</span></div>
- <p class="safety">끓는 액체와 뜨거운 유리 기구에 데지 않게 장갑을 끼고 다뤄요. ${has('lamp')?'알코올램프는 알코올을 절반 이하로 채우고, 쓰러지지 않게 놓아요. ':''}${d.app!=='flask'?'냉각수는 냉각기 아래쪽으로 넣어 위쪽으로 빼요. ':''}${d.app==='distill'?'증류 장치는 받는 쪽을 막지 않아요. 닫힌 장치를 가열하면 터질 수 있어요. ':''}${has('ethanol')?'에탄올은 불꽃에서 멀리 두어요.':''}</p>
+ <p class="safety">보안경을 써요. 끓는 액체와 뜨거운 유리 기구에 데지 않게 ${has('gloves')?'내열 장갑을 끼고 다뤄요':'다 식을 때까지 만지지 말아요'}. ${has('lamp')?'알코올램프에는 알코올을 2/3쯤 채워요. 알코올이 적으면 램프 속 빈 곳에 증기가 차서 터질 수 있어요. 더 채울 때는 불을 끄고 식힌 뒤에 하고, 불을 켠 채 옮기지 않아요. 쓰러지지 않게 놓아요. ':''}${d.chips?'끓임쪽은 가열하기 전에 넣어요. 뜨거운 액체에 넣으면 갑자기 끓어올라요. ':''}${d.app!=='flask'?'냉각수는 냉각기 아래쪽으로 넣어 위쪽으로 빼요. ':''}${d.app!=='flask'?(d.app==='distill'?'증류 장치는 받는 쪽을':'냉각기 위쪽은')+' 막지 않아요. 닫힌 장치를 가열하면 터질 수 있어요. ':''}${d.therm==='beck'?'베크만 온도계에는 수은이 들어 있어요. 깨지면 손대지 말고 바로 선생님께 알려요. ':''}${has('ethanol')?'에탄올과 에탄올 증기는 불이 잘 붙어요. 가까이에 불꽃을 두지 않고, 환기가 잘되는 곳에서 해요.':''}</p>
  ${c?`<div class="curve">${curveSVG(c)}</div><div class="obs" aria-live="polite">${esc(obsText(c))}</div>
    <div class="readout"><span class="fine">${({onset:'끓기 시작하자마자',stable:'눈금이 그대로일 때',max:'가장 높은 값'})[d.read]}</span><span class="lcd">${c.val==null?'––':fx(c.val,dg)}</span><span class="fine">${unit()}</span></div>${pRow}
    <div class="row"><button class="btn accent" id="bCommit">기록하고 다음으로</button></div>`
@@ -599,7 +606,8 @@ function target(A){
 function viewAna(){
  const A=analyze(),a=S.a,d=S.d,tg=target(A),dg=TH[d.therm].dig;
  const refTxt=d.ref==='assume'?'100 °C로 둠':d.ref==='bracket'?'용액마다 바로 앞에 잰 물의 값':(A.onceRef!=null?`처음에 잰 물의 평균 ${fx(A.onceRef,dg)} ${unit()}`:'물 값을 읽지 못함');
- const calcBox=(id,label,unitT,hint)=>`<div class="calc"><div class="row"><label for="${id}"><b>${label}</b></label><input type="text" id="${id}" inputmode="decimal" value="${esc(a[id]||'')}" class="${a[id+'ok']===true?'good':a[id+'ok']===false?'bad':''}"><span>${unitT}</span><button class="btn sm" data-chk="${id}">확인</button></div><p class="help">${hint}</p><p class="msg ${a[id+'ok']?'good':a[id+'ok']===false?'bad':''}">${a[id+'ok']===true?'맞아요.':a[id+'ok']===false?'다시 계산해 봐요.':''}</p></div>`;
+ const dgm=dg===1?2:dg; // 0.1 °C 온도계는 평균을 한 자리 더 보여 줌
+ const calcBox=(id,label,unitT,hint)=>`<div class="calc"><div class="row"><label for="${id}"><b>${label}</b></label><input type="text" id="${id}" inputmode="${id==='c2'?'text':'decimal'}" value="${esc(a[id]||'')}" class="${a[id+'ok']===true?'good':a[id+'ok']===false?'bad':''}"><span>${unitT}</span><button class="btn sm" data-chk="${id}">확인</button></div><p class="help">${hint}</p><p class="msg ${a[id+'ok']?'good':a[id+'ok']===false?'bad':''}">${a[id+'ok']===true?'맞아요.':a[id+'ok']===false?'다시 계산해 봐요.':''}</p></div>`;
  const vol=d.sols.includes('ethanol');
  const causes=[['press','실험하는 동안 기압이 조금씩 바뀌었다'],['ref','물의 끓는점을 직접 재지 않고 100 °C로 두었다'],['res','온도계가 0.5 °C 차이를 잡기에 거칠다'],['lag','온도계가 다 따라 올라오기 전에 읽었다'],['evap','끓는 동안 물이 날아가 용액이 진해졌다'],['super','용액이 끓는점보다 더 뜨거워졌다(과열)'],['vapor','온도계가 용액이 아니라 증기의 온도를 쟀다'],['bal','저울 끝자리 때문에 농도가 조금 달랐다'],['ideal','진한 용액에서는 라울 법칙이 딱 맞지 않는다']];
  return `<section class="panel"><h2>결과 분석</h2>
@@ -607,12 +615,12 @@ function viewAna(){
  ${has('press')?`<div class="chips"><button class="chip" id="bPC" aria-pressed="${!!a.pcorr}">기압 차이 보정(0.0281 °C/hPa) ${a.pcorr?'적용 중':'적용하기'}</button></div>`:''}
  ${A.series.length?`<div class="chart">${chart(A)}</div>
  <div class="tablewrap"><table><tr><th>용질</th><th>m(계획)</th><th>m(계산)</th><th>ΔTb 평균(°C)</th><th>표준편차</th><th>횟수</th></tr>
- ${A.series.flatMap(s=>s.groups.map(g=>`<tr><td>${SOL[s.sol].name}</td><td class="mono">${fx(g.m,2)}</td><td class="mono">${fx(g.mCalc,3)}</td><td class="mono">${fx(g.dT,dg)}</td><td class="mono">${g.n>1?fx(g.sd,dg):'–'}</td><td class="mono">${g.n}</td></tr>`)).join('')}</table></div>
+ ${A.series.flatMap(s=>s.groups.map(g=>`<tr><td>${SOL[s.sol].name}</td><td class="mono">${fx(g.m,2)}</td><td class="mono">${fx(g.mCalc,3)}</td><td class="mono">${fx(g.dT,dgm)}</td><td class="mono">${g.n>1?fx(g.sd,dg):'–'}</td><td class="mono">${g.n}</td></tr>`)).join('')}</table></div>
  <div class="stats">${A.series.map(s=>`<div class="stat"><span class="k">${SOL[s.sol].name} 기울기(Kb 추정, °C·kg/mol)</span><span class="v">${fx(s.fit.a,3)}</span></div><div class="stat"><span class="k">${SOL[s.sol].name} y 절편(°C)</span><span class="v">${fx(s.fit.b,3)}</span></div>`).join('')}</div>`
  :'<p class="safety">물 또는 용액 값을 읽지 못해 ΔTb를 구할 수 없어요. 설계를 바꿔 다시 해 보세요.</p>'}
  </section>
  ${tg?`<section class="panel"><h3>끓는점 오름을 증기압 내림으로 바꾸기</h3>
- <p>${SOL[tg.sol].name} ${fx(tg.g.m,2)} m 용액(용질 ${fx(tg.g.mass,2)} g, 물 ${fx(tg.g.w,2)} g)의 ΔTb는 <b class="mono">${fx(tg.g.dT,dg)} °C</b>예요. 100 °C 근처에서 물의 증기압이 1 °C마다 얼마나 커지는지 알면, 이 용액이 100 °C에서 증기압이 얼마나 모자랐는지 거꾸로 구할 수 있어요.</p>
+ <p>${SOL[tg.sol].name} ${fx(tg.g.m,2)} m 용액(용질 ${fx(tg.g.mass,2)} g, 물 ${fx(tg.g.w,2)} g)의 ΔTb는 <b class="mono">${fx(tg.g.dT,dgm)} °C</b>예요. 100 °C 근처에서 물의 증기압이 1 °C마다 얼마나 커지는지 알면, 이 용액이 100 °C에서 증기압이 얼마나 모자랐는지 거꾸로 구할 수 있어요.</p>
  ${calcBox('c1','① 100 °C에서 dP/dT','mmHg/K','클라우지우스–클라페이롱 식 dP/dT = P·ΔH/(R·T²). P = 760 mmHg, ΔH = 40.66 kJ/mol, R = 8.314 J/(mol·K), T = 373.15 K.')}
  ${calcBox('c2','② 끓는점 오름으로 구한 증기압 내림 ΔP','mmHg','ΔP ≈ (dP/dT) × ΔTb')}
  ${calcBox('c3','③ 라울 법칙으로 예측한 ΔP','mmHg','ΔP = x(용질) × P°(물), P° = 760 mmHg. 물과 용질의 몰수를 먼저 구해요(물 18.015 g/mol).')}
@@ -633,7 +641,7 @@ function viewAna(){
   <li>이 화면에서 정한 장치, 온도계, 기준을 잡는 방법, 읽는 시점, 농도 단계를 기록지에서 그대로 옮겨 가요. 녹일 질량도 미리 계산해 적어 가요.</li>
   <li>끓는점은 그날 기압에 따라 달라요. 실험하는 날 순수한 물의 끓는점을 같은 온도계로 먼저 재고, 가능하면 기압도 적어 두세요.</li>
   <li>0.5 °C 차이를 잡으려면 온도계의 해상도와 안정될 때까지 기다리는 시간이 결과를 좌우해요. 이 화면에서 어떤 조건이 가장 믿을 만했는지 메모해 두세요.</li>
-  <li class="note">끓는 용액과 뜨거운 유리 기구는 화상을 입힐 수 있어요. 장갑을 끼고, 가열 기구는 쓰러지지 않게 고정해요.</li>
+  <li class="note">끓는 용액과 뜨거운 유리 기구는 화상을 입힐 수 있어요. 보안경과 내열 장갑을 끼고, 가열 기구는 쓰러지지 않게 고정해요.</li>
  </ul></section>
  <section class="panel"><h3>실험 보고서 요약</h3><pre class="report">${esc(report(A,tg))}</pre><div class="row end"><button class="btn ghost" id="bCopy">복사하기</button></div></section>`;
 }
@@ -653,7 +661,7 @@ function report(A,tg){
  const L=['CHM4-25 끓는점이 오른 만큼, 증기압은 얼마나 내려갔을까',`가설: ${d.hyp||'(비어 있음)'}`,
   `설계: ${APP[d.app]} · ${TH[d.therm].name} · ${d.sols.map(s=>SOL[s].name).join(', ')} · ${d.concs.map(m=>fx(m,2)).join(', ')} m · 물 ${({pip:'부피 피펫',cyl:'눈금실린더',bal:'저울'})[d.wtool]} · ${IT[d.bal].name} · 기준 ${({once:'처음 한 번',bracket:'매번 앞에',assume:'100 °C로 둠'})[d.ref]} · 읽는 시점 ${({onset:'끓기 시작',stable:'안정',max:'최고값'})[d.read]}${d.app==='flask'?' · 끓임쪽 '+(d.chips?'넣음':'안 넣음'):''} · ${d.reps}번 반복${S.a.pcorr?' · 기압 보정':''}`,
   `설계 이유: ${d.why||'(비어 있음)'}`];
- A.series.forEach(s=>{L.push(`[${SOL[s.sol].name}]`);s.groups.forEach(g=>L.push(`  ${fx(g.m,2)} m (계산 ${fx(g.mCalc,3)}): ΔTb ${fx(g.dT,dg)} °C (${g.n}번)`));L.push(`  기울기 ${fx(s.fit.a,3)} °C·kg/mol, 절편 ${fx(s.fit.b,3)} °C`);});
+ A.series.forEach(s=>{L.push(`[${SOL[s.sol].name}]`);s.groups.forEach(g=>L.push(`  ${fx(g.m,2)} m (계산 ${fx(g.mCalc,3)}): ΔTb ${fx(g.dT,dg===1?2:dg)} °C (${g.n}번)`));L.push(`  기울기 ${fx(s.fit.a,3)} °C·kg/mol, 절편 ${fx(s.fit.b,3)} °C`);});
  if(tg&&S.a.c1ok&&S.a.c2ok&&S.a.c3ok)L.push(`증기압 내림: 끓는점 오름에서 ${fx(tg.dPobs,1)} mmHg, 라울 법칙 ${fx(tg.dPraoult,1)} mmHg`);
  return L.join('\n');
 }
@@ -661,12 +669,13 @@ function bindAna(){
  const a=S.a,A=analyze(),tg=target(A);
  document.querySelectorAll('textarea[data-q]').forEach(t=>t.oninput=()=>a[t.dataset.q]=t.value);
  document.querySelectorAll('[data-c]').forEach(c=>c.onchange=()=>{a.c=a.c||{};a.c[c.dataset.c]=c.checked;});
- const pc=$('#bPC');if(pc)pc.onclick=()=>{a.pcorr=!a.pcorr;log(a.pcorr?'기압 보정 적용':'기압 보정 해제');render();renderNotebook();};
+ const pc=$('#bPC');if(pc)pc.onclick=()=>{a.pcorr=!a.pcorr;delete a.c2ok;log(a.pcorr?'기압 보정 적용':'기압 보정 해제');render();renderNotebook();};
  document.querySelectorAll('[data-chk]').forEach(b=>b.onclick=()=>{
-  const id=b.dataset.chk,raw=$('#'+id).value,v=parseFloat((raw||'').replace(',','.'));a[id]=raw;
+  const id=b.dataset.chk,raw=$('#'+id).value,v=parseFloat((raw||'').replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.'));a[id]=raw;
   const want={c1:DPDT_REF,c2:tg.dPobs,c3:tg.dPraoult}[id];
   const tol=id==='c1'?0.02:0.03;
-  a[id+'ok']=isFinite(v)&&Math.abs(v-want)<=Math.max(0.15,Math.abs(want)*tol);
+  const near=w=>Math.abs(v-w)<=Math.max(0.15,Math.abs(w)*tol),dgm=TH[S.d.therm].dig===1?2:TH[S.d.therm].dig;
+  a[id+'ok']=isFinite(v)&&(near(want)||(id==='c2'&&near(DPDT_REF*+fx(tg.g.dT,dgm)))); // 화면에 보인 ΔTb로 구한 값도 맞음
   log(`계산 ${({c1:'dP/dT',c2:'ΔP(끓는점 오름)',c3:'ΔP(라울)'})[id]} ${a[id+'ok']?'맞음':'다시'} · ${raw}`);render();renderNotebook();});
  $('#bReveal').onclick=()=>{a.rev=!a.rev;if(a.rev)log('숨겨진 값 확인');render();renderNotebook();};
  $('#bCopy').onclick=()=>{const t=$('pre.report').textContent;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{$('#bCopy').textContent='복사했어요';},()=>{$('#bCopy').textContent='직접 선택해 복사해요';});};

@@ -214,7 +214,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const fx=(n,d=2)=>Number(n).toFixed(d);
 const rnd=(v,step)=>Math.round(v/step)*step;
 const shuffle=a=>{const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;};
-const numIn=v=>parseFloat(String(v).replace(',','.').replace(/[^\d.\-eE+]/g,''));
+const numIn=v=>parseFloat(String(v).replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.').replace(/[^\d.\-eE+]/g,''));
 const mmss=s=>{s=Math.max(0,Math.round(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');};
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const sum=a=>a.reduce((s,x)=>s+x,0);
@@ -420,6 +420,7 @@ function checkPrep(){
  if(!P('wrap')&&(P('vig')||P('pack')))notes.push('단열재가 없으면 분별관을 감쌀 수 없어요. 관 안쪽 온도가 어떻게 될지 생각해 보세요.');
  if(P('lamp'))safe.push('알코올램프는 쓰지 않아요. 에탄올 증기는 불이 잘 붙고, 이음새에서 새어 나온 증기가 불꽃에 닿으면 불이 나요.');
  safe.push('가열 전에 이음새를 결합 클립으로 고정하고, 냉각수를 먼저 틀어요. 끓임쪽은 반드시 가열 전에 넣어요.');
+ safe.push('증류 장치의 끝은 열어 두어요. 냉각기와 받는 그릇 사이를 마개로 막지 않아요. 막힌 장치를 가열하면 압력이 올라가 터질 수 있어요.');
  const dn=DISTRACT.filter(id=>P(id)&&id!=='lamp').length;
  if(dn)notes.push(`고른 것 중 ${dn}개는 이 실험에 쓰이지 않아요. 왜 골랐는지 기록지에 적어 두면 좋은 기록이 돼요.`);
  return {blocks,notes,safe};
@@ -557,6 +558,11 @@ const recvVol=r=>smpVol(r);
 const totDist=R=>sum(R.recv.map(r=>recvVol(r)+r.spill));
 function ev(R,key,text){if(R.notes[key])return;R.notes[key]=1;R.ev.push({t:R.t,text});log(text,'ev');}
 function addTo(o,dE,dW){o.E+=dE*ME;o.W+=dW*MW;}
+function holdup(R,N){ /* 분별관에 맺힌 액체의 조성을 지금 관 속 조성으로 맞추고, 그만큼 플라스크와 주고받음(전체 양은 그대로) */
+ const E=R.nE*ME+R.hold.E,M=E+R.nW*MW+R.hold.W,at=x=>{const wD=wOfX(column(x,N).xD),hm=Math.min(COL[R.d.col].hold*rho20(wD),M*0.9);return {hE:hm*wD/100,hm,e:(M-hm)*wOfX(x)/100};};
+ let lo=0,hi=1,a;for(let k=0;k<50;k++){const x=(lo+hi)/2;a=at(x);if(a.e+a.hE>E)hi=x;else lo=x;}
+ a=at(lo);R.hold.E=Math.min(a.hE,E);R.hold.W=a.hm-R.hold.E;R.nE=(E-R.hold.E)/ME;R.nW=(M-a.hm-(E-R.hold.E))/MW;
+}
 function step1(R){
  const d=R.d,pw=PW[R.power];R.t+=1;
  const xw=R.nE/(R.nE+R.nW),Tb=TbOf(xw);
@@ -571,9 +577,7 @@ function step1(R){
  if(R.boil&&!R.arrived){
   let stall=drive<0.05||(d.col==='pack'&&!d.wrap&&R.power===1);
   const climb=COL[d.col].climb*(d.col!=='none'&&!d.wrap?1.6:1)/pw.pf;
-  if(!stall){R.ring+=1/climb;if(R.ring>=1){R.arrived=true;R.ring=1;R.drip=U(15,25);
-   const N=1+COL[d.col].n*pw.eta,c=column(xw,N),wD=wOfX(c.xD),hm=COL[d.col].hold*rho20(wD);
-   const hE=Math.min(R.nE*0.9,hm*wD/100/ME),hW=Math.min(R.nW*0.9,hm*(1-wD/100)/MW);R.nE-=hE;R.nW-=hW;R.hold.E+=hE*ME;R.hold.W+=hW*MW;}}
+  if(!stall){R.ring+=1/climb;if(R.ring>=1){R.arrived=true;R.ring=1;R.drip=U(15,25);holdup(R,1+COL[d.col].n*pw.eta);}}
   else{R.ring=Math.min(R.ring+0.004,0.55);if(R.ring>=0.5)ev(R,'stall',`${mmss(R.t)} 증기 고리가 분별관 중간에서 더 오르지 못하고 다시 내려가요`);}
  }
  if(R.arrived){
@@ -584,7 +588,7 @@ function step1(R){
   dm=Math.min(dm,Math.max(0,potMass(R)-0.3));
   if(dm>0){
    if(R.firstDrop==null){R.firstDrop=R.t;}
-   const dE=dm*wD/100/ME,dW=dm*(1-wD/100)/MW;R.nE-=dE;R.nW-=dW;
+   const dE=Math.min(dm*wD/100/ME,R.nE+R.hold.E/ME),dW=dm*(1-wD/100)/MW;R.nE-=dE;R.nW-=dW;holdup(R,N);
    const loss=d.coolIn==='bottom'?0.01:0.12;if(loss>0.05)ev(R,'cool',`${mmss(R.t)} 냉각기 위쪽이 비어 있어 에탄올 냄새가 나요. 증기 일부가 식지 않고 빠져나가요`);
    const r=R.recv[R.ri];addTo(r,dE*(1-loss),dW*(1-loss));addTo(R.lost,dE*loss,dW*loss);
    R.Nused.push(N);
@@ -614,7 +618,7 @@ function step1(R){
 }
 function endRun(R){if(R.ended)return;R.ended=true;R.running=false;stopTimer();
  R.res={E:R.nE*ME+R.hold.E,W:R.nW*MW+R.hold.W};R.hold={E:0,W:0};
- log(`${R.no}회 증류 끝 · ${mmss(R.t)}, 받은 양 ${fx(totDist(R),1)} mL`);R.meas=measure(R);S.runs.push(R);S.ans={};renderRun();renderNotebook();}
+ log(`${R.no}회 증류 끝 · ${mmss(R.t)}, 받은 양 ${fx(totDist(R),1)} mL`);R.meas=measure(R);S.runs.push(R);S.ans={};S.cause=null;renderRun();renderNotebook();}
 function measure(R){
  const d=R.d,s=S.sess,tl=s.tLab,out=[];
  const smp=[...R.recv.map((r,i)=>({o:r,label:`${i+1}번 그릇`,i})),{o:R.res,label:'남은 액체',i:-1}];
@@ -699,7 +703,7 @@ function renderRun(){
  const Vt=totDist(R);
  let h=`<section class="panel">
  <div><span class="eyebrow">3단계 · ${R.no}회 증류</span><h2>증류하며 받는 그릇 바꾸기</h2></div>
- <ul class="notes"><li class="safe">안전 · 에탄올 증기는 불이 잘 붙어요. 불꽃은 쓰지 않고, 냉각수를 먼저 틀고, 플라스크를 말리지 않아요. 끓임쪽은 가열하기 전에만 넣어요. 뜨거운 플라스크와 맨틀은 식은 뒤에 만져요.</li></ul>
+ <ul class="notes"><li class="safe">안전 · 에탄올 증기는 불이 잘 붙어요. 불꽃은 쓰지 않고, 냉각수를 먼저 틀고, 플라스크를 말리지 않아요. 받는 그릇은 마개로 막지 말고 열어 두어요. 막힌 장치를 가열하면 터질 수 있어요. 끓임쪽은 가열하기 전에만 넣어요. 뜨거운 플라스크와 맨틀은 식은 뒤에 만져요.</li></ul>
  <div class="bench">
  <div class="rig" id="rig">${rigSVG(R)}</div>
  <div class="controls">
@@ -758,6 +762,7 @@ function measPanel(R){
  <div class="tablewrap"><table><thead><tr><th>시료</th><th>읽은 부피 (mL)</th><th>밀도 재기 · ${METH[d.method].name}</th></tr></thead><tbody>
  ${R.meas.map(m=>`<tr><td>${m.label}</td><td class="mono">${m.empty?'—':fx(m.Vread,1)}</td><td class="mono" style="text-align:left">${esc(m.short)}</td></tr>`).join('')}
  </tbody></table></div>
+ <ul class="notes"><li class="safe">안전 · 다 잰 증류액과 남은 액체는 개수대에 버리지 말고 유기 폐액통에 모아요. 에탄올은 불이 잘 붙으니 폐액통도 불꽃에서 멀리 두어요.</li></ul>
  ${R.lost.E+R.lost.W>0.3?`<p class="fine">넘치거나 냉각기에서 빠져나가 잃은 양도 있어요. 얼마인지는 분석에서 질량 수지로 따져 봐요.</p>`:''}
  <div class="row end"><button class="btn" id="toAna">결과 분석으로</button></div></section>`;
 }
@@ -813,7 +818,7 @@ function renderAnalysis(){
   <div class="inrow"><label for="ein">내가 구한 X의 에탄올 질량 백분율 (%)</label><input type="text" id="ein" value="${esc(Ans.e||'')}" class="${Ans.eOk?'ok':Ans.eFb?'bad':''}"></div>
   <div class="row end"><button class="btn ghost" id="chkE">확인</button>${Ans.eOk&&!S.revealed?`<button class="btn" id="reveal">X의 실제 조성 공개</button>`:''}</div>
   ${Ans.eFb?`<p class="fb">${esc(Ans.eFb)}</p>`:''}
-  ${S.revealed?revealBlock(R,A):''}
+  ${S.revealed&&Ans.eOk?revealBlock(R,A):''}
   </section>`;
  }
  if(S.revealed&&Ans.eOk&&r1&&r1.w!=null){
@@ -839,9 +844,9 @@ function renderAnalysis(){
   <div class="row"><button class="btn" id="redesign">설계를 바꿔 같은 X로 다시 하기</button></div>
   </section>`;
   h+=`<section class="panel"><h3>키트 실험으로 넘어갈 때</h3><ol class="qs">
-  <li>에탄올을 끓이는 증류는 실험실에서만 해요. 가열 맨틀, 환기, 소화기가 있는 곳에서, 불꽃 없이 해요. 집에서 술이나 에탄올을 끓여 증류하지 않아요.</li>
+  <li>에탄올을 끓이는 증류는 실험실에서만 해요. 가열 맨틀, 환기, 소화기가 있는 곳에서, 불꽃 없이 해요. 받는 쪽은 막지 말고 열어 두고, 받은 에탄올과 남은 액체는 유기 폐액통에 모아요. 집에서 술이나 에탄올을 끓여 증류하지 않아요.</li>
   <li>여기서 정한 \"그릇을 바꿀 기준\"과 기록표(누적 부피 · 온도 · 그릇 번호)를 그대로 들고 가요. 실제 실험에서도 온도계 끝을 가지 높이에 맞추는 것부터 확인해요.</li>
-  <li>밀도는 같은 방법으로 재요. 부피가 작을수록 0.1 mL가 큰 오차가 된다는 것을 기억해요. 키트 구성은 원장 검토 후 확정돼요.</li></ol></section>`;
+  <li>밀도는 같은 방법으로 재요. 부피가 작을수록 0.1 mL가 큰 오차가 된다는 것을 기억해요.</li></ol></section>`;
   h+=`<section class="panel"><h3>나의 결론과 기록</h3>
   <textarea id="concl" placeholder="예: 충전 분별관을 감싸고 약하게 가열했을 때 1번 그릇이 가장 진했다. 대신 ...">${esc(S.concl)}</textarea>
   <pre class="report" id="report"></pre>
@@ -882,7 +887,7 @@ function revealBlock(R,A){
 function runTable(){
  return `<div class="tablewrap"><table><thead><tr><th>회</th><th>분별관</th><th>가열</th><th>온도계</th><th>1번 그릇 (%)</th><th>1번 그릇 (mL)</th><th>계단 수</th></tr></thead><tbody>
  ${S.runs.map(r=>{const a=analyze(r),r1=a.rows.find(x=>x.i===0),st=r1&&r1.w!=null?stairs(xOfW(S.sess.w0),xOfW(r1.w)):null;
- return `<tr><td>${r.no}</td><td>${COL[r.d.col].short}${r.d.col!=='none'?(r.d.wrap?' · 감쌈':''):''}</td><td>${r.d.heat==='mantle'?PW[r.d.power].name+(r.powChanged?'*':''):'물중탕'}</td><td>${r.d.pos==='arm'?'제자리':r.d.pos==='liquid'?'액체 속':'높음'}</td><td class="mono">${r1&&r1.w!=null?fx(r1.w,1):'—'}</td><td class="mono">${r1&&!r1.empty?fx(r1.Vread,1):'—'}</td><td class="mono">${st&&st.ok?fx(st.n,1):'—'}</td></tr>`;}).join('')}
+ return `<tr><td>${r.no}</td><td>${COL[r.d.col].short}${r.d.col!=='none'?(r.d.wrap?' · 감쌈':''):''}</td><td>${r.d.heat==='mantle'?PW[r.d.power].name+(r.powChanged?'*':''):'물중탕'}</td><td>${r.d.pos==='arm'?'제자리':r.d.pos==='liquid'?'액체 속':'높음'}</td><td class="mono">${r1&&r1.w!=null?fx(r1.w,1):'—'}</td><td class="mono">${r1&&!r1.empty?fx(r1.Vread,1):'—'}</td><td class="mono">${r===S.R&&!S.ans.nOk&&st&&st.ok?'계산 3에서':st&&st.ok?fx(st.n,1):'—'}</td></tr>`;}).join('')}
  </tbody></table></div><p class="fine">* 증류 중 가열 세기를 바꿈. 계단 수는 1번 그릇 평균 농도로 센 값이라 실제 장치의 단수보다 조금 작게 나와요.</p>`;
 }
 function bindAnalysis(R,A){
@@ -895,7 +900,7 @@ function bindAnalysis(R,A){
   Ans.rFb=Ans.rOk&&Ans.wOk?`맞아요. ${fx(r1.mt==='m2'?r1.b:r1.b-r1.a,r1.mt==='m3'?4:r1.mt==='m2'?3:2)} g ÷ ${r1.mt==='m3'?fx(s.pycCal,3):r1.mt==='m2'?'2.00':fx(r1.Vread,1)} mL = ${fx(rho,4)} g/mL → 표에서 ${fx(w,1)} %. 나머지 그릇도 같은 방법으로 채웠어요.`:
    (!Ans.rOk?(r1.mt==='m1'?'밀도: (액체가 든 실린더 − 빈 실린더) ÷ 읽은 부피예요.':r1.mt==='m2'?'밀도: 피펫으로 옮긴 액체 질량 ÷ 2.00 mL예요.':'밀도: (채운 비중병 − 빈 비중병) ÷ 검정한 부피예요. 적힌 5 mL가 아니라 검정 부피를 써요.'):'표에서 내 밀도를 사이에 두는 두 줄을 찾아, 밀도 차이의 비율만큼 농도를 나눠 읽어요.');
   log('1번 그릇 밀도·농도 계산 확인');renderAnalysis();});
- const cb=$('#corr');if(cb)cb.onchange=()=>{S.corr=cb.checked;Ans.eOk=false;Ans.eFb=null;log(`온도 보정 ${S.corr?'켬':'끔'}`);renderAnalysis();renderNotebook();};
+ const cb=$('#corr');if(cb)cb.onchange=()=>{S.corr=cb.checked;Ans.eOk=false;Ans.eFb=null;Ans.nOk=false;Ans.nFb=null;log(`온도 보정 ${S.corr?'켬':'끔'}`);renderAnalysis();renderNotebook();};
  on('chkE',()=>{keep();const x=numIn(Ans.e);Ans.eOk=isFinite(x)&&A.wEst!=null&&Math.abs(x-A.wEst)<=0.6;
   Ans.eFb=Ans.eOk?`맞아요. ${fx(A.E,2)} g ÷ ${fx(A.M,2)} g × 100 = ${fx(A.wEst,1)} %. 이제 실제 값과 비교해 보세요.`:'에탄올 열의 합을 질량 열의 합으로 나눠요. 처음 X 질량으로 나누면 잃은 양 때문에 작게 나와요.';
   log('X 조성 추정 확인');renderAnalysis();});
@@ -916,7 +921,7 @@ function bindAnalysis(R,A){
    ...S.runs.map(r=>{const a=analyze(r);return `${r.no}회: X ${r.d.V0} mL(${fx(r.m0,2)} g), ${COL[r.d.col].name}${r.d.col!=='none'?(r.d.wrap?' 감쌈':' 안 감쌈'):''}, ${r.d.heat==='mantle'?'가열 맨틀 '+PW[r.d.power].name+(r.powChanged?'(중간에 바꿈)':''):'물중탕'}, 온도계 ${POS[r.d.pos]}, 끓임쪽 ${r.d.chips?'넣음':'없음'}, 밀도 ${METH[r.d.method].short}\n   그릇: ${a.rows.map(x=>`${x.label} ${x.empty?'—':fx(x.Vread,1)+' mL'}${x.w!=null?' '+fx(x.w,1)+' %':''}`).join(' / ')}`;}),
    `온도 기록(${R.no}회): ${R.logs.map(l=>(l.lab||fx(l.V,0)+' mL')+' '+fx(l.T,1)).join(', ')}`,
    `X 조성 추정: ${fx(A.wEst,1)} % (온도 보정 ${S.corr?'함':'안 함'}) · 실제 ${s.w0} %`,
-   st&&st.ok?`이론단(계단) 수: ${fx(st.n,1)}`:'이론단: 셀 수 없음',
+   !Ans.nOk&&st&&st.ok?'이론단(계단) 수: (아직 구하지 않음)':st&&st.ok?`이론단(계단) 수: ${fx(st.n,1)}`:'이론단: 셀 수 없음',
    `가설: ${S.design.hyp||'(기록 없음)'}`,`설계 이유: ${S.design.why||'(기록 없음)'}`,`그릇 바꿀 기준: ${S.design.cut||'(기록 없음)'}`,
    `가장 큰 까닭으로 고른 것: ${S.cause?FNAME[S.cause]:'(고르지 않음)'}`,
    '생각해 볼 질문:',...QS.map((x,i)=>` ${i+1}. ${x}`),

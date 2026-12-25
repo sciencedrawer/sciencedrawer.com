@@ -263,7 +263,7 @@ const rand=(a,b)=>a+Math.random()*(b-a);
 const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fx=(n,d=2)=>Number(n).toFixed(d);
-const num=v=>parseFloat(String(v).replace(',','.').replace(/[^\d.eE+-]/g,''));
+const num=v=>parseFloat(String(v).replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.').replace(/[^\d.eE+-]/g,''));
 const sig=(v,n=3)=>{if(!isFinite(v))return '–';const a=Math.abs(v);if(a===0)return '0';const d=Math.max(0,n-1-Math.floor(Math.log10(a)));return v.toFixed(Math.min(d,6));};
 const EPS0=8.854e-12; // F/m
 
@@ -602,7 +602,7 @@ function baseInfo(){
     val:diels.every(k=>b['t_'+k]!=null)?diels.map(k=>`${DIEL[k].name} ${fx(b['t_'+k],3)} mm`).join(' · ')+(b.tsrc?' ('+b.tsrc+')':''):null};
 }
 function doBase(){
-  const r=S.run,d=r.design,b=r.base;
+  const r=S.run,d=r.design,b=r.base;if(r.calc)r.calc.checked=null;
   if(d.sys==='plate'){
     if(P('ruler')){b.D=Math.round((S.ses.D*100+gauss()*0.04)*10)/10;b.Dsrc='자로 잼';}
     else{b.D=20.0;b.Dsrc='장치 표기 "약 20 cm"';}
@@ -670,7 +670,7 @@ function measureCell(k,chain){
     i++;const jitter=v*(1+gauss()*0.02*(6-i)/6)+(!d.handsOff||!P('clips')?rand(0,4):0);
     const dd=disp(Math.max(0,quantize(jitter,d.meter)),d.meter);if(mv){mv.textContent=dd.n;mu.textContent=dd.u;}
     if(i>=6){clearInterval(tick);busy=false;
-      const was=r.records[k];r.records[k]=v;r.lastV=v;
+      const was=r.records[k];r.records[k]=v;r.lastV=v;if(r.calc)r.calc.checked=null;
       const dd2=disp(v,d.meter);
       log(`${lvLabel(d,r.conds[c])} ${k%d.trials+1}회: ${dd2.n} ${dd2.u}${was!=null?' (다시 잼)':''}`);
       const nx=r.records.findIndex(x=>x==null);
@@ -743,7 +743,7 @@ function analysisModel(r){
 // 학생 기울기·절편 → 물리량
 function derived(M,m,b){
   if(M.kind==='plate')return {name:'공기의 유전율 ε',unit:'pF/m',v:m*1e-3/M.A,formula:'ε = 기울기 × 10⁻³ ÷ A   (A = π(D/2)², m² 단위)',ref:8.85};
-  if(M.kind==='foilN'){const d1=m*1e9*EPS0*M.A*1e3; return {name:'겉보기 유전 상수 κ',unit:'',v:M.t/d1,formula:'한 장의 유효 두께 d₁ = 기울기 × 10⁹ × ε₀ × A (m)\nκ = t ÷ d₁   (ε₀ = 8.85×10⁻¹² F/m, A는 m²)',extra:{name:'층 사이 공기층 합',unit:'μm',v:b*1e9*EPS0*M.A*1e6}};}
+  if(M.kind==='foilN'){const d1=m*1e9*EPS0*M.A*1e3; return {name:'겉보기 유전 상수 κ',unit:'',v:M.t/d1,formula:'한 장의 유효 두께 d₁ = 기울기 × 10⁹ × ε₀ × A (m)\nκ = t ÷ d₁   (ε₀ = 8.85×10⁻¹² F/m, A는 m²)',extra:{name:'장수와 상관없이 남는 공기층(약 한 층)',unit:'μm',v:b*1e9*EPS0*M.A*1e6}};}
   if(M.kind==='foilA')return {name:'겉보기 유전 상수 κ',unit:'',v:m*1e-9/1e-4*(M.dd*1e-3)/EPS0,formula:'κ = 기울기(F/m²) × d ÷ ε₀   (기울기 nF/cm² × 10⁻⁵ = F/m², d = n × t)'};
   return null;
 }
@@ -758,7 +758,7 @@ function questions(r,M){
     else q.push('REL로 전선 용량을 뺐는데도 절편이 남았다면, 그것은 판 가장자리 바깥으로 휘어 나가는 전기장 때문일 수 있어요. 간격이 커질수록 이 몫은 어떻게 될까요?');
   }else if(M.kind==='foilN'){
     q.push('C–n 그래프는 직선이 아니었어요. 왜 1/C–n 그래프를 그리면 직선이 되는지 직렬 연결된 층을 떠올려 설명해 보세요.');
-    q.push('1/C–n 직선의 y절편은 무엇을 뜻할까요? 포일과 종이 사이, 종이와 종이 사이에 무엇이 끼어 있는지 생각해 보세요.');
+    q.push('층과 층 사이에는 얇은 공기층이 끼어 있어요. 절연체를 한 장 더 넣을 때마다 함께 늘어나는 공기층은 1/C–n 직선의 기울기와 y절편 가운데 어디에 들어갈까요? 장수와 상관없이 남는 공기층은요?');
     q.push(`구한 겉보기 유전 상수가 ${DIEL[d.fixDiel].name} 자체의 유전 상수보다 작게 나왔다면 그 이유는 무엇일까요?`);
   }else if(M.kind==='foilA'){
     q.push('C–A 그래프가 원점을 지나나요? 지나지 않는다면 어떤 용량이 더해졌을까요?');
@@ -777,12 +777,15 @@ function renderAnalysis(){
   const r=S.run;
   if(!r||!r.records.some(v=>v!=null)){app.innerHTML=`<section class="panel"><h2>아직 기록한 측정값이 없어요</h2><div class="row"><button class="btn" id="b">실험으로 돌아가기</button></div></section>`;$('#b').onclick=()=>go(2);return;}
   const d=r.design,M=analysisModel(r);
-  if(!r.calc)r.calc={m:'',b:'',showLsq:false,q:'',qv:{},ans:{},concl:'',checked:null};
+  // 질문·결론에 쓴 글(S.keep)은 새 실험에도 남기고 숫자 답·판정만 새로 시작. 질문은 실험마다 달라서 질문 글로 찾음
+  const keep=S.keep||(S.keep={concl:'',qs:{}});
+  if(!r.calc)r.calc={m:'',b:'',showLsq:false,q:'',qv:{},ans:{},concl:keep.concl,checked:null,old:{concl:!!keep.concl.trim(),qs:Object.keys(keep.qs).filter(q=>keep.qs[q].trim())}};
   const k=r.calc;
+  const oldNote=key=>`<p class="fine" data-old="${key}">앞 실험에서 쓴 글이에요. 이번 결과에 맞게 고쳐요.</p>`;
   const isPF=M.unit==='pF';
   const table=`<div class="tablewrap"><table><thead><tr><th>${esc(ivName(d))}</th><th>측정 횟수</th><th>평균 C (${M.unit})</th><th>표준편차</th>${M.kind==='plate'?'<th>1/d (1/mm)</th>':''}${M.kind==='foilN'?'<th>1/C (1/nF)</th>':''}</tr></thead><tbody>
     ${M.rows.map(x=>{const m=isPF?x.m:x.m/1000,s=isPF?x.sd:x.sd/1000;return `<tr><td>${esc(lvLabel(d,x.cv))}</td><td class="mono">${x.n}</td><td class="mono">${sig(m,4)}</td><td class="mono">${isFinite(s)?sig(s,2):'–'}</td>${M.kind==='plate'?`<td class="mono">${sig(1/x.cv,3)}</td>`:''}${M.kind==='foilN'?`<td class="mono">${sig(1000/x.m,4)}</td>`:''}</tr>`;}).join('')}</tbody></table></div>`;
-  let body='';
+  let body='',drawLin=null;
   if(M.need){body=`<ul class="notes"><li class="block">${esc(M.need)}</li></ul><div class="row"><button class="btn" id="back3">실험으로 돌아가기</button></div>`;}
   else if(M.kind==='diel'){
     const rowsK=M.rows.map(x=>{const t=r.base['t_'+x.cv],dd=t*d.fixN*1e-3;return {x,kappa:x.m*1e-12*dd/(EPS0*M.A),dd};});
@@ -790,15 +793,16 @@ function renderAnalysis(){
     <div class="tablewrap"><table><thead><tr><th>절연체</th><th>평균 C (nF)</th><th>d (mm)</th><th>내가 구한 κ</th></tr></thead><tbody>
       ${rowsK.map(o=>`<tr><td>${esc(DIEL[o.x.cv].name)}</td><td class="mono">${sig(o.x.m/1000,4)}</td><td class="mono">${fx(o.dd*1e3,3)}</td><td><input type="text" class="kin" data-k="${o.x.cv}" value="${esc(k.ans[o.x.cv]||'')}" style="max-width:90px;margin-left:auto;display:block;text-align:right;font-family:var(--f-mono)"></td></tr>`).join('')}</tbody></table></div>
     <div class="row"><button class="btn" id="chk">κ 확인</button></div>
-    ${k.checked?`<ul class="notes">${rowsK.map(o=>{const s=num(k.ans[o.x.cv]),ok=isFinite(s)&&Math.abs(s/o.kappa-1)<0.04;return `<li class="${ok?'':'block'}">${esc(DIEL[o.x.cv].name)}: ${ok?`계산이 맞아요. κ ≈ ${fx(o.kappa,2)}`:`다시 계산해 보세요. 단위(nF→F, mm→m)를 확인하세요.`}</li>`;}).join('')}</ul>`:''}`;
+    <div id="fb">${k.checked?`<ul class="notes">${rowsK.map(o=>{const s=num(k.ans[o.x.cv]),ok=isFinite(s)&&Math.abs(s/o.kappa-1)<0.04;return `<li class="${ok?'':'block'}">${esc(DIEL[o.x.cv].name)}: ${ok?`계산이 맞아요. κ ≈ ${fx(o.kappa,2)}`:`다시 계산해 보세요. 단위(nF→F, mm→m)를 확인하세요.`}</li>`;}).join('')}</ul>`:''}</div>`;
   }else{
     const pts=M.rows.map(x=>({x:M.x(x),y:M.y(x)}));
     const L=lsq(pts);
     const mS=num(k.m),bS=num(k.b);
-    const lines=[];if(isFinite(mS)&&isFinite(bS))lines.push({m:mS,b:bS,color:'var(--accent)'});
-    if(k.showLsq&&L)lines.push({m:L.m,b:L.b,color:'var(--s2)',dash:true});
+    const mkLin=()=>{const mS=num(k.m),bS=num(k.b),lines=[];if(isFinite(mS)&&isFinite(bS))lines.push({m:mS,b:bS,color:'var(--accent)'});
+      if(k.showLsq&&L)lines.push({m:L.m,b:L.b,color:'var(--s2)',dash:true});
+      return plot({series:[{name:'평균',color:'var(--accent)',pts}],xLabel:M.xl,yLabel:M.yl,lines});};
+    drawLin=()=>{$('#linG').innerHTML=mkLin();};
     const rawG=M.raw?plot({series:[{name:'평균',color:'var(--ink)',pts:M.rows.map(x=>({x:M.raw.x(x),y:M.raw.y(x)}))}],xLabel:M.raw.xl,yLabel:M.raw.yl}):'';
-    const linG=plot({series:[{name:'평균',color:'var(--accent)',pts}],xLabel:M.xl,yLabel:M.yl,lines});
     let fb='';
     if(k.checked&&L){
       const okM=isFinite(mS)&&Math.abs(mS/L.m-1)<0.06;
@@ -814,22 +818,22 @@ function renderAnalysis(){
         fb+=`<div class="stats"><div class="stat"><span class="k">${esc(D.name)}</span><span class="v">${sig(vS,3)}${D.unit?' '+D.unit:''}</span></div>`;
         if(D.ref)fb+=`<div class="stat"><span class="k">공기의 유전율(참고)</span><span class="v">8.85 pF/m</span></div><div class="stat"><span class="k">상대 차이</span><span class="v">${(vS>=D.ref?'+':'')+fx((vS/D.ref-1)*100,1)}%</span></div>`;
         if(M.kind!=='plate')fb+=`<div class="stat"><span class="k">${esc(DIEL[d.fixDiel].name)} 자체의 κ(참고)</span><span class="v">${d.fixDiel==='paper'?'약 2~3.5':'약 3.0~3.3'}</span></div>`;
-        if(D.extra)fb+=`<div class="stat"><span class="k">${esc(D.extra.name)}</span><span class="v">${sig(D.extra.v,2)} ${D.extra.unit}</span></div>`;
-        fb+=`<div class="stat"><span class="k">y절편 (숨은 용량 단서)</span><span class="v">${sig(bS,3)} ${esc(M.interceptU)}</span></div></div>`;
+        if(D.extra&&isFinite(bS))fb+=`<div class="stat"><span class="k">${esc(D.extra.name)}</span><span class="v">${D.extra.v>0?sig(D.extra.v,2)+' '+D.extra.unit:'0에 가까워요'}</span></div>`;
+        fb+=`<div class="stat"><span class="k">y절편 (${M.kind==='foilN'?'직렬로 끼인 공기층 단서':'숨은 용량 단서'})</span><span class="v">${sig(bS,3)} ${esc(M.interceptU)}</span></div></div>`;
         if(M.kind==='plate')fb+=`<p class="fine">8.85 pF/m는 진공의 유전율이고, 1기압 공기는 이보다 약 0.06% 커요. 측정값과의 차이는 대부분 간격·지름 오차와 가장자리 효과에서 와요.</p>`;
-        else fb+=`<p class="fine">겉보기 유전 상수에는 층 사이 공기층이 섞여 있어요. 절연체 자체의 값과 다른 것은 실패가 아니라 해석할 거리예요.</p>`;
+        else fb+=`<p class="fine">겉보기 유전 상수에는 층 사이 공기층이 섞여 있어요. 절연체 자체의 값과 다른 것은 실패가 아니라 해석할 거리예요.${M.kind==='foilN'?' 절연체를 한 장 더 넣을 때마다 함께 늘어나는 공기층은 기울기에 들어가고, y절편에는 장수와 상관없이 남는 공기층만 남아요.':''}</p>`;
       }
     }
     const D0=derived(M,1,0);
     body=`${rawG?`<div class="curve"><h3>측정한 그대로</h3>${rawG}</div>`:''}
-      <div class="curve"><h3>${M.kind==='plate'?'C – 1/d 그래프':M.kind==='foilN'?'1/C – n 그래프':'C – A 그래프'}</h3>${linG}</div>
+      <div class="curve"><h3>${M.kind==='plate'?'C – 1/d 그래프':M.kind==='foilN'?'1/C – n 그래프':'C – A 그래프'}</h3><div id="linG">${mkLin()}</div></div>
       <p class="fine">모든 점에 가장 잘 맞는 직선을 정해 기울기와 y절편을 넣으면 그래프에 그려져요.</p>
       <div class="row"><label class="fine" for="lm">기울기 (${esc(M.slopeU)})</label><input type="text" id="lm" value="${esc(k.m)}" style="max-width:100px;font-family:var(--f-mono)">
         <label class="fine" for="lb">y절편 (${esc(M.interceptU)})</label><input type="text" id="lb" value="${esc(k.b)}" style="max-width:100px;font-family:var(--f-mono)"></div>
       <label class="fine row" style="gap:6px"><input type="checkbox" id="lsqc" ${k.showLsq?'checked':''}> 내 점들로 계산한 최소제곱 직선도 점선으로 보기</label>
       <div class="formula" style="white-space:pre-wrap">${esc(D0.formula)}${M.kind==='plate'?`\nA = π × (${fx(r.base.D,1)} cm ÷ 2)² = ${sig(M.A,4)} m²`:M.kind==='foilN'?`\nA = ${areaLabel(d.fixA)} = ${sig(M.A,3)} m², t = ${fx(M.t,3)} mm`:`\nd = ${d.fixN}장 × ${fx(r.base['t_'+d.fixDiel],3)} mm = ${fx(M.dd,3)} mm`}</div>
       <div class="row"><label class="fine" for="qv">${esc(D0.name)}${D0.unit?' ('+D0.unit+')':''}</label><input type="text" id="qv" value="${esc(k.q)}" style="max-width:110px;font-family:var(--f-mono)"><button class="btn" id="chk">확인</button></div>
-      ${fb}`;
+      <div id="fb">${fb}</div>`;
   }
   const qs=M.need?[]:questions(r,M);
   app.innerHTML=`
@@ -838,21 +842,23 @@ function renderAnalysis(){
     ${table}
     ${body}
   </section>
-  ${qs.length?`<section class="panel"><h3>생각해 볼 질문</h3><ol class="qs">${qs.map((q,i)=>`<li>${esc(q)}<textarea class="ans" data-i="${i}" placeholder="내 생각">${esc(k.ans['q'+i]||'')}</textarea></li>`).join('')}</ol></section>`:''}
+  ${qs.length?`<section class="panel"><h3>생각해 볼 질문</h3><ol class="qs">${qs.map((q,i)=>`<li>${esc(q)}${k.old.qs.includes(q)?oldNote(i):''}<textarea class="ans" data-i="${i}" placeholder="내 생각">${esc(keep.qs[q]||'')}</textarea></li>`).join('')}</ol>${(rest=>rest.length?`<p class="fine">앞 실험의 다른 질문에 쓴 글이에요.</p><ul class="notes">${rest.map(q=>`<li>${esc(q)}<br>→ ${esc(keep.qs[q])}</li>`).join('')}</ul>`:'')(k.old.qs.filter(q=>!qs.includes(q)))}</section>`:''}
   <section class="panel">
     <h3>결론</h3><p class="fine">가설과 비교해 무엇을 알게 되었는지, 숨은 용량을 어떻게 다뤘는지 적어요.</p>
-    <textarea id="concl">${esc(k.concl)}</textarea>
+    ${k.old.concl?oldNote('concl'):''}<textarea id="concl">${esc(k.concl)}</textarea>
     <ul class="notes"><li class="note">키트 실험으로 넘어갈 때: 알루미늄 포일과 종이로 직접 축전기를 만들고 디지털 멀티미터의 용량 모드로 재요. 여기서 정한 조작 변인, 값의 범위, 반복 횟수, REL과 전선 고정 방법을 그대로 가져가세요. 측정 전에는 축전기의 두 단자를 잠깐 맞대 남은 전하를 없애고, 전원 장치는 연결하지 않아요. 부품 세트의 전해 축전기를 쓸 때는 극성 표시를 지키고 정격 전압을 넘기지 않아요.</li></ul>
     <div class="row"><button class="btn ghost" id="rep">기록 요약 만들기</button></div>
     <pre class="report" id="report" hidden></pre>
   </section>`;
   const b3=$('#back3');if(b3)b3.onclick=()=>go(2);
-  const bind=(sel,key)=>{const el=$(sel);if(el)el.oninput=e=>{k[key]=e.target.value;};};
+  const unchk=()=>{k.checked=null;const f=$('#fb');if(f)f.innerHTML='';};
+  const again=()=>{const p=$('#report');if(!p.hidden)p.textContent=report(r,M,qs);}; // 글을 고치면 펼쳐 둔 보고서도 새로
+  const bind=(sel,key)=>{const el=$(sel);if(el)el.oninput=e=>{k[key]=e.target.value;if(key!=='concl')unchk();else{keep.concl=k.concl;k.old.concl=false;$('[data-old=concl]')?.remove();again();}};};
   bind('#lm','m');bind('#lb','b');bind('#qv','q');bind('#concl','concl');
-  ['#lm','#lb'].forEach(s=>{const el=$(s);if(el)el.onchange=()=>{k.checked=null;renderAnalysis();};});
+  ['#lm','#lb'].forEach(s=>{const el=$(s);if(el)el.onchange=()=>drawLin();});
   const lc=$('#lsqc');if(lc)lc.onchange=e=>{k.showLsq=e.target.checked;if(k.showLsq)log('최소제곱 직선을 함께 봄');renderAnalysis();};
-  $$('.kin').forEach(el=>el.oninput=e=>{k.ans[el.dataset.k]=e.target.value;});
-  $$('.ans').forEach(el=>el.oninput=e=>{k.ans['q'+el.dataset.i]=e.target.value;});
+  $$('.kin').forEach(el=>el.oninput=e=>{k.ans[el.dataset.k]=e.target.value;unchk();});
+  $$('.ans').forEach(el=>el.oninput=e=>{const q=qs[el.dataset.i];keep.qs[q]=e.target.value;k.old.qs=k.old.qs.filter(x=>x!==q);$(`[data-old="${el.dataset.i}"]`)?.remove();again();});
   const ck=$('#chk');if(ck)ck.onclick=()=>{k.checked=true;log('분석 값 확인');renderAnalysis();renderNotebook();};
   $('#rep').onclick=()=>{const p=$('#report');p.hidden=false;p.textContent=report(r,M,qs);};
 }
@@ -869,8 +875,8 @@ function report(r,M,qs){
   M.rows.forEach(x=>L.push(`  ${lvLabel(d,x.cv)}: ${sig(M.unit==='pF'?x.m:x.m/1000,4)} ${M.unit}${isFinite(x.sd)?' (표준편차 '+sig(M.unit==='pF'?x.sd:x.sd/1000,2)+')':''}`));
   if(k.m)L.push(`직선: 기울기 ${k.m} ${M.slopeU||''}, y절편 ${k.b} ${M.interceptU||''}`);
   if(k.q)L.push(`구한 값: ${k.q}`);
-  qs.forEach((q,i)=>{if(k.ans['q'+i])L.push(`Q${i+1}. ${q}\n  → ${k.ans['q'+i]}`);});
-  if(k.concl)L.push(`결론: ${k.concl}`);
+  qs.forEach((q,i)=>{if(S.keep.qs[q])L.push(`Q${i+1}. ${q}\n  → ${k.old.qs.includes(q)?'(앞 실험에서 쓴 글) ':''}${S.keep.qs[q]}`);});
+  if(k.concl)L.push(`결론: ${k.old.concl?'(앞 실험에서 쓴 글) ':''}${k.concl}`);
   return L.join('\n');
 }
 

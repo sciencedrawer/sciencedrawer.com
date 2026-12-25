@@ -202,7 +202,7 @@ const U=(a,b)=>a+Math.random()*(b-a);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fx=(n,d=2)=>Number(n).toFixed(d);
 const shuffle=a=>{const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;};
-const numIn=v=>parseFloat(String(v).replace(',','.').replace(/[^\d.\-eE+]/g,''));
+const numIn=v=>parseFloat(String(v).replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.').replace(/[^\d.\-eE+]/g,''));
 
 /* ---------- 과학 모델 (근거는 검수 요청문에 정리) ----------
    몰농도 c = n / V(용액, L).  n = m / M.
@@ -212,7 +212,7 @@ const numIn=v=>parseFloat(String(v).replace(',','.').replace(/[^\d.\-eE+]/g,''))
    전자저울 표시 0.01 g(교재: 둘째 자리는 수시로 변함), 분석용 저울 0.0001 g(교재)
    NaOH: 조해성·CO₂ 흡수(교재). 유효 함량 97.5 %, 칭량 중 흡습 분당 0.3 %(자료 외, 확인 필요)
    NaOH 용해열 −44.5 kJ/mol, 물의 부피 팽창 계수 2.6×10⁻⁴ /K(자료 외)
-   NaCl 전도도: κ(mS/cm) = Λ·c, Λ = 126.45 − 62.4·√c (S·cm²/mol, 25 °C, 자료 외 근사식) */
+   NaCl 전도도: κ(mS/cm) = Λ·c, Λ = 126.45 − 85.5·√c + 86.6·c − 42.4·c^1.5 (S·cm²/mol, 25 °C, 0.2 M까지 1911년 전도도 표, 1 M 85에 맞춘 식) */
 const SOL={
   nacl:{name:'염화 나트륨',f:'NaCl',M:58.44,purity:0.998,Vm:27.0,phi:16.6},
   naoh:{name:'수산화 나트륨',f:'NaOH',M:40.00,purity:0.975,Vm:18.8,phi:-5.2}
@@ -226,8 +226,11 @@ const VOL={
 const mlPerMm=r=>Math.PI*r*r/1000;
 const BAL={bal:{name:'전자저울',res:0.01,sd:0.006,dec:2},abal:{name:'분석용 저울',res:0.0001,sd:0.00008,dec:4}};
 const UPTAKE=0.003; // NaOH 흡습, 분당 질량 비율
-const lam=c=>126.45-62.4*Math.sqrt(Math.max(c,0));
+const lam=c=>{const x=Math.min(Math.max(c,0),1);return 126.45-85.5*Math.sqrt(x)+86.6*x-42.4*Math.pow(x,1.5);};
 const kappa=c=>lam(c)*c; // mS/cm
+/* 표준 용액 표. 이 범위를 벗어난 전도도는 농도로 바꾸지 않음 */
+const STD=[0.02,0.05,0.1,0.2,0.3];
+const offTable=k=>k<+kappa(STD[0]).toFixed(2)?'low':k>+kappa(STD[STD.length-1]).toFixed(2)?'high':'';
 const invKappa=k=>{let lo=0,hi=0.6;for(let i=0;i<60;i++){const m=(lo+hi)/2;kappa(m)<k?lo=m:hi=m;}return (lo+hi)/2;};
 const TAN=Math.tan(12*Math.PI/180);
 
@@ -383,6 +386,9 @@ function checkPrep(){
   if((P('bal')||P('abal'))&&!P('boat'))blocks.push('저울 접시에 시약을 바로 올릴 수 없어요. 시약을 담아 잴 용기가 필요해요.');
   if(!hasVol())blocks.push('용액의 부피를 맞출 기구가 없어요.');
   if(!P('dw')&&!P('tap'))blocks.push('용질을 녹이고 부피를 맞출 물이 없어요.');
+  if(P('naoh')&&!P('goggles'))blocks.push('수산화 나트륨이 눈에 들어가면 크게 다쳐요. 보안경을 골라요.');
+  if(P('naoh')&&!P('gloves'))blocks.push('수산화 나트륨은 피부에 심한 화상을 입혀요. 실험용 장갑을 골라요.');
+  if(P('naoh')&&!P('bk'))blocks.push('수산화 나트륨은 비커에 담은 물에 조금씩 넣어 녹여야 해요. 비커를 고르거나 수산화 나트륨을 빼요.');
   if(!P('spat')&&!blocks.length)notes.push('약숟가락이 없으면 시약을 조금씩 덜고 넣기 어려워요. 이번에는 병을 기울여 넣는 것으로 할게요.');
   if(!P('bk'))notes.push('비커가 없으면 용질을 부피 기구에 바로 넣고 녹여야 해요.');
   if(!P('wash'))notes.push('씻기병이 없으면 비커를 헹구거나 표선 근처에서 물을 조금씩 넣기 어려워요.');
@@ -394,8 +400,8 @@ function checkPrep(){
   if(!vk&&!blocks.length)notes.push('만든 용액의 농도를 따로 확인할 도구가 없어요. 계산한 농도만 남게 돼요.');
   if(P('naoh')&&!(P('buret')&&P('pipet')&&P('hcl')&&P('php')))notes.push('NaOH 용액의 실제 농도를 확인하려면 표준 산으로 적정할 도구와 시약이 함께 필요해요.');
   if(P('naoh')){
-    if(!P('goggles')||!P('gloves'))safe.push('수산화 나트륨은 피부와 눈을 상하게 해요. 보안경과 장갑을 함께 갖추세요.');
-    safe.push('수산화 나트륨은 녹을 때 열이 나요. 고체는 필요한 만큼만 덜고 병뚜껑을 바로 닫으세요.');
+    safe.push('수산화 나트륨은 녹을 때 열이 많이 나요. 비커의 물에 고체를 조금씩 넣고, 고체 위에 물을 붓지 않아요. 고체는 필요한 만큼만 덜고 병뚜껑을 바로 닫아요.');
+    safe.push('수산화 나트륨이나 그 용액이 피부에 묻으면 곧바로 선생님께 알리고, 묻은 옷과 장갑을 벗고 흐르는 물로 15분 이상 씻은 뒤 병원에 가요. 피부에서 중화하지 않아요. 눈에 들어가면 흐르는 물로 15분 이상 씻고 바로 병원에 가요.');
     if(!P('waste'))safe.push('NaOH 용액을 버릴 폐액통이 없어요. 하수구에 버리면 안 돼요.');
   }
   if(P('hcl')&&!P('goggles'))safe.push('묽은 염산도 눈에 들어가면 위험해요. 보안경을 쓰세요.');
@@ -439,6 +445,7 @@ function fixDesign(d){
   if(!P(d.vol))d.vol=VOLS.find(P);
   if(!P(d.bal))d.bal=P('abal')?'abal':'bal';
   if(d.route==='beaker'&&!P('bk'))d.route='direct';
+  if(d.sol==='naoh')d.route='beaker'; /* NaOH 고체에 물을 부으면 끓어 튐 */
   if(!P('wash'))d.rinse=0;
   if(!P(d.water))d.water=P('dw')?'dw':'tap';
   return d;
@@ -467,7 +474,8 @@ function renderDesign(){
       ${chips('bal',['bal','abal'],v=>d.bal===v,v=>`${BAL[v].name} (${BAL[v].res} g)`,v=>!P(v))}
     </div>
     <div class="field"><h3>녹이고 옮기기</h3>
-      ${chips('route',['beaker','direct'],v=>d.route===v,v=>ROUTE[v],v=>v==='beaker'&&!P('bk'))}
+      ${chips('route',['beaker','direct'],v=>d.route===v,v=>ROUTE[v],v=>v==='beaker'&&!P('bk')||v==='direct'&&d.sol==='naoh')}
+      ${d.sol==='naoh'?'<p class="help">안전: 수산화 나트륨 고체에 물을 부으면 갑자기 뜨거워져 튈 수 있어요. 비커의 물에 고체를 조금씩 넣어 녹여요.</p>':''}
       ${d.route==='beaker'?`<p class="help">비커·유리 막대${P('funnel')?'·깔때기':''}를 씻기병으로 몇 번 헹궈 함께 옮길까요?</p>${chips('rinse',[0,1,3],v=>d.rinse===v,v=>v?`${v}번 헹굼`:'헹구지 않음',v=>v>0&&!P('wash'))}`:''}
       <div class="chips"><button class="chip" data-t="swirl" aria-pressed="${d.swirl}">2/3쯤 채웠을 때 돌려 섞으며 다 녹았는지 보기</button>
       ${d.sol==='naoh'?`<button class="chip" data-t="cool" aria-pressed="${d.cool}">실온까지 식힌 뒤 표선 맞추기</button>`:''}</div>
@@ -494,7 +502,8 @@ function renderDesign(){
   app.querySelectorAll('.chip[data-f]').forEach(b=>b.onclick=()=>{
     const f=b.dataset.f;let v=b.dataset.v;
     if(['target','rinse','trials'].includes(f))v=Number(v);
-    d[f]=v;if(f==='route'&&v==='direct')d.rinse=0;if(f==='route'&&v==='beaker'&&P('wash'))d.rinse=d.rinse||1;
+    d[f]=v;if(f==='sol'&&v==='naoh'&&d.route!=='beaker'){d.route='beaker';if(P('wash'))d.rinse=d.rinse||1;}
+    if(f==='route'&&v==='direct')d.rinse=0;if(f==='route'&&v==='beaker'&&P('wash'))d.rinse=d.rinse||1;
     renderDesign();renderNotebook();
     const nb=app.querySelector(`.chip[data-f="${f}"][data-v="${b.dataset.v}"]`);nb&&nb.focus();
   });
@@ -509,6 +518,7 @@ function renderDesign(){
 function startRun(){
   const d=JSON.parse(JSON.stringify(S.design));
   S.run={design:d,batches:[],idx:0};
+  S.ans={};S.revealed=false;
   newBatch();
 }
 function newBatch(){
@@ -662,7 +672,7 @@ function renderRun(){
   const r=S.run,d=r.design,b=cur(),sol=SOL[d.sol],bl=BAL[d.bal],v=VOL[d.vol];
   const vk=verifyKind(d);
   const safety=[];
-  if(d.sol==='naoh'){safety.push('보안경과 장갑을 끼세요. NaOH 알갱이는 맨손으로 만지지 않아요.');safety.push('NaOH는 녹을 때 열이 나요. 물에 조금씩 넣고 저어 녹이세요.');}
+  if(d.sol==='naoh'){safety.push('보안경과 장갑을 껴요. NaOH 알갱이는 맨손으로 만지지 않아요.');safety.push('NaOH는 녹을 때 열이 많이 나요. 물에 고체를 조금씩 넣고 저어 녹여요. 고체 위에 물을 붓지 않아요.');safety.push('NaOH가 피부나 눈에 닿으면 곧바로 선생님께 알리고, 흐르는 물로 15분 이상 씻은 뒤 병원에 가요. 피부에서 중화하지 않아요.');}
   else safety.push('NaCl은 위험이 낮지만 유리 기구를 깨뜨리지 않도록 조심하세요.');
   if(vk==='titr')safety.push('염산 표준 용액과 NaOH 용액이 섞인 폐액은 폐액통에 모아요.');
   const queue=Array.from({length:d.trials},(_,i)=>{const x=r.batches[i];return `<li class="${i===r.idx?'cur':(i<r.idx?'done':'')}"><span>${i+1}회 · ${tgtFmt(d.target)} ${v.nom} mL</span><span class="mono">${x&&x.rec!=null?fx(x.rec,bl.dec)+' g':''}${x&&x.vText?' · '+esc(x.vText):''}</span></li>`;}).join('');
@@ -688,10 +698,11 @@ function renderRun(){
         <button class="btn ghost small" data-sc="out" ${b.bal.onPan&&b.bal.solid>0&&P('spat')?'':'disabled'}>조금 덜어내기</button>
       </div>
       ${d.sol==='naoh'?'<p class="fine">숫자가 저절로 조금씩 바뀌면 그것도 관찰해 기록지에 메모해 두세요.</p>':''}
+      ${b.zeroWarn?`<ul class="notes"><li class="note">표시값이 0에 가깝거나 0보다 작아서 기록하지 않았어요. 영점을 언제 눌렀는지 보세요. 시약을 올린 뒤에 누르면 시약의 질량까지 0이 돼요. 보트를 비우고 다시 재요.</li></ul><div class="row"><button class="btn ghost" id="reweigh">보트 비우고 다시 재기</button></div>`:''}
       <div class="row"><button class="btn accent" id="recM" ${b.bal.solid>0?'':'disabled'}>지금 표시값 기록</button></div>`;
   }else if(b.stage===2){
     main=`<div class="status" role="status">기록한 질량 <b class="mono">${fx(b.rec,bl.dec)} g</b>. 이제 녹여서 ${v.name}로 옮겨요.</div>
-      <p class="fine">${d.route==='beaker'?`비커에서 물 약 ${Math.round(v.nom*0.4)} mL로 녹이고${P('rod')?' 유리 막대를 따라':''} ${P('funnel')?'깔때기로 ':''}옮긴 뒤, ${d.rinse?`비커와 기구를 ${d.rinse}번 헹궈 함께 넣어요.`:'헹구지 않고 넘어가요.'}`:`칭량 보트의 고체를 ${P('funnel')?'깔때기로 ':''}${v.name}에 바로 넣어요.`}</p>
+      <p class="fine">${d.route==='beaker'?`${d.sol==='naoh'?`물 약 ${Math.round(v.nom*0.4)} mL를 담은 비커에 고체를 조금씩 넣어 녹이고`:`비커에서 물 약 ${Math.round(v.nom*0.4)} mL로 녹이고`}${P('rod')?' 유리 막대를 따라':''} ${P('funnel')?'깔때기로 ':''}옮긴 뒤, ${d.rinse?`비커와 기구를 ${d.rinse}번 헹궈 함께 넣어요.`:'헹구지 않고 넘어가요.'}`:`칭량 보트의 고체를 ${P('funnel')?'깔때기로 ':''}${v.name}에 바로 넣어요.`}</p>
       <div class="row"><button class="btn" id="go3">${d.route==='beaker'?'녹여서 옮기기':'고체 넣기'}</button></div>`;
   }else if(b.stage===3){
     const atTwo=b.V>=v.nom*0.6;
@@ -742,7 +753,10 @@ function renderRun(){
       if(k==='out')B.solid=Math.max(0,B.solid-U(0.02,0.06));else B.solid+=add;
       renderRun();
     });
-    on('recM',()=>{b.rec=numIn(lcdText(b));log(`${b.trial}회 · 저울 ${fx(b.rec,bl.dec)} g 기록${b.tared?'':' (보트를 올린 뒤 영점을 맞추지 않음)'}`);b.stage=2;renderRun();renderNotebook();});
+    on('reweigh',()=>{b.bal={boat:0,tare:0,solid:0,t0:null,onPan:false};b.tared=false;b.zeroWarn=false;log(`${b.trial}회 · 보트를 비우고 다시 재기로 함`);renderRun();renderNotebook();});
+    on('recM',()=>{const m=numIn($('#lcd').firstChild.nodeValue); /* 화면에 보이는 값을 그대로 기록 */
+      if(!(m>bl.res*2)){b.zeroWarn=true;log(`${b.trial}회 · 표시값 ${fx(m,bl.dec)} g이라 기록하지 않음`);renderRun();renderNotebook();return;}
+      b.rec=m;log(`${b.trial}회 · 저울 ${fx(b.rec,bl.dec)} g 기록${b.tared?'':' (보트를 올린 뒤 영점을 맞추지 않음)'}`);b.stage=2;renderRun();renderNotebook();});
   }
   on('go3',()=>{
     if(!b._moved){transfer(b);b._moved=true;log(`${b.trial}회 · ${ROUTE[d.route]}${d.route==='beaker'?` · 헹굼 ${d.rinse}번`:''}`);}
@@ -777,8 +791,9 @@ function calcRows(){
     const um=bl.res/b.rec,uv=v.tol/v.nom;
     const u=Math.sqrt(um*um+uv*uv);
     let cVer=null;
-    if(b.vRaw!=null)cVer=vk==='cond'?invKappa(b.vRaw):0.1000*b.vRaw/10.00;
-    return {b,cCalc,um,uv,u,cVer};
+    const off=vk==='cond'&&b.vRaw!=null?offTable(+b.vRaw.toFixed(2)):'';
+    if(b.vRaw!=null&&!off)cVer=vk==='cond'?invKappa(b.vRaw):0.1000*b.vRaw/10.00;
+    return {b,cCalc,um,uv,u,cVer,off};
   });
 }
 const VERU={cond:0.012,titr:0.004};
@@ -826,7 +841,7 @@ function renderAnalysis(){
       <td>${i===0?`<input type="text" inputmode="decimal" id="cin" value="${esc(A.c||'')}" class="${A.cOk===undefined?'':A.cOk?'ok':'bad'}" aria-label="1회차 계산 농도">`:`<span class="mono">${A.cOk?z.cCalc.toFixed(4):'?'}</span>`}</td>
       <td>${i===0?`<input type="text" inputmode="decimal" id="uin" value="${esc(A.u||'')}" class="${A.uOk===undefined?'':A.uOk?'ok':'bad'}" aria-label="1회차 상대 불확도">`:`<span class="mono">${A.uOk?fx(z.u*100,2):'?'}</span>`}</td>
       <td class="mono">${z.b.vText?esc(z.b.vText):'—'}</td>
-      <td>${z.cVer==null?'—':i===0?`<input type="text" inputmode="decimal" id="vin" value="${esc(A.v||'')}" class="${A.vOk===undefined?'':A.vOk?'ok':'bad'}" aria-label="1회차 검증 농도">`:`<span class="mono">${A.vOk?z.cVer.toFixed(4):'?'}</span>`}</td></tr>`).join('')}
+      <td>${z.off?'<span class="fine">표 밖</span>':z.cVer==null?'—':i===0?`<input type="text" inputmode="decimal" id="vin" value="${esc(A.v||'')}" class="${A.vOk===undefined?'':A.vOk?'ok':'bad'}" aria-label="1회차 검증 농도">`:`<span class="mono">${A.vOk||(z0.cVer==null&&A.uOk)?z.cVer.toFixed(4):'?'}</span>`}</td></tr>`).join('')}
   </tbody></table></div>`;
   const calcBlock=`<div class="field"><h3>① 계산 농도 구하기</h3><p class="fine">1회차 기록 질량으로 c = m ÷ (M × V)를 계산해 표에 적으세요. V는 ${v.nom} mL를 L로 바꿔 넣어요. 유효숫자 4자리까지 적어 주세요.</p>
     <div class="row"><button class="btn ghost" id="chkC">확인</button></div>${A.cFb?`<p class="fb">${esc(A.cFb)}</p>`:''}</div>`;
@@ -835,10 +850,14 @@ function renderAnalysis(){
     <p class="fine">u_m은 저울의 최소 눈금 ${bl.res} g, u_V는 ${v.name} ${v.nom} mL의 허용 오차 ±${v.tol} mL로 잡아요. 1회차 값을 %로 적으세요.</p>
     <div class="row"><button class="btn ghost" id="chkU">확인</button></div>${A.uFb?`<p class="fb">${esc(A.uFb)}</p>`:''}</div>`:'';
   let vBlock='';
-  if(A.uOk&&z0.cVer!=null){
+  const stdTbl=`<div class="tablewrap"><table style="min-width:0"><thead><tr><th>농도 (M)</th>${STD.map(c=>`<th style="padding-left:5px;padding-right:5px">${c.toFixed(3)}</th>`).join('')}</tr></thead><tbody><tr><td>전도도 (mS/cm)</td>${STD.map(c=>`<td class="mono" style="padding-left:5px;padding-right:5px">${fx(kappa(c),2)}</td>`).join('')}</tr></tbody></table></div>`;
+  if(A.uOk&&z0.off){
+    vBlock=`<div class="field"><h3>③ 검증 농도 구하기</h3><p class="fine">선생님이 정확히 만든 NaCl 표준 용액의 전도도(25 °C)예요.</p>${stdTbl}
+      <ul class="notes"><li class="note">1회차 전도도 ${esc(z0.b.vText)}는 표에서 가장 ${z0.off==='high'?'진한':'묽은'} 표준 용액보다 ${z0.off==='high'?'커요. 표 밖이라 이 표로는 농도를 구할 수 없어요. 용액을 정확히 몇 배로 묽혀 다시 재야 해요. 그리고':'작아요. 표 밖이라 이 표로는 농도를 구할 수 없어요. 더 묽은 표준 용액이 있어야 해요. 그리고'} 필요한 질량을 맞게 계산했는지, 잘 섞었는지 다시 보세요. 이번에는 검증 농도 없이 다음으로 넘어가요.</li></ul></div>`;
+  }else if(A.uOk&&z0.cVer!=null){
     vBlock=`<div class="field"><h3>③ 검증 농도 구하기</h3>${vk==='cond'?
       `<p class="fine">선생님이 정확히 만든 NaCl 표준 용액의 전도도(25 °C)예요. 1회차 전도도 값이 어느 농도에 해당하는지 표 사이를 비례로 나눠(보간) 구하세요.</p>
-       <div class="tablewrap"><table style="min-width:0"><thead><tr><th>농도 (M)</th>${[0.02,0.05,0.1,0.2].map(c=>`<th>${c.toFixed(3)}</th>`).join('')}</tr></thead><tbody><tr><td>전도도 (mS/cm)</td>${[0.02,0.05,0.1,0.2].map(c=>`<td class="mono">${fx(kappa(c),2)}</td>`).join('')}</tr></tbody></table></div>`:
+       ${stdTbl}`:
       `<p class="fine">중화 반응 NaOH + HCl → NaCl + H₂O는 1:1이에요. c(NaOH) × 10.00 mL = 0.1000 M × V(HCl)로 구하세요.</p>`}
       <div class="row"><button class="btn ghost" id="chkV">확인</button></div>${A.vFb?`<p class="fb">${esc(A.vFb)}</p>`:''}</div>`;
   }
@@ -849,7 +868,7 @@ function renderAnalysis(){
       <div class="chart">${chartSVG(rows,d)}</div>
       <p class="fine">○와 막대 = 계산 농도와 그 불확도 범위, ◆ = 검증 농도, 점선 = 목표 농도</p>
       ${z0.cVer!=null?`<p class="fine">1회차 검증 농도는 계산 농도의 불확도 범위와 비교해 어떤가요? (검증 방법의 불확도 약 ±${vk==='cond'?'1':'0.4'} %도 함께 생각해요)</p>
-      ${chips('cmp',['안에 들어온다','범위보다 낮다','범위보다 높다'],x=>A.cmp===x,x=>x)}${A.cmpFb?`<p class="fb">${esc(A.cmpFb)}</p>`:''}`:'<p class="fine">검증 측정이 없어서 계산 농도와 그 불확도만 비교할 수 있어요.</p>'}
+      ${chips('cmp',['안에 들어온다','범위보다 낮다','범위보다 높다'],x=>A.cmp===x,x=>x)}${A.cmpFb?`<p class="fb">${esc(A.cmpFb)}</p>`:''}`:`<p class="fine">${z0.off?'1회차 검증 값이 표 밖이라':'검증 측정이 없어서'} 계산 농도와 그 불확도만 비교할 수 있어요.</p>`}
     </div>`;
   }
   const canReveal=ready&&(z0.cVer==null||A.cmp);
@@ -894,7 +913,7 @@ function renderAnalysis(){
       <li>여기서 정한 목표 농도·부피·저울·순서를 그대로 들고 키트 실험으로 가져가세요. 필요한 질량은 미리 계산해 노트에 적어 가요.</li>
       <li>실제 저울 숫자가 몇 번째 자리에서 흔들리는지, 표선을 맞출 때 눈높이를 어떻게 맞추는지 사진으로 남겨 비교해 보세요.</li>
       <li>NaCl 용액은 키트로 만들 수 있어요. NaOH 용액과 적정은 보안경·장갑을 갖춘 실험실에서 선생님과 함께 해요.</li>
-      <li>키트 구성은 원장 검토 후 확정돼요. 화면 결과로만 정리하지 말고 실제 측정값으로 다시 확인하세요.</li>
+      <li>화면 결과로만 정리하지 말고 실제 측정값으로 다시 확인하세요.</li>
     </ol>
   </section>`:''}`;
   const val=id=>{const el=$('#'+id);return el?el.value:'';};
@@ -913,7 +932,7 @@ function renderAnalysis(){
   app.querySelectorAll('.chip[data-f="cmp"]').forEach(x=>x.onclick=()=>{
     A.cmp=x.dataset.v;const dev=(z0.cVer-z0.cCalc)/z0.cCalc,lim=Math.sqrt(z0.u*z0.u+VERU[vk]*VERU[vk]);
     const truth=Math.abs(dev)<=lim?'안에 들어온다':(dev<0?'범위보다 낮다':'범위보다 높다');
-    A.cmpFb=(A.cmp===truth?'맞아요. ':'다시 보세요. ')+`검증 농도는 계산 농도보다 ${fx(dev*100,2)} % ${dev<0?'낮고':'높고'}, 두 방법의 불확도를 합친 범위는 약 ±${fx(lim*100,2)} %예요. ${truth==='안에 들어온다'?'이 범위 안에서는 차이가 있다고 말하기 어려워요.':'범위를 넘었으니 계산에 넣지 않은 다른 원인이 있다는 뜻이에요. 기록지를 다시 보며 어느 단계였을지 찾아보세요.'}`;
+    A.cmpFb=(A.cmp===truth?'맞아요. ':'다시 보세요. ')+`검증 농도는 계산 농도보다 ${fx(Math.abs(dev)*100,2)} % ${dev<0?'낮고':'높고'}, 두 방법의 불확도를 합친 범위는 약 ±${fx(lim*100,2)} %예요. ${truth==='안에 들어온다'?'이 범위 안에서는 차이가 있다고 말하기 어려워요.':'범위를 넘었으니 계산에 넣지 않은 다른 원인이 있다는 뜻이에요. 기록지를 다시 보며 어느 단계였을지 찾아보세요.'}`;
     log(`비교 판단 · ${A.cmp}`);renderAnalysis();});
   on('reveal',()=>{S.revealed=true;log('정리 확인');renderAnalysis();});
   if(S.revealed){
@@ -924,7 +943,7 @@ function renderAnalysis(){
         `기구: ${BAL[d.bal].name}(${bl.res} g), ${volLabel(d.vol)}(±${v.tol} mL)`,
         `방법: ${ROUTE[d.route]}${d.route==='beaker'?`, 헹굼 ${d.rinse}번`:''}, 2/3 섞기 ${d.swirl?'함':'안 함'}${d.sol==='naoh'?`, ${d.cool?'식힌 뒤':'식히지 않고'} 표선`:''}, 마지막 ${MIXN[d.mix]}, ${d.water==='dw'?'증류수':'수돗물'}`,
         `가설: ${d.hyp||'(기록 없음)'}`,`설계 이유: ${d.why||'(기록 없음)'}`,
-        '측정·계산:',...rows.map(z=>`  ${z.b.trial}회 · ${fx(z.b.rec,bl.dec)} g · 계산 ${z.cCalc.toFixed(4)} M ± ${fx(z.u*100,2)} %${z.cVer!=null?` · 검증 ${z.b.vText} → ${z.cVer.toFixed(4)} M`:''}${z.b.eye!=='level'?` · 눈 ${z.b.eye==='above'?'위':'아래'}`:''}${z.b.tared?'':' · 영점 안 맞춤'}`),
+        '측정·계산:',...rows.map(z=>`  ${z.b.trial}회 · ${fx(z.b.rec,bl.dec)} g · 계산 ${z.cCalc.toFixed(4)} M ± ${fx(z.u*100,2)} %${z.cVer!=null?` · 검증 ${z.b.vText} → ${z.cVer.toFixed(4)} M`:z.off?` · 검증 ${z.b.vText} (표준 용액 표 밖)`:''}${z.b.eye!=='level'?` · 눈 ${z.b.eye==='above'?'위':'아래'}`:''}${z.b.tared?'':' · 영점 안 맞춤'}`),
         A.cmp?`비교 판단(1회차): ${A.cmp}`:'',
         '생각해 볼 질문:',...qs.map((x,i)=>`  ${i+1}. ${x}`),
         '실험 메모:',...S.log.filter(e=>e.kind==='memo').map(e=>`  [${e.t} ${e.where}] ${e.text}`),

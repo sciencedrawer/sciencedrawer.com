@@ -221,6 +221,7 @@ svg.ico .gl{fill:var(--glow);stroke:none}
  κ(수은) = 6.0 × p/T,  log10(p/Pa) = 10.122 − 3190/T  (수은 증기압 근사)
  κ(아르곤·네온) = 봉입 기체라 온도와 무관(고정값)
  Ee: 수은 4.89 eV, 아르곤 11.55 eV, 네온 18.7 eV(관측되는 간격 기준)
+ 방전: 수은 증기가 옅을수록(온도가 낮을수록) 낮은 전압에서 시작(PHYWE·토론토대 안내서). 175 °C에서 약 60 V, 실온에서 약 31 V로 둠
  [자료 외 값] Vc, κ 상수, 히터·역전압 효과 크기, 방전 문턱, 계기 오차, 가열로 온도 지연 */
 const TAU=2*Math.PI;
 const $=(s,el=document)=>el.querySelector(s);
@@ -389,8 +390,8 @@ function trueI(V,T){
  const scat=s.gas==='Hg'?1/(1+0.03*k):1;
  return s.scale*H.h*Math.pow(U/30,1.2)*transmit(U,g.Ee,k,H.sig,d.v0)*scat*(1-0.06*d.v0);
 }
-function dischargeAt(T){ // 수은 증기가 짙을 때 방전이 시작되는 전압(자료 외 값)
- if(S.ses.gas!=='Hg')return Infinity;const k=kappa(T);if(k<6)return Infinity;return 20+250/k;
+function dischargeAt(T){ // 방전이 시작되는 전압: 증기가 짙을수록(온도가 높을수록) 높아짐(크기는 자료 외 값)
+ if(S.ses.gas!=='Hg')return Infinity;return 31+2.1*kappa(T);
 }
 function readOut(I){
  const d=S.run.design;
@@ -442,7 +443,7 @@ function niceStep(span,n){const raw=span/n,p=Math.pow(10,Math.floor(Math.log10(r
 const UNIT=()=>S.run.design.reader==='dmm'?'nA':S.run.design.reader==='osc'?'눈금(세로)':'눈금';
 const RCOL=['var(--s2)','var(--s3)'];
 function viewRun(){
- const r=S.run,d=r.design,done=r.reps.length>=d.reps&&!r.busy;
+ const r=S.run,d=r.design,done=(r.reps.length>=d.reps||r.reps.some(rp=>rp.dis))&&!r.busy;
  const cur=r.cur;
  const last=cur&&cur.pts.length?cur.pts[cur.pts.length-1]:null;
  const sets=r.reps.map((rp,i)=>({pts:rp.pts.map(p=>[p.v,p.i]),color:RCOL[i],line:true,dots:d.reader!=='osc'}));
@@ -451,12 +452,12 @@ function viewRun(){
  const dis=r.reps.find(rp=>rp.dis);
  app.innerHTML=`<section class="panel">
  <div class="shelf-title"><h2>재고 기록하기</h2><span class="fine mono">${r.reps.length}/${d.reps}회</span></div>
- <div class="safety"><b>안전</b> ${d.temp>25?'가열로 겉면과 관은 200 °C 가까이 뜨거워요. 내열 장갑을 끼고, 측정이 끝나도 식을 때까지 관을 빼지 마세요. 관 X는 수은일 수 있어요. 깨지면 손대지 말고 바로 선생님께 알리세요. ':''}가속 전압 단자는 수십 V예요. 연결을 바꿀 때는 G2–K 손잡이를 0으로 돌리고 전원을 끈 뒤에 해요. 측정이 끝나면 전압을 먼저 내리고 히터를 꺼요.</div>
+ <div class="safety"><b>안전</b> ${d.temp>25?'가열로 겉면과 관은 200 °C 가까이 뜨거워요. 내열 장갑을 끼고, 측정이 끝나도 식을 때까지 관을 빼지 마세요. ':'관 X는 수은관일 수 있어요. 실제 수은관은 데우기 전에 전압을 걸지 않아요. 식은 관 속에 맺힌 수은 때문에 합선될 수 있어요. 실온 측정은 이 화면에서만 해 봐요. '}관이 깨지면 수은이 나올 수 있으니 손대지 말고 물러나 바로 선생님께 알리세요. 전압을 올리다 관 안이 번쩍이거나 전류가 갑자기 커지면 바로 0 V로 내려요. 가속 전압 단자는 수십 V예요. 연결을 바꿀 때는 G2–K 손잡이를 0으로 돌리고 전원을 끈 뒤에 해요. 측정이 끝나면 전압을 먼저 내리고 히터를 꺼요.</div>
  <div class="bench"><div class="rig">${tubeSVG(last?last.v:0,last?last.i:0)}</div>
  <div class="controls">
  <div class="lcd"><div><div class="small">가속 전압 G2–K</div><div class="big">${last?fx(last.v,1):'0.0'} V</div></div><div style="text-align:right"><div class="small">${RDN[d.reader]}</div><div class="big">${last?(last.over?'끝 넘음':fx(last.i,1)):'0'}</div><div class="small">${UNIT()}</div></div></div>
- <div class="status ${done?'go':''} ${dis?'bad':''}">${done?'계획한 측정을 모두 마쳤어요. 결과 분석으로 넘어가세요.':r.busy?`${r.reps.length+1}회째 전압을 올리는 중…`:`${r.reps.length+1}회째: 0 V부터 ${d.vmax} V까지 ${d.reader==='osc'?'Auto로 쓸기':d.step+' V씩 올리며 읽기'}`}</div>
- ${dis?`<p class="fine" style="color:var(--warn)">${dis.dis} V 근처에서 관 안이 파랗게 번쩍이며 전류가 갑자기 커졌어요. 바로 전압을 내려 측정을 멈췄어요. 그 위의 값은 없어요.</p>`:''}
+ <div class="status ${done?'go':''} ${dis?'bad':''}">${done?(dis?'방전해서 측정을 멈췄어요. 이 값으로 분석하거나, 설계로 돌아가 전압 범위나 온도를 바꿔요.':'계획한 측정을 모두 마쳤어요. 결과 분석으로 넘어가세요.'):r.busy?`${r.reps.length+1}회째 전압을 올리는 중…`:`${r.reps.length+1}회째: 0 V부터 ${d.vmax} V까지 ${d.reader==='osc'?'Auto로 쓸기':d.step+' V씩 올리며 읽기'}`}</div>
+ ${dis?`<p class="fine" style="color:var(--warn)">${dis.dis} V 근처에서 관 안이 파랗게 번쩍이며 전류가 갑자기 커졌어요. 바로 전압을 내려 측정을 멈췄어요. 그 위의 값은 없어요. 실제 관은 방전이 되풀이되면 상할 수 있어요. 같은 조건으로 다시 재지 말고, 전압 범위를 줄이거나 관 온도를 올려요(200 °C를 넘기지 않게).</p>`:''}
  ${anyOver?'<p class="fine" style="color:var(--warn)">바늘이 눈금 끝을 넘은 곳이 있어요. 그 구간의 값은 100으로만 적혔어요.</p>':''}
  ${done?'':`<div class="row"><button class="btn accent" id="sweep" ${r.busy?'disabled':''}>${r.reps.length?'한 번 더 재기':'측정 시작'}</button></div>`}
  </div></div>
@@ -558,9 +559,9 @@ function viewAna(){
  <div class="checks">${errs.map(([k,t])=>`<label><input type="checkbox" data-c="${k}" ${a.c[k]?'checked':''}>${t}</label>`).join('')}</div>
  <textarea data-q="q5" placeholder="가장 큰 원인과 줄이는 방법">${esc(a.q.q5||'')}</textarea></li></ol></section>
  <section class="panel"><h2>실험실 실험으로 넘어갈 때</h2><ul class="notes">
- <li class="note">키트 구성은 원장 검토 후 확정이에요. 프랑크–헤르츠 관과 가열로는 학교·연구실 실험실 장비이고, 수은관은 실험실 전용·키트 미포함이에요.</li>
+ <li class="note">프랑크–헤르츠 관과 가열로는 학교·연구실 실험실 장비이고, 수은관은 실험실 전용·키트 미포함이에요.</li>
  <li>여기서 정한 관 온도와 기다린 시간, 전압 범위·간격, 역전압 V0, 히터 세기, 읽는 장치를 기록지에서 그대로 옮겨 가요.</li>
- <li>실제 장치는 처음에 G2–K를 30 V쯤에 두고 히터·G1–K·G2–P를 맞춰 전류계 바늘이 중간쯤 오게 한 뒤, 전압을 0으로 내리고 영점을 다시 맞춰요. 바늘이 끝을 넘지 않게 맞추는 이 과정이 곡선의 모양을 정해요.</li>
+ <li>실제 장치는 관이 목표 온도까지 데워진 뒤에 전압을 걸어요. 처음에 G2–K를 30 V쯤에 두고 히터·G1–K·G2–P를 맞춰 전류계 바늘이 중간쯤 오게 한 뒤, 전압을 0으로 내리고 영점을 다시 맞춰요. 바늘이 끝을 넘지 않게 맞추는 이 과정이 곡선의 모양을 정해요.</li>
  <li>꺾임이 안 보이면 역전압과 히터를 조금씩 바꿔 보세요. 한 번에 하나만 바꿔야 무엇이 효과를 냈는지 알 수 있어요.</li>
  <li class="note">측정이 끝나면 가속 전압을 먼저 0으로 내리고, 히터와 가열로를 끈 뒤 관이 식을 때까지 기다려요.</li></ul></section>
  <section class="panel"><h2>실험 보고서 요약</h2><pre class="report">${esc(report(A))}</pre><div class="row end"><button class="btn ghost" id="copy">복사하기</button></div></section>`;
@@ -572,7 +573,7 @@ function viewAna(){
  app.querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{const i=+b.dataset.pk;a.off[A.key][i]=!a.off[A.key][i];render();});
  $('#dE').oninput=e=>a.dE=e.target.value.trim();
  $('#chk').onclick=()=>{
-  const v=parseFloat(String(a.dE).replace(',','.'));
+  const v=parseFloat(String(a.dE).replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.'));
   if(!isFinite(v)){a.chk=['bad','ΔE를 숫자로 적어 주세요.'];render();return;}
   if(!a.gas){a.chk=['bad','관 X의 기체도 골라 주세요.'];render();return;}
   const fA=A&&A.f?A.f.a:null;
@@ -592,7 +593,7 @@ function revealHTML(A){
  if(s.gas==='Hg'){
   const T0=tempAt(0),T1=S.run.reps.length?S.run.reps[S.run.reps.length-1].Tend:T0;
   items.push(d.temp>25?`관의 실제 온도는 측정 처음 ${fx(T0,0)} °C, 끝 ${fx(T1,0)} °C였어요(온도계는 ${fx(s.thOff,1)} °C 어긋남). 수은 증기압은 온도에 매우 민감해서, 온도가 오르면 충돌이 잦아져 꺾임이 깊어지고 전류는 줄어요.`:'관을 데우지 않았어요. 실온에서 수은 증기압은 약 0.2 Pa라 전자가 원자를 거의 만나지 못해요. 꺾임이 안 보인 것이 바로 증거예요.');
-  if(S.run.reps.some(rp=>rp.dis))items.push('수은 증기가 짙은데 전압을 높게 올려서 방전이 일어났어요. 실제 장치에서는 관이 상할 수 있어요. 온도를 낮추거나 전압 범위를 줄여야 해요.');
+  if(S.run.reps.some(rp=>rp.dis))items.push('수은 증기가 옅은데 전압을 높게 올려서 방전이 일어났어요. 증기가 옅으면 전자가 원자와 부딪히기 전까지 더 멀리 달려 에너지를 많이 얻고, 그 에너지로 수은 원자를 이온으로 만들어요. 온도가 낮을수록 낮은 전압에서 방전해요. 실제 장치에서는 관이 상할 수 있어요. 전압 범위를 줄이거나 온도를 올려야 해요(200 °C를 넘기지 않게).');
  }else{
   items.push(d.temp>25?`${g.name}은 관 안에 기체로 봉해져 있어서, 데워도 원자 수가 그대로예요. 온도를 바꿔도 곡선이 거의 같았다면 수은이 아니라는 증거가 돼요.`:`${g.name}은 실온에서도 기체라 데우지 않아도 꺾임이 보여요.`);
   if(s.gas==='Ne')items.push('네온은 원자가 받은 에너지 중 일부를 주황빛으로 내놓아요. 전압을 올리면 관 안에 주황 띠가 하나씩 늘어나는 것도 증거예요.');

@@ -214,7 +214,7 @@ const fx=(n,d=2)=>Number(n).toFixed(d);
 const sgn=(n,d)=>(n>=0?'+':'')+fx(n,d);
 const rnd=(v,step)=>Math.round(v/step)*step;
 const shuffle=a=>{const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;};
-const numIn=v=>parseFloat(String(v).replace(',','.').replace(/[^\d.\-eE+]/g,''));
+const numIn=v=>parseFloat(String(v).replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.').replace(/[^\d.\-eE+]/g,''));
 const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
 const mmss=s=>{s=Math.max(0,Math.round(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');};
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -421,17 +421,20 @@ function checkPrep(){
  if(!P('pencil')&&!P('pen'))blocks.push('원점 선을 그을 필기구가 없어요.');
  if(!P('ruler'))blocks.push('이동 거리를 잴 자가 없어요. Rf를 구할 수 없어요.');
  if(!P('goggle'))blocks.push('휘발성 유기 용매와 UV를 다루는데 보안경이 없어요.');
+ const flam=['pe','ace','etac','etoh','meoh'].filter(P);
+ if(P('burner')&&flam.length)blocks.push(`알코올램프를 실험대에서 내려놓아요. ${flam.map(id=>ALL[id].name).join(' · ')}${flam[flam.length-1]==='pe'?'는':'은'} 증기에 불이 아주 잘 붙어요.${P('spinach')?' 시금치는 가열판으로 데쳐요.':''}`);
  const canExtract=P('spinach')&&P('mortar')&&P('tube')&&(P('ace')||P('meoh')||P('water'));
  if(!canExtract)notes.push('시금치 · 막자사발 · 시험관 · 추출 용매가 다 있어야 비교용 생 시금치 추출액(R)을 직접 만들 수 있어요. 없으면 X만 전개해야 해요.');
  if(canExtract&&!P('heat'))notes.push('가열 장치가 없으면 데친 시금치 추출액(C)은 만들 수 없어요.');
  if(P('pe')&&!mods().length)notes.push('석유 에터 하나만으로 전개하면 어떤 띠가 움직일지 예상해 보세요. 극성 첨가 용매(아세톤 등)를 함께 고르면 비율을 바꿀 수 있어요.');
  if(!P('uv'))notes.push('UV 램프가 없으면 눈에 잘 안 보이는 옅은 띠는 놓칠 수 있어요.');
  if(P('pen')&&!P('pencil'))notes.push('원점 선을 볼펜으로만 그을 수 있어요. 괜찮을지 설계에서 생각해 보세요.');
- if(P('burner'))safe.push('석유 에터·아세톤 증기는 불이 아주 잘 붙어요. 알코올램프는 이 실험대에 두지 않아요.');
- if(P('h2so4'))safe.push('진한 황산은 실험실 전용(키트 미포함)이에요. 무색 물질을 태워 보이게 할 때 쓰는데, 이 실험의 색소는 색이 있어서 필요 없어요.');
+ if(P('burner')&&!flam.length)safe.push('이 실험에서는 불꽃을 쓰지 않아요. 알코올램프는 내려놓아요.');
+ if(P('heat')&&flam.length)safe.push('데치기는 유기 용매를 꺼내기 전에 끝내고, 가열판을 끄고 식힌 뒤 치워요. 뜨거운 가열판 옆에서 용매를 열지 않아요.');
+ if(P('h2so4'))safe.push('진한 황산은 실험실 전용(키트 미포함)이에요. 무색 물질을 태워 보이게 할 때 쓰는데, 이 실험의 색소는 색이 있어서 필요 없어요. 피부와 눈을 심하게 다치게 하니 실험대에서 내려놓아요. 몸에 묻으면 곧바로 선생님께 알리고, 묻은 옷과 장갑을 벗고 흐르는 물로 15분 이상 씻은 뒤 병원에 가요.');
  if(P('meoh'))safe.push('메탄올은 증기를 마시거나 피부로 흡수돼도 해로워요. 흄후드 안에서만 다뤄요.');
- if(P('uv'))safe.push('UV 램프 빛을 직접 보지 않아요. UV 차단 보안경을 써요.');
- safe.push('석유 에터·아세톤은 끓는점이 낮아 금방 증발하고 인화성이 커요. 흄후드 안에서, 불꽃 없이 다뤄요.');
+ if(P('uv'))safe.push('UV 램프 빛을 직접 보지 않고, 손이나 얼굴에 비추지 않아요. UV 차단 보안경을 써요.');
+ safe.push('석유 에터 · 아세톤 같은 유기 용매는 금방 증발하고 불이 잘 붙어요. 흄후드 안에서, 불꽃 없이 다뤄요. 장갑에 묻으면 바로 새 장갑으로 갈고, 눈에 들어가면 흐르는 물로 15분 이상 씻고 바로 병원에 가요.');
  const dn=DISTRACT.filter(id=>P(id)&&id!=='pen'&&id!=='burner'&&id!=='h2so4').length;
  if(dn)notes.push(`고른 것 중 ${dn}개는 이 실험에 쓰이지 않아요. 왜 골랐는지 기록지에 적어 두면 좋은 기록이 돼요.`);
  return {blocks,notes,safe};
@@ -555,6 +558,7 @@ function renderDesign(){
 /* ---------- 3. 실험 ---------- */
 const SIM_DT=6; /* 전개: 0.1초마다 실험 6초 (화면 1초 = 실험 1분) */
 function startRun(){
+ S.ans=S.ans.xev?{xev:S.ans.xev}:{};S.revealed=false;S.old={xev:!!(S.ans.xev||'').trim(),concl:!!S.concl.trim()}; /* 새로 재면 앞 답과 정리를 비움. 쓴 글은 남김 */
  const d=JSON.parse(JSON.stringify(S.design)),plates=[];
  const list=d.mod==='water'?[0]:d.pcts;
  let no=1;list.forEach(pct=>{for(let r=0;r<d.reps;r++)plates.push(newPlate(d,pct,r,no++));});
@@ -664,10 +668,21 @@ function tapTable(p){
  if(!p.taps.length)return '<p class="fine">판을 눌러 잰 값이 여기에 쌓여요.</p>';
  return `<div class="tablewrap"><table style="min-width:0"><thead><tr><th>#</th><th>레인</th><th>이동 거리 d (mm)</th><th>띠 폭 (mm)</th><th>색</th><th></th></tr></thead><tbody>${p.taps.map((t,i)=>`<tr><td>${i+1}</td><td>${LANE_S[t.lane]}</td><td class="mono">${fx(t.d,1)}</td><td class="mono">${fx(t.w,1)}</td><td><select data-ti="${i}" aria-label="${i+1}번 띠 색">${['',...COLORS].map(c=>`<option value="${c}" ${t.label===c?'selected':''}>${c||'고르기'}</option>`).join('')}</select></td><td><button class="btn ghost small" data-del="${i}" aria-label="${i+1}번 지우기">지우기</button></td></tr>`).join('')}</tbody></table></div>`;
 }
+/* 측정을 끝내기 전에 남은 일 */
+function needOf(p){
+ if(p.front==null)return '용매 전선을 재면 측정을 끝낼 수 있어요.';
+ if(!p.taps.length)return '띠를 하나 이상 재면 측정을 끝낼 수 있어요.';
+ const n=p.taps.filter(t=>!t.label).length;
+ if(n)return `아래 표에서 띠의 색을 골라요. 아직 ${n}개 남았어요.`;
+ return '';
+}
+const overOf=p=>p.front!=null&&p.taps.some(t=>t.d>p.front)?'전선보다 위에 잰 띠가 있어요. 전선 자리를 다시 확인해 보세요.':'';
 function renderRun(){
  stopTimer();
  const R=S.run,d=R.design,p=curPlate(),hasUV=P('uv');
- const queue=R.plates.map((x,i)=>`<li class="${i===R.cur?'cur':(x.stage==='done'?'done':'')}"><span>판 ${x.no} · ${esc(pctTxt(d,x.pct))}</span><span class="mono">${x.stage==='done'?'측정 끝':''}</span></li>`).join('');
+ if(p.stage==='done')p.stage='measure'; /* 끝낸 판도 돌아오면 다시 잴 수 있음 */
+ const lastOne=!R.plates.some((x,i)=>i!==R.cur&&x.stage!=='done'),busy=p.stage==='dev'||p.stage==='out';
+ const queue=R.plates.map((x,i)=>`<li class="${i===R.cur?'cur':(x.stage==='done'?'done':'')}"><span>판 ${x.no} · ${esc(pctTxt(d,x.pct))}</span><span class="mono">${x.stage==='done'?'측정 끝':''}</span>${x.stage==='done'&&i!==R.cur&&!busy?`<button class="btn ghost small" data-again="${i}" aria-label="판 ${x.no} 다시 재기">다시 재기</button>`:''}</li>`).join('');
  let ctrl='';
  const mins=mmss(p.t);
  if(p.stage==='wait'){
@@ -684,13 +699,14 @@ function renderRun(){
  ${hasUV?chips('light',d.phase==='tlc'?['vis','uv254','uv365']:['vis','uv365'],v=>R.light===v,v=>({vis:'흰 빛',uv254:'UV 254 nm',uv365:'UV 365 nm'})[v]):''}
  ${chips('mode',['front','band'],v=>R.mode===v,v=>v==='front'?'용매 전선 재기':'띠 중심 재기')}
  <div class="status" role="status" id="mstat">${R.mode==='front'?'판에서 용매 전선이 보이는 곳을 눌러요. 왼쪽 눈금자의 0이 원점 선이에요.':'띠의 한가운데를 눌러요. 누른 자리에서 원점까지 거리를 재고, 그 띠의 폭도 함께 재요.'}</div>
- <div class="row"><button class="btn" id="pdone" ${p.front!=null&&p.taps.length?'':'disabled'}>${R.cur<R.plates.length-1?'이 판 측정 끝 · 다음 판':'측정 끝 · 결과 분석으로'}</button><button class="btn ghost" id="redo">이 판 버리고 다시</button></div>
+ <div class="row"><button class="btn" id="pdone" ${needOf(p)?'disabled':''}>${!lastOne?'이 판 측정 끝 · 다음 판':'측정 끝 · 결과 분석으로'}</button><button class="btn ghost" id="redo">이 판 버리고 다시</button></div>
+ <p class="fine" id="pneed" role="status">${needOf(p)||overOf(p)}</p>
  <p class="fine">색소는 빛과 공기에 바래요. 화면 1초 = 실험 30초.</p>`;
  }
  app.innerHTML=`
  <section class="panel">
  <div class="shelf-title"><div><span class="eyebrow">3단계</span><h2>전개하고 재기</h2></div><span class="fine">${PHASE[d.phase].name} ${d.len/10} cm · ${CHAMB[d.chamber].name}</span></div>
- <ul class="notes"><li class="safe">안전 · 석유 에터와 ${d.mod==='water'?'추출 용매':esc(MOD[d.mod].name)}는 흄후드 안에서, 불꽃 없이 다뤄요. 전개 중에는 뚜껑을 열어 냄새를 맡지 않아요.</li>${C_HEAT(d)?'<li class="safe">안전 · 시금치를 데칠 때 끓는 물과 김에 데지 않게 집게를 써요.</li>':''}${hasUV?'<li class="safe">안전 · UV 램프 빛을 직접 보지 않아요. UV 차단 보안경을 써요.</li>':''}</ul>
+ <ul class="notes"><li class="safe">안전 · ${d.mod==='water'?'추출 용매는':`석유 에터와 ${esc(MOD[d.mod].name)}은`} 불이 잘 붙어요. 흄후드 안에서, 불꽃 없이 다뤄요. 전개 중에는 뚜껑을 열어 냄새를 맡지 않아요.</li>${C_HEAT(d)?'<li class="safe">안전 · 데치기는 유기 용매를 꺼내기 전에 끝내고, 가열판을 끄고 식힌 뒤 치워요. 뜨거운 가열판 옆에서 용매를 열지 않아요. 끓는 물과 김에 데지 않게 잎은 식힌 뒤에 꺼내요.</li>':''}${hasUV?'<li class="safe">안전 · UV 램프 빛을 직접 보지 않고, 손이나 얼굴에 비추지 않아요. UV 차단 보안경을 써요.</li>':''}<li class="safe">안전 · 남은 용매는 싱크대에 버리지 않고 유기 폐액통에 모아요. 다 쓴 판은 흄후드에서 말려 고체 폐기물로 모아요.</li></ul>
  <div class="bench"><div class="rig platebox" id="rig">${plateSVG(p)}</div>
  <div class="controls">${ctrl}<ul class="queue" aria-label="판 순서">${queue}</ul></div></div>
  ${p.stage==='measure'?`<div class="field"><h3>판 ${p.no}에서 잰 값</h3><p class="fine mono">용매 전선 ${p.front!=null?fx(p.front,1)+' mm':'아직 안 잼'}</p>${tapTable(p)}</div>`:''}
@@ -714,13 +730,15 @@ function bindRun(){
  on('markNow',()=>{p.mark='now';p.stage='measure';log(`판 ${p.no} · 꺼내자마자 전선 표시`);renderRun();});
  on('markDry',()=>{p.mark='dry';p.stage='measure';p.fadeMin+=5;log(`판 ${p.no} · 말린 뒤 전선 표시`);renderRun();});
  on('pdone',()=>{stopTimer();p.stage='done';log(`판 ${p.no} 측정 끝 · 전선 ${fx(p.front,1)} mm · 띠 ${p.taps.length}개`);
- if(R.cur<R.plates.length-1){R.cur++;R.light='vis';R.mode='front';renderRun();renderNotebook();}else{log('실험 완료');go(3);}});
+ const nx=R.plates.findIndex(x=>x.stage!=='done');
+ if(nx>=0){R.cur=nx;R.light='vis';R.mode='front';renderRun();renderNotebook();}else{log('실험 완료');go(3);}});
+ app.querySelectorAll('[data-again]').forEach(b=>b.onclick=()=>{R.cur=Number(b.dataset.again);R.light='vis';R.mode='front';log(`판 ${curPlate().no} · 다시 재기`);renderRun();renderNotebook();});
  const rd=$('#redo');if(rd)rd.onclick=function(){twoTap(this,'redo','이 판 버리고 다시','한 번 더 누르면 이 판의 기록을 지워요',()=>{const np=newPlate(d,p.pct,p.rep,p.no);R.plates[R.cur]=np;R.light='vis';R.mode='front';log(`판 ${p.no}을 버리고 같은 조건으로 다시 함`);renderRun();renderNotebook();});};
  if(p.stage==='measure'){
  app.querySelectorAll('.chip[data-f="light"]').forEach(x=>x.onclick=()=>{R.light=x.dataset.v;log(`판 ${p.no} · ${x.textContent}로 관찰`);refreshPlate();renderRun();});
  app.querySelectorAll('.chip[data-f="mode"]').forEach(x=>x.onclick=()=>{R.mode=x.dataset.v;renderRun();});
  bindPlateOnly();
- app.querySelectorAll('select[data-ti]').forEach(sl=>sl.onchange=()=>{p.taps[Number(sl.dataset.ti)].label=sl.value;renderNotebook();});
+ app.querySelectorAll('select[data-ti]').forEach(sl=>sl.onchange=()=>{p.taps[Number(sl.dataset.ti)].label=sl.value;const nd=needOf(p);$('#pdone').disabled=!!nd;$('#pneed').textContent=nd||overOf(p);renderNotebook();});
  app.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{p.taps.splice(Number(b.dataset.del),1);renderRun();renderNotebook();});
  timer=setInterval(()=>{p.fadeMin+=1;const f=$('#r_fade');if(f)f.textContent=Math.round(p.fadeMin)+'분';if(Math.round(p.fadeMin*2)%4===0)refreshPlate();},2000);
  }
@@ -734,6 +752,9 @@ function bindPlateOnly(){
  const pt=svg.createSVGPoint();pt.x=ev.clientX;pt.y=ev.clientY;const q=pt.matrixTransform(svg.getScreenCTM().inverse());
  const L=d.len,oy=L-d.origin;if(q.y<0||q.y>L||q.x<0||q.x>10*(p.lanes.length+1))return;
  const dist=rnd(oy-q.y,.5);
+ const say=t=>{const m=$('#mstat');m.textContent=t;m.classList.add('ev');};
+ if(R.mode==='front'&&dist<=0){say('용매 전선은 원점 선(눈금 0)보다 위에 있어요. 다시 눌러요.');return;}
+ if(R.mode!=='front'&&dist<0){say('원점 선(눈금 0) 아래는 띠를 재는 곳이 아니에요. 다시 눌러요.');return;}
  if(R.mode==='front'){p.front=dist;log(`판 ${p.no} · 전선 ${fx(dist,1)} mm로 읽음`);renderRun();renderNotebook();return;}
  const ln=p.lanes.slice().sort((a,b)=>Math.abs(a.x-q.x)-Math.abs(b.x-q.x))[0];
  if(Math.abs(ln.x-q.x)>5)return;
@@ -821,15 +842,21 @@ function renderAnalysis(){
  const d=R.design,A=S.ans;
  const opt=(sel,list,fmt)=>list.map(v=>`<option value="${v}" ${sel===v?'selected':''}>${esc(fmt(v))}</option>`).join('');
  const rowName=r=>`판 ${r.p.no} · ${LANE_S[r.t.lane]} · ${r.t.label||'색 미정'} · ${fx(r.t.d,1)} mm`;
+ /* 돌아가서 잰 값이나 색을 바꾸면 앞 판정을 지움 */
+ const sv=rs.map(r=>[r.key,r.t.lane,r.t.d,r.t.w,r.p.front].join()).join(';'),sl=rs.map(r=>r.key+r.t.label).join(';');
+ if(A.sv!==undefined&&A.sv!==sv){A.chg=A.rfOk!==undefined?'잰 값이 바뀌었어요. Rf부터 다시 계산해요.':'';A.rf=A.rs=A.rfFb=A.rsFb='';A.rfOk=A.rsOk=A.mapFb=undefined;S.revealed=false;}
+ else if(A.sl!==undefined&&A.sl!==sl){A.chg=A.mapFb?'띠의 색이 바뀌었어요. ②를 다시 확인해요.':'';A.mapFb=undefined;S.revealed=false;}
+ A.sv=sv;A.sl=sl;
  if(!A.rfKey||!rs.find(r=>r.key===A.rfKey))A.rfKey=rs[0].key;
  const rr=rs.find(r=>r.key===A.rfKey);
  let h=`<section class="panel"><div><span class="eyebrow">4단계</span><h2>Rf 구하고 띠 이름 붙이기</h2></div>
  <p class="lede">Rf는 원점에서 띠까지 거리를 원점에서 용매 전선까지 거리로 나눈 값이에요. 같은 판·같은 용매라면 물질마다 거의 일정해서, 띠의 정체를 견줄 때 써요.</p>
+ ${A.chg?`<p class="fb" role="status">${esc(A.chg)}</p>`:''}
  <div class="field"><h3>① Rf 직접 계산하기</h3>
  <label class="fine" for="rfSel">계산할 띠</label><select id="rfSel">${opt(A.rfKey,rs.map(r=>r.key),k=>rowName(rs.find(r=>r.key===k)))}</select>
  <div class="eq">Rf = d(띠) ÷ d(전선) = ${fx(rr.t.d,1)} mm ÷ ${fx(rr.p.front,1)} mm</div>
- <div class="inrow"><label class="fine" for="rfIn">Rf (소수 둘째 자리)</label><input type="text" inputmode="decimal" id="rfIn" value="${esc(A.rf||'')}" class="${A.rfOk===undefined?'':A.rfOk?'ok':'bad'}"></div>
- <div class="row"><button class="btn ghost" id="chkRf">확인</button></div>${A.rfFb?`<p class="fb">${esc(A.rfFb)}</p>`:''}</div>`;
+ <div class="inrow"><label class="fine" for="rfIn">Rf (소수 둘째 자리)</label><input type="text" inputmode="decimal" id="rfIn" value="${esc(A.rf||'')}" class="${A.rfEd||A.rfOk===undefined?'':A.rfOk?'ok':'bad'}"></div>
+ <div class="row"><button class="btn ghost" id="chkRf">확인</button></div>${A.rfFb&&!A.rfEd?`<p class="fb">${esc(A.rfFb)}</p>`:''}</div>`;
  if(A.rfOk){
  h+=`<div class="field"><h3>잰 띠의 Rf</h3><div class="tablewrap"><table><thead><tr><th>판</th><th>${d.mod==='water'?'용매':esc(MOD[d.mod].name)+' %'}</th><th>레인</th><th>색</th><th>d (mm)</th><th>전선 (mm)</th><th>Rf</th><th>폭 (mm)</th></tr></thead><tbody>${rs.map(r=>`<tr><td>${r.p.no}</td><td class="mono">${d.mod==='water'?'물':r.p.pct}</td><td>${LANE_S[r.t.lane]}</td><td>${esc(r.t.label||'—')}</td><td class="mono">${fx(r.t.d,1)}</td><td class="mono">${fx(r.p.front,1)}</td><td class="mono">${fx(r.rf,2)}</td><td class="mono">${fx(r.t.w,1)}</td></tr>`).join('')}</tbody></table></div></div>`;
  const labels=[...new Set(rs.map(r=>r.t.label).filter(Boolean))];
@@ -837,7 +864,7 @@ function renderAnalysis(){
  h+=`<div class="field"><h3>② 색과 물질 이어 주기</h3><p class="help">띠의 색, 위아래 순서, UV에서 보인 모습을 근거로 골라요. 교재처럼 β-카로틴 · 페오피틴 a · 페오피틴 b · 엽록소 a · 엽록소 b · 루테인 등을 떠올려 보세요.</p>
  ${labels.length?labels.map(l=>`<div class="inrow"><label class="fine" for="map_${esc(l)}">${esc(l)} 띠</label><select id="map_${esc(l)}" data-map="${esc(l)}"><option value="">고르기</option>${opt(A.map[l],PIGOPT,PIGNAME)}</select></div>`).join(''):'<p class="fine">실험 단계에서 띠마다 색을 골라야 이을 수 있어요. 실험으로 돌아가 색을 고르세요.</p>'}
  ${labels.length?`<div class="row"><button class="btn ghost" id="chkMap">확인</button></div>`:''}
- ${A.mapFb?`<ul class="notes">${A.mapFb.map(f=>`<li class="${f.ok?'good':'note'}">${esc(f.t)}</li>`).join('')}</ul>`:''}</div>`;
+ ${A.mapFb&&!A.mapEd?`<ul class="notes">${A.mapFb.map(f=>`<li class="${f.ok?'good':'note'}">${esc(f.t)}</li>`).join('')}</ul>`:''}</div>`;
  if(A.mapFb){
  const byPg={};
  rs.forEach(r=>{const m=A.map[r.t.label];if(!m||m==='ink'||m==='unk'||!isFinite(r.rf))return;(byPg[m]=byPg[m]||[]).push({x:d.mod==='water'?0:r.p.pct,y:r.rf,c:PG[m].col});});
@@ -853,12 +880,13 @@ function renderAnalysis(){
  <p class="help">Rs ≥ 1.5면 두 띠 사이가 완전히 비어 있어요. 1보다 작으면 꼬리가 겹쳐요. 페오피틴 a와 그 옆 띠로 계산해 보세요.</p>
  <select id="rsSel">${pairs.map(k=>{const [x,y]=k.split('|');const a=rs.find(r=>r.key===x),b=rs.find(r=>r.key===y);return `<option value="${k}" ${A.rsKey===k?'selected':''}>판 ${a.p.no} · ${LANE_S[a.t.lane]} · ${esc(a.t.label||'?')} ↔ ${esc(b.t.label||'?')}</option>`;}).join('')}</select>
  <div class="eq">Rs = 2 × |${fx(rb.t.d,1)} − ${fx(ra.t.d,1)}| ÷ (${fx(ra.t.w,1)} + ${fx(rb.t.w,1)})</div>
- <div class="inrow"><label class="fine" for="rsIn">Rs</label><input type="text" inputmode="decimal" id="rsIn" value="${esc(A.rs||'')}" class="${A.rsOk===undefined?'':A.rsOk?'ok':'bad'}"></div>
- <div class="row"><button class="btn ghost" id="chkRs">확인</button></div>${A.rsFb?`<p class="fb">${esc(A.rsFb)}</p>`:''}</div>`;
+ <div class="inrow"><label class="fine" for="rsIn">Rs</label><input type="text" inputmode="decimal" id="rsIn" value="${esc(A.rs||'')}" class="${A.rsEd||A.rsOk===undefined?'':A.rsOk?'ok':'bad'}"></div>
+ <div class="row"><button class="btn ghost" id="chkRs">확인</button></div>${A.rsFb&&!A.rsEd?`<p class="fb">${esc(A.rsFb)}</p>`:''}</div>`;
  }
  h+=`<div class="field"><h3>⑤ X는 어떤 시금치였을까?</h3>
  ${chips('xv',Object.keys(XTRUTH),v=>A.xv===v,v=>XTRUTH[v].name)}
  <label class="help" for="xev">판단 근거 (어느 판, 어느 레인, 어떤 띠)</label>
+ ${S.old?.xev?'<p class="fb" id="oldXev">앞 실험에서 쓴 글이에요. 이번 결과에 맞게 고쳐요.</p>':''}
  <textarea id="xev" placeholder="예: 20 % 판에서 X 레인에 회색 띠(Rf 0.70)가 R보다 진했고, X+C 공동 점적에서 그 띠가 하나로 겹쳤다">${esc(A.xev||'')}</textarea></div>
  <div class="field"><h3>⑥ 내 Rf를 가장 크게 흔든 것은?</h3>${chips('cause',Object.keys(FNAME),v=>A.cause===v,v=>FNAME[v])}</div>`;
  }
@@ -890,6 +918,7 @@ function renderAnalysis(){
  <section class="panel"><h3>생각해 볼 질문</h3>
  <ol class="qs">${qs.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
  <label class="fine" for="concl">나의 결론</label>
+ ${S.old?.concl?'<p class="fb" id="oldConcl">앞 실험에서 쓴 글이에요. 이번 결과에 맞게 고쳐요.</p>':''}
  <textarea id="concl" placeholder="X의 정체와 근거, 가장 잘 갈라 준 용매 비율, 다음에 바꿀 설계를 적어 보세요">${esc(S.concl)}</textarea></section>
  <section class="panel"><h3>탐구 보고서용 기록</h3>
  <pre class="report" id="report"></pre>
@@ -899,18 +928,20 @@ function renderAnalysis(){
  <ol class="qs">
  <li>여기서 고른 전개 용매 비율, 원점 높이, 용매 깊이, 점적 방법을 그대로 들고 가요. 기록표는 "판 · 비율 · 레인 · 색 · d · 전선 · Rf · 띠 폭"으로 미리 만들어 두세요.</li>
  <li>실제 판에서는 꺼내자마자 연필로 전선을 긋고, 색이 바래기 전에 띠 위치를 표시해요. 사진을 함께 찍어 두면 나중에 다시 잴 수 있어요.</li>
- <li>석유 에터·아세톤 같은 유기 용매는 실험실 흄후드 안에서만, 불꽃 없이 다뤄요. 남은 용매와 판은 유기 폐액·고체 폐기물로 따로 모아요.</li>
+ <li>석유 에터·아세톤 같은 유기 용매는 실험실 흄후드 안에서만, 불꽃 없이 다뤄요. 보안경과 장갑을 끼고, 시금치는 용매를 꺼내기 전에 데쳐요. 남은 용매와 판은 싱크대에 버리지 않고 유기 폐액·고체 폐기물로 따로 모아요.</li>
  </ol></section>`;
  }
  app.innerHTML=h;
  const on=(id,fn)=>{const el=$('#'+id);if(el)el.onclick=fn;};
- const rfSel=$('#rfSel');if(rfSel)rfSel.onchange=()=>{A.rfKey=rfSel.value;A.rfOk=undefined;A.rfFb='';renderAnalysis();};
- const rfIn=$('#rfIn');if(rfIn)rfIn.oninput=e=>A.rf=e.target.value;
- on('chkRf',()=>{const x=numIn(A.rf),t=rr.t.d/rr.p.front;A.rfOk=isFinite(x)&&Math.abs(x-t)<=.011;
+ const rfSel=$('#rfSel');if(rfSel)rfSel.onchange=()=>{A.rfKey=rfSel.value;A.rf='';A.rfOk=undefined;A.rfFb='';renderAnalysis();};
+ const rfIn=$('#rfIn');const unfb=e=>{e.className='';const f=e.closest('.field').querySelector('.fb,ul.notes');if(f)f.remove();}; /* 답을 고치면 앞 판정을 지움 */
+ if(rfIn)rfIn.oninput=()=>{A.rf=rfIn.value;A.rfEd=true;unfb(rfIn);};
+ on('chkRf',()=>{A.rfEd=false;A.chg='';const x=numIn(A.rf),t=rr.t.d/rr.p.front;A.rfOk=isFinite(x)&&Math.abs(x-t)<=.011;
  A.rfFb=A.rfOk?`맞아요. ${fx(rr.t.d,1)} ÷ ${fx(rr.p.front,1)} = ${fx(t,3)} → ${fx(t,2)}. 나머지 띠의 Rf도 같은 방법으로 표에 채웠어요.`:(isFinite(x)&&Math.abs(x-1/t)<.05?'분모와 분자가 바뀌었어요. Rf는 1보다 작아야 해요.':'띠까지 거리를 전선까지 거리로 나눠요. 둘 다 원점에서 잰 값이에요.');
  log(`Rf 계산 확인 · ${A.rfOk?'맞음':'다시'}`);renderAnalysis();});
- app.querySelectorAll('select[data-map]').forEach(sl=>sl.onchange=()=>{A.map[sl.dataset.map]=sl.value;});
+ app.querySelectorAll('select[data-map]').forEach(sl=>sl.onchange=()=>{A.map[sl.dataset.map]=sl.value;A.mapEd=true;unfb(sl);});
  on('chkMap',()=>{
+ A.mapEd=false;A.chg='';
  const labels=[...new Set(rs.map(r=>r.t.label).filter(Boolean))];
  A.mapFb=labels.map(l=>{
  const sel=A.map[l],tr=rs.filter(r=>r.t.label===l);
@@ -926,15 +957,15 @@ function renderAnalysis(){
  return {ok,t:ok?`${l}: 그럴듯해요.${merged?' 다만 이 자리에는 두 띠 이상이 겹쳐 있었어요.':''}`:`${l}: 색과 위치를 다시 보세요. ${PG[top].uv>0?'UV 365 nm에서 붉게 빛나는 띠는 엽록소 계열이에요.':'UV 365 nm에서 빛나지 않는 띠는 카로티노이드 계열이에요.'}`};
  });
  log('색과 물질 연결 확인');renderAnalysis();});
- const rsSel=$('#rsSel');if(rsSel)rsSel.onchange=()=>{A.rsKey=rsSel.value;A.rsOk=undefined;A.rsFb='';renderAnalysis();};
- const rsIn=$('#rsIn');if(rsIn)rsIn.oninput=e=>A.rs=e.target.value;
- on('chkRs',()=>{const [ka,kb]=A.rsKey.split('|'),ra=rs.find(r=>r.key===ka),rb=rs.find(r=>r.key===kb);const t=2*Math.abs(rb.t.d-ra.t.d)/(ra.t.w+rb.t.w),x=numIn(A.rs);
+ const rsSel=$('#rsSel');if(rsSel)rsSel.onchange=()=>{A.rsKey=rsSel.value;A.rs='';A.rsOk=undefined;A.rsFb='';renderAnalysis();};
+ const rsIn=$('#rsIn');if(rsIn)rsIn.oninput=()=>{A.rs=rsIn.value;A.rsEd=true;unfb(rsIn);};
+ on('chkRs',()=>{A.rsEd=false;const [ka,kb]=A.rsKey.split('|'),ra=rs.find(r=>r.key===ka),rb=rs.find(r=>r.key===kb);const t=2*Math.abs(rb.t.d-ra.t.d)/(ra.t.w+rb.t.w),x=numIn(A.rs);
  A.rsOk=isFinite(x)&&Math.abs(x-t)<=Math.max(.05,.05*t);
  A.rsFb=A.rsOk?`맞아요. Rs = ${fx(t,2)}. ${t>=1.5?'두 띠 사이가 비어 있어요.':t>=1?'거의 갈라졌지만 가장자리가 닿아요.':'두 띠가 겹쳐요. 비율이나 점 크기를 바꿔 볼 만해요.'}`:'두 띠 중심 거리의 차에 2를 곱하고, 두 폭의 합으로 나눠요.';
  log(`분리도 계산 확인 · ${A.rsOk?'맞음':'다시'}`);renderAnalysis();});
  app.querySelectorAll('.chip[data-f="xv"]').forEach(x=>x.onclick=()=>{A.xv=x.dataset.v;log(`X 판정 · ${XTRUTH[A.xv].name}`);renderAnalysis();});
  app.querySelectorAll('.chip[data-f="cause"]').forEach(x=>x.onclick=()=>{A.cause=x.dataset.v;log(`가장 큰 오차로 고름 · ${FNAME[A.cause]}`);renderAnalysis();});
- const xev=$('#xev');if(xev)xev.oninput=e=>A.xev=e.target.value;
+ const xev=$('#xev');if(xev)xev.oninput=e=>{A.xev=e.target.value;if(S.old)S.old.xev=false;$('#oldXev')?.remove();};
  on('reveal',()=>{S.revealed=true;log('정리 확인');renderAnalysis();});
  if(S.revealed){
  const fill=()=>{
@@ -946,22 +977,23 @@ function renderAnalysis(){
  '측정 (판 · 레인 · 색 · d mm · 전선 mm · Rf · 폭 mm):',
  ...rs.map(r=>` 판${r.p.no}(${d.mod==='water'?'물':r.p.pct+' %'}) · ${LANE_S[r.t.lane]} · ${r.t.label||'-'} · ${fx(r.t.d,1)} · ${fx(r.p.front,1)} · ${fx(r.rf,2)} · ${fx(r.t.w,1)}`),
  `색과 물질: ${Object.entries(A.map||{}).filter(([k,v])=>v).map(([k,v])=>k+'='+PIGNAME(v)).join(', ')||'-'}`,
- `X 판정: ${XTRUTH[A.xv].name} · 근거: ${A.xev||'-'}`,
+ `X 판정: ${XTRUTH[A.xv].name} · 근거: ${S.old?.xev?'(앞 실험에서 쓴 글) ':''}${A.xev||'-'}`,
  `가설: ${d.hyp||'(기록 없음)'}`,`설계 이유: ${d.why||'(기록 없음)'}`,
  `가장 큰 오차로 고른 것: ${FNAME[A.cause]}`,
  '생각해 볼 질문:',...qs.map((x,i)=>` ${i+1}. ${x}`),
  '실험 메모:',...S.log.filter(e=>e.kind==='memo').map(e=>` [${e.t} ${e.where}] ${e.text}`),
- `나의 결론: ${S.concl||''}`];
+ `나의 결론: ${S.old?.concl?'(앞 실험에서 쓴 글) ':''}${S.concl||''}`];
  $('#report').textContent=L.join('\n');
  };
  fill();
- $('#concl').oninput=e=>{S.concl=e.target.value;fill();};
+ if(xev)xev.addEventListener('input',fill); // 판단 근거를 고치면 기록도 바로 새로
+ $('#concl').oninput=e=>{S.concl=e.target.value;if(S.old)S.old.concl=false;$('#oldConcl')?.remove();fill();};
  $('#copy').onclick=()=>{
  const txt=$('#report').textContent,done=m=>{$('#copied').textContent=m;};
  const sel=()=>{const rg=document.createRange();rg.selectNodeContents($('#report'));const sl=getSelection();sl.removeAllRanges();sl.addRange(rg);done('기록을 선택해 두었어요. 직접 복사해 주세요.');};
  try{navigator.clipboard.writeText(txt).then(()=>done('복사했어요. 탐구 노트나 보고서에 붙여 넣으세요.'),sel);}catch(e){sel();}
  };
- $('#redesign').onclick=()=>{S.run=null;S.revealed=false;S.ans={};log('설계를 바꿔 다시 하기로 함');go(1);};
+ $('#redesign').onclick=()=>{S.run=null;S.revealed=false;S.ans=A.xev?{xev:A.xev}:{};log('설계를 바꿔 다시 하기로 함');go(1);};
  $('#restart').onclick=function(){twoTap(this,'restart2','처음부터','한 번 더 누르면 모든 기록이 지워져요',()=>{newSession();$('#memo').value='';go(0);});};
  }
  renderNotebook();

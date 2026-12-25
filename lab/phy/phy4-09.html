@@ -209,7 +209,7 @@ const app=$('#app');
 const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fx=(n,d=2)=>{const s=Number(n).toFixed(d);return /^-0(\.0+)?$/.test(s)?s.slice(1):s;};
-const num=v=>parseFloat(String(v).replace(',','.').replace(/[^\d.eE+-]/g,''));
+const num=v=>parseFloat(String(v).replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.').replace(/[^\d.eE+-]/g,''));
 const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
 
 /* =========================================================
@@ -285,7 +285,7 @@ const ico=id=>`<svg class="ico" viewBox="0 0 48 48" aria-hidden="true">${ICON[id
 
 /* ---------- 상태 ---------- */
 let S;
-function newSession(){S={step:0,topic:null,picked:new Set(),checked:null,design:null,run:null,ana:null,log:[]};}
+function newSession(){S={step:0,topic:null,picked:new Set(),checked:null,design:null,run:null,ana:null,concl:'',log:[]};}
 newSession();
 const P=id=>S.picked.has(id);
 function stamp(){const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
@@ -360,7 +360,7 @@ function renderPrep(){
       <button class="btn" id="next" ${c&&!c.blocks.length?'':'disabled'}>실험 설계로</button>
     </div>
   </section>`;
-  app.querySelectorAll('.topic').forEach(b=>b.onclick=()=>{const k=b.dataset.topic;if(S.topic!==k){S.topic=k;S.design=null;S.checked=null;log(`탐구 주제 · ${TOPIC[k].name}`);}renderPrep();renderNotebook();const nb=app.querySelector(`.topic[data-topic="${k}"]`);nb&&nb.focus();});
+  app.querySelectorAll('.topic').forEach(b=>b.onclick=()=>{const k=b.dataset.topic;if(S.topic!==k){S.topic=k;S.design=null;S.checked=null;S.concl='';log(`탐구 주제 · ${TOPIC[k].name}`);}renderPrep();renderNotebook();const nb=app.querySelector(`.topic[data-topic="${k}"]`);nb&&nb.focus();});
   app.querySelectorAll('.item').forEach(b=>b.onclick=()=>{const id=b.dataset.id;P(id)?S.picked.delete(id):S.picked.add(id);S.checked=null;renderPrep();renderNotebook();const nb=app.querySelector(`.item[data-id="${id}"]`);nb&&nb.focus();});
   $('#check').onclick=()=>{S.checked=checkPrep();renderPrep();$('#check').focus();};
   $('#next').onclick=()=>{log(`준비물 확정 · ${S.picked.size}개`);S.design=fixDesign(S.design&&S.design.topic===S.topic?S.design:newDesign());go(1);};
@@ -686,6 +686,21 @@ function runsInfo(res){
   const s=res.slice().sort((a,b)=>a.x-b.x).map(q=>q.y>=0?1:-1);let ch=0;for(let i=1;i<s.length;i++)if(s[i]!==s[i-1])ch++;
   const np=s.filter(v=>v>0).length,nn=s.length-np;return{ch,exp:s.length?2*np*nn/s.length:0,n:s.length};
 }
+// 직선에 곡선 항을 하나 더하면 나아지는지 봄(가중 최소제곱, 곡선 항의 t 검정). 돌려주는 값: 우연일 확률
+function bendP(p){
+  const n=p.length,pos=p.every(q=>q.x>0),zs=[x=>x*x];if(pos)zs.push(x=>Math.log(x),x=>1/(x*x));
+  if(n<5)return 1;
+  const W=p.map(q=>q.w||1),sw=W.reduce((a,b)=>a+b,0);
+  const dot=(a,b)=>a.reduce((s,v,i)=>s+W[i]*v*b[i],0),cen=a=>{const m=a.reduce((s,v,i)=>s+W[i]*v,0)/sw;return a.map(v=>v-m);};
+  const X=cen(p.map(q=>q.x)),Y=cen(p.map(q=>q.y)),xx=dot(X,X);if(!xx)return 1;
+  const off=a=>{const k=dot(a,X)/xx;return a.map((v,i)=>v-k*X[i]);},R=off(Y),rr=dot(R,R);if(!(rr>0))return 1;
+  let best=1;
+  zs.forEach(z=>{const Z=off(cen(p.map(q=>z(q.x)))),zz=dot(Z,Z);if(!(zz>1e-12))return;
+    const c=dot(Z,R),r2=Math.min(1-1e-9,c*c/(zz*rr)),df=n-3,th=Math.atan(Math.sqrt(r2/(1-r2)));
+    const I=b=>{let s=0;const m=100;for(let i=0;i<=m;i++)s+=(i===0||i===m?1:i%2?4:2)*Math.pow(Math.cos(b*i/m),df-1);return s*b/m/3;};
+    best=Math.min(best,1-I(th)/I(Math.PI/2));});
+  return best;
+}
 function niceStep(range){if(!(range>0))return 1;const raw=range/4;const p=Math.pow(10,Math.floor(Math.log10(raw)));const m=raw/p;return(m<1.5?1:m<3?2:m<7?5:10)*p;}
 function tick(v){const a=Math.abs(v);if(a<1e-12)return'0';if(a>=1000)return v.toFixed(0);if(a>=100)return v.toFixed(0);if(a>=1)return+v.toFixed(2)+'';return+v.toPrecision(2)+'';}
 function plot({pts,xLabel,yLabel,line=null,W=360,H=230,zero=false,pb=36}){
@@ -709,13 +724,13 @@ function plot({pts,xLabel,yLabel,line=null,W=360,H=230,zero=false,pb=36}){
 function fitBlock(f,used,all,xLabel,yLabel){
   if(!f)return '<p class="fine">점이 2개 이상 있어야 직선을 맞출 수 있어요.</p>';
   const xa=Math.min(...used.map(p=>p.x)),xb=Math.max(...used.map(p=>p.x));
-  const ri=runsInfo(f.res);
+  const ri=runsInfo(f.res),bp=bendP(used),clump=ri.n>=6&&ri.exp>=3&&ri.ch<0.5*ri.exp,bent=bp<0.01;
   return `<div class="plotbox">
     ${plot({pts:all,xLabel:'',yLabel,line:{m:f.m,b:f.b,xa,xb},pb:22})}
     <div class="resid">${plot({pts:f.res,xLabel,yLabel:'잔차',zero:true,H:120})}</div>
   </div>
   <p class="fine">위: 점과 최소제곱 직선(주황). 회색 점은 맞춤에서 뺀 점이에요. 아래: 잔차 = 측정값 − 직선의 값. 잔차 부호가 바뀐 횟수 ${ri.ch}번${ri.n>3?` (점이 무작위로 흩어졌다면 약 ${fx(ri.exp,0)}번)`:''}.</p>
-  ${ri.n>=6&&ri.exp>=3&&ri.ch<0.5*ri.exp?'<ul class="notes"><li class="note">잔차가 위아래로 덩어리져 있어요. 직선이 자료의 모양을 다 설명하지 못한다는 신호예요. R²가 1에 가까워도 마찬가지예요.</li></ul>':ri.n>=6?'<ul class="notes"><li class="okay">잔차가 0 위아래로 고르게 섞여 있어요. 직선 모형이 자료의 모양과 어긋난다는 뚜렷한 흔적은 없어요.</li></ul>':''}`;
+  ${clump||(bent&&f.R2<0.99)?'<ul class="notes"><li class="note">잔차가 위아래로 덩어리져 있어요. 직선이 자료의 모양을 다 설명하지 못한다는 신호예요. R²가 1에 가까워도 마찬가지예요.</li></ul>':bent?'<ul class="notes"><li class="note">잔차가 조금 휘어 있어요. 직선에 가깝지만 완전히 맞지는 않아요. 양 끝의 점이 벗어났을 수 있으니 그 점을 빼고 맞춰 비교해 보세요.</li></ul>':ri.n>=4&&(ri.n<8||bp<0.1||ri.ch<0.6*ri.exp)?`<ul class="notes"><li class="note">${ri.n<13?'점이 적어 ':''}잔차의 부호만으로는 직선이 맞는지 알기 어려워요. 잔차 띠에서 점들이 활처럼 휘어 있는지 보고, 점을 더 재거나 다른 축의 그래프와 비교해 보세요.</li></ul>`:ri.n>=6?'<ul class="notes"><li class="okay">잔차가 0 위아래로 고르게 섞여 있어요. 직선 모형이 자료의 모양과 어긋난다는 뚜렷한 흔적은 없어요.</li></ul>':''}`;
 }
 function statCards(cards){return `<div class="stats">${cards.map(([k,v])=>`<div class="stat"><span class="k">${k}</span><span class="v">${v}</span></div>`).join('')}</div>`;}
 const pm=(v,s,d)=>isFinite(s)?`${fx(v,d)} ± ${fx(s,d)}`:fx(v,d);
@@ -742,13 +757,13 @@ function lightTransform(A,D){
     if(A.ax==='raw'){x=p.r;y=E;}else if(A.ax==='inv2'){x=1/(p.r*p.r);y=E;}else{if(E<=0)ok=false;x=Math.log10(p.r);y=ok?Math.log10(E):0;}
     if(!ok)return;
     const excl=(A.noNear&&p.r<0.2-1e-9)||(A.noFar&&p.r>1.0+1e-9)||(A.noSat&&p.sat);
-    out.push({x,y,dim:excl,flag:p.sat&&!excl,src:p,E});
+    const e0=Math.max(1,p.E);out.push({x,y,dim:excl,flag:p.sat&&!excl,src:p,E,w:A.ax==='log'?(E/e0)**2:1/(e0*e0)}); // w: 읽을 때 흔들림이 조도에 비례한다고 본 무게
   });
   return out;
 }
 function renderLightAna(){
   const r=S.run,d=r.design,D=lightData();
-  if(!S.ana)S.ana={ax:'raw',sub:false,noNear:false,noFar:false,noSat:false,manual:'',manualOk:null,concl:''};
+  if(!S.ana)S.ana={ax:'raw',sub:false,noNear:false,noFar:false,noSat:false,manual:'',manualOk:null,concl:S.concl};
   const A=S.ana;if(D.bg==null)A.sub=false;
   const all=lightTransform(A,D),used=all.filter(p=>!p.dim),f=fit(used);
   const anySat=D.pts.some(p=>p.sat),dropped=D.pts.length-all.length;
@@ -770,10 +785,10 @@ function renderLightAna(){
     const want=A.ax==='log'?[Math.log10(fp.r),Math.log10(Eu)]:[1/(fp.r*fp.r)];
     manual=`<div class="field"><h3>직접 바꿔 보기</h3>
       <p class="help">첫 번째로 쓴 점은 r = ${fx(fp.r,3)} m, E = ${fx(Eu,A.sub?1:0)} lux${A.sub?' (배경광을 뺀 값)':''}예요. ${A.ax==='log'?'log₁₀ E를 소수 둘째 자리까지 구해 보세요.':'1/r²를 구해 보세요 (단위 m⁻²).'}</p>
-      <div class="row"><input type="text" id="man" inputmode="decimal" value="${esc(A.manual)}" style="max-width:140px;font-family:var(--f-mono)"><button class="btn" id="manChk">확인</button></div>
-      ${A.manualOk===true?'<ul class="notes"><li class="okay">맞아요. 이 값이 새 그래프의 한 점이 돼요.</li></ul>':A.manualOk===false?`<ul class="notes"><li class="block">다시 해 보세요. ${A.ax==='log'?'계산기의 log 버튼(밑이 10)을 쓰세요.':'r를 먼저 제곱한 뒤 1을 그 값으로 나눠요.'}</li></ul>`:''}
+      <div class="row"><input type="text" id="man" inputmode="text" value="${esc(A.manual)}" style="max-width:140px;font-family:var(--f-mono)"><button class="btn" id="manChk">확인</button></div>
+      ${A.manualOk===true?'<ul class="notes manfb"><li class="okay">맞아요. 이 값이 새 그래프의 한 점이 돼요.</li></ul>':A.manualOk===false?`<ul class="notes manfb"><li class="block">다시 해 보세요. ${A.ax==='log'?'계산기의 log 버튼(밑이 10)을 쓰세요.':'r를 먼저 제곱한 뒤 1을 그 값으로 나눠요.'}</li></ul>`:''}
     </div>`;
-    A._want=A.ax==='log'?want[1]:want[0];
+    A._want=A.ax==='log'?want[1]:want[0];A._shown=A.ax==='log'?Math.log10(Number(fx(Eu,A.sub?1:0))):A._want; // 화면에 보이는(반올림한) E로 구한 답도 받음
   }
   const qs=lightQuestions(D,f);
   const tableRows=(()=>{const rs=r.rows.filter(x=>x.kind==='pt');return rs.map(rw=>{const vs=D.pts.filter(p=>p.r===rw.r);const m=vs.length?mean(vs.map(p=>p.E)):NaN;return `<tr><td class="mono">${cm(rw.r)}</td><td class="mono">${vs.map(p=>p.E+(p.sat?'*':'')).join(', ')}</td><td class="mono">${isFinite(m)?fx(m,0):'–'}</td><td class="mono">${D.bg!=null&&isFinite(m)?fx(m-D.bg,1):'–'}</td></tr>`;}).join('');})();
@@ -799,7 +814,7 @@ function renderLightAna(){
   </section>
   ${commonTail(qs)}`;
   bindAna(()=>{renderLightAna();},A);
-  const mc=$('#manChk');if(mc)mc.onclick=()=>{A.manual=$('#man').value;const u=num(A.manual),w=A._want;A.manualOk=isFinite(u)&&(A.ax==='log'?Math.abs(u-w)<=0.015:Math.abs(u/w-1)<0.02);if(A.manualOk)log(`${A.ax==='log'?'log E':'1/r²'} 직접 계산 · ${A.manual}`);keepScroll(renderLightAna);};
+  const mc=$('#manChk');if(mc)mc.onclick=()=>{A.manual=$('#man').value;const u=num(A.manual),w=A._want;A.manualOk=isFinite(u)&&(A.ax==='log'?(Math.abs(u-w)<=0.015||Math.abs(u-A._shown)<=0.015):Math.abs(u/w-1)<0.02);if(A.manualOk)log(`${A.ax==='log'?'log E':'1/r²'} 직접 계산 · ${A.manual}`);keepScroll(renderLightAna);};
   fillReport(qs,f);
 }
 function lightQuestions(D,f){
@@ -823,12 +838,12 @@ function waterData(A){
   r.recs.forEach((rc,ti)=>{if(!rc)return;const n=rc.pts.length,cut=Math.floor(n*0.2);rc.pts.forEach((p,k)=>{
     let y,ok=true;if(A.ax==='h')y=p.h;else if(p.h<=0)ok=false;else y=A.ax==='sqrt'?Math.sqrt(p.h):Math.log(p.h);
     if(!ok)return;const excl=(A.dropFirst&&k<cut)||(A.dropLast&&k>=n-cut);
-    out.push({x:p.t,y,dim:excl,src:p,trial:ti});});});
+    out.push({x:p.t,y,dim:excl,src:p,trial:ti,w:A.ax==='h'?1:A.ax==='sqrt'?p.h:p.h*p.h});});});
   return out;
 }
 function renderWaterAna(){
   const r=S.run,d=r.design;
-  if(!S.ana)S.ana={ax:'h',dropFirst:false,dropLast:false,manual:'',manualOk:null,concl:''};
+  if(!S.ana)S.ana={ax:'h',dropFirst:false,dropLast:false,manual:'',manualOk:null,concl:S.concl};
   const A=S.ana,all=waterData(A),used=all.filter(p=>!p.dim),f=fit(used);
   const dUse=P('caliper')?r.hole.cal/10:d.hole/10,D=2*BOT.R;
   let cards=[],interp='';
@@ -846,7 +861,7 @@ function renderWaterAna(){
     manual=`<div class="field"><h3>직접 바꿔 보기</h3>
       <p class="help">첫 번째로 쓴 점은 t = ${fx(fp.t,2)} s, h = ${fx(fp.h,1)} cm예요. ${A.ax==='sqrt'?'√h를':'ln h를'} 소수 둘째 자리까지 구해 보세요.</p>
       <div class="row"><input type="text" id="man" inputmode="decimal" value="${esc(A.manual)}" style="max-width:140px;font-family:var(--f-mono)"><button class="btn" id="manChk">확인</button></div>
-      ${A.manualOk===true?'<ul class="notes"><li class="okay">맞아요. 이 값이 새 그래프의 한 점이 돼요.</li></ul>':A.manualOk===false?`<ul class="notes"><li class="block">다시 해 보세요. ${A.ax==='ln'?'자연로그(ln, 밑이 e)를 써야 해요.':'제곱근 버튼을 쓰세요.'}</li></ul>`:''}
+      ${A.manualOk===true?'<ul class="notes manfb"><li class="okay">맞아요. 이 값이 새 그래프의 한 점이 돼요.</li></ul>':A.manualOk===false?`<ul class="notes manfb"><li class="block">다시 해 보세요. ${A.ax==='ln'?'자연로그(ln, 밑이 e)를 써야 해요.':'제곱근 버튼을 쓰세요.'}</li></ul>`:''}
     </div>`;}
   const qs=waterQuestions(f);
   app.innerHTML=`
@@ -915,7 +930,8 @@ function keepScroll(fn){const y=window.scrollY;fn();renderNotebook();window.scro
 function bindAna(re,A){
   app.querySelectorAll('.chip[data-f]').forEach(b=>b.onclick=()=>{A[b.dataset.f]=b.dataset.v;A.manual='';A.manualOk=null;keepScroll(re);});
   app.querySelectorAll('.chip[data-t]').forEach(b=>b.onclick=()=>{if(b.disabled)return;A[b.dataset.t]=!A[b.dataset.t];A.manual='';A.manualOk=null;keepScroll(re);});
-  $('#concl').oninput=e=>{A.concl=e.target.value;const rp=$('#report');if(rp)rp.textContent=rp.textContent.replace(/나의 결론:[\s\S]*$/,'나의 결론: '+A.concl);};
+  const mi=$('#man');if(mi)mi.oninput=()=>{A.manual=mi.value;A.manualOk=null;const fb=$('.manfb');if(fb)fb.remove();}; // 답을 고치면 앞 판정을 지움
+  $('#concl').oninput=e=>{A.concl=S.concl=e.target.value;const rp=$('#report');if(rp)rp.textContent=rp.textContent.replace(/나의 결론:[\s\S]*$/,'나의 결론: '+A.concl);};
   $('#copy').onclick=()=>{const txt=$('#report').textContent,done=m=>$('#copied').textContent=m;const sel=()=>{const rg=document.createRange();rg.selectNodeContents($('#report'));const sl=getSelection();sl.removeAllRanges();sl.addRange(rg);done('기록을 선택해 두었어요. 직접 복사해 주세요.');};try{navigator.clipboard.writeText(txt).then(()=>done('복사했어요. 탐구노트나 보고서에 붙여 넣으세요.'),sel);}catch(e){sel();}};
   $('#redesign').onclick=()=>{S.design=JSON.parse(JSON.stringify(S.run.design));S.run=null;S.ana=null;log('설계를 바꿔 다시 하기로 함');go(1);};
 }

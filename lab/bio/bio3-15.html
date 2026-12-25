@@ -1,4 +1,5 @@
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="sdlab-version" content="2026-12-17">
 <title>BIO3-15 반죽이 안 부푼 날, 효모에게 무슨 일이 있었을까</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -267,6 +268,7 @@ svg.ico .lk{fill:var(--ink);stroke:none;font:600 7.5px var(--f-body)}
 .ctable td.grp{font-weight:600;background:var(--surface-2);text-align:left}
 .ctable td.full{color:var(--warn)}
 .calc select{font:inherit;font-family:var(--f-mono);font-size:13px;color:var(--ink);background:var(--surface-2);border:1.5px solid var(--line);border-radius:6px;padding:4px 6px}
+@media (max-width:640px){.calc table{min-width:0}.calc th,.calc td{padding:6px 3px}.calc select{padding:4px 1px;font-size:12px}.calc input{width:66px;padding:5px 4px}}
 .swatch{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:baseline}
 </style>
 
@@ -309,7 +311,7 @@ const rand=(a,b)=>a+Math.random()*(b-a);
 const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fx=(n,d=1)=>Number(n).toFixed(d);
-const num=v=>{const t=String(v==null?'':v).trim().replace(',','.');return t===''?NaN:parseFloat(t.replace(/[^\d.eE+-]/g,''));};
+const num=v=>{const t=String(v==null?'':v).trim().replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.');return t===''?NaN:parseFloat(t.replace(/[^\d.eE+-]/g,''));};
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const r2h=x=>Math.round(x*2)/2;
 const mmss=t=>{const s=Math.round(t*60);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');};
@@ -493,6 +495,7 @@ function ctrlTempOpts(){const o=['room'];if(P('bath'))o.push(25,30,35,40);return
 
 /* ---------- 1. 준비물 ---------- */
 function itemBtn(t){return `<button class="item" data-id="${t.id}" aria-pressed="${P(t.id)}">${ico(t.id)}<div><b>${esc(t.name)}</b><span>${esc(t.spec)}</span></div></button>`;}
+const KOH_AID='수산화 칼륨 용액이 피부에 묻으면 곧바로 선생님께 알리고, 묻은 옷과 장갑을 벗고 흐르는 물로 15분 이상 씻은 뒤 병원에 가요. 피부에서 중화하지 않아요. 눈에 들어가면 흐르는 물로 15분 이상 씻고 바로 병원에 가요.';
 function checkPrep(){
   const blocks=[],notes=[];
   if(!P('yeast')) blocks.push('발효를 일으킬 생물이 없어요.');
@@ -508,13 +511,14 @@ function checkPrep(){
     else blocks.push('생기는 기체의 양을 잴 장치가 없어요. 기체를 모아 부피를 읽거나 농도를 재는 기구를 골라 보세요.');
   }
   if(m.some(x=>METHOD[x].manual)&&!P('stopwatch')) blocks.push('정해진 간격으로 눈금을 읽으려면 시간을 잴 도구가 필요해요.');
-  if(P('koh')&&!P('goggles')) blocks.push('수산화 칼륨 용액은 강한 염기예요. 눈과 손을 보호할 장비 없이는 다룰 수 없어요.');
+  if(P('koh')&&!P('goggles')) blocks.push('수산화 칼륨 용액은 강한 염기예요. 눈과 손을 보호할 장비 없이는 다룰 수 없어요. 기구 선반에서 보안경과 장갑을 골라 주세요.');
   if(!P('bath')&&!P('ice')) notes.push('수조가 없으면 모든 용기가 실온에서 발효해요. 온도를 바꾸거나 따뜻하게 유지할 수 없어요.');
   if(!P('thermo')) notes.push('용액과 물이 실제로 몇 °C인지 확인할 방법이 없어요.');
   if(P('kettle')&&!P('thermo')) notes.push('끓인 물을 효모에 쓰려면 몇 °C까지 식었는지 확인할 도구가 있어야 해요.');
   if(P('ferm')&&!P('cotton')) notes.push('발효관 입구를 막지 않으면 먼지나 다른 미생물이 들어가고, 용액이 조금씩 마를 수 있어요.');
   if(pickedSugars().length===1) notes.push('당을 한 가지만 골랐어요. 당의 종류에 따른 차이를 보려면 두 가지 이상 있어야 해요.');
   if(P('lugol')&&!P('koh')) notes.push('아이오딘 용액으로 에탄올을 확인하려면 용액을 염기성으로 만들 시약도 필요해요.');
+  if((P('lime')||P('lugol'))&&!P('goggles')) notes.push(`${[P('lime')&&'석회수',P('lugol')&&'아이오딘 용액'].filter(Boolean).join('와 ')}${P('lugol')?'은':'는'} 눈과 피부를 자극해요. 보안경과 장갑도 골라요.`);
   if(P('co2s')) notes.push('이산화 탄소 센서는 4개라 한 번에 집기병 4개까지 잴 수 있어요.');
   if(P('balloon')) notes.push('풍선은 기체가 생기는 것은 보여 주지만, 몇 mL인지 재기는 어려워요.');
   if(P('lamp')) notes.push('데울 일이 있으면 시험관을 불꽃에 직접 대지 말고 데운 물에 담가요.');
@@ -541,7 +545,7 @@ function renderPrep(){
     <div class="items">${TOOL_ORDER.map(itemBtn).join('')}</div>
     <div class="shelf-title"><h3>시약과 재료</h3><span class="fine mono">${REAGENTS.length}종</span></div>
     <div class="items">${REAG_ORDER.map(itemBtn).join('')}</div>
-    ${P('koh')?`<p class="safety">수산화 칼륨 40 % 용액은 피부와 눈을 상하게 하는 강한 염기예요. 보안경과 장갑을 끼고, 몸에 닿으면 바로 많은 물로 씻어요. 실험실에서만 쓰고 키트에는 들어가지 않아요.</p>`:''}
+    ${P('koh')?`<p class="safety">수산화 칼륨 40 % 용액은 피부와 눈을 상하게 하는 강한 염기예요. 보안경과 장갑을 끼고, 실험실에서만 쓰며 키트에는 들어가지 않아요. ${esc(KOH_AID)}</p>`:''}
     ${c?`<ul class="notes">${c.blocks.map(b=>`<li class="block">${esc(b)}</li>`).join('')}${c.notes.map(n=>`<li class="note">${esc(n)}</li>`).join('')}${!c.blocks.length?'<li>실험을 설계할 수 있어요. 노트는 참고만 하세요.</li>':''}</ul>`:''}
     <div class="row end">
       <span class="fine">고른 준비물 <span class="mono">${S.picked.size}</span>개</span>
@@ -909,7 +913,7 @@ function drawBench(){
   const nx=$('#nextread');if(nx)nx.textContent=R.next<R.times.length?`다음 기록 ${mmss(R.times[R.next])}`:'기록 끝';
 }
 function lastReadIdx(v){for(let k=v.reads.length-1;k>=0;k--)if(v.reads[k])return k;return -1;}
-const fmtV=x=>S.run&&S.run.design.method==='sensor'?Math.round(x).toLocaleString('en-US'):fx(x,1);
+const fmtV=x=>S.run&&S.run.design.method==='sensor'?Math.round(x).toLocaleString('en-US'):fx(x,Math.abs(x*10-Math.round(x*10))<1e-6?1:2);
 function vLabel(v){const R=S.run;return `${v.no} · ${condShort(R.design,R.conds[v.ci])}${R.design.trials>1?` (${v.ti+1})`:''}`;}
 function renderRun(){
   const R=S.run,d=R.design,M=METHOD[d.method];
@@ -989,17 +993,18 @@ function donePanel(){
   const any=a.koh||a.lime||a.iodo;
   let h=`<div class="posttest"><h3>생성물 확인 (선택)</h3>`;
   if(!any) h+=`<p class="fine">이번 준비물로는 생긴 기체와 용액 속 물질을 따로 확인할 수 없어요. ${d.method==='sensor'?'센서는 이산화 탄소만 재므로 기체가 이산화 탄소라는 것은 이미 확인한 셈이에요.':'기체가 무엇인지 확인하려면 어떤 시약이 필요할까요?'}</p>`;
-  if(a.koh||a.iodo) h+=`<p class="safety">수산화 칼륨 40 % 용액은 보안경과 장갑을 끼고 스포이트로 조금씩 넣어요. 몸에 닿으면 바로 많은 물로 씻어요.</p>`;
+  if(a.koh||a.iodo) h+=`<p class="safety">수산화 칼륨 40 % 용액은 보안경과 장갑을 끼고 조금씩 다뤄요. ${esc(KOH_AID)}</p><p class="safety">쓰고 난 수산화 칼륨 용액과 수산화 칼륨이 섞인 발효액은 개수대에 버리지 말고 선생님이 정한 염기 폐액통에 모아요. 산이 든 폐액과 섞으면 뜨거워지며 튈 수 있으니 섞지 않아요.${a.iodo?' 아이오딘 용액을 넣은 것은 여기에 넣지 말고 따로 모아요.':''}</p>`;
   if(a.koh){
     h+=`<div class="row"><button class="btn ghost" id="pKoh" ${po.koh?'disabled':''}>${d.method==='tube'?'팽대부 용액을 덜고 수산화 칼륨 용액 넣기':'주사기 기체를 수산화 칼륨 용액에 통과시키기'}</button></div>`;
-    if(po.koh) h+=`<ul class="ptres">${po.koh.map(x=>`<li>${esc(x.label)}: <b class="mono">${fx(x.before,1)}</b> → <b class="mono">${fx(x.after,1)}</b> mL</li>`).join('')}</ul><p class="fine">수산화 칼륨은 이산화 탄소를 흡수해요. 줄어든 만큼이 이산화 탄소예요.</p>`;
+    if(po.koh) h+=`<ul class="ptres">${po.koh.map(x=>`<li>${esc(x.label)}: <b class="mono">${fmtV(x.before)}</b> → <b class="mono">${fmtV(x.after)}</b> mL</li>`).join('')}</ul><p class="fine">수산화 칼륨은 이산화 탄소를 흡수해요. 줄어든 만큼이 이산화 탄소예요.</p>`;
   }
   if(a.lime){
+    h+=`<p class="safety">석회수는 염기성이라 눈과 피부를 자극해요. 눈에 들어가면 흐르는 물로 15분 이상 씻고 병원에 가요. 쓴 석회수도 염기 폐액통에 모아요.</p>`;
     h+=`<div class="row"><button class="btn ghost" id="pLime" ${po.lime?'disabled':''}>${d.method==='syr'?'주사기 기체를 석회수에 밀어 넣기':'집기병 기체를 석회수에 통과시키기'}</button></div>`;
     if(po.lime) h+=`<ul class="ptres">${po.lime.map(x=>`<li>${esc(x.label)}: <b>${esc(x.res)}</b></li>`).join('')}</ul>`;
   }
   if(a.iodo){
-    h+=`<p class="safety">아이오도폼 반응은 시험관을 70~80 °C 물에 1분 담가 데워요. 불꽃에 직접 대지 않고, 냄새는 손으로 부채질해서 맡아요.</p>`;
+    h+=`<p class="safety">아이오도폼 반응은 시험관을 70~80 °C 물에 1분 담가 데워요. 불꽃에 직접 대지 않고, 냄새는 손으로 부채질해서 맡아요. 아이오딘 용액은 피부와 옷을 물들이고 눈을 자극해요. 아이오딘 용액을 넣어 반응시킨 것과 남은 아이오딘 용액은 개수대나 염기 폐액통에 버리지 말고, 선생님이 정한 다른 통에 따로 모아요.</p>`;
     h+=`<div class="row"><button class="btn ghost" id="pIodo" ${po.iodo?'disabled':''}>${P('funnel')?'용액을 걸러':'용액을 덜어'} 수산화 칼륨과 아이오딘 용액을 넣고 데우기</button></div>`;
     if(po.iodo) h+=`<ul class="ptres">${po.iodo.map(x=>`<li>${esc(x.label)}: <b>${esc(x.res)}</b></li>`).join('')}</ul>`;
   }
@@ -1305,7 +1310,7 @@ function renderAnalysis(){
       <ol class="qs">
         <li>여기서 고른 측정 방법과 간격을 그대로 써 보세요. 효모액은 35~40 °C 물로 만들고, 끓인 물은 반드시 식힌 뒤 온도계로 확인해요.</li>
         <li>효모액 하나를 여러 용기에 나눠 같은 시각에 섞어야 비교가 공정해요. 섞은 시각을 기록지에 적어 두세요.</li>
-        <li>실험실 밖에서는 수산화 칼륨 대신 석회수로 이산화 탄소를 확인해요. 석회수도 눈에 들어가지 않게 조심해요.</li>
+        <li>실험실 밖에서는 수산화 칼륨 대신 석회수로 이산화 탄소를 확인해요. 석회수도 보안경과 장갑을 끼고 다루고, 쓴 뒤에는 선생님 안내에 따라 버려요.</li>
         <li>연습 결과와 실제 결과를 나란히 놓고, 차이가 난 까닭을 설명하는 것이 탐구 보고서의 핵심이 돼요.</li>
       </ol>
     </section>`;
@@ -1325,7 +1330,7 @@ function renderAnalysis(){
       <tbody>${cs.map((c,i)=>`<tr><td style="text-align:left"><span class="swatch" style="background:${condColor(i)}"></span>${esc(condShort(d,c))}</td>
         <td><select class="wa" data-i="${i}" aria-label="${esc(condShort(d,c))} 구간 시작">${opt(k.a[i])}</select></td>
         <td><select class="wb" data-i="${i}" aria-label="${esc(condShort(d,c))} 구간 끝">${opt(k.b[i])}</select></td>
-        <td><input type="text" class="ri" data-i="${i}" value="${esc(k.rate[i])}" inputmode="decimal" style="margin-left:auto;display:block" aria-label="${esc(condShort(d,c))} 발생 속도"></td></tr>`).join('')}</tbody></table></div>
+        <td><input type="text" class="ri" data-i="${i}" value="${esc(k.rate[i])}" inputmode="text" style="margin-left:auto;display:block" aria-label="${esc(condShort(d,c))} 발생 속도"></td></tr>`).join('')}</tbody></table></div>
     <div class="row"><button class="btn" id="chk">계산 확인</button></div>
     ${k.fb.length?`<ul class="notes">${k.fb.map(f=>`<li class="${f.ok?'':f.note?'note':'block'}">${esc(f.t)}</li>`).join('')}</ul>`:''}
     ${!k.unlocked&&k.attempts>=3?`<button class="btn ghost" id="unlock">계산은 나중에 다시 하고 다음으로</button>`:''}
@@ -1388,7 +1393,7 @@ function renderAnalysis(){
       ...cs.map((c,ci)=>`  ${condShort(d,c)}: `+ks.map(i=>{const m=condMeanAt(r,ci,i);return m?`${mmss(r.times[i])} ${fmtV(m.y)}${m.full?'↑':''}`:'';}).filter(Boolean).join(', ')),
       `발생 속도(${rateUnit(d)}):`,
       ...cs.map((c,i)=>`  ${condShort(d,c)}: ${k.a[i]!==''?mmss(r.times[+k.a[i]]):'?'}~${k.b[i]!==''?mmss(r.times[+k.b[i]]):'?'} 구간 → ${k.rate[i]||'-'}`),
-      ...(po.koh?['수산화 칼륨: '+po.koh.map(x=>`${x.label} ${fx(x.before,1)}→${fx(x.after,1)} mL`).join(', ')]:[]),
+      ...(po.koh?['수산화 칼륨: '+po.koh.map(x=>`${x.label} ${fmtV(x.before)}→${fmtV(x.after)} mL`).join(', ')]:[]),
       ...(po.lime?['석회수: '+po.lime.map(x=>`${x.label} ${x.res}`).join(', ')]:[]),
       ...(po.iodo?['아이오도폼 반응: '+po.iodo.map(x=>`${x.label} ${x.res}`).join(', ')]:[]),
       '생각해 볼 점:',...(r._qs||[]).map((x,i)=>`  ${i+1}. ${x}`),
@@ -1408,3 +1413,4 @@ function pushHistory(r,rows){
 setSteps(); render();
 })();
 </script>
+</html>

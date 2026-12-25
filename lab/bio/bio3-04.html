@@ -243,7 +243,7 @@ const app=$('#app');
 const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fx=(n,d=1)=>Number(n).toFixed(d);
-const num=v=>parseFloat(String(v).replace(',','.').replace(/[^\d.eE-]/g,''));
+const num=v=>parseFloat(String(v).replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.').replace(/[^\d.eE-]/g,''));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const sum=a=>a.reduce((x,y)=>x+y,0);
 const mean=a=>a.length?sum(a)/a.length:NaN;
@@ -260,6 +260,7 @@ const ITEMS={
  timer:{name:'타이머',spec:'초 단위'},
  phone:{name:'스마트폰 색 측정 앱',spec:'파란색 세기 0~2.5'},
  gloves:{name:'장갑',spec:'니트릴'},
+ goggles:{name:'보안경',spec:'눈 보호'},
  lamp:{name:'알코올램프',spec:'가열용'},
  scope:{name:'광학 현미경',spec:'100·400배'},
  ab:{name:'모의 항체 (붙임용)',spec:'홈 바닥에 붙는 항체'},
@@ -273,7 +274,7 @@ const ITEMS={
  buf:{name:'희석용 완충액',spec:'항원 없음'},
  iodine:{name:'아이오딘 용액',spec:'녹말 검출'}
 };
-const TOOL_ORDER=['plate','drop1','dropM','pip','tubes','wash','timer','phone','gloves','lamp','scope'];
+const TOOL_ORDER=['plate','drop1','dropM','pip','tubes','wash','timer','phone','gloves','goggles','lamp','scope'];
 const REAG_ORDER=['ab','det','sub','neg','pos','p1','p2','p3','buf','iodine'];
 const DISTRACT=['lamp','scope','iodine'];
 
@@ -296,7 +297,7 @@ const VARS={
 };
 const IV_ORDER=['sample','wash','tbind','tsub','drops'];
 const WHY={sample:'표준 시료로 기준을 세우고, 같은 조건에서 사람 시료를 비교해요.',wash:'달라붙지 않은 검출 시약이 홈에 남으면 어떻게 될까요?',tbind:'항원과 항체가 만나 결합하는 데에도 시간이 걸려요.',tsub:'효소는 시간이 지날수록 색을 계속 만들어요. 바탕도 함께 진해질까요?',drops:'홈 바닥에 붙은 항체가 적으면 잡을 수 있는 항원도 적어요.'};
-const MEAS={app:{name:'파란색 세기 (색 측정 앱)',unit:'',d:2},eye:{name:'눈으로 본 색 (0~4단계)',unit:'단계',d:0}};
+const MEAS={app:{name:'파란색 세기 (색 측정 앱)',unit:'',d:3},eye:{name:'눈으로 본 색 (0~4단계)',unit:'단계',d:0}};
 
 let S;
 function newSession(){S={step:0,picked:new Set(),checked:null,design:null,run:null,log:[],ans:{},reveal:false};shuffleTruth();}
@@ -344,6 +345,7 @@ function ico(id){
     case 'timer':return w(`<circle cx="22" cy="24" r="12"/><path d="M22 24V17M19 8h6"/>`);
     case 'phone':return w(`<rect x="13" y="6" width="18" height="32" rx="3"/><rect x="16" y="11" width="12" height="16" class="f"/>`);
     case 'gloves':return w(`<path d="M14 38V20l-3-6 3-1 3 5V8h3v10V6h3v12V8h3v12l2-6 3 1-4 10v14z"/>`);
+    case 'goggles':return w(`<path d="M5 17h34v9a4 4 0 0 1-4 4h-7l-3-4h-6l-3 4H9a4 4 0 0 1-4-4z"/><path d="M9 20h9v4H9zM26 20h9v4h-9z" class="f"/>`);
     case 'lamp':return w(`<path d="M14 38h16l-2-14H16z"/><path d="M22 24v-6"/><path d="M22 18c-3-4 0-8 0-10 0 2 3 6 0 10z" class="red"/>`);
     case 'scope':return w(`<path d="M14 38h20M22 38v-6M16 32h14"/><path d="M19 8l8 4-6 12-8-4z"/>`);
     case 'ab':return bottle('Ab');case 'det':return bottle('검출');case 'sub':return bottle('발색');case 'buf':return bottle('완충');case 'iodine':return bottle('I₂');
@@ -367,7 +369,7 @@ function checkPrep(){
   if(P('pos')&&P('buf')&&P('tubes')&&!P('pip')) notes.push('스포이트로 희석하면 방울 크기가 매번 달라 희석 배수가 정확하지 않아요.');
   if(!P('phone')) notes.push('색을 숫자로 잴 방법이 없어요. 눈으로 본 단계만 기록하게 돼요.');
   if(!P('timer')) notes.push('단계마다 기다리는 시간을 무엇으로 맞출까요?');
-  if(!P('gloves')) notes.push('모의 시약이라도 피부에 묻히지 않아요.');
+  if(!P('gloves')||!P('goggles')) notes.push('모의 시약이라도 피부와 눈에 닿지 않게 장갑과 보안경을 모두 골라요.');
   const dis=DISTRACT.filter(P); if(dis.length) notes.push(`항원–항체 검사에 꼭 필요할까요? ${dis.map(i=>ITEMS[i].name).join(', ')}`);
   return {blocks,notes};
 }
@@ -424,7 +426,7 @@ function condFor(lv){const d=S.run.design;const c=Object.assign({},d.ctrl);c[d.i
 function startRun(){
   const d=JSON.parse(JSON.stringify(S.design));const queue=[];let i=0;
   for(let r=0;r<d.n;r++) d.levels.forEach(lv=>queue.push({i:++i,lv}));
-  S.run={design:d,queue,trials:[],cur:null,prevC:0};
+  S.run={design:d,queue,trials:[],cur:null,prevC:0};S.ans={};S.reveal=false;
   log(`실험 시작: ${VARS[d.iv].short} ${d.levels.length}가지 × 홈 ${d.n}개`);go(2);
 }
 function simulate(c){
@@ -442,19 +444,20 @@ function simulate(c){
   const bg=bg0*Math.pow(c.tsub/5,0.8)+bsd*gauss();
   let sig=Math.max(0.02,bg+spec*(1+vcv*gauss()));
   sig=Math.min(2.5,sig);
-  const reading=c.meas==='app'?sig:clamp(Math.round(sig/0.45+0.35*gauss()),0,4);
+  const reading=c.meas==='app'?Math.round(sig*1000)/1000:clamp(Math.round(sig/0.45+0.35*gauss()),0,4);
   return {sig,reading,contam:contam>0.05};
 }
 function wellSVG(sig){const a=clamp(sig/2.2,0,1);return `<svg viewBox="0 0 200 200" role="img" aria-label="반응이 끝난 홈"><circle cx="100" cy="100" r="88" fill="var(--surface-2)" stroke="var(--ink)" stroke-width="3"/><circle cx="100" cy="100" r="76" fill="#2F5FC0" opacity="${fx(a,2)}"/><circle cx="100" cy="100" r="76" fill="none" stroke="var(--glass-edge)" stroke-width="2"/></svg>`;}
 function runOne(){const R=S.run;const q=R.queue.shift();const c=condFor(q.lv);const s=simulate(c);const t={i:q.i,lv:q.lv,c,reading:s.reading,sig:s.sig,contam:s.contam,excluded:false};R.trials.push(t);R.cur=t;
   log(`#${t.i} ${VARS[R.design.iv].ax(q.lv)} → ${fx(t.reading,MEAS[c.meas].d)}${MEAS[c.meas].unit?' '+MEAS[c.meas].unit:''}`);}
 function renderRun(){
-  const R=S.run,d=R.design,c=d.ctrl,t=R.cur;const done=R.trials.length,total=done+R.queue.length;
+  const R=S.run,d=R.design,c=d.ctrl,t=R.cur;const ws=d.iv==='wash'?'정한 횟수만큼':c.wash?c.wash+'번':'';const done=R.trials.length,total=done+R.queue.length;
   app.innerHTML=`<section class="panel">
     <div><span class="eyebrow">3단계</span><h2>실험하고 기록하기</h2></div>
-    <p class="safety">모의 시약이라도 입이나 피부에 닿지 않게 하고, 장갑을 껴요.</p>
-    <ol class="proc"><li>홈에 모의 항체를 ${d.iv==='drops'?'정한':c.drops} 방울 넣고 ${d.iv==='tbind'?'정한 시간':c.tbind+'분'} 기다려요.${d.iv==='wash'||c.wash?' 세척해요.':''}</li>
-      <li>시료를 넣고 같은 시간 기다린 뒤${d.iv==='wash'||c.wash?' 세척하고':''}, 검출 시약을 넣고 또 기다려요.</li>
+    <p class="safety">보안경과 장갑을 끼고, 모의 시약이라도 눈 · 피부 · 입에 닿지 않게 해요. 피펫은 입으로 빨지 않아요. 눈에 들어가면 흐르는 물로 충분히 씻고 선생님께 알려요. 쓴 홈판과 남은 시약은 선생님 안내에 따라 버리고, 끝나면 손을 씻어요.</p>
+    <ol class="proc"><li>홈에 모의 항체를 ${d.iv==='drops'?'정한':c.drops} 방울 넣고 ${d.iv==='tbind'?'정한 시간':c.tbind+'분'} 기다려요.${ws?` 그다음 ${ws} 세척해요.`:' 그다음 홈을 비워요.'}</li>
+      <li>시료를 넣고 같은 시간 기다린 뒤${ws?` ${ws} 세척해요`:' 홈을 비워요'}.</li>
+      <li>검출 시약을 넣고 또 같은 시간 기다려요.${ws?` 달라붙지 않은 검출 시약이 남지 않게 다시 ${ws} 세척해요.`:' 세척하지 않고 홈만 비워요.'}</li>
       <li>반응 시약을 넣고 ${d.iv==='tsub'?'정한 시간':c.tsub+'분'} 뒤 ${c.meas==='app'?'앱으로 파란색 세기를 재요':'색을 0~4단계로 매겨요'}.</li></ol>
     <div class="timebar" aria-hidden="true"><i style="width:${100*done/total}%"></i></div>
     <div class="trial-wrap"><div class="plate">${wellSVG(t?t.sig:0)}<p class="fine" style="text-align:center">${t?`#${t.i} · ${esc(VARS[d.iv].fmt(t.lv))}`:'아직 측정 전'}</p></div>
@@ -468,7 +471,7 @@ function renderRun(){
   const ob=$('#obs');if(ob)ob.onclick=()=>{runOne();renderRun();renderNotebook();};
   const al=$('#all');if(al)al.onclick=()=>{while(R.queue.length)runOne();renderRun();renderNotebook();};
   const ta=$('#toAn');if(ta)ta.onclick=()=>{log('측정 끝, 분석 시작');go(3);};
-  const ex=$('#excl');if(ex)ex.onclick=()=>{t.excluded=!t.excluded;log(`#${t.i} ${t.excluded?'제외':'다시 포함'}`);renderRun();renderNotebook();};
+  const ex=$('#excl');if(ex)ex.onclick=()=>{t.excluded=!t.excluded;S.ans={};log(`#${t.i} ${t.excluded?'제외':'다시 포함'}`);renderRun();renderNotebook();};
 }
 
 /* ---------- 기록지 ---------- */
@@ -496,7 +499,7 @@ function barSVG(G,d,cut){
   for(let k=0;k<=5;k++){const v=ymax*k/5;s+=`<line x1="${L}" x2="${W-Rr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--muted)" font-family="var(--f-mono)">${fx(v,1)}</text>`;}
   G.forEach((g,i)=>{const x=L+i*bw;if(g.n)s+=`<rect x="${x+bw*0.2}" y="${Y(g.m)}" width="${bw*0.6}" height="${H-B-Y(g.m)}" fill="var(--accent)" opacity=".8"/>`;g.v.forEach(v=>s+=`<circle cx="${x+bw/2}" cy="${Y(v)}" r="3" fill="var(--ink)" opacity=".5"/>`);
     s+=`<text x="${x+bw/2}" y="${H-B+15}" text-anchor="middle" font-size="10.5" fill="var(--muted)">${esc(VARS[d.iv].ax(g.lv))}</text>`;});
-  if(cut) s+=`<line x1="${L}" x2="${W-Rr}" y1="${Y(cut.v)}" y2="${Y(cut.v)}" stroke="var(--warn)" stroke-dasharray="5 4"/><text x="${W-Rr}" y="${Y(cut.v)-4}" text-anchor="end" font-size="11" fill="var(--warn)">판정 기준 ${fx(cut.v,2)}</text>`;
+  if(cut) s+=`<line x1="${L}" x2="${W-Rr}" y1="${Y(cut.v)}" y2="${Y(cut.v)}" stroke="var(--warn)" stroke-dasharray="5 4"/><text x="${W-Rr}" y="${Y(cut.v)-4}" text-anchor="end" font-size="11" fill="var(--warn)">판정 기준 ${fx(cut.v,3)}</text>`;
   return s+`<text x="${L}" y="${T-3}" font-size="11" fill="var(--muted)">${esc(MEAS[d.ctrl.meas].name)}</text></svg>`;
 }
 function curveSVG(fit,G){
@@ -532,13 +535,13 @@ function renderAnalysis(){
   const persons=G.filter(g=>g.n&&['p1','p2','p3'].includes(g.lv));
   app.innerHTML=`<section class="panel"><div><span class="eyebrow">4단계</span><h2>결과 분석</h2></div>
     <div class="tablewrap"><table><thead><tr><th>${esc(VARS[d.iv].short)}</th><th>n</th><th>평균</th><th>표준편차</th><th>측정값</th></tr></thead><tbody>
-    ${G.map(g=>`<tr><td>${esc(VARS[d.iv].fmt(g.lv))}</td><td class="mono">${g.n}</td><td class="mono">${g.n?fx(g.m,2):'–'}</td><td class="mono">${g.n>1?fx(g.s,2):'–'}</td><td class="mono">${esc(g.v.map(v=>fx(v,MEAS[c.meas].d)).join(', '))}</td></tr>`).join('')}</tbody></table></div>
+    ${G.map(g=>`<tr><td>${esc(VARS[d.iv].fmt(g.lv))}</td><td class="mono">${g.n}</td><td class="mono">${g.n?fx(g.m,app_?3:2):'–'}</td><td class="mono">${g.n>1?fx(g.s,app_?3:2):'–'}</td><td class="mono">${esc(g.v.map(v=>fx(v,MEAS[c.meas].d)).join(', '))}</td></tr>`).join('')}</tbody></table></div>
     <div class="chart">${barSVG(G,d,cut)}</div></section>
   ${d.iv==='sample'&&app_?`<section class="panel calc"><h3>판정 기준 정하고 진단하기</h3>
     <p class="fine">흔히 쓰는 기준은 음성 시료 평균 + 3 × 표준편차예요. 이보다 높으면 양성, 낮으면 음성으로 판정해요.</p>
     ${cut?'':'<p class="note fine">음성 표준(또는 완충액) 홈이 2개 이상 있어야 기준을 계산할 수 있어요.</p>'}
     <div class="row"><label class="fine" for="a1">① 판정 기준값</label><input type="text" id="a1" value="${esc(S.ans.a1||'')}"></div>
-    ${persons.map(g=>`<div class="row"><span class="fine">${SAMPLE[g.lv].name} (평균 ${fx(g.m,2)})</span>${['양성','음성'].map(o=>`<button class="chip txt" data-j="${g.lv}" data-v="${o}" aria-pressed="${S.ans['j'+g.lv]===o}">${o}</button>`).join('')}</div>`).join('')}
+    ${persons.map(g=>`<div class="row"><span class="fine">${SAMPLE[g.lv].name} (평균 ${fx(g.m,3)})</span>${['양성','음성'].map(o=>`<button class="chip txt" data-j="${g.lv}" data-v="${o}" aria-pressed="${S.ans['j'+g.lv]===o}">${o}</button>`).join('')}</div>`).join('')}
     ${fit?`<p class="fine">표준 곡선: 신호 = ${fx(fit.m,3)} × log₁₀(농도) + ${fx(fit.b,3)} (양성 표준 희석 ${fit.pts.length}점의 최소제곱 직선)</p><div class="chart">${curveSVG(fit,G)}</div>
       <div class="row"><label class="fine" for="a2">② 양성으로 판정한 사람의 항원 농도 = 10^((신호 − 절편) ÷ 기울기)</label><input type="text" id="a2" value="${esc(S.ans.a2||'')}"><span>단위/mL</span></div>`:'<p class="fine">양성 표준을 2가지 이상 농도로 넣으면 표준 곡선으로 농도도 추정할 수 있어요.</p>'}
     <button class="btn ghost" id="chk">확인</button><div id="chkout" class="fine"></div></section>`:''}
@@ -547,25 +550,30 @@ function renderAnalysis(){
   <section class="panel"><h3>세 사람의 실제 상태</h3>${S.reveal?`<div class="reveal">이번 세션에서 사람 1은 <b class="mono">${TRUTH.p1}</b>, 사람 2는 <b class="mono">${TRUTH.p2}</b>, 사람 3은 <b class="mono">${TRUTH.p3}</b> 단위/mL의 항원을 가지고 있었어요. 0.8 단위/mL인 사람은 실제로 감염됐지만 이 검사의 검출 한계 근처라, 조건에 따라 음성으로 나오기 쉬워요. 감염 초기처럼 항원이 적을 때 생기는 거짓 음성이에요. 키트 결과가 음성이어도 증상이 있으면 다시 검사하는 까닭이 여기에 있어요.</div>`:`<button class="btn ghost" id="rev">실제 상태 보기 (내 판정을 먼저 적은 뒤에)</button>`}</section>
   <section class="panel"><h3>키트 실험으로 넘어갈 때</h3><ul class="notes">
     <li>시약과 시료마다 스포이트를 따로 쓰고, 어떤 스포이트가 무엇용인지 라벨을 붙여요.</li>
+    <li>항체, 시료, 검출 시약을 넣고 기다린 뒤에는 매번 세척해요. 특히 검출 시약 뒤의 세척을 빠뜨리면 남은 효소 때문에 음성 시료도 파랗게 돼요.</li>
     <li>음성·양성 표준은 매번 함께 넣어요. 같은 홈판 안에서 비교해야 의미가 있어요.</li>
     <li>스마트폰으로 색을 잴 때는 같은 조명, 같은 높이에서 찍어요. 흰 종이를 함께 찍어 기준으로 삼으면 좋아요.</li></ul>
     <pre class="report" id="report">${esc(report(G,d,cut))}</pre><div class="row end"><button class="btn ghost" id="sel">보고서 초안 선택</button></div></section>`;
-  app.querySelectorAll('.chip[data-j]').forEach(b=>b.onclick=()=>{S.ans['j'+b.dataset.j]=b.dataset.v;S.ans.a1=($('#a1')||{}).value||S.ans.a1;S.ans.a2=($('#a2')||{}).value||S.ans.a2;renderAnalysis();});
+  app.querySelectorAll('.chip[data-j]').forEach(b=>b.onclick=()=>{S.ans['j'+b.dataset.j]=b.dataset.v;renderAnalysis();});
+  ['a1','a2'].forEach(k=>{const e=$('#'+k);if(e)e.oninput=()=>{S.ans[k]=e.value;$('#chkout').textContent='';};});
   const chk=$('#chk');if(chk)chk.onclick=()=>{S.ans.a1=$('#a1').value;if($('#a2'))S.ans.a2=$('#a2').value;const out=[];const a1=num(S.ans.a1);
-    if(cut) out.push(isFinite(a1)&&Math.abs(a1-cut.v)<=Math.max(0.01,cut.v*0.05)?'① 판정 기준 계산이 맞아요.':`① ${SAMPLE[cut.from].name} 평균 ${fx(cut.m,3)} + 3 × ${fx(cut.s,3)} = ${fx(cut.v,2)}`);
+    const seen=cut?Number(fx(cut.m,3))+3*Number(fx(cut.s,3)):NaN,up2=v=>Math.round(v*100+1e-6)/100;
+    const a1ok=cut&&isFinite(a1)&&(Math.abs(a1-cut.v)<=Math.max(0.003,cut.v*0.02)||[cut.v,seen].some(v=>Math.abs(a1-up2(v))<1e-9));
+    if(cut) out.push(a1ok?'① 판정 기준 계산이 맞아요.':`① ${SAMPLE[cut.from].name} 평균 ${fx(cut.m,3)} + 3 × ${fx(cut.s,3)} = ${fx(cut.v,3)}`);
     const C=cut?cut.v:a1;
-    persons.forEach(g=>{const j=S.ans['j'+g.lv];if(!j)return;const should=isFinite(C)?(g.m>C?'양성':'음성'):null;out.push(should?(j===should?`${SAMPLE[g.lv].name}: 기준과 맞는 판정이에요.`:`${SAMPLE[g.lv].name}: 평균 ${fx(g.m,2)}를 기준 ${fx(C,2)}과 다시 비교해 보세요.`):'');});
-    if(fit&&S.ans.a2){const pos=persons.filter(g=>S.ans['j'+g.lv]==='양성');if(pos.length){const g=pos[0];const est=Math.pow(10,(g.m-fit.b)/fit.m);const a2=num(S.ans.a2);out.push(isFinite(a2)&&Math.abs(Math.log10(a2/est))<0.08?`② ${SAMPLE[g.lv].name} 농도 추정이 맞아요 (약 ${fx(est,1)}).`:`② ${SAMPLE[g.lv].name}: 10^((${fx(g.m,2)} − ${fx(fit.b,3)}) ÷ ${fx(fit.m,3)}) ≈ ${fx(est,1)}`);}}
+    persons.forEach(g=>{const j=S.ans['j'+g.lv];if(!j)return;const should=isFinite(C)?(g.m>C?'양성':'음성'):null;out.push(should?(j===should||(a1ok&&j===(g.m>a1?'양성':'음성'))?`${SAMPLE[g.lv].name}: 기준과 맞는 판정이에요.`:`${SAMPLE[g.lv].name}: 평균 ${fx(g.m,3)} 값을 기준 ${fx(C,3)} 값과 다시 비교해 보세요.`):'');});
+    if(fit&&S.ans.a2){const pos=persons.filter(g=>S.ans['j'+g.lv]==='양성');if(pos.length){const g=pos[0];const est=Math.pow(10,(g.m-fit.b)/fit.m);const a2=num(S.ans.a2);out.push(isFinite(a2)&&Math.abs(Math.log10(a2/est))<0.08?`② ${SAMPLE[g.lv].name} 농도 추정이 맞아요 (약 ${fx(est,1)}).`:`② ${SAMPLE[g.lv].name}: 10^((${fx(g.m,3)} − ${fx(fit.b,3)}) ÷ ${fx(fit.m,3)}) ≈ ${fx(est,1)}`);}}
     $('#chkout').innerHTML=out.filter(Boolean).map(esc).join('<br>');log('판정·농도 계산 확인');renderNotebook();};
   const rev=$('#rev');if(rev)rev.onclick=()=>{S.reveal=true;log('세 사람의 실제 상태 확인');renderAnalysis();renderNotebook();};
   $('#sel').onclick=()=>{const r=document.createRange();r.selectNodeContents($('#report'));const s=window.getSelection();s.removeAllRanges();s.addRange(r);};
 }
-function report(G,d,cut){const c=d.ctrl,L=[];L.push('[탐구 보고서 초안] 항원–항체 반응을 이용한 모의 진단');L.push('가설: '+(d.hypo||'(적지 않음)'));
+function report(G,d,cut){const c=d.ctrl,dd=c.meas==='app'?3:2,L=[];L.push('[탐구 보고서 초안] 항원–항체 반응을 이용한 모의 진단');L.push('가설: '+(d.hypo||'(적지 않음)'));
   L.push(`조작 변인: ${VARS[d.iv].label} — ${d.levels.map(v=>VARS[d.iv].ax(v)).join(', ')}`);L.push(`통제 변인: ${IV_ORDER.filter(k=>k!==d.iv).map(k=>VARS[k].short+' '+VARS[k].ax(c[k])).join(', ')}`);
-  L.push(`측정: ${MEAS[c.meas].name}, 조건마다 홈 ${d.n}개`);L.push('결과:');G.forEach(g=>L.push(`  ${VARS[d.iv].ax(g.lv)}: 평균 ${g.n?fx(g.m,2):'–'} (n=${g.n}${g.n>1?', SD '+fx(g.s,2):''})`));
-  if(cut)L.push(`판정 기준: ${fx(cut.v,2)} (${SAMPLE[cut.from].name} 평균 + 3SD)`);['p1','p2','p3'].forEach(k=>{if(S.ans['j'+k])L.push(`  ${SAMPLE[k].name} 판정: ${S.ans['j'+k]}`);});
+  L.push(`측정: ${MEAS[c.meas].name}, 조건마다 홈 ${d.n}개`);L.push('결과:');G.forEach(g=>L.push(`  ${VARS[d.iv].ax(g.lv)}: 평균 ${g.n?fx(g.m,dd):'–'} (n=${g.n}${g.n>1?', SD '+fx(g.s,dd):''})`));
+  if(cut)L.push(`판정 기준: ${fx(cut.v,3)} (${SAMPLE[cut.from].name} 평균 + 3SD)`);['p1','p2','p3'].forEach(k=>{if(S.ans['j'+k])L.push(`  ${SAMPLE[k].name} 판정: ${S.ans['j'+k]}`);});
   L.push('설계 이유: '+(d.why||'(적지 않음)'));const memos=S.log.filter(e=>e.kind==='memo').map(e=>'  - '+e.text);if(memos.length){L.push('메모:');L.push(...memos);}return L.join('\n');}
 
 setSteps();render();
 })();
 </script>
+</html>

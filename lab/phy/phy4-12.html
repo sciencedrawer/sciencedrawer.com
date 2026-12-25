@@ -199,7 +199,7 @@ const app=$('#app');
 const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fx=(n,d=2)=>Number(n).toFixed(d);
-const num=v=>parseFloat(String(v==null?'':v).replace(',','.').replace(/[^\d.eE+-]/g,''));
+const num=v=>parseFloat(String(v==null?'':v).replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.').replace(/[^\d.eE+-]/g,''));
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const G=9.80;            // 중력 가속도(서울 9.798 m/s²를 유효숫자 3자리로)
 const RAIL_L=1.000;      // 받침 사이 거리(m) — 높이 방식 sinθ = h/L
@@ -466,9 +466,17 @@ function quadFit(pts){ // x = c0 + c1 t + c2 t², a = 2 c2
   return {c,a:2*c[2]};
 }
 function fitWithout(pts){
-  const f=quadFit(pts);if(!f)return null;
-  const keep=pts.filter(p=>Math.abs(p.x-(f.c[0]+f.c[1]*p.t+f.c[2]*p.t*p.t))<0.01);
-  return quadFit(keep)||f;
+  // 튀는 점에 끌려가지 않게, 세 점을 지나는 포물선 가운데 나머지 점과의 거리 중앙값이 가장 작은 것에서 시작해 1 cm 안쪽 점만으로 다시 맞춤
+  const n=pts.length,f0=quadFit(pts);if(!f0)return null;
+  const off=(f,p)=>Math.abs(p.x-(f.c[0]+f.c[1]*p.t+f.c[2]*p.t*p.t)),st=Math.max(1,Math.round(n/24));let best=null;
+  for(let i=0;i<n;i+=st)for(let j=i+st;j<n;j+=st)for(let k=j+st;k<n;k+=st){
+    const [p,q,r]=[pts[i],pts[j],pts[k]],d1=(q.x-p.x)/(q.t-p.t),c2=((r.x-p.x)/(r.t-p.t)-d1)/(r.t-q.t),c1=d1-c2*(p.t+q.t),f={c:[p.x-c1*p.t-c2*p.t*p.t,c1,c2]};
+    const m=pts.map(z=>off(f,z)).sort((a,b)=>a-b)[Math.floor(n/2)];if(!best||m<best.m)best={m,f};}
+  if(!best)return {...f0,out:[],fail:true};
+  let f=best.f,keep=[];for(let it=0;it<5;it++){keep=pts.filter(p=>off(f,p)<0.01);const g=quadFit(keep);if(!g)break;f=g;}
+  keep=pts.filter(p=>off(f,p)<0.01);
+  if(f.a==null||keep.length<4||keep.length<n*0.6)return {...f0,out:[],fail:true};
+  return {...f,out:pts.filter(p=>!keep.includes(p)),fail:false};
 }
 
 /* ---------- 3. 실험 ---------- */
@@ -584,8 +592,9 @@ function renderRun(){
   }else{
     const pts=s.sonic,f=pts&&s.tr.moves?(s.sonicClean?fitWithout(pts):quadFit(pts)):null;
     ctl=`<div class="status">${s.phase==='ready'?'물체를 놓으면 로거가 위치를 1초에 20번 기록해요.':s.phase==='moving'?'기록 중이에요.':!s.tr.moves?'물체가 움직이지 않았어요. 위치가 그대로예요.':'로거가 맞춘 포물선에서 가속도를 읽어요.'}</div>
-    ${pts&&s.tr.moves?`<div id="xt">${plot({series:[{color:'var(--accent)',pts:pts.map(p=>({x:p.t,y:p.x}))}],xLabel:'t (s)',yLabel:'x (m)',W:360,H:200,yFrom:'data',small:true})}</div>
-    <dl class="readout"><dt>로거가 맞춘 가속도</dt><dd>${f?fx(f.a,3)+' m/s²':'—'}</dd><dt>자료 수</dt><dd>${pts.length}개</dd></dl>
+    ${pts&&s.tr.moves?`<div id="xt">${plot({series:f&&f.out&&f.out.length?[{color:'var(--accent)',name:'쓴 점',pts:pts.filter(p=>!f.out.includes(p)).map(p=>({x:p.t,y:p.x}))},{color:'var(--muted)',name:'뺀 점',pts:f.out.map(p=>({x:p.t,y:p.x}))}]:[{color:'var(--accent)',pts:pts.map(p=>({x:p.t,y:p.x}))}],xLabel:'t (s)',yLabel:'x (m)',W:360,H:200,yFrom:'data',small:true})}</div>
+    <dl class="readout"><dt>로거가 맞춘 가속도</dt><dd>${f?fx(f.a,3)+' m/s²':'—'}</dd><dt>자료 수</dt><dd>${pts.length}개${s.sonicClean&&!f.fail?`, 뺀 점 ${f.out.length}개`:''}</dd></dl>
+    ${s.sonicClean&&f.fail?'<ul class="notes"><li class="block">튀는 점이 많아 가려내지 못했어요. 지금 값은 모든 점으로 맞춘 값이에요. 다시 놓아서 재 보세요.</li></ul>':''}
     <label class="fine row" style="gap:6px"><input type="checkbox" id="clean" ${s.sonicClean?'checked':''}> 맞춘 곡선에서 1 cm 넘게 벗어난 점은 빼고 다시 맞추기</label>`:''}
     <div class="row"><button class="btn big" id="go" ${s.phase!=='ready'?'disabled':''}>놓기</button>
       ${s.phase==='done'&&s.tr.moves?`<button class="btn" id="recsonic">기록</button>`:''}
@@ -596,7 +605,7 @@ function renderRun(){
   <section class="panel">
     <div class="shelf-title"><div><span class="kicker">3단계 · 실험</span><h2>${esc(lvLabel(d,r.conds[ci]))} · ${ti+1}회째</h2></div>
       <span class="fine">${esc(METHODS[d.method])}</span></div>
-    ${!P('bumper')?'<p class="safety">끝 멈춤 장치가 없어요. 실제 실험이라면 물체가 레일 끝에서 떨어지니 손으로 받을 사람을 두거나 범퍼를 다세요.</p>':''}
+    <p class="safety">${!P('bumper')?'끝 멈춤 장치가 없어요. 실제 실험에서는 물체가 레일 끝에서 떨어지니 범퍼를 꼭 다세요. 떨어지는 물체를 손으로 받지 않아요. ':''}놓기 전에 레일 받침이 미끄러지지 않는지 보고, 내려오는 물체 앞이나 레일 끝에 손과 발을 두지 않아요.${s.tr.c.madd?' 얹은 추는 떨어지지 않게 수레에 고정해요.':''}</p>
     <div class="bench">
       <div style="min-width:0"><svg id="rig" class="rig" viewBox="0 0 420 230" role="img" aria-label="빗면 실험 장치">${rigSVG()}</svg></div>
       <div class="controls">${ctl}</div>
@@ -607,6 +616,12 @@ function renderRun(){
   </section>`;
   bindRun();drawRig();renderNotebook();startLoop();
 }
+// 시행이 바뀌면 그 시행의 계산과 확인 결과를 비움(쓴 결론은 남김)
+function dropCalc(idx){
+  const r=S.run,k=r.calc;if(!k)return;const c=Math.floor(idx/r.design.trials);
+  delete k.A[idx];delete k.Am[c];delete k.ratio[c];
+  k.fb=[];k.gfb=[];k.gOk=false;k.unlocked=k.skip=false;k.attempts=0;k.line={m:'',b:''};k.k='';
+}
 function bindRun(){
   const r=S.run,s=r.sim,d=r.design;const on=(id,fn)=>{const el=$('#'+id);if(el)el.onclick=fn;};
   on('go',()=>{
@@ -616,15 +631,15 @@ function bindRun(){
     renderRun();
   });
   on('stopsw',()=>{s.swOn=false;s.sw=Math.round(s.sw*100)/100;s.phase=s.phase==='moving'?'moving':'done';renderRun();});
-  const save=(rec,txt)=>{r.records[r.sel]=rec;log(`${lvLabel(d,rec.lv)} ${r.sel%d.trials+1}회 · ${txt}`);const nx=r.records.findIndex(x=>!x);if(nx>=0)prepCell(nx);renderRun();};
+  const save=(rec,txt)=>{r.records[r.sel]=rec;dropCalc(r.sel);log(`${lvLabel(d,rec.lv)} ${r.sel%d.trials+1}회 · ${txt}`);const nx=r.records.findIndex(x=>!x);if(nx>=0)prepCell(nx);renderRun();};
   const base=()=>({lv:r.conds[Math.floor(r.sel/d.trials)],aTrue:s.tr.a,sTrue:s.tr.sTrue});
-  on('recsw',()=>save({...base(),t:s.sw},`${fx(s.sw,2)} s`));
+  on('recsw',()=>save({...base(),t:Math.round(s.sw*100)/100},`${fx(s.sw,2)} s`));
   on('recstill',()=>save({...base(),still:true},'움직이지 않음'));
   on('recgate',()=>save({...base(),...s.gate},`Δt_A ${fx(s.gate.dA*1000,1)} ms, Δt_B ${fx(s.gate.dB*1000,1)} ms`));
-  on('recsonic',()=>{const f=s.sonicClean?fitWithout(s.sonic):quadFit(s.sonic);save({...base(),a:Math.round(f.a*1000)/1000,clean:s.sonicClean},`로거 a ${fx(f.a,3)} m/s²${s.sonicClean?' (튀는 점 뺌)':''}`);});
+  on('recsonic',()=>{const f=s.sonicClean?fitWithout(s.sonic):quadFit(s.sonic),cl=s.sonicClean&&!f.fail&&f.out.length>0;save({...base(),a:Math.round(f.a*1000)/1000,clean:cl},`로거 a ${fx(f.a,3)} m/s²${cl?` (튀는 점 ${f.out.length}개 뺌)`:''}`);});
   const cl=$('#clean');if(cl)cl.onchange=e=>{s.sonicClean=e.target.checked;renderRun();};
   on('retry',()=>{prepCell(r.sel);renderRun();});
-  on('redo',function(){twoTap(this,'redo','이 시행 지우고 다시 하기','한 번 더 누르면 이 기록을 지워요',()=>{r.records[r.sel]=null;log('기록 하나를 지우고 다시 하기로 함');prepCell(r.sel);renderRun();});});
+  on('redo',function(){twoTap(this,'redo','이 시행 지우고 다시 하기','한 번 더 누르면 이 기록을 지워요',()=>{r.records[r.sel]=null;dropCalc(r.sel);log('기록 하나를 지우고 다시 하기로 함');prepCell(r.sel);renderRun();});});
   document.querySelectorAll('.cell').forEach(b=>b.onclick=()=>{const k=Number(b.dataset.k);if(k===r.sel)return;prepCell(k);renderRun();});
   on('toAnalysis',()=>go(3));
 }
@@ -728,7 +743,7 @@ function renderAnalysis(){
   const r=S.run;
   if(!r||!r.records.some(Boolean)){app.innerHTML=`<section class="panel"><h2>아직 기록한 시행이 없어요</h2><div class="row"><button class="btn" id="b">실험으로 돌아가기</button></div></section>`;$('#b').onclick=()=>go(2);return;}
   const d=r.design,rows=rowsOf(r);
-  if(!r.calc)r.calc={A:{},Am:{},fb:[],attempts:0,unlocked:false,line:{m:'',b:''},k:'',ratio:{},lsq:false,gfb:[],gOk:false,concl:''};
+  if(!r.calc)r.calc={A:{},Am:{},fb:[],attempts:0,unlocked:false,line:{m:'',b:''},k:'',ratio:{},lsq:false,gfb:[],gOk:false,concl:S.concl||''};
   const k=r.calc;
   const inp=(cls,key,val,w=90)=>`<input type="text" class="${cls}" data-k="${key}" value="${esc(val||'')}" inputmode="decimal" style="max-width:${w}px">`;
   const rawCols=d.method==='sw'?'<th>걸린 시간 t (s)</th>':d.method==='gate'?'<th>Δt<sub>A</sub> (ms)</th><th>Δt<sub>B</sub> (ms)</th>':'<th>로거 값</th>';
@@ -770,8 +785,8 @@ function renderAnalysis(){
     <section class="panel">
       <div><span class="kicker">③ 그래프로 원인 가려내기</span><h3>${d.iv==='slope'?'a – sinθ 직선의 기울기와 절편':d.iv==='mass'?'질량을 바꿔도 가속도가 변하는지':'물체마다 a ÷ (g sinθ) 비교'}</h3></div>
       ${part}
-      ${k.gfb.length?`<ul class="notes">${k.gfb.map(f=>`<li class="${f.ok?'ok':'block'}">${esc(f.t)}</li>`).join('')}</ul>`:''}
-      ${stats}
+      ${k.gfb.length?`<ul class="notes" id="fbG">${k.gfb.map(f=>`<li class="${f.ok?'ok':'block'}">${esc(f.t)}</li>`).join('')}</ul>`:''}
+      ${stats?`<div id="gStats">${stats}</div>`:''}
     </section>
     <section class="panel"><h3>생각해 볼 질문</h3>
       <ol class="qs">${qs.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
@@ -803,7 +818,7 @@ function renderAnalysis(){
     </table></div>
     ${d.method==='sonic'&&r.records.some(x=>x&&x.clean)?'<p class="fine">* 튀는 점을 빼고 맞춘 값</p>':''}
     <div class="row"><button class="btn" id="chk">가속도 계산 확인</button></div>
-    ${k.fb.length?`<ul class="notes">${k.fb.map(f=>`<li class="${f.ok?'ok':'block'}">${esc(f.t)}</li>`).join('')}</ul>`:''}
+    ${k.fb.length?`<ul class="notes" id="fbA">${k.fb.map(f=>`<li class="${f.ok?'ok':'block'}">${esc(f.t)}</li>`).join('')}</ul>`:''}
     ${!k.unlocked&&k.attempts>=3?`<button class="btn ghost" id="unlock">계산은 나중에 다시 하고 다음으로</button>`:''}
   </section>
   ${tail}`;
@@ -812,10 +827,12 @@ function renderAnalysis(){
     app.querySelectorAll('.ap').forEach(e=>k.A[e.dataset.k]=e.value);app.querySelectorAll('.am').forEach(e=>k.Am[e.dataset.k]=e.value);
     app.querySelectorAll('.ratio').forEach(e=>k.ratio[e.dataset.k]=e.value);
     const lm=$('#lm');if(lm){k.line.m=lm.value;k.line.b=$('#lb').value;}const ki=$('#kIn');if(ki)k.k=ki.value;
-    const c=$('#concl');if(c)k.concl=c.value;
+    const c=$('#concl');if(c)k.concl=S.concl=c.value;
   };
   const rerender=()=>{const y=window.scrollY;renderAnalysis();window.scrollTo(0,y);};
-  app.querySelectorAll('input[type=text],textarea').forEach(e=>e.addEventListener('input',()=>{save();if(k.unlocked){redrawGraph();fillReport();}}));
+  app.querySelectorAll('input[type=text],textarea').forEach(e=>e.addEventListener('input',()=>{save();if(e.id!=='concl')clearVerdict(e.classList.contains('ap')||e.classList.contains('am'));if(k.unlocked){redrawGraph();fillReport();}}));
+  // 답을 고치면 앞 판정을 지움
+  const clearVerdict=first=>{if(first){k.fb=[];const f=$('#fbA');if(f)f.remove();}k.gfb=[];k.gOk=false;['#fbG','#gStats'].forEach(q=>{const f=$(q);if(f)f.remove();});};
   $('#chk').onclick=()=>{
     save();k.attempts++;const fb=[];let ok=true;
     rows.forEach(x=>{const name=lvLabel(d,x.lv);const as=[];
@@ -825,9 +842,9 @@ function renderAnalysis(){
       if(!(isFinite(am)&&Math.abs(am/m-1)<0.01)){ok=false;fb.push({t:`${name}: 평균 a를 확인해 보세요.`});}
     });
     if(ok){k.unlocked=true;fb.length=0;fb.push({ok:true,t:'가속도 계산이 모두 맞아요. 이제 그래프로 원인을 가려내 보세요.'});log('가속도 계산 완료');}
-    k.fb=fb.slice(0,6);rerender();
+    k.fb=fb.slice(0,6);if(!ok){k.gOk=false;k.gfb=[];if(!k.skip)k.unlocked=false;}rerender();
   };
-  const ul=$('#unlock');if(ul)ul.onclick=()=>{k.unlocked=true;log('계산을 마치지 못한 채 다음으로 넘어감');rerender();};
+  const ul=$('#unlock');if(ul)ul.onclick=()=>{k.unlocked=k.skip=true;log('계산을 마치지 못한 채 다음으로 넘어감');rerender();};
   function redrawGraph(){
     const el=$('#gGraph');if(!el)return;
     const okRows=rows.filter(x=>x.recs.some(y=>!y.rec.still)&&isFinite(num(k.Am[x.c])));
@@ -866,10 +883,13 @@ function renderAnalysis(){
         const m=num(k.line.m),b=num(k.line.b);
         if(!fit){ok=false;fb.push({t:'점이 두 개 이상 있어야 직선을 정할 수 있어요.'});}
         else{
-          const span=Math.max(...pts.map(p=>p.y))-Math.min(...pts.map(p=>p.y))||1;
-          const resid=pts.map(p=>Math.abs(p.y-(m*p.x+b)));
+          // 최소제곱 직선과 비교: 기울기는 5 % 안쪽(질량을 바꾼 설계는 기울기가 0에 가까워, 점들이 흩어진 폭이나 a의 5 % 안쪽), 높이는 점들의 가운데에서 비교
+          const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y),xspan=Math.max(...xs)-Math.min(...xs),yspan=Math.max(...ys)-Math.min(...ys);
+          const mx=xs.reduce((a,c)=>a+c,0)/xs.length,my=fit.m*mx+fit.b,near=0.01*Math.abs(my);
+          const tolM=d.iv==='mass'?Math.max(5*near,yspan)/xspan:0.05*Math.abs(fit.m),tolY=Math.max(0.05*yspan,near);
           if(!isFinite(m)||!isFinite(b)){ok=false;fb.push({t:'기울기와 절편을 넣어 주세요.'});}
-          else if(Math.max(...resid)>Math.max(0.25*span,0.05)){ok=false;fb.push({t:'직선이 점들에서 많이 떨어져 있어요. 점들 사이를 지나도록 기울기와 절편을 다시 정해 보세요.'});}
+          else if(Math.abs(m-fit.m)>tolM+1e-9){ok=false;fb.push({t:`기울기가 점들에 가장 잘 맞는 직선보다 ${m>fit.m?'커요':'작아요'}. 「최소제곱 직선도 점선으로 보기」를 켜고 두 직선을 비교해 보세요.`});}
+          else if(Math.abs(m*mx+b-my)>tolY+1e-9){ok=false;fb.push({t:`기울기는 맞아요. 그런데 직선이 점들보다 ${m*mx+b>my?'위에':'아래에'} 있어요. 절편을 다시 정해 보세요.`});}
           if(d.iv==='slope'&&ok){const kv=num(k.k);if(!(isFinite(kv)&&Math.abs(kv/(m/G)-1)<0.01)){ok=false;fb.push({t:'기울기를 9.80 으로 나눈 값을 다시 확인해 보세요.'});}}
         }
       }

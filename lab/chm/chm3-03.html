@@ -203,7 +203,7 @@ const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();r
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fx=(n,d=2)=>Number(n).toFixed(d);
 const shuffle=a=>{const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;};
-const numIn=v=>parseFloat(String(v).replace(',','.').replace(/[^\d.\-eE]/g,''));
+const numIn=v=>parseFloat(String(v).replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.').replace(/[^\d.\-eE]/g,''));
 
 /* ---------- 상수 ----------
    2CuO + C → 2Cu + CO₂
@@ -360,13 +360,16 @@ function checkPrep(){
   if(!P('stand')) blocks.push('가열하는 동안 시험관을 고정할 도구가 없어요.');
   if(!P('bal001')&&!P('bal01')) blocks.push('이 실험은 반응 전후 질량을 재야 해요. 저울이 필요해요.');
   if((P('cuo')||P('cpow')||P('cchunk'))&&!P('spoon')) blocks.push('가루를 덜어 낼 도구가 없어요.');
+  if(!P('goggles')) blocks.push('보안경이 없어요. 가열할 때 뜨거운 가루나 유리 조각이 튈 수 있으니 기구 선반에서 보안경을 골라요.');
   if(!P('stopper')) notes.push('시험관 입구를 막지 않으면 나오는 기체를 다른 곳으로 보낼 수 없어요.');
   if(P('stopper')&&!P('rtube')) notes.push('기체를 통과시킬 받는 시험관이 없어요. 기체가 무엇인지 확인하지 못해요.');
   if(P('rtube')&&!P('lime')&&!P('water')) notes.push('받는 시험관에 담을 액체가 없어요.');
   if(P('spoon')&&!P('paper')) notes.push('칭량 종이가 없으면 저울 위에 가루를 바로 올려야 해요. 잴 때마다 조금씩 흘릴 수 있어요.');
-  if(!P('goggles')) safe.push('가열 중 시험관 속 가루가 튈 수 있어요. 보안경을 쓰세요.');
-  if(!P('gloves')) safe.push('가열한 시험관은 한참 뜨거워요. 내열 장갑이 있으면 좋아요.');
-  if(P('lime')) safe.push('석회수는 염기성이라 눈에 들어가면 자극이 커요.');
+  if(!P('gloves')) safe.push('가열한 시험관은 불을 꺼도 한참 뜨거워요. 내열 장갑이 없으면 충분히 식을 때까지 만지지 않아요.');
+  if(P('lime')) safe.push('석회수는 염기성이라 눈에 들어가면 자극이 커요. 눈에 들어가면 곧바로 흐르는 물로 15분 이상 씻으며 선생님께 알리고 병원에 가요. 피부에 묻으면 물로 씻어요.');
+  if(P('mg')) safe.push('마그네슘을 산화 구리(Ⅱ)와 섞어 가열하면 폭발하듯 세게 반응해요. 절대 섞지 말고 시약장에 돌려놓아요.');
+  if(P('php')) safe.push('페놀프탈레인 용액에는 불이 잘 붙는 에탄올이 들어 있어요. 불 가까이에 두지 말고 시약장에 돌려놓아요.');
+  if(P('lamp')) safe.push('알코올램프는 뚜껑을 덮어서 꺼요. 불이 붙어 있거나 아직 뜨거울 때 알코올을 붓지 않아요.');
   if(P('cuo')) safe.push('산화 구리(Ⅱ) 가루는 들이마시지 않게 조심하고, 남은 가루와 생성물은 하수구가 아닌 폐기물 통에 모아요.');
   const dn=DISTRACT.filter(P).length;
   if(dn) notes.push(`고른 것 중 ${dn}개는 이 실험에서 쓰이지 않아요. 왜 골랐는지 노트에 적어 두면 좋은 기록이 돼요.`);
@@ -382,7 +385,7 @@ function renderPrep(){
     <div class="items">${TOOL_ORDER.map(itemBtn).join('')}</div>
     <div class="shelf-title"><h3>시약장</h3><span class="fine mono">${REAGENTS.length}종</span></div>
     <div class="items">${REAG_ORDER.map(itemBtn).join('')}</div>
-    ${c?`<ul class="notes">${c.blocks.map(b=>`<li class="block">${esc(b)}</li>`).join('')}${c.safe.map(b=>`<li class="safe">안전 · ${esc(b)}</li>`).join('')}${c.notes.map(n=>`<li class="note">${esc(n)}</li>`).join('')}${!c.blocks.length?'<li class="good">실험을 시작할 수 있어요. 노란 칸은 참고만 하세요.</li>':''}</ul>`:''}
+    ${c?`<ul class="notes">${c.blocks.map(b=>`<li class="block">${esc(b)}</li>`).join('')}${c.safe.map(b=>`<li class="safe">안전 · ${esc(b)}</li>`).join('')}${c.notes.map(n=>`<li class="note">${esc(n)}</li>`).join('')}${!c.blocks.length?'<li class="good">실험을 시작할 수 있어요. ‘안전’ 줄은 꼭 지키고, 나머지 노란 칸은 참고하세요.</li>':''}</ul>`:''}
     <div class="row end">
       <span class="fine">고른 준비물 <span class="mono">${S.picked.size}</span>개</span>
       <button class="btn ghost" id="check">준비물 점검</button>
@@ -492,7 +495,7 @@ function startRun(){
   const d=JSON.parse(JSON.stringify(S.design));
   const q=[];
   for(let t=1;t<=d.trials;t++) condList(d).forEach(c=>q.push({cond:c,trial:t,label:condLabel(d,c)}));
-  S.run={design:d,queue:q,idx:0,records:[],cur:null};
+  S.run={design:d,queue:q,idx:0,records:[],cur:null};S.calc={};
   newTrial();
 }
 function trialParams(d,c){
@@ -627,7 +630,7 @@ function renderRun(){
     if(ph==='ready') btns=`<button class="btn accent" id="heat">가열 시작</button>`;
     if(ph==='heating') btns=`<span class="fine">가열 중이에요. 시험관 속 색과 ${d.liquid==='none'?'시험관 입구':'받는 시험관'}를 지켜보세요.</span>`;
     if(ph==='heated') btns=`${!c.tubeOut?`<button class="btn ghost" id="tout">유리관을 액체에서 빼기</button>`:''}<button class="btn ghost" id="foff">불 끄기</button>`;
-    if(ph==='cool') btns=`${P('pinch')&&!c.pinched?`<button class="btn ghost" id="pin">핀치 집게로 고무관 막기</button>`:''}<button class="btn ghost" id="whot">바로 질량 재기</button><button class="btn" id="wcold">충분히 식힌 뒤 질량 재기</button>`;
+    if(ph==='cool') btns=`${P('pinch')&&!c.pinched?`<button class="btn ghost" id="pin">핀치 집게로 고무관 막기</button>`:''}<button class="btn ghost" id="whot" ${P('gloves')?'':'disabled'}>바로 질량 재기</button><button class="btn" id="wcold">충분히 식힌 뒤 질량 재기</button><p class="fine">시험관이 아직 뜨거워요. ${P('gloves')?'만질 때는 내열 장갑을 껴요.':'내열 장갑을 고르지 않았으니 다 식을 때까지 만지지 말고 기다려요.'}</p>`;
     if(ph==='done'){
       btns=`<button class="btn accent" id="rec">기록하고 다음으로</button>`;
       if(c.fail==='soft') obs=`<ul class="notes"><li class="block">일반 시험관이 센 불에 물러져 휘고 금이 갔어요. 이 시험관은 측정할 수 없어요. 실제 실험이라면 뜨거운 가루가 쏟아질 수 있어요.</li></ul>`;
@@ -643,7 +646,7 @@ function renderRun(){
   <section class="panel">
     <div class="shelf-title"><div><span class="eyebrow">3단계 · ${Math.min(r.idx+1,r.queue.length)} / ${r.queue.length}번째 시험관</span><h2>실험</h2></div>
       <span class="fine">${d.heat==='lamp'?'알코올램프':'가스 버너'} · ${d.bal==='001'?'0.01 g':'0.1 g'} 저울</span></div>
-    <ul class="notes"><li class="safe">안전 · 시험관 입구를 사람 쪽으로 두지 말고, 입구를 바닥보다 살짝 낮게 기울여 고정해요. 가열을 끝낼 때의 순서에 따라 시험관이 깨질 수도 있어요.</li>${!P('goggles')?'<li class="safe">안전 · 지금 실험대에는 보안경이 없어요.</li>':''}</ul>
+    <ul class="notes"><li class="safe">안전 · 시험관 입구를 사람 쪽으로 두지 말고, 입구를 바닥보다 살짝 낮게 기울여 고정해요. 가열을 끝낼 때의 순서에 따라 시험관이 깨질 수도 있어요.</li><li class="safe">안전 · 보안경은 다 정리할 때까지 벗지 않아요. 창문을 열거나 환풍기를 켜고 가열해요. 탄소가 남은 채 세게 가열하면 독성이 있는 일산화 탄소가 조금 생길 수 있어요.</li></ul>
     <div class="bench">
       <div class="rig"><svg id="rigsvg" viewBox="0 0 420 302" role="img" aria-label="산화 구리(Ⅱ)와 탄소를 가열하는 장치">${rigSVG()}</svg></div>
       <div class="controls">
@@ -651,7 +654,7 @@ function renderRun(){
         ${obs}
         <div class="row">${btns}</div>
         <ul class="queue" aria-label="측정 순서">${qItems}</ul>
-        <div class="row">${done?`<button class="btn" id="toAna">결과 분석으로</button>`:(r.records.length?`<button class="btn ghost" id="stop">여기서 멈추고 분석하기</button>`:'')}</div>
+        <div class="row">${done?`<button class="btn" id="toAna">결과 분석으로</button>`:(r.records.length&&c.phase!=='heating'?`<button class="btn ghost" id="stop">여기서 멈추고 분석하기</button>`:'')}</div>
       </div>
     </div>
   </section>`;
@@ -768,10 +771,12 @@ function renderAnalysis(){
   <section class="panel">
     <span class="eyebrow">다음 단계</span>
     <h3>이제 키트로 직접 실험해 보세요</h3>
-    ${safeLow?'<ul class="notes"><li class="note">이 실험은 가열과 시약을 다뤄요. 키트 구성은 원장 검토 후 확정돼요. 실제 실험은 실험실에서 선생님 지도 아래 진행해요.</li></ul>':''}
+    ${safeLow?'<ul class="notes"><li class="note">이 실험은 가열과 시약을 다뤄요. 실제 실험은 실험실에서 선생님 지도 아래 진행해요.</li></ul>':''}
     <ol class="qs">
       <li>여기서 정한 조건(탄소 질량, 섞는 방법, 가열 시간, 끝내는 순서, 식히는 방법)을 그대로 실험 노트에 옮겨 가세요.</li>
+      <li>보안경을 쓰고, 창문을 열거나 환풍기를 켠 뒤 가열해요.</li>
       <li>가열을 멈추기 전에 유리관을 액체에서 먼저 빼요. 실제 실험에서 순서를 바꾸면 시험관이 깨질 수 있어요.</li>
+      <li>남은 가루와 생성물은 완전히 식은 뒤 폐기물 통에 모아요. 하수구에 버리지 않아요.</li>
       <li>실제 저울은 화면보다 숫자가 더 오래 흔들려요. 시험관이 완전히 식은 뒤, 숫자가 멈출 때 읽어요.</li>
       <li>온라인 결과와 실제 결과가 어디서 같고 다른지 탐구 보고서의 고찰에 적어 보세요.</li>
     </ol>

@@ -252,7 +252,7 @@ const rand=(a,b)=>a+Math.random()*(b-a);
 const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fx=(n,d=2)=>Number(n).toFixed(d);
-const num=v=>parseFloat(String(v).replace(',','.').replace(/[^\d.eE+-]/g,''));
+const num=v=>parseFloat(String(v).replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.').replace(/[^\d.eE+-]/g,''));
 const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
 const clone=o=>JSON.parse(JSON.stringify(o));
 const SUP={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
@@ -473,7 +473,7 @@ function renderPrep(){
   <section class="panel">
     <div><span class="eyebrow">1단계</span><h2>실험대에 올릴 준비물 고르기</h2></div>
     <p class="lede">고체와 염산을 반응시켜 나오는 기체의 양을 재려고 해요. 무엇을 넣고, 기체를 어떻게 모으거나 잴지 생각하며 골라 보세요. 필요 없는 것도 섞여 있어요.</p>
-    <div class="safety"><b>안전 먼저</b><span>묽은 염산은 피부와 눈을 자극해요. 보안경을 쓰고, 묻으면 바로 많은 물로 씻어요. 마그네슘과 염산이 반응하면 불이 붙는 수소가 나와요.</span></div>
+    <div class="safety"><b>안전 먼저</b><span>묽은 염산은 피부와 눈을 자극해요. 보안경을 쓰고, 피부에 묻으면 바로 많은 물로 씻어요. 눈에 들어가면 곧바로 선생님께 알리고, 흐르는 물로 15분 이상 씻은 뒤 바로 병원에 가요. 마그네슘과 염산이 반응하면 불이 붙는 수소가 나와요.</span></div>
     <div class="shelf-title"><h3>기구 선반</h3><span class="fine mono">${TOOLS.length}종</span></div>
     <div class="items">${TOOL_ORDER.map(itemBtn).join('')}</div>
     <div class="shelf-title"><h3>시약장</h3><span class="fine mono">${REAGENTS.length}종</span></div>
@@ -572,7 +572,7 @@ function renderDesign(){
 
     <div class="field"><h3>기체의 양을 재는 방법</h3>
       ${chips('method',o.methods,d.method,v=>METHOD[v])}
-      <p class="help">${d.method==='water'?'물을 채워 거꾸로 세운 눈금실린더에 기체를 모아 부피를 읽어요.':d.method==='syringe'?'기체가 피스톤을 밀어낸 거리만큼 부피를 읽어요.':'입구가 열린 플라스크에서 기체가 빠져나간 만큼 줄어든 질량을 재요.'}</p>
+      <p class="help">${d.method==='water'?'물을 채워 거꾸로 세운 눈금실린더에 기체를 모아 부피를 읽어요.':d.method==='syringe'?'기체가 피스톤을 밀어낸 거리만큼 부피를 읽어요. 100 mL를 넘으면 피스톤이 빠져 떨어질 수 있으니, 가장 많은 양에서 기체가 몇 mL 나올지 먼저 계산해 보고 범위를 정해요.':'입구가 열린 플라스크에서 기체가 빠져나간 만큼 줄어든 질량을 재요.'}</p>
     </div>
 
     <div class="field"><h3>무엇을 바꿀까요? (조작 변인)</h3>
@@ -826,7 +826,7 @@ function renderRun(){
     <div class="shelf-title"><div><span class="eyebrow">3단계 · ${qn} / ${total}번째 측정 · 이 단계 ${trialInLevel}회차</span><h2>측정</h2></div>
       <span class="fine">${sol.short} + ${ACID[d.acid].name} · ${METHOD[d.method]}</span></div>
     <div class="queue" aria-label="측정 순서">${queue}</div>
-    ${r.qi===0&&r.phase==='ready'?`<div class="safety"><b>실제로 할 때</b><span>보안경을 쓰고, 염산은 피펫 필러나 스포이트로만 옮겨요. ${d.solid==='mg'?'수소가 나오므로 주변에 불꽃을 두지 않아요.':'거품이 넘칠 수 있으니 플라스크를 기울일 때 천천히 해요.'} 반응이 끝난 용액은 남은 산을 탄산수소 나트륨으로 중화한 뒤 많은 물과 함께 흘려보내요.</span></div>`:''}
+    ${r.qi===0&&r.phase==='ready'?`<div class="safety"><b>실제로 할 때</b><span>보안경을 쓰고, 염산은 피펫 필러나 스포이트로만 옮겨요. ${d.solid==='mg'?'수소가 나오므로 주변에 불꽃을 두지 않아요.':'거품이 넘칠 수 있으니 플라스크를 기울일 때 천천히 해요.'}${d.method==='syringe'?' 피스톤이 100 mL 눈금에 가까워지면 마개를 열어 기체를 빼요.':''} 반응이 끝난 용액은 남은 산을 탄산수소 나트륨으로 중화한 뒤 많은 물과 함께 흘려보내요.</span></div>`:''}
     <div class="bench">
       <div class="rig"><svg id="rigsvg" viewBox="0 0 360 224" role="img" aria-label="실험 장치">${benchSVG()}</svg></div>
       <div class="controls">
@@ -853,6 +853,7 @@ function bindRun(){
   const finish=(y,typed)=>{
     const res={x:c.xRec,y,over:!!c.over,typed,Vtrue:c.Vdisp,readErr:typed!=null&&c.Vdisp!=null?Math.abs(typed-c.Vdisp):null,massRec:c.massRec};
     r.results[c.li].push(res); r.done[r.qi]=res; r.phase='done';
+    const k=r.an; if(k){k.ok=false;k.fb='';k.unlocked=false;if(r.saved){S.history.pop();r.saved=false;}} // 점이 바뀌었으니 앞 판정과 비교를 지움
     log(c.over?`${fmtX(d,c.x)} ${unitX(d)} · 넘침`:`${fmtX(d,c.x)} ${unitX(d)} · ${fmtY(d,y)} ${unitY(d)}`);
     renderRun();
   };
@@ -1031,6 +1032,7 @@ function renderAnalysis(){
       <div class="stat"><span class="k">꺾이는 점</span><span class="v">${m.xb!=null?fmtX(d,m.xb)+' '+unitX(d):'–'}</span></div>
     </div>
     ${m.fit&&m.plat!=null&&m.fit.a<=0?'<ul class="notes"><li class="note">늘어나는 구간으로 고른 점들의 기울기가 0 이하예요. 구간을 다시 나눠 보세요.</li></ul>':''}
+    ${m.pts.some(p=>p.y!=null&&k.role[p.i])&&m.pts.some(p=>p.y!=null&&!k.role[p.i])?'<ul class="notes"><li class="note">아직 구간을 고르지 않은 점이 있어요. 고르지 않은 점은 계산에 들어가지 않아요.</li></ul>':''}
   </section>
   <section class="panel">
     <div><span class="eyebrow">② 꺾이는 점에서 양(mol) 구하기</span><h3>꺾이는 점에서는 두 반응물이 모두 다 쓰여요</h3></div>
@@ -1057,7 +1059,11 @@ function renderAnalysis(){
     save(); const a=num(k.nVar), b=num(k.nFix);
     if(!isFinite(a)||!isFinite(b)||a<=0||b<=0){k.fb='두 칸 모두 양수로 적어 주세요. 1.2×10⁻³은 0.0012처럼 적으면 돼요.';renderAnalysis();return;}
     k.tries++;
-    const ea=Math.abs(a/m.nVar-1), eb=Math.abs(b/m.nFix-1);
+    // 화면에 보이는(반올림한) 값으로 계산한 답도 맞다고 봄
+    const xs=+fmtX(d,m.xb), ms=+fx(m.fixedMassRec,balRes()===0.001?3:2);
+    const nVar2=d.manip==='solid'?xs/sol.M:C*xs/1000, nFix2=d.manip==='solid'?m.nFix:ms/sol.M;
+    const off=(v,t,t2)=>Math.min(Math.abs(v/t-1),t2>0?Math.abs(v/t2-1):Infinity);
+    const ea=off(a,m.nVar,nVar2), eb=off(b,m.nFix,nFix2);
     const near=(v,t)=>Math.abs(v/t-1)<0.04;
     if(ea<0.025&&eb<0.025){k.ok=true;k.fb='두 값 모두 꺾이는 점에서 계산한 값과 맞아요.';log(`꺾이는 점 계산 완료 · HCl : ${sol.short} = ${fx(m.ratio,2)} : 1`);}
     else {
@@ -1070,7 +1076,7 @@ function renderAnalysis(){
       else if(near(bad,2)||near(bad,0.5)) hint='반응식의 계수를 미리 곱하지 않았는지 확인해 보세요. 여기서는 각 물질의 양만 구해요.';
       else if(d.manip==='solid'&&ea>=0.025) hint=`꺾이는 점의 x값(${fmtX(d,m.xb)} g)을 썼는지 확인해 보세요.`;
       else if(d.manip==='acid'&&ea>=0.025) hint=`꺾이는 점의 x값(${fmtX(d,m.xb)} mL)과 염산 농도를 함께 썼는지 확인해 보세요.`;
-      k.fb=`${which}이 그래프에서 구한 값과 달라요. ${hint}`;
+      k.fb=`${which}${which==='두 값 모두'?'':'이'} 그래프에서 구한 값과 달라요. ${hint}`;
     }
     renderAnalysis(); $('#chk')&&$('#chk').focus();
   };

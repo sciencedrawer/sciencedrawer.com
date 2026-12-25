@@ -190,6 +190,13 @@ td.mono{font-family:var(--f-mono)}
 pre.report{white-space:pre-wrap;font-family:var(--f-mono);font-size:12.5px;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:12px;margin:0;max-height:300px;overflow:auto}
 .curve svg{width:100%;height:auto;display:block}
 .fine{font-size:12px;color:var(--muted)}
+@media (max-width:640px){
+  h1,h2,h3{word-break:keep-all}
+  input[type=text],textarea,.memo-in textarea{font-size:16px}
+  .tablewrap table{min-width:0}
+  .tablewrap th,.tablewrap td{padding:7px 3px;word-break:keep-all}
+  .tablewrap input[type=text]{width:88px;padding:8px 6px}
+}
 @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
 </style>
 
@@ -252,7 +259,8 @@ const TOOLS=[
  {id:'tube',name:'시험관',spec:'18 mm · 10개'},
  {id:'filter',name:'거름종이',spec:'정성용 · 110 mm'},
  {id:'thermo',name:'온도계',spec:'−10 ~ 110 °C'},
- {id:'balance',name:'전자저울',spec:'0.01 g'}
+ {id:'balance',name:'전자저울',spec:'0.01 g'},
+ {id:'goggles',name:'보안경과 장갑',spec:'니트릴 장갑'}
 ];
 const REAGENTS=[
  {id:'naoh',name:'NaOH 표준 용액',spec:'0.05 · 0.1 · 0.2 · 0.5 M 준비됨'},
@@ -283,6 +291,7 @@ const ICONS={
  filter:`<circle cx="24" cy="24" r="18"/><path d="M24 6v36M6 24h36" opacity=".55"/>`,
  thermo:`<path class="red" d="M23 18h2v18h-2z"/><circle class="red" cx="24" cy="38" r="4.5"/><path d="M21 6a3 3 0 0 1 6 0v26a7 7 0 1 1-6 0z"/>`,
  balance:`<rect x="5" y="26" width="38" height="16" rx="2"/><path d="M10 21h28M14 21v5M34 21v5M30 34h8"/><rect class="f" x="10" y="31" width="15" height="6" rx="1"/>`,
+ goggles:`<path d="M6 20h36v8a6 6 0 0 1-6 6h-6l-3-4h-6l-3 4h-6a6 6 0 0 1-6-6z"/><path class="f" d="M9 23h12v6H9zM27 23h12v6H27z"/>`,
  naoh:bottle('NaOH'),hcl:bottle('HCl','#D2524A'),ethanol:bottle('EtOH'),
  vin:`<path class="f" d="M15 36h18v6H15z"/><path d="M21 2h6v5h-6zM21 7v6l-6 6v23a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V19l-6-6V7"/><rect class="lab" x="16" y="24" width="16" height="10"/><text x="24" y="31" class="lt" text-anchor="middle">식초</text>`,
  phph:dropper('#C81E7E'),mo:dropper('#E07B1F'),btb:dropper('#2E62C9'),
@@ -346,7 +355,7 @@ function where(){
 function log(text,kind='auto'){S.log.push({t:stamp(),text,kind,where:where()});}
 function usedIds(){
   const d=S.design; if(!d||S.step<1) return null;
-  const u=new Set(['burette','stand','naoh',d.sample,d.detect]);
+  const u=new Set(['burette','stand','goggles','naoh',d.sample,d.detect]);
   if(d.tool==='pipette'){u.add('pipette');u.add('filler');} else u.add('cylinder');
   u.add(P('flask')?'flask':'beaker');
   ['paper','funnel','wash'].forEach(x=>{if(P(x))u.add(x);});
@@ -409,6 +418,7 @@ function checkPrep(){
   else if(p('pipette')&&!p('filler')) notes.push('피펫을 안전하게 쓸 도구가 없어서, 이번 실험에서는 눈금 실린더로 시료를 옮기게 돼요.');
   if(!p('flask')&&!p('beaker')) blocks.push('중화 반응이 일어날 용기가 없어요.');
   if(!['phph','mo','btb','phm'].some(p)) blocks.push('중화점에 도달했다는 걸 무엇으로 알 수 있을까요?');
+  if(!p('goggles')) blocks.push('NaOH 용액이나 산이 튀면 눈과 피부를 다칠 수 있어요. 보안경과 장갑을 골라 주세요.');
   const d=DISTRACT.filter(p).length;
   if(d) notes.push(`고른 것 중 ${d}개는 이번 실험에서 쓰이지 않아요. 왜 골랐는지 노트에 적어 두면 좋은 기록이 돼요.`);
   if(!p('funnel')&&p('burette')) notes.push('뷰렛 입구는 좁아요. 용액을 채울 때 어떻게 할지 생각해 보세요.');
@@ -443,6 +453,7 @@ function renderPrep(){
 
 /* ---------- 2. 설계 ---------- */
 const P=id=>S.picked.has(id);
+const ves=()=>P('flask')?'플라스크':'비커';
 function sampleOpts(){return ['hcl','vin'].filter(P);}
 function detectOpts(){return ['phph','mo','btb','phm'].filter(P);}
 function volTool(){return (P('pipette')&&P('filler'))?'pipette':'cylinder';}
@@ -476,7 +487,7 @@ function renderDesign(){
         : `<div class="row"><input type="range" id="Va" min="5" max="50" step="1" value="${d.Va}" aria-label="시료 부피"><span class="rangeval" id="VaV">${d.Va} mL</span></div><p class="help">눈금 실린더로 옮겨요. 허용오차는 ±0.5 mL예요.</p>`}
     </div>
 
-    <div class="field"><h3>플라스크에 더할 증류수</h3>
+    <div class="field"><h3>${ves()}에 더할 증류수</h3>
       <div class="row"><input type="range" id="water" min="0" max="50" step="5" value="${d.water}" aria-label="증류수 부피"><span class="rangeval" id="waterV">${d.water} mL</span></div>
       <p class="help">증류수를 더하면 결과가 달라질까요?</p>
     </div>
@@ -567,9 +578,9 @@ function renderTitrate(){
   const meter=d.detect==='phm';
   const phase=r.phase;
   const statusText={
-    fill:'뷰렛이 비어 있어요. NaOH 표준 용액을 채우세요.',
-    readInit:'오른쪽 확대 눈금에서 메니스커스 아래쪽을 읽고 처음 눈금을 기록하세요.',
-    titrate:'콕을 열어 NaOH를 넣고, 중화점이라고 판단되면 멈추세요. 넣을 때마다 플라스크를 흔들어 주세요.',
+    fill:'뷰렛이 비어 있어요. NaOH 표준 용액을 채우세요. 보안경과 장갑을 끼고, 뷰렛 입구가 눈높이보다 낮게 오도록 내린 뒤 천천히 부어요. 눈이나 피부에 튀면 바로 흐르는 물로 씻고 선생님께 알려요. 눈에 들어가면 15분 넘게 씻고 병원에 가요.',
+    readInit:'뷰렛 옆 확대 눈금에서 메니스커스 아래쪽을 읽고 처음 눈금을 기록하세요.',
+    titrate:inVessel()>=250?fullNote().trim():'콕을 열어 NaOH를 넣고, 중화점이라고 판단되면 멈추세요. 넣을 때마다 '+ves()+'를 흔들어 주세요.'+fullNote(),
     readFinal:r.readKind==='refill'?'다시 채우기 전에 지금 눈금을 읽어 기록하세요.':'중화점이라고 판단했어요. 지금 눈금을 읽어 기록하세요.',
     done:`${tnum-1}번째 시행을 마쳤어요.`
   }[phase];
@@ -581,7 +592,7 @@ function renderTitrate(){
       <span class="fine">${esc(SAMPLE[d.sample].name)} ${d.tool==='pipette'?fx(d.Va):d.Va} mL · NaOH ${fx(d.Cb)} M · ${esc(IND[d.detect].name)}</span></div>
     <div class="bench">
       <div class="rig">
-        <svg id="rigsvg" viewBox="0 0 220 600" role="img" aria-label="뷰렛과 플라스크">${rigSVG()}</svg>
+        <svg id="rigsvg" viewBox="0 0 220 600" role="img" aria-label="뷰렛과 ${ves()}">${rigSVG()}</svg>
         <div class="zoom">
           <svg id="zoomsvg" viewBox="0 0 110 240" width="110" height="240" role="img" aria-label="뷰렛 눈금 확대">${zoomSVG()}</svg>
           <small>눈금 확대<br>단위 mL</small>
@@ -604,7 +615,7 @@ function renderTitrate(){
             <button class="btn" data-add="0.05">한 방울<small>약 0.05 mL</small></button>
           </div>
           <div class="row">
-            <button class="btn ghost" id="swirl">플라스크 흔들기</button>
+            <button class="btn ghost" id="swirl">${ves()} 흔들기</button>
             ${P('wash')?`<button class="btn ghost" id="rinse">벽면 헹구기</button>`:''}
           </div>
           <div class="row">
@@ -636,17 +647,17 @@ function bindTitrate(){
   const rd=$('#rd'); if(rd){rd.onkeydown=e=>{if(e.key==='Enter')recordReading();};}
   document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>addBase(Number(b.dataset.add)));
   on('swirl',()=>{swirl();});
-  on('rinse',()=>{c.water+=2;log('증류수로 플라스크 벽면을 헹굼');updateRig(false);$('.status').textContent='벽면에 묻은 용액을 증류수로 씻어 내렸어요. 계속 적정하세요.';renderNotebook();});
+  on('rinse',()=>{if(inVessel()>=250){$('.status').textContent=fullNote().trim();return;}c.water+=2;log(`증류수로 ${ves()} 벽면을 헹굼`);updateRig(false);$('.status').textContent='벽면에 묻은 용액을 증류수로 씻어 내렸어요.'+(fullNote()||' 계속 적정하세요.');renderNotebook();});
   on('endpoint',()=>{r.readKind='end';r.phase='readFinal';log(r.design.detect==='phm'?`중화점이라고 판단 · pH ${fx(curPH())}`:'색 변화를 보고 중화점이라고 판단');renderTitrate();});
   on('refill',()=>{r.readKind='refill';r.phase='readFinal';log('뷰렛이 모자라 다시 채우기로 함');renderTitrate();});
-  on('retry',function(){twoTap(this,'retry','이번 회차 처음부터 다시','한 번 더 누르면 이번 회차를 새 시료로 다시 시작해요',()=>{log('이번 회차를 버리고 새 시료로 다시 시작');newTrial();r.fillNote='플라스크를 비우고 새 시료를 옮겼어요. 뷰렛 눈금을 다시 읽으세요.';renderTitrate();});});
-  on('nexttrial',()=>{newTrial();r.fillNote='새 플라스크에 시료를 옮기고 지시약을 넣었어요.';renderTitrate();});
+  on('retry',function(){twoTap(this,'retry','이번 회차 처음부터 다시','한 번 더 누르면 이번 회차를 새 시료로 다시 시작해요',()=>{log('이번 회차를 버리고 새 시료로 다시 시작');newTrial();r.fillNote=ves()+'를 비우고 새 시료를 옮겼어요. 뷰렛 눈금을 다시 읽으세요.';renderTitrate();});});
+  on('nexttrial',()=>{newTrial();r.fillNote=`새 ${ves()}에 시료를 옮기고 ${r.design.detect==='phm'?'pH 미터 전극을 담갔어요':'지시약을 넣었어요'}.`;renderTitrate();});
   on('toAnalysis',()=>go(3));
   on('stopEarly',()=>go(3));
 }
 function recordReading(){
   const r=S.run,c=r.cur, el=$('#rd'), er=$('#rderr');
-  const v=parseFloat(String(el.value).replace(',','.'));
+  const v=parseFloat(String(el.value).replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.'));
   if(!isFinite(v)||v<0||v>50){er.hidden=false;er.textContent='0에서 50 사이의 숫자로 적어 주세요.';el.focus();return;}
   if(r.phase==='readInit'){
     c.pendingInit={typed:v,truth:r.burette.reading,addedAt:c.addedTrue};
@@ -662,8 +673,17 @@ function recordReading(){
   log(`${r.trials.length}회차 끝 · 나중 눈금 ${fx(v)} mL 기록`);
   r.phase='done'; renderTitrate();
 }
+// 250 mL 용기에 용액이 많이 찼을 때 알림
+const inVessel=()=>{const c=S.run.cur;return c.VaTrue+c.water+c.addedTrue;};
+function fullNote(){
+  const v=inVessel();
+  if(v>=250) return ` ${ves()}(250 mL)가 거의 가득 찼어요. 넘칠 수 있어서 더 넣지 않아요. 설계로 돌아가 NaOH 농도를 높이거나 시료 부피를 줄여 보세요.`;
+  if(v>=200) return ` ${ves()}(250 mL)에 용액이 200 mL 넘게 들어 있어요. 이대로 더 넣으면 넘칠 수 있으니 설계를 바꿔 보세요.`;
+  return '';
+}
 function addBase(nominal){
   const r=S.run,c=r.cur;
+  if(inVessel()>=250){$('.status').textContent=fullNote().trim();return;}
   const room=50-r.burette.reading;
   if(room<=0.001){$('.status').textContent='뷰렛이 비었어요. 눈금을 읽고 다시 채워야 해요.';return;}
   let v=nominal*(1+gauss()*(nominal>=1?0.12:nominal>=0.2?0.1:0.06));
@@ -674,6 +694,7 @@ function addBase(nominal){
   const d=r.design;
   const localPH=pHcalc(c.nA,d.Cb*(c.addedTrue+Math.min(1.2,v*6+0.4)),c.VaTrue+c.water+c.addedTrue,SAMPLE[d.sample].Ka);
   updateRig(true,localPH);
+  if(inVessel()>=200) $('.status').textContent=fullNote().trim();
   if(room-v<=0.001) $('.status').textContent='뷰렛이 비었어요. 눈금을 읽고 다시 채워야 해요.';
 }
 function swirl(){
@@ -786,7 +807,7 @@ function questions(r,st,conc){
   if(d.tool==='cylinder') q.push('눈금 실린더의 허용오차(±0.5 mL)는 시료 부피의 몇 %인가요? 부피 피펫을 썼다면 어떻게 달라졌을까요?');
   if(d.trials===1||t.length===1) q.push('한 번만 측정했어요. 이 값을 얼마나 믿을 수 있는지 어떻게 판단할 수 있을까요?');
   else if(st.rsd>1) q.push(`시행 간 상대표준편차가 ${fx(st.rsd,1)}%예요. 시행마다 달라진 것은 무엇이었는지 떠올려 보세요.`);
-  if(d.water>0) q.push(`증류수를 ${d.water} mL 더했어요. 플라스크 속 산의 몰수는 달라졌나요? 계산식에 증류수 부피가 들어가야 할까요?`);
+  if(d.water>0) q.push(`증류수를 ${d.water} mL 더했어요. ${ves()} 속 산의 몰수는 달라졌나요? 계산식에 증류수 부피가 들어가야 할까요?`);
   const re=t.reduce((s,x)=>s+x.readErr,0)/t.length;
   if(re>0.04) q.push('눈금 읽기에서 차이가 있었어요. 메니스커스의 어느 부분을, 어떤 눈높이에서 읽어야 할까요?');
   if(t.some(x=>x.pH>11)) q.push('어떤 시행에서는 중화점을 꽤 지나쳤어요. 중화점 근처에서 어떤 신호를 보고 속도를 줄일 수 있을까요?');
@@ -825,28 +846,40 @@ function renderAnalysis(){
   if(!t.length){app.innerHTML=`<section class="panel"><h2>아직 기록한 시행이 없어요</h2><div class="row"><button class="btn" id="b">적정으로 돌아가기</button></div></section>`;$('#b').onclick=()=>go(2);renderNotebook();return;}
   if(!r.calc) r.calc={vols:t.map(()=>''),formula:'',work:'',answer:'',pct:'',attempts:0,ok:false,feedback:'',hint:0,unlocked:false,volFb:''};
   const k=r.calc;
+  // 시행이 더해졌으면 앞 시행만으로 낸 답과 판정을 비운다
+  if(k.vols.length!==t.length){
+    const had=k.vols.length;k.vols=t.map((x,i)=>i<had?k.vols[i]:'');
+    k.volFb='';k.answer='';k.pct='';k.ok=false;k.unlocked=false;r.saved=false;
+    k.feedback='시행이 늘어서 측정값이 바뀌었어요. 소비 부피와 농도를 다시 계산해 보세요.';
+  }
   const Vs=t.map(x=>x.Vread), st=stats(Vs);
   const ref=d.Cb*st.m/d.Va; // value implied by the student's own data
+  const Vshown=t.map(x=>x.segments.reduce((s,g)=>s+(Number(fx(g.fin))-Number(fx(g.init))),0));  // 화면에 보이는 눈금으로 뺀 값
+  const refShown=d.Cb*stats(Vshown).m/d.Va;
   const truth=S.truth[d.sample];
-  const num=v=>parseFloat(String(v).replace(',','.').replace(/[^\d.eE-]/g,''));
+  const num=v=>parseFloat(String(v).replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.').replace(/[^\d.eE-]/g,''));
   const vaTxt=d.tool==='pipette'?fx(d.Va):String(d.Va);
 
+  const statHTML=()=>{
+    const ans=num(k.answer), relErr=(ans-truth)/truth*100, cs=stats(Vs.map(V=>d.Cb*V/d.Va));
+    return `
+        <div class="stat"><span class="k">내가 구한 농도</span><span class="v">${isFinite(ans)?fx(ans,4)+' M':'–'}</span></div>
+        <div class="stat"><span class="k">기준값</span><span class="v">${fx(truth,4)} M</span></div>
+        <div class="stat"><span class="k">상대 오차</span><span class="v" style="color:${Math.abs(relErr)<1.5?'var(--ok)':Math.abs(relErr)<5?'var(--warn)':'var(--accent)'}">${isFinite(relErr)?(relErr>=0?'+':'')+fx(relErr,1)+'%':'–'}</span></div>
+        <div class="stat"><span class="k">시행 간 상대표준편차</span><span class="v">${st.n>1?fx(cs.rsd,2)+'%':'1회 측정'}</span></div>
+      `;
+  };
   let resultBlock='';
   if(k.unlocked){
     const ans=num(k.answer), relErr=(ans-truth)/truth*100;
     const cs=stats(Vs.map(V=>d.Cb*V/d.Va));
     const qs=questions(r,st,cs);
-    if(!r.saved){S.history.push({label:`${SAMPLE[d.sample].name.split('(')[0]} ${vaTxt} mL · NaOH ${fx(d.Cb)} M · ${IND[d.detect].name} · ${t.length}회`,c:ans,rsd:cs.rsd,err:relErr});r.saved=true;}
+    if(!r.saved){if(!r.hist){r.hist={};S.history.push(r.hist);}Object.assign(r.hist,{label:`${SAMPLE[d.sample].name.split('(')[0]} ${vaTxt} mL · NaOH ${fx(d.Cb)} M · ${IND[d.detect].name} · ${t.length}회`,c:ans,rsd:cs.rsd,err:relErr});r.saved=true;}
     const meterCurves=d.detect==='phm'?t.map((x,i)=>`<div class="curve"><span class="fine">${i+1}회 시행 pH 곡선</span>${curveSVG(x.curve)}</div>`).join(''):'';
     resultBlock=`
     <section class="panel">
       <div><span class="eyebrow">③ 기준값과 비교</span><h3>내가 구한 값은 얼마나 정확할까?</h3></div>
-      <div class="stats">
-        <div class="stat"><span class="k">내가 구한 농도</span><span class="v">${isFinite(ans)?fx(ans,4)+' M':'–'}</span></div>
-        <div class="stat"><span class="k">기준값</span><span class="v">${fx(truth,4)} M</span></div>
-        <div class="stat"><span class="k">상대 오차</span><span class="v" style="color:${Math.abs(relErr)<1.5?'var(--ok)':Math.abs(relErr)<5?'var(--warn)':'var(--accent)'}">${isFinite(relErr)?(relErr>=0?'+':'')+fx(relErr,1)+'%':'–'}</span></div>
-        <div class="stat"><span class="k">시행 간 상대표준편차</span><span class="v">${st.n>1?fx(cs.rsd,2)+'%':'1회 측정'}</span></div>
-      </div>
+      <div class="stats" id="ansStats">${statHTML()}</div>
       <p class="fine">기준값은 같은 시료를 정밀 장비로 분석했다고 가정한 값이에요. 상대 오차는 (내 값 − 기준값) ÷ 기준값 × 100 이에요.</p>
       ${meterCurves}
     </section>
@@ -872,11 +905,12 @@ function renderAnalysis(){
       <h3>이제 키트로 직접 실험해 보세요</h3>
       <ol class="qs">
         <li>여기서 정한 설계(시료 부피, NaOH 농도, 확인 방법, 반복 횟수)를 그대로 키트 실험에 적용해 보세요.</li>
+        <li>보안경과 장갑을 끼고 해요. 뷰렛을 채울 때는 입구가 눈높이보다 낮게 오도록 내려요. 용액이 튀면 바로 흐르는 물로 씻어요. 눈에 들어가면 15분 넘게 씻고 병원에 가요.</li>
         <li>실제 실험에서는 콕 조작, 색 변화 판단, 눈금 읽기가 화면보다 훨씬 어려워요. 연습 결과와 실제 결과가 얼마나 다른지 비교해 보세요.</li>
         <li>두 결과의 차이를 설명하는 것이 탐구 보고서의 핵심이 됩니다. 위 기록을 복사해 두고 실제 데이터 옆에 나란히 적어 보세요.</li>
       </ol>
     </section>`;
-    r._qs=qs; r._cs=cs; r._relErr=relErr;
+    r._qs=qs;
   }
 
   app.innerHTML=`
@@ -920,25 +954,31 @@ function renderAnalysis(){
       <button class="btn ghost" id="hint" ${k.hint>=HINTS.length?'disabled':''}>막혔어요 · 힌트 ${k.hint}/${HINTS.length}</button>
     </div>
     ${k.hint?`<ul class="notes">${HINTS.slice(0,k.hint).map(h=>`<li class="note">${esc(h)}</li>`).join('')}</ul>`:''}
-    ${k.feedback?`<ul class="notes"><li class="${k.ok?'':'block'}">${esc(k.feedback)}</li></ul>`:''}
+    ${k.feedback?`<ul class="notes" id="ansFb"><li class="${k.ok?'':'block'}">${esc(k.feedback)}</li></ul>`:''}
     ${!k.unlocked&&k.attempts>=3?`<div class="row"><button class="btn ghost" id="unlock">계산은 나중에 다시 해 보고, 기준값과 비교하기</button></div>`:''}
   </section>
   ${resultBlock}`;
 
   const save=()=>{k.formula=$('#formula').value;k.work=$('#work').value;k.answer=$('#answer').value;const pc=$('#pct');if(pc)k.pct=pc.value;app.querySelectorAll('.vol').forEach(el=>k.vols[+el.dataset.i]=el.value);const cc=$('#concl');if(cc)k.concl=cc.value;};
-  app.querySelectorAll('textarea,input').forEach(el=>el.addEventListener('input',()=>{save();if(k.unlocked)fillReport();}));
+  app.querySelectorAll('textarea,input').forEach(el=>el.addEventListener('input',()=>{
+    save();
+    // 답을 고치면 앞서 받은 '맞아요'는 지운다
+    if(el.classList.contains('vol')&&k.volFb.startsWith('모든')){k.volFb='';$('#volFb').textContent='';}
+    if((el.id==='answer'||el.id==='pct')&&k.ok){k.ok=false;k.feedback='';const b=$('#ansFb');if(b)b.remove();}
+    if(k.unlocked){if(el.id==='answer')$('#ansStats').innerHTML=statHTML();fillReport();}
+  }));
   $('#chkVol').onclick=()=>{
     save(); const bad=[];
-    t.forEach((x,i)=>{const v=num(k.vols[i]); if(!(Math.abs(v-x.Vread)<0.006)) bad.push(i+1);});
+    t.forEach((x,i)=>{const v=num(k.vols[i]); if(!(Math.abs(v-x.Vread)<0.006||Math.abs(v-Vshown[i])<0.006)) bad.push(i+1);});
     k.volFb=bad.length?`${bad.join(', ')}회 값을 다시 확인해 보세요. 나중 눈금에서 처음 눈금을 빼면 돼요.`:'모든 시행의 소비 부피가 맞아요.';
     renderAnalysis(); $('#chkVol').focus();
   };
   $('#hint').onclick=()=>{save();k.hint=Math.min(HINTS.length,k.hint+1);log(`계산 힌트 ${k.hint}단계를 봄`);renderAnalysis();};
   $('#chkAns').onclick=()=>{
     save(); const a=num(k.answer);
-    if(!isFinite(a)||a<=0){k.feedback='구한 농도를 숫자로 적어 주세요.';renderAnalysis();return;}
-    k.attempts++;
-    const rel=Math.abs(a/ref-1);
+    if(!isFinite(a)||a<=0){k.ok=false;k.feedback='구한 농도를 숫자로 적어 주세요.';renderAnalysis();return;}
+    k.attempts++;r.saved=false;  // 설계별 비교의 이번 줄을 새 값으로 고쳐 쓴다
+    const rel=Math.min(Math.abs(a/ref-1),Math.abs(a/refShown-1));
     if(rel<0.012){
       k.ok=true;k.unlocked=true;
       let msg='내 측정값으로 계산한 결과와 맞아요. 이제 기준값과 비교해 보세요.';
@@ -961,7 +1001,7 @@ function renderAnalysis(){
     $('#restart').onclick=function(){twoTap(this,'restart2','처음부터','한 번 더 누르면 모든 기록이 지워져요',()=>{newSession();$('#memo').value='';go(0);});};
   }
   function fillReport(){
-    const ans=num(k.answer);
+    const ans=num(k.answer), relErr=(ans-truth)/truth*100;
     const lines=[
       '[중화 적정 탐구 기록 · 과학자의 서랍 온라인 실험실]',
       `시료: ${SAMPLE[d.sample].name}`,
@@ -972,7 +1012,7 @@ function renderAnalysis(){
       `세운 식: ${k.formula||'(기록 없음)'}`,
       `계산 과정: ${k.work||'(기록 없음)'}`,
       `내가 구한 농도: ${isFinite(ans)?ans+' M':'(기록 없음)'}${d.sample==='vin'&&k.pct?` · 산도 ${k.pct} %`:''}`,
-      `기준값: ${fx(truth,4)} M · 상대 오차 ${isFinite(r._relErr)?(r._relErr>=0?'+':'')+fx(r._relErr,1)+'%':'–'}`,
+      `기준값: ${fx(truth,4)} M · 상대 오차 ${isFinite(relErr)?(relErr>=0?'+':'')+fx(relErr,1)+'%':'–'}`,
       '생각해 볼 점:',...(r._qs||[]).map((x,i)=>`  ${i+1}. ${x}`),
       '실험 메모:',...S.log.filter(e=>e.kind==='memo').map(e=>`  [${e.t} ${e.where}] ${e.text}`),
       `나의 결론: ${k.concl||''}`

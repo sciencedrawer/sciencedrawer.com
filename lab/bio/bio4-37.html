@@ -1,4 +1,4 @@
-<meta charset="utf-8">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="sdlab-version" content="2026-12-17">
 <title>BIO4-37 새싹 뿌리를 멈춘 건 황일까, 산일까</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -265,7 +265,7 @@ const app=$('#app');
 const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fx=(n,d=1)=>Number(n).toFixed(d);
-const num=v=>parseFloat(String(v).replace(',','.').replace(/[^\d.eE+-]/g,''));
+const num=v=>parseFloat(String(v).replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.').replace(/[^\d.eE+-]/g,''));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const sum=a=>a.reduce((x,y)=>x+y,0);
 const mean=a=>a.length?sum(a)/a.length:NaN;
@@ -324,6 +324,8 @@ const ITEMS={
   tweez:{name:'핀셋',spec:'새싹 떼어 내기'},
   towel:{name:'종이타월',spec:'물기 닦기'},
   grid:{name:'모눈종이 + 스마트폰',spec:'5 mm 모눈, 사진 분석 앱'},
+  gear:{name:'장갑·보안경',spec:'시약에서 손과 눈 보호'},
+  hood:{name:'흄 후드',spec:'해로운 기체를 밖으로 뽑아냄'},
   cork:{name:'코르크 보러',spec:'지름 1 cm'},
   vac:{name:'감압 장치',spec:'진공 펌프·데시케이터'},
   micro:{name:'광학 현미경',spec:'×40~×400'},
@@ -346,13 +348,13 @@ const ITEMS={
   vinegar:{name:'식초',spec:'아세트산 약 6 %'},
   cuso4:{name:'황산 구리(Ⅱ)',spec:'CuSO₄ 가루'}
 };
-const TOOL=['dish','filter','pipet','flask','beaker','ruler','thread','tweez','towel','grid','cork','vac','micro','lamp'];
+const TOOL=['dish','filter','pipet','flask','beaker','ruler','thread','tweez','towel','grid','gear','hood','cork','vac','micro','lamp'];
 const DEV=['bal2','bal3','phpaper','phmeter','incub','led','foil'];
 const REAG=['lettuce','bean','sulfite','hcl','naoh','bleach','water','nacl','vinegar','cuso4'];
 const DISTRACT=['cork','vac','micro','lamp','bean','vinegar','cuso4'];
 
 let S,R=null;
-function newSession(){S={step:0,picked:new Set(),checked:null,design:null,log:[],ans:{},calc:null,calcMsg:null,reveal:false,armedBack:false};R=null;}
+function newSession(){S={step:0,picked:new Set(),checked:null,design:null,log:[],ans:{},old:{},calc:null,calcMsg:null,reveal:false,armedBack:false};R=null;}
 const P=id=>S.picked.has(id);
 
 function setSteps(){
@@ -369,8 +371,8 @@ function twoTap(btn,key,label,armedLabel,fn){
 }
 $('#navBack').onclick=function(){
   if(S.step===0)return;
-  if(S.step===2&&R&&R.day>0){twoTap(this,'back','← 설계로','한 번 더 누르면 기른 새싹이 지워져요',()=>{R=null;go(1);});return;}
-  if(S.step===2)R=null;
+  if(S.step===2&&R&&R.day>0){twoTap(this,'back','← 설계로','한 번 더 누르면 기른 새싹이 지워져요',()=>{if(!R.measured)S.design.old=S.oldD;R=null;go(1);});return;}
+  if(S.step===2){if(R)S.design.old=S.oldD;R=null;}
   go(S.step-1);
 };
 $('#navReset').onclick=function(){twoTap(this,'reset','처음부터 다시','한 번 더 누르면 모두 지워져요',()=>{newSession();go(0);});};
@@ -394,6 +396,8 @@ function ico(id){
     case 'tweez':return w('<path d="M10 8l12 32M38 8L26 40"/><path d="M22 40h4"/><path d="M14 18l20 0" stroke-width="1" opacity=".5"/>');
     case 'towel':return w('<rect x="8" y="12" width="22" height="26" rx="3" class="pp"/><rect x="8" y="12" width="22" height="26" rx="3"/><ellipse cx="30" cy="25" rx="5" ry="13" class="pp"/><ellipse cx="30" cy="25" rx="5" ry="13"/><circle cx="30" cy="25" r="2"/>');
     case 'grid':return w('<rect x="5" y="10" width="26" height="30" class="pp"/><path d="M5 16h26M5 22h26M5 28h26M5 34h26M11 10v30M17 10v30M23 10v30" stroke-width=".8" opacity=".55"/><rect x="5" y="10" width="26" height="30"/><rect x="27" y="16" width="16" height="26" rx="3" class="lab"/><circle cx="35" cy="22" r="2.5"/>');
+    case 'gear':return w('<path d="M7 19h34v10a5 5 0 0 1-5 5h-6l-3-5h-6l-3 5h-6a5 5 0 0 1-5-5z" class="f"/><path d="M7 19h34v10a5 5 0 0 1-5 5h-6l-3-5h-6l-3 5h-6a5 5 0 0 1-5-5zM7 22l-3-5M41 22l3-5"/>');
+    case 'hood':return w('<rect x="7" y="14" width="34" height="27" rx="2" class="pp"/><rect x="7" y="14" width="34" height="27" rx="2"/><rect x="12" y="19" width="24" height="12" class="f"/><path d="M12 31h24M20 14V6h8v8M24 27v-6M21 23l3-3 3 3"/>');
     case 'cork':return w('<path d="M16 8h16v6H16z" class="lf2"/><path d="M16 8h16v6H16z"/><path d="M21 14v24h6V14"/><ellipse cx="24" cy="38" rx="3" ry="1.5"/>');
     case 'vac':return w('<path d="M10 36V20a8 8 0 0 1 8-8h12a8 8 0 0 1 8 8v16z" class="f"/><path d="M10 36V20a8 8 0 0 1 8-8h12a8 8 0 0 1 8 8v16zM6 36h36"/><path d="M24 12V6h10"/>');
     case 'micro':return w('<path d="M18 8l8 16"/><rect x="15" y="5" width="7" height="6" rx="1" transform="rotate(-26 18 8)"/><path d="M26 24l-2 4h-8M30 14c6 4 7 12 2 18M14 38h22M28 32v6M18 30h14"/>');
@@ -430,6 +434,7 @@ function checkPrep(){
   if(!P('sulfite'))b.push('이산화 황이 물에 녹았을 때 생기는 이온을 만들어 줄 물질이 없어요. 이산화 황 기체는 독성이 있어 직접 쓰지 않아요.');
   if(!P('water'))b.push('원액을 묽히고 대조 접시에 넣을 증류수가 없어요.');
   if(!P('ruler')&&!P('grid')&&!P('bal2')&&!P('bal3'))b.push('새싹이 얼마나 자랐는지 숫자로 나타낼 도구가 없어요.');
+  if((P('hcl')||P('naoh')||P('bleach'))&&!P('gear'))b.push('염산 · 수산화 나트륨 · 차아염소산 나트륨 용액은 묽어도 눈에 튀면 위험해요. 장갑·보안경을 고르거나, 이 시약들을 빼세요.');
   if(!P('pipet'))n.push('접시마다 용액을 5 mL씩 넣어야 해요. 눈대중으로 부으면 접시마다 양이 달라져요.');
   if(!P('flask'))n.push('원액을 묽힐 때 부피를 정확히 맞출 기구가 없어요. 비커 눈금은 5 % 안팎으로 어긋나요.');
   if(!P('hcl')&&!P('naoh'))n.push('pH를 바꿀 시약이 없어요. 아황산 나트륨을 물에 녹이기만 하면 그 용액의 pH는 얼마쯤일까요?');
@@ -449,9 +454,9 @@ function checkPrep(){
   if(P('cuso4'))n.push('구리 이온은 또 다른 오염 물질이에요. 한 번에 한 가지 원인만 바꿔야 결과를 해석할 수 있어요.');
   if(P('cork')||P('vac'))n.push('코르크 보러와 감압 장치는 잎을 동그랗게 뚫어 용액에 띄우는 실험에 쓰는 도구예요. 이번에는 새싹 전체를 길러요.');
   if(P('lamp'))n.push('가열할 일이 없어요. 아황산 용액을 데우면 이산화 황 기체가 더 많이 나와요. 알코올램프는 내려놓으세요.');
-  if(P('sulfite')&&P('hcl'))n.push('안전: 아황산 나트륨 용액에 염산을 넣어 산성으로 만들면 자극성 기체 이산화 황(SO₂)이 나와요. 환기가 잘 되는 곳(가능하면 흄 후드)에서 만들고, 접시는 뚜껑을 덮어 두었다가 얼굴에서 멀리 떼어 열어요. 천식이 있는 사람은 이 용액을 다루지 않아요.');
+  if(P('sulfite')&&P('hcl'))n.push('안전: 아황산 나트륨 용액에 염산을 넣어 산성으로 만들면 자극성 기체 이산화 황(SO₂)이 나와요. pH 4·5로 맞추려면 흄 후드가 있어야 해요. 흄 후드 안에서 만들고, 접시는 뚜껑을 덮어 두었다가 얼굴에서 멀리 떼어 열어요. 천식이 있는 사람은 이 용액을 다루지 않아요.');
   if(P('bleach'))n.push('안전: 차아염소산 나트륨 용액은 염산 같은 산과 섞이면 염소 기체가 나와요. 다른 시약과 섞지 말고, 씨앗을 소독한 뒤에는 증류수로 여러 번 헹궈요.');
-  if(P('hcl')||P('naoh'))n.push('안전: 묽은 염산과 수산화 나트륨을 다룰 때는 보안경과 장갑을 쓰고, 피부에 닿으면 바로 물로 씻어요.');
+  if(P('hcl')||P('naoh'))n.push('안전: 묽은 염산과 수산화 나트륨을 다룰 때는 장갑·보안경을 쓰고, 피부에 묻으면 바로 흐르는 물로 씻어요. 눈에 들어가면 흐르는 물로 15분 이상 씻고 바로 병원에 가요.');
   return {blocks:b,notes:n};
 }
 function renderPrep(){
@@ -548,7 +553,8 @@ function renderDesign(){
     `<div class="subgrid">${sub('조건마다 접시 수',chipRow('reps',[opt(1,'1개'),opt(2,'2개'),opt(3,'3개')],d.reps))}
      ${sub('Na⁺ 대조',chipRow('naCtl',[opt(true,'넣기',!P('nacl')),opt(false,'안 넣기')],d.naCtl),P('nacl')?'가장 진한 아황산 용액과 Na⁺ 농도가 같은 염화 나트륨 용액이에요.':'염화 나트륨이 있어야 해요.')}</div>
      <div class="countbar"><span>조건 <b>${nc}</b>가지 × <b>${d.reps}</b> = 접시 <b>${n}</b>개</span><span class="${n>CAP?'tag bad':'tag'}">준비한 접시 ${CAP}개</span></div>
-     ${acidS?`<p class="safety">안전: pH 4·5로 맞춘 아황산 용액에서는 이산화 황 기체가 나와요. 환기되는 곳에서 만들고, 뚜껑을 연 채 얼굴을 가까이 대지 않아요.</p>`:''}`);
+     ${acidS?`<p class="safety">안전: pH 4·5로 맞춘 아황산 용액에서는 독성 기체 이산화 황이 나와요. 흄 후드 안에서 만들고, 뚜껑을 연 채 얼굴을 가까이 대지 않아요. 천식이 있는 사람은 다루지 않아요. 기침이 나거나 숨쉬기 불편하면 바로 맑은 공기가 있는 곳으로 나가 선생님께 알리고 병원에 가요.</p>`:''}
+     ${[...d.cells].some(k=>!k.startsWith('nat|'))||d.steril?`<p class="safety">안전: ${d.steril?'씨앗을 소독하거나 pH를 맞출 때':'pH를 맞출 때'} 장갑·보안경을 써요. 염산 · 수산화 나트륨${d.steril?' · 차아염소산 나트륨':''} 용액이 피부에 묻으면 바로 흐르는 물로 씻고 선생님께 알려요. 눈에 들어가면 흐르는 물로 15분 이상 씻고 바로 병원에 가요.${d.steril?' 차아염소산 나트륨은 염산과 섞지 않아요. 독성 기체인 염소가 나와요.':''}</p>`:''}`);
   h+=field('통제 변인 · 같게 둘 조건',`접시마다 상추씨 ${SEEDS}개, 용액 ${VOL} mL, 뚜껑을 덮어요. ${P('incub')?'씨는 25 ℃ 항온기에서 발아시켜요.':'항온기가 없어 실온에서 발아시켜요.'}`,
     `<div class="subgrid">
      ${sub('용액을 넣는 때',chipRow('timing',[opt('post','싹이 튼 다음 날'),opt('seed','씨를 뿌릴 때부터')],d.timing))}
@@ -569,9 +575,11 @@ function renderDesign(){
      ${sub('접시마다 잴 새싹 수',chipRow('nMeas',[opt(5,'5개'),opt(10,'10개'),opt(0,'싹튼 것 모두')],d.nMeas))}
      ${sub('처리하는 날 뿌리 길이',chipRow('l0',[opt(true,'5개 재 두기',d.timing!=='post'||d.rootM==='none'),opt(false,'안 재기')],d.l0),'따로 기른 새싹 5개를 용액을 넣는 날 재 둬요.')}
     </div>`);
-  h+=field('가설과 설계 이유','',`<div class="sub"><label class="fine" for="hypo">가설 · 무엇이 새싹 뿌리를 멈추게 할 것이라고 예상하나요?</label><textarea id="hypo" placeholder="예: 같은 농도라도 pH가 낮을수록 뿌리가 덜 자랄 것이다. 산성 자체보다 황이 더 큰 원인일 것이다.">${esc(d.hypo)}</textarea></div>
+  h+=field('가설과 설계 이유','',`${d.old&&(d.old.hypo||d.old.why)?'<p class="fine" id="oldNote">앞 실험에서 쓴 글이에요. 이번 실험에 맞게 고쳐요.</p>':''}<div class="sub"><label class="fine" for="hypo">가설 · 무엇이 새싹 뿌리를 멈추게 할 것이라고 예상하나요?</label><textarea id="hypo" placeholder="예: 같은 농도라도 pH가 낮을수록 뿌리가 덜 자랄 것이다. 산성 자체보다 황이 더 큰 원인일 것이다.">${esc(d.hypo)}</textarea></div>
     <div class="sub"><label class="fine" for="why">설계 이유 · 왜 이 접시들을 골랐나요? 무엇과 무엇을 견줄 건가요?</label><textarea id="why" placeholder="예: pH만 맞춘 물과 같은 pH의 아황산 용액을 나란히 두면 pH의 효과를 뺄 수 있다.">${esc(d.why)}</textarea></div>`);
   const errs=[];
+  if(acidS&&!P('hood'))errs.push('pH 4·5로 맞춘 아황산 용액에서는 독성 기체 이산화 황이 나와요. 준비물에서 흄 후드를 고르거나, pH 4·5의 아황산 접시를 빼세요.');
+  if(([...d.cells].some(k=>!k.startsWith('nat|'))||d.steril)&&!P('gear'))errs.push('pH를 맞추거나 씨앗을 소독하려면 준비물에서 장갑·보안경을 골라야 해요.');
   if(!nc)errs.push('기를 접시 조건을 하나 이상 고르세요.');
   if(n>CAP)errs.push(`접시가 ${n}개 필요해요. 준비한 페트리 접시는 ${CAP}개예요. 조건이나 접시 수를 줄이세요.`);
   if(d.rootM==='none'&&!d.hypM&&d.wM==='none')errs.push('생장을 잴 방법을 하나 이상 고르세요.');
@@ -582,9 +590,11 @@ function renderDesign(){
   app.querySelectorAll('.chips[data-k]').forEach(row=>row.querySelectorAll('.chip').forEach(ch=>ch.onclick=()=>{
     const k=row.dataset.k;let v=ch.dataset.v;if(NUMK.has(k))v=+v;else if(BOOLK.has(k))v=v==='true';
     d[k]=v;fixDesign(d);renderDesign();renderNotebook();}));
-  $('#hypo').oninput=e=>{d.hypo=e.target.value;};
-  $('#why').oninput=e=>{d.why=e.target.value;};
+  const oldGone=k=>{if(d.old){d.old[k]=false;if(!d.old.hypo&&!d.old.why)$('#oldNote')?.remove();}renderNotebook();};
+  $('#hypo').oninput=e=>{d.hypo=e.target.value;oldGone('hypo');};
+  $('#why').oninput=e=>{d.why=e.target.value;oldGone('why');};
   $('#start').onclick=()=>{S.design=fixDesign(d);R=startRun();S.calc=null;S.calcMsg=null;S.reveal=false;
+    const qa={};S.old={};QS.forEach((q,i)=>{const a=S.ans['q'+i]||'';if(a.trim()){qa['q'+i]=a;S.old[i]=true;}});S.ans=qa;S.oldD=d.old;d.old={hypo:!!d.hypo.trim(),why:!!d.why.trim()};
     log(`설계 확정: 조건 ${condList(d).length}가지 × 접시 ${d.reps}개, ${REFILL[d.refill].name}, ${LIGHT[d.light].name}`);go(2);};
 }
 
@@ -755,6 +765,7 @@ function rulerSVG(M){
   if(thr)g+=`<path d="M${x0} ${ry}L${fx(x0+M.exact*s)} ${ry}" stroke="var(--s2)" stroke-width="2" stroke-linecap="round"/><text x="${fx(Math.min(520,x0+M.exact*s+6))}" y="${ry+4}" class="sv mu" style="font-size:11px">실</text>`;
   return g+'</svg>';
 }
+const acidDish=()=>R.dishes.some(x=>x.cd.c>0&&(x.cd.r===4||x.cd.r===5));
 function renderRun(){
   const d=S.design;
   const atEnd=R.day>=R.T;
@@ -764,7 +775,7 @@ function renderRun(){
   <div class="side"><div class="sidecol"><div class="daybar"><span class="fine">용액을 넣은 뒤</span><span class="lcd">${R.day} / ${R.T}일</span>${atEnd?'':`<button class="btn" id="d1">하루 지나기</button><button class="btn ghost" id="dAll">${R.T}일째까지</button>`}</div>
    ${R.dishes[R.sel]?dishCard(R.dishes[R.sel]):''}</div>
    <div class="sidecol">${(()=>{const ev=R.events.filter(e=>e.ev.length);return ev.length?`<ul class="notes">${ev.slice(-4).reverse().map(e=>`<li>${e.day}일째: ${e.ev.map(esc).join(' ')}</li>`).join('')}</ul>`:`<p class="fine">${R.day?'아직 눈에 띄는 변화가 없어요.':'하루씩 지나며 접시마다 달라지는 점이 여기에 쌓여요.'}</p>`;})()}</div>
-  </div></div></section>`;
+  </div></div>${acidDish()?'<p class="safety">pH 4·5 아황산 접시는 흄 후드 안에서 뚜껑을 열어요. 얼굴을 가까이 대거나 냄새를 맡지 않아요. 기침이 나거나 숨쉬기 불편하면 바로 맑은 공기가 있는 곳으로 나가 선생님께 알리고 병원에 가요.</p>':''}</section>`;
   if(atEnd)h+=measurePanel();
   app.innerHTML=h;
   app.querySelectorAll('.dish').forEach(gn=>{const f=()=>{R.sel=+gn.dataset.i;renderRun();};gn.onclick=f;gn.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f();}};});
@@ -778,13 +789,14 @@ function measurePanel(){
   if(manualOK&&!R.manual)R.manual=manualPick();
   let h=`<section class="panel"><div><span class="eyebrow">${R.T}일째</span><h3>새싹 꺼내 재기</h3></div>`;
   const order=d.wM!=='none'&&(d.rootM!=='none'||d.hypM)?(d.order==='wfirst'?'무게를 먼저 달고 길이를 재요.':'길이를 먼저 재고 무게를 달아요.'):'';
-  h+=`<p class="fine">${P('tweez')?'핀셋으로':'손으로'} 새싹을 거름종이에서 떼어 ${d.nMeas?'접시마다 '+d.nMeas+'개씩':'싹튼 것을 모두'} 재요. ${order}</p>`;
+  h+=`<p class="fine">${P('tweez')?'핀셋으로':'손으로'} 새싹을 거름종이에서 떼어 ${d.nMeas?'접시마다 '+d.nMeas+'개씩':'싹튼 것을 모두'} 재요. ${order}</p>
+  <p class="safety">기른 새싹은 먹지 않아요. 곰팡이가 핀 접시에 입김을 불거나 냄새를 맡지 않고, 다 재면 손을 씻어요. 남은 용액은 서로 섞지 말고 선생님 안내에 따라 버려요.</p>`;
   if(manualOK&&!R.measured){
     const M=R.manual;
     h+=`<div class="fitbox"><b style="font-size:14px">직접 읽어 보기</b><p class="fine">${d.rootM==='straight'?'뿌리가 시작되는 곳을 0에 맞추고 자를 곧게 댔어요. 뿌리 끝은 몇 cm일까요?':'휜 뿌리를 따라 실을 대고, 그 실을 자 위에 곧게 폈어요. 실 끝은 몇 cm일까요?'} 0.1 cm까지 읽으세요.</p>
     <div class="ruler">${rulerSVG(M)}</div>
     <div class="row"><input type="text" id="mread" inputmode="decimal" value="${esc(M.input)}" style="max-width:96px;text-align:right;font-family:var(--f-mono)" class="${M.ok==null?'':M.ok?'good':'bad'}"><span class="fine">cm</span><button class="btn sm" id="mchk">확인</button>${M.done?'':'<button class="btn ghost sm" id="mskip">건너뛰기</button>'}</div>
-    ${M.done?`<p class="msg ${M.ok?'good':'bad'}">${M.ok?'맞아요.':'다시 보면'} 이 방법으로 읽은 값은 ${fx(M.read,1)} cm, 휜 뿌리를 따라 잰 실제 길이는 ${fx(M.t,2)} cm예요.${d.rootM==='straight'?` 곧게 댄 자는 실제보다 ${fx((1-M.exact/M.t)*100,0)} % 짧게 읽혀요.`:' 실을 쓰면 휜 만큼을 거의 다 셀 수 있어요.'}</p>`:''}</div>`;
+    ${!M.done?'<p class="msg" id="mmsg"></p>':`<p class="msg ${M.ok==null?'':M.ok?'good':'bad'}" id="mmsg">${M.ok==null?'':M.ok?'맞아요. ':'다시 보면 '}이 방법으로 읽은 값은 ${fx(M.read,1)} cm, 휜 뿌리를 따라 잰 실제 길이는 ${fx(M.t,2)} cm예요.${d.rootM==='straight'?` 곧게 댄 자는 실제보다 ${fx((1-M.exact/M.t)*100,0)} % 짧게 읽혀요.`:' 실을 쓰면 휜 만큼을 거의 다 셀 수 있어요.'}</p>`}</div>`;
   }
   if(!R.measured){
     const ready=!manualOK||R.manual.done;
@@ -828,7 +840,8 @@ function measureAll(){
 }
 function bindMeasure(){
   const d=S.design;
-  if($('#mchk'))$('#mchk').onclick=()=>{const M=R.manual;M.input=$('#mread').value;const v=num(M.input);M.ok=isFinite(v)&&Math.abs(v-M.read)<=0.1+1e-9;M.done=true;log(`직접 읽기: ${isFinite(v)?fx(v,1)+' cm':'값 없음'} (${M.ok?'맞음':'다시 볼 것'}, 실제 ${fx(M.t,2)} cm)`);renderRun();renderNotebook();};
+  if($('#mchk'))$('#mchk').onclick=()=>{const M=R.manual;M.input=$('#mread').value;const v=num(M.input);if(!isFinite(v)){const m=$('#mmsg');m.className='msg bad';m.textContent='눈금을 읽어 숫자로 적어 주세요.';return;}M.ok=isFinite(v)&&Math.abs(v-M.read)<=0.1+1e-9;M.done=true;log(`직접 읽기: ${isFinite(v)?fx(v,1)+' cm':'값 없음'} (${M.ok?'맞음':'다시 볼 것'}, 실제 ${fx(M.t,2)} cm)`);renderRun();renderNotebook();};
+  if($('#mread'))$('#mread').oninput=e=>{const M=R.manual;M.input=e.target.value;M.ok=null;e.target.className='';const m=$('#mmsg');m.className='msg';m.textContent='';};
   if($('#mskip'))$('#mskip').onclick=()=>{R.manual.done=true;R.manual.ok=null;renderRun();};
   if($('#mread'))$('#mread').onkeydown=e=>{if(e.key==='Enter')$('#mchk').click();};
   if($('#mall'))$('#mall').onclick=()=>{measureAll();renderRun();renderNotebook();};
@@ -887,8 +900,18 @@ function hillFit(pts){
   const a=sum(use.map(p=>(p.x-mx)*(p.y-my)))/sxx,b=my-a*mx;
   const ssr=sum(use.map(p=>Math.pow(p.y-(a*p.x+b),2))),sst=sum(use.map(p=>Math.pow(p.y-my,2)));
   const ar=+a.toFixed(3),br=+b.toFixed(3);
-  return {all,ok:a>0,a,b,ar,br,ec50:Math.pow(10,-br/ar),r2:sst>0?1-ssr/sst:NaN,n:use.length};
+  const ec50=Math.pow(10,-br/ar),cs=pts.map(p=>p.c),cmax=Math.max(...cs),cmin=Math.min(...cs);
+  /* 잰 농도에서 멀리 벗어난 EC50(가장 진한 농도의 2배 위, 가장 묽은 농도의 반 아래)은 값으로 내지 않음 */
+  const inR=a>0&&ar>0&&ec50<=2*cmax&&ec50>=cmin/2;
+  return {all,ok:a>0,inR,cmax,cmin,a,b,ar,br,ec50,over:pts.every(p=>p.v>0.5),under:pts.every(p=>p.v<0.5),r2:use.length>=3&&sst>0?1-ssr/sst:NaN,n:use.length};
 }
+function ecNote(fit){
+  if(fit.inR)return fit.ec50>fit.cmax?`가장 진한 ${fit.cmax} μg SO₂/mL보다 진한 곳이라 어림값이에요.`:fit.ec50<fit.cmin?`가장 묽은 ${fit.cmin} μg SO₂/mL보다 묽은 곳이라 어림값이에요.`:'';
+  if(fit.over)return `이 농도(${fit.cmax} μg SO₂/mL)까지는 생장이 반으로 줄지 않아 EC50을 정할 수 없어요.${fit.cmax<800?' 더 진한 농도를 넣어 보세요.':''}`;
+  if(fit.under)return `가장 묽은 ${fit.cmin} μg SO₂/mL에서도 이미 반보다 덜 자라 EC50을 정할 수 없어요.${fit.cmin>100?' 더 묽은 농도를 넣어 보세요.':''}`;
+  return '직선이 잰 농도에서 너무 먼 곳에서 0과 만나 EC50을 정할 수 없어요.';
+}
+const ecText=fit=>fit.inR?`${Math.round(fit.ec50)} μg SO₂/mL`:'정할 수 없음';
 function phSeries(st){
   const f=MET();let best=null;
   CONCS.filter(c=>c>0).forEach(c=>{
@@ -922,7 +945,7 @@ function doseChart(ds,fit){
   return frame({w:560,h:300,m:{l:56,r:16,t:14,b:46},x:[0,850],y:[0,ymax],aria:'아황산 농도에 따른 상대 생장',
     xt:[0,200,400,600,800],yt:[0,0.25,0.5,0.75,1].concat(ymax>1.3?[1.25]:[]),fx:v=>v,fy:v=>Math.round(v*100),xl:'아황산 농도 (μg SO₂/mL)',yl:'대조 대비 생장 (%)',
     body:(sx,sy)=>{let s=`<line x1="${sx(0)}" x2="${sx(850)}" y1="${fx(sy(0.5))}" y2="${fx(sy(0.5))}" stroke="var(--muted)" stroke-dasharray="4 4"/>`;
-      if(fit&&fit.ok&&fit.ec50<850)s+=`<line x1="${fx(sx(fit.ec50))}" x2="${fx(sx(fit.ec50))}" y1="${fx(sy(0))}" y2="${fx(sy(0.5))}" stroke="var(--s2)" stroke-dasharray="4 3" stroke-width="1.5"/><text x="${fx(sx(fit.ec50)+5)}" y="${fx(sy(0.5)-8)}" class="sv mono" style="fill:var(--s2)">EC50 ≈ ${Math.round(fit.ec50)}</text>`;
+      if(fit&&fit.ok&&fit.inR&&fit.ec50<850)s+=`<line x1="${fx(sx(fit.ec50))}" x2="${fx(sx(fit.ec50))}" y1="${fx(sy(0))}" y2="${fx(sy(0.5))}" stroke="var(--s2)" stroke-dasharray="4 3" stroke-width="1.5"/><text x="${fx(sx(fit.ec50)+5)}" y="${fx(sy(0.5)-8)}" class="sv mono" style="fill:var(--s2)">EC50 ≈ ${Math.round(fit.ec50)}</text>`;
       s+=`<path d="${pts.map((p,i)=>(i?'L':'M')+fx(sx(p.c))+' '+fx(sy(p.v))).join('')}" fill="none" stroke="var(--accent)" stroke-width="1.5" opacity=".6"/>`;
       pts.forEach(p=>{if(p.se>0)s+=ebar(sx(p.c),sy(p.v-p.se),sy(p.v+p.se),'var(--accent)');s+=dot(sx(p.c),sy(p.v),'var(--accent)',p.c>0&&p.matched===false);});
       return s;}});
@@ -966,8 +989,8 @@ function calcItems(st,fit){
   L.push({id:'c2',q:'pKa₂ = 7.2일 때, pH 6.6 용액 속 아황산 가운데 HSO₃⁻의 비율은 몇 %일까요?',ans:100/(1+Math.pow(10,6.6-PKA2)),tol:0.03,unit:'%',hint:'[SO₃²⁻]/[HSO₃⁻] = 10^(pH − pKa₂)'});
   const o=st.list.find(x=>x.cd.c>0&&!x.cd.nacl&&x['rw_'+f]);
   if(o&&st.water){const base=f==='root'&&R.L0m!=null?+fx(R.L0m,2):0;const a=+fx(o[f].m,f==='wt'?1:2),b=+fx(st.water[f].m,f==='wt'?1:2);
-    L.push({id:'c3',q:`표의 평균으로 계산하면 ‘${condName(o.cd)}’의 ${FNAME[f]}는 증류수 대조의 몇 %일까요?${base?` (두 값에서 처리하는 날 길이 ${fx(base,2)} cm를 빼고 나눠요)`:''}`,ans:(a-base)/(b-base)*100,abs:1.5,tol:0,unit:'%',hint:base?'(조건 평균 − 처리 날 길이) ÷ (대조 평균 − 처리 날 길이) × 100':'조건 평균 ÷ 대조 평균 × 100'});}
-  if(fit&&fit.ok)L.push({id:'c4',q:`직선화 그래프의 식 y = ${fit.ar}x ${fit.br<0?'− '+Math.abs(fit.br):'+ '+fit.br}에서 y = 0이 되는 농도(EC50)는 몇 μg SO₂/mL일까요?`,ans:fit.ec50,tol:0.03,unit:'μg/mL',hint:'y = 0일 때 x = −b/a이고, 농도는 10^x'});
+    L.push({id:'c3',q:`표의 평균으로 계산하면 ‘${condName(o.cd)}’의 ${FNAME[f]}는 증류수 대조의 몇 %일까요?${base?` (두 값에서 처리하는 날 길이 ${fx(base,2)} cm를 빼고 나눠요)`:''}`,ans:(a-base)/(b-base)*100,abs:0.6,tol:0,unit:'%',hint:base?'(조건 평균 − 처리 날 길이) ÷ (대조 평균 − 처리 날 길이) × 100':'조건 평균 ÷ 대조 평균 × 100'});}
+  if(fit&&fit.ok&&fit.inR)L.push({id:'c4',q:`직선화 그래프의 식 y = ${fit.ar}x ${fit.br<0?'− '+Math.abs(fit.br):'+ '+fit.br}에서 y = 0이 되는 농도(EC50)는 몇 μg SO₂/mL일까요?`,ans:fit.ec50,tol:0.03,unit:'μg/mL',hint:'y = 0일 때 x = −b/a이고, 농도는 10^x'});
   return L;
 }
 /* 설계 돌아보기 */
@@ -1043,12 +1066,12 @@ function report(st,ds,fit,ps){
   L.push(`조건: ${condList(d).map(condName).join(' / ')} (조건마다 접시 ${d.reps}개)`);
   L.push(`통제: 상추씨 ${SEEDS}개·용액 ${VOL} mL/접시, ${d.timing==='post'?'싹튼 다음 날 처리':'씨 뿌릴 때부터 처리'}, ${REFILL[d.refill].name}, ${LIGHT[d.light].name}, ${d.days}일, 소독 ${d.steril?'함':'안 함'}`);
   L.push(`측정: 뿌리 ${ROOTM[d.rootM]}${d.hypM?', 하배축':''}${d.wM!=='none'?', 무게 '+WM[d.wM]+(d.order==='lfirst'&&(d.rootM!=='none'||d.hypM)?'(길이 먼저)':'(무게 먼저)'):''}${d.color?', 떡잎 색':''}, 끝 pH: ${d.phEnd==='none'?'안 잼':d.phEnd==='paper'?'pH 시험지':'pH 미터'}, 접시마다 ${d.nMeas||'모두'}${d.nMeas?'개':''}`);
-  if(d.hypo)L.push('가설: '+d.hypo);
-  if(d.why)L.push('설계 이유: '+d.why);
+  if(d.hypo)L.push(`가설: ${(S.oldD||{}).hypo?'(앞 실험에서 쓴 글) ':''}${d.hypo}`);
+  if(d.why)L.push(`설계 이유: ${(S.oldD||{}).why?'(앞 실험에서 쓴 글) ':''}${d.why}`);
   L.push(`결과 (${FNAME[f]}, 평균 ± 표준편차, 증류수 대비):`);
   st.list.forEach(o=>{const v=o[f];L.push(`  ${condName(o.cd)}: ${v.n?fx(v.m,f==='wt'?1:2)+(isFinite(v.s)?' ± '+fx(v.s,f==='wt'?1:2):''):'–'} ${f==='wt'?'mg':'cm'} (n=${v.n})${o['rw_'+f]?', '+pc(o['rw_'+f].v):o===st.water?', 100 %':''}${o['rp_'+f]&&o.cd.r!=='nat'?', 같은 pH 물 대비 '+pc(o['rp_'+f].v):''}`);});
-  if(fit&&fit.ok)L.push(`직선화(pH ${ds.r==='nat'?'그대로':ds.r}): y = ${fit.ar}x ${fit.br<0?'− '+Math.abs(fit.br):'+ '+fit.br}, EC50 ≈ ${Math.round(fit.ec50)} μg SO₂/mL`);
-  QS.forEach((q,i)=>{const a=(S.ans['q'+i]||'').trim();if(a)L.push(`Q${i+1}. ${a}`);});
+  if(fit&&fit.ok)L.push(`직선화(pH ${ds.r==='nat'?'그대로':ds.r}): y = ${fit.ar}x ${fit.br<0?'− '+Math.abs(fit.br):'+ '+fit.br}, EC50 ${fit.inR?'≈ ':''}${ecText(fit)}${ecNote(fit)?' ('+ecNote(fit).replace(/\.$/,'')+')':''}`);
+  QS.forEach((q,i)=>{const a=(S.ans['q'+i]||'').trim();if(a)L.push(`Q${i+1}. ${S.old[i]?'(앞 실험에서 쓴 글) ':''}${a}`);});
   return L.join('\n');
 }
 function renderAnalysis(){
@@ -1060,32 +1083,34 @@ function renderAnalysis(){
      <p class="fine">세로 막대는 표준오차예요. 점선은 대조의 절반(50 %)이에요.</p></section>`;
     h+=`<section class="panel"><h3>직선으로 펴기</h3><p class="fine">생장이 농도에 따라 S자로 줄어들면, 가로축을 로그 농도로, 세로축을 log[(100−생장%)/생장%]로 바꿔 직선으로 펼 수 있어요. 직선이 0과 만나는 농도가 생장을 반으로 줄이는 농도(EC50)예요.</p>
      <div class="chart">${hillChart(fit)}</div>
-     ${fit.ok?`<div class="fitbox"><div class="kv"><span>직선</span><b>y = ${fit.ar}x ${fit.br<0?'− '+Math.abs(fit.br):'+ '+fit.br}</b></div><div class="kv"><span>쓴 점 / 결정 계수 R²</span><b>${fit.n}개 / ${isFinite(fit.r2)?fx(fit.r2,3):'–'}</b></div><div class="kv"><span>EC50</span><b>${Math.round(fit.ec50)} μg SO₂/mL</b></div></div>`:`<p class="fine">직선을 그으려면 생장이 3 %와 97 % 사이인 농도가 두 개 이상 있어야 해요.</p>`}
+     ${fit.ok?`<div class="fitbox"><div class="kv"><span>직선</span><b>y = ${fit.ar}x ${fit.br<0?'− '+Math.abs(fit.br):'+ '+fit.br}</b></div><div class="kv"><span>${fit.n>=3?'쓴 점 / 결정 계수 R²':'쓴 점'}</span><b>${fit.n}개${fit.n>=3?' / '+(isFinite(fit.r2)?fx(fit.r2,3):'–'):''}</b></div><div class="kv"><span>EC50</span><b>${ecText(fit)}</b></div>${ecNote(fit)?`<p class="fine">${ecNote(fit)}</p>`:''}${fit.n<3?'<p class="fine">점이 두 개면 직선이 늘 두 점을 지나서, 잘 맞는지(R²) 알 수 없어요.</p>':''}</div>`:fit.n>=2?`<p class="fine">농도가 진해져도 생장이 줄어드는 흐름이 보이지 않아 EC50을 정할 수 없어요.</p>`:`<p class="fine">직선을 그으려면 생장이 3 %와 97 % 사이인 농도가 두 개 이상 있어야 해요.</p>`}
      ${fit.all.some(p=>!p.use)?'<p class="fine">속이 빈 점은 생장이 3 % 아래이거나 97 % 위라 직선 계산에서 뺐어요.</p>':''}</section>`;
   }else{const noCtl=!st.list.some(o=>o.cd.c===0&&!o.cd.nacl);
     h+=`<section class="panel"><h3>농도에 따른 생장</h3><p class="fine">${noCtl?'아황산이 없는 대조 접시가 없어 상대 생장을 구할 수 없어요. 그래서 농도-반응 그래프를 그릴 수 없어요.':'같은 pH 줄에서 아황산 농도를 두 가지 이상 고르지 않아 농도-반응 그래프를 그릴 수 없어요.'}</p></section>`;}
   if(ps)h+=`<section class="panel"><div class="phase"><h3>pH에 따른 생장 · 아황산 ${ps.c}</h3><div class="legend"><span><i style="background:var(--accent)"></i>아황산 용액</span><span><i style="background:var(--s3)"></i>같은 pH 물</span><span><i class="sq" style="background:var(--s2)"></i>황만의 효과</span><span><i class="ln"></i>SO₂ + HSO₃⁻ 비율</span></div></div><div class="chart">${phChart(ps)}</div>
    <p class="fine">‘황만의 효과’는 아황산 접시의 값을 같은 pH로 맞춘 물 접시의 값으로 나눈 거예요. 점선은 pH에 따라 아황산 가운데 SO₂와 HSO₃⁻가 차지하는 비율(pKa₁ 1.86, pKa₂ 7.2)이에요. “그대로” 접시는 녹인 용액의 pH(약 9.5)에 그렸어요.</p></section>`;
   else h+=`<section class="panel"><h3>pH에 따른 생장</h3><p class="fine">${st.water?'같은 아황산 농도를 두 가지 이상의 pH에서 기르지 않아 pH의 효과를 견줄 수 없어요.':'증류수 대조가 없어 pH마다 얼마나 덜 자랐는지 견줄 기준이 없어요.'}</p></section>`;
-  h+=`<section class="panel calc"><h3>계산 확인</h3>${ci.map(it=>`<div class="row"><label class="fine" for="${it.id}" style="flex:1 1 260px">${esc(it.q)}</label><input type="text" id="${it.id}" inputmode="decimal" value="${esc(S.ans[it.id]||'')}" class="${S.calc&&S.calc[it.id]!=null?(S.calc[it.id]?'good':'bad'):''}"><span class="fine">${it.unit}</span></div>`).join('')}<div class="row"><button class="btn sm" id="chk">확인</button><span class="msg ${S.calcMsg?S.calcMsg.cls:''}">${S.calcMsg?esc(S.calcMsg.text):''}</span></div></section>`;
+  h+=`<section class="panel calc"><h3>계산 확인</h3>${ci.map(it=>`<div class="row"><label class="fine" for="${it.id}" style="flex:1 1 260px">${esc(it.q)}</label><input type="text" id="${it.id}" inputmode="${it.id==='c3'?'text':'decimal'}" value="${esc(S.ans[it.id]||'')}" class="${S.calc&&S.calc[it.id]!=null?(S.calc[it.id]?'good':'bad'):''}"><span class="fine">${it.unit}</span></div>`).join('')}<div class="row"><button class="btn sm" id="chk">확인</button><span id="calcMsg" class="msg ${S.calcMsg?S.calcMsg.cls:''}">${S.calcMsg?esc(S.calcMsg.text):''}</span></div></section>`;
   if(diag.length)h+=`<section class="panel"><h3>설계 돌아보기</h3><ul class="notes">${diag.map(x=>`<li class="note">${esc(x)}</li>`).join('')}</ul></section>`;
-  h+=`<section class="panel"><h3>생각해 볼 질문</h3><ol class="qs">${QS.map((q,i)=>`<li><p>${esc(q)}</p><textarea data-q="${i}" placeholder="내 생각">${esc(S.ans['q'+i]||'')}</textarea></li>`).join('')}</ol></section>`;
+  h+=`<section class="panel"><h3>생각해 볼 질문</h3><ol class="qs">${QS.map((q,i)=>`<li><p>${esc(q)}</p>${S.old[i]?`<p class="fine" data-old="${i}">앞 실험에서 쓴 글이에요. 이번 결과에 맞게 고쳐요.</p>`:''}<textarea data-q="${i}" placeholder="내 생각">${esc(S.ans['q'+i]||'')}</textarea></li>`).join('')}</ol></section>`;
   h+=`<section class="panel"><div class="phase"><h3>실제 값</h3>${S.reveal?'':'<button class="btn ghost sm" id="rev">실제 값 공개</button>'}</div>${S.reveal?revealHTML(st):'<p class="fine">질문에 답한 뒤 열어 보세요. 시뮬레이션에 넣은 값과 여러분의 측정값을 견줄 수 있어요.</p>'}</section>`;
   h+=`<section class="panel"><h3>키트 실험으로 넘어갈 때</h3><ul class="notes">
    <li>여기서 정한 접시 조합(아황산 농도 × pH, 같은 pH의 물 대조, 증류수 대조)과 접시 수, 재는 순서를 실험 계획서에 그대로 옮겨 적으세요.</li>
    <li>용액을 넣는 날 뿌리 길이를 몇 개 재 두면, 끝날 때 늘어난 길이로 계산할 수 있어요.</li>
    <li>pH만 맞춘 물은 pH가 쉽게 바뀌어요. 처음과 끝의 pH를 재서 함께 적으세요.</li>
    <li>새싹은 모눈종이 위에 펴 놓고 사진을 찍어 두면, 휜 뿌리를 따라 다시 잴 수 있어요.</li>
-   <li class="note">키트 구성은 원장 검토 후 확정해요. 산성으로 맞춘 아황산 용액(pH 5 이하)은 이산화 황 기체가 나오므로 선생님 지도 아래 환기되는 곳에서만 다뤄요.</li>
-   <li class="note">안전: 보안경과 장갑을 쓰고, 천식이 있는 사람은 아황산 용액을 다루지 않아요. 차아염소산 나트륨은 산과 섞지 않아요. 다 쓴 용액은 선생님 안내에 따라 처리해요.</li></ul></section>`;
+   <li class="note">산성으로 맞춘 아황산 용액(pH 5 이하)은 이산화 황 기체가 나오므로 선생님 지도 아래 흄 후드에서만 다뤄요.</li>
+   <li class="note">안전: 보안경과 장갑을 쓰고, 천식이 있는 사람은 아황산 용액을 다루지 않아요. 차아염소산 나트륨은 산과 섞지 않아요. 다 쓴 용액은 서로 섞지 말고 선생님 안내에 따라 처리해요.</li></ul></section>`;
   h+=`<section class="panel"><div class="phase"><h3>요약</h3><button class="btn ghost sm" id="copy">요약 복사</button></div><pre class="report" id="report">${esc(report(st,ds,fit,ps))}</pre></section>`;
   app.innerHTML=h;
+  ci.forEach(it=>{$('#'+it.id).oninput=e=>{S.ans[it.id]=e.target.value;S.calc=null;S.calcMsg=null;ci.forEach(x=>{$('#'+x.id).className='';});const m=$('#calcMsg');m.className='msg';m.textContent='';};});
   $('#chk').onclick=()=>{
+    if(ci.some(it=>!$('#'+it.id).value.trim())){S.calc=null;S.calcMsg={cls:'bad',text:'빈칸에 답을 모두 적고 확인을 눌러요.'};renderAnalysis();return;}
     S.calc={};const bad=[];
     ci.forEach(it=>{const raw=$('#'+it.id).value;S.ans[it.id]=raw;const v=num(raw);const ok=isFinite(v)&&(it.abs!=null?Math.abs(v-it.ans)<=it.abs:Math.abs(v-it.ans)<=Math.abs(it.ans)*it.tol);S.calc[it.id]=ok;if(!ok)bad.push(it.hint);});
     S.calcMsg=bad.length?{cls:'bad',text:'다시 해 보세요. '+bad.join(' / ')}:{cls:'good',text:'모두 맞아요.'};
     log(`계산 확인: ${bad.length?'다시 계산 필요':'모두 정답'}`);renderAnalysis();renderNotebook();};
-  app.querySelectorAll('textarea[data-q]').forEach(t=>t.oninput=e=>{S.ans['q'+t.dataset.q]=e.target.value;$('#report').textContent=report(st,ds,fit,ps);});
+  app.querySelectorAll('textarea[data-q]').forEach(t=>t.oninput=e=>{S.ans['q'+t.dataset.q]=e.target.value;delete S.old[t.dataset.q];const n=$(`[data-old="${t.dataset.q}"]`);if(n)n.remove();$('#report').textContent=report(st,ds,fit,ps);});
   if($('#rev'))$('#rev').onclick=()=>{S.reveal=true;log('실제 값 공개');renderAnalysis();renderNotebook();};
   $('#copy').onclick=function(){const txt=report(st,ds,fit,ps);const done=()=>{this.textContent='복사했어요';setTimeout(()=>this.textContent='요약 복사',1800);};
     if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(done,()=>selectReport());else selectReport();};
@@ -1100,7 +1125,7 @@ function renderNotebook(){
   const d=S.design;
   if(d&&S.step>=1){
     const cl=condList(d);
-    h+=`<section><h3>설계 조건</h3><dl class="dl"><dt>접시</dt><dd>${cl.length}가지 × ${d.reps} = ${cl.length*d.reps}개</dd><dt>조건</dt><dd>${cl.length?esc(cl.map(condShort).join(', ')):'–'}</dd><dt>처리</dt><dd>${d.timing==='post'?'싹튼 다음 날':'씨 뿌릴 때'}, ${d.days}일</dd><dt>보충</dt><dd>${esc(REFILL[d.refill].name)}</dd><dt>빛</dt><dd>${esc(LIGHT[d.light].name)}</dd><dt>소독</dt><dd>${d.steril?'1 % NaOCl':'안 함'}</dd><dt>뿌리</dt><dd>${esc(ROOTM[d.rootM])}</dd>${d.hypM?'<dt>하배축</dt><dd>잼</dd>':''}${d.wM!=='none'?`<dt>무게</dt><dd>${esc(WM[d.wM])}${d.rootM!=='none'||d.hypM?(d.order==='wfirst'?', 먼저':', 나중'):''}</dd>`:''}<dt>잴 개수</dt><dd>${d.nMeas?d.nMeas+'개/접시':'모두'}</dd></dl>${d.hypo?`<p class="fine">가설: ${esc(d.hypo)}</p>`:''}</section>`;
+    h+=`<section><h3>설계 조건</h3><dl class="dl"><dt>접시</dt><dd>${cl.length}가지 × ${d.reps} = ${cl.length*d.reps}개</dd><dt>조건</dt><dd>${cl.length?esc(cl.map(condShort).join(', ')):'–'}</dd><dt>처리</dt><dd>${d.timing==='post'?'싹튼 다음 날':'씨 뿌릴 때'}, ${d.days}일</dd><dt>보충</dt><dd>${esc(REFILL[d.refill].name)}</dd><dt>빛</dt><dd>${esc(LIGHT[d.light].name)}</dd><dt>소독</dt><dd>${d.steril?'1 % NaOCl':'안 함'}</dd><dt>뿌리</dt><dd>${esc(ROOTM[d.rootM])}</dd>${d.hypM?'<dt>하배축</dt><dd>잼</dd>':''}${d.wM!=='none'?`<dt>무게</dt><dd>${esc(WM[d.wM])}${d.rootM!=='none'||d.hypM?(d.order==='wfirst'?', 먼저':', 나중'):''}</dd>`:''}<dt>잴 개수</dt><dd>${d.nMeas?d.nMeas+'개/접시':'모두'}</dd></dl>${d.hypo?`<p class="fine">가설: ${((S.step===1?d.old:S.oldD)||{}).hypo?'(앞 실험에서 쓴 글) ':''}${esc(d.hypo)}</p>`:''}</section>`;
   }
   if(R&&R.measured&&S.step>=2){const st=stats(),f=MET(),w=st.water;
     h+=`<section><h3>측정값 요약 <span class="fine">${FNAME[f]}</span></h3><dl class="dl">${st.list.slice(0,10).map(o=>`<dt>${esc(condShort(o.cd))}</dt><dd>${o[f].n?fx(o[f].m,f==='wt'?1:2)+(f==='wt'?' mg':' cm'):'–'}${o!==w&&o['rw_'+f]?' · '+pc(o['rw_'+f].v):''}</dd>`).join('')}</dl>${st.list.length>10?`<p class="fine">외 ${st.list.length-10}가지</p>`:''}</section>`;}

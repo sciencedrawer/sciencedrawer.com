@@ -243,7 +243,7 @@ const rand=(a,b)=>a+Math.random()*(b-a);
 const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fx=(n,d=1)=>Number(n).toFixed(d);
-const num=v=>parseFloat(String(v).replace(',','.').replace(/[^\d.eE-]/g,''));
+const num=v=>parseFloat(String(v).replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.').replace(/[^\d.eE-]/g,''));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const shuffle=a=>{const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;};
 const sum=a=>a.reduce((x,y)=>x+y,0);
@@ -405,7 +405,7 @@ const ico=id=>`<svg class="ico" viewBox="0 0 48 48" aria-hidden="true">${ICONS[i
 
 /* ---------- 상태 ---------- */
 let S;
-function newSession(){S={step:0,picked:new Set(),checked:null,design:null,run:null,log:[],fields:{}};}
+function newSession(){S={step:0,picked:new Set(),checked:null,design:null,run:null,log:[],fields:{},keep:{how:'',concl:''}};}
 newSession();
 const P=id=>S.picked.has(id);
 const field=k=>S.fields[k]||(S.fields[k]=genSite(k));
@@ -722,7 +722,7 @@ function renderRun(){
       <div class="timebar ${used>budget?'over':''}"><i style="width:${clamp(used/budget*100,0,100)}%"></i></div>
       ${used>budget?`<p class="fine">2차시를 넘겼어요. 실제 수업이라면 여기서 멈춰야 할지도 몰라요.</p>`:''}
     </div>
-    <p class="safety">방형구를 들고 이동할 때 끈이나 말뚝에 사람이 걸리지 않게 하세요. 식물은 밟지 않도록 방형구 바깥쪽에서 조사해요.</p>
+    <p class="safety">방형구를 들고 이동할 때 끈이나 말뚝에 사람이 걸리지 않게 하세요. 식물은 밟지 않도록 방형구 바깥쪽에서 조사해요. 애기똥풀을 꺾으면 나오는 노란 즙은 피부와 눈을 자극하니 만지지 말고, 조사가 끝나면 비누로 손을 씻어요.</p>
   </section>
   ${last?`<section class="panel">
     <div><span class="eyebrow">방형구 ${st.quads.length} 기록</span><h3>조사표에 적은 값</h3></div>
@@ -862,8 +862,14 @@ function renderAnalysis(){
   const r=S.run;
   if(!r||!totalQuads()){app.innerHTML=`<section class="panel"><h2>아직 조사한 방형구가 없어요</h2><div class="row"><button class="btn" id="b">조사로 돌아가기</button></div></section>`;$('#b').onclick=()=>go(2);return;}
   const d=r.design,k0=d.sites[0],P0=pooled(k0);
-  if(!r.calc) r.calc={in:{},how:'',fb:[],attempts:0,unlocked:false,concl:'',showCensus:false};
+  if(!r.calc) r.calc={in:{},how:S.keep.how,fb:[],attempts:0,unlocked:false,concl:S.keep.concl,showCensus:false,old:{how:!!S.keep.how.trim(),concl:!!S.keep.concl.trim()}};
   const k=r.calc;
+  /* 쓴 글은 새 실험에도 남기고(S.keep), 앞 실험에서 온 글이면 알려 줌 */
+  const oldNote=f=>k.old[f]?`<p class="fine" data-old="${f}">앞 실험에서 쓴 글이에요. 이번 결과에 맞게 고쳐요.</p>`:'';
+  const write=(f,v)=>{k[f]=S.keep[f]=v;if(k.old[f]){k.old[f]=false;$(`[data-old="${f}"]`)?.remove();}};
+  /* 방형구를 더 조사했으면 앞 판정과 열린 정리를 지우고 다시 확인하게 함 */
+  const sig=d.sites.map(s=>r.sites[s].quads.length).join(',');
+  if(k.sig!==sig){if(k.sig!=null&&(k.fb.length||k.unlocked))k.changed=true;k.sig=sig;k.fb=[];k.unlocked=false;k.attempts=0;r.mc=null;}
   const inp=(nm,f)=>k.in[nm+'|'+f]??'';
   const ivOf=nm=>{const a=['rd','rc','rf'].map(f=>num(inp(nm,f)));return a.every(isFinite)?sum(a):null;};
   const cls=(row,f)=>{if(!k.fb.length)return '';const v=num(inp(row.nm,f));return isFinite(v)&&Math.abs(v-row[f])<=1.05?'good':'bad';};
@@ -894,7 +900,7 @@ function renderAnalysis(){
       <h3>생각해 볼 질문</h3>
       <ol class="qs">${qs.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
       <label class="fine" for="concl">나의 결론</label>
-      <textarea id="concl" placeholder="탐구 질문에 답하고, 가설과 비교해 해석하고, 다음에 바꿔 볼 설계를 적어 보세요">${esc(k.concl)}</textarea>
+      ${oldNote('concl')}<textarea id="concl" placeholder="탐구 질문에 답하고, 가설과 비교해 해석하고, 다음에 바꿔 볼 설계를 적어 보세요">${esc(k.concl)}</textarea>
     </section>
     <section class="panel">
       <h3>탐구 보고서용 기록</h3>
@@ -908,7 +914,7 @@ function renderAnalysis(){
       <ol class="qs">
         <li>여기서 세운 설계(크기·개수·배치·경계 규칙·피도 측정 방법)를 그대로 학교 화단이나 집 근처 풀밭에 적용해 보세요. 풀이 잘 자라는 5~6월이나 9월이 조사하기 좋아요.</li>
         <li>실제 풀밭에서는 모양이 비슷한 풀이 더 많아요. 처음 보는 풀은 사진을 찍고 번호를 붙여 두었다가 도감으로 확인하세요. 국립공원 같은 보호 지역에서는 식물을 채집하면 안 돼요.</li>
-        <li>긴 소매와 긴 바지를 입고, 조사 뒤에는 옷과 피부에 진드기가 붙지 않았는지 확인하세요.</li>
+        <li>긴 소매와 긴 바지를 입고, 조사 뒤에는 비누로 손을 씻고, 옷과 피부에 진드기가 붙지 않았는지 확인하세요. 진드기에 물렸으면 억지로 떼지 말고 병원에 가요.</li>
         <li>연습 결과와 실제 결과를 나란히 놓고, 종 누적 곡선과 중요치가 왜 다르게 나왔는지 설명하는 것이 탐구 보고서의 핵심이 됩니다.</li>
       </ol>
     </section>`;
@@ -927,16 +933,19 @@ function renderAnalysis(){
     <div class="tablewrap"><table class="calc"><thead><tr><th>기록한 이름</th><th>상대 밀도 (%)</th><th>상대 피도 (%)</th><th>상대 빈도 (%)</th><th>중요치</th><th>순위</th></tr></thead>
     <tbody>${calcRows.map(x=>{const iv=ivOf(x.nm);return `<tr><td>${esc(x.nm)}</td>${['rd','rc','rf'].map(f=>`<td class="${cls(x,f)}"><input type="text" inputmode="decimal" data-nm="${esc(x.nm)}" data-f="${f}" value="${esc(inp(x.nm,f))}" aria-label="${esc(x.nm)} ${{rd:'상대 밀도',rc:'상대 피도',rf:'상대 빈도'}[f]}"></td>`).join('')}<td class="mono" data-iv="${esc(x.nm)}">${iv!=null?fx(iv,1):'–'}</td><td class="mono" data-rk="${esc(x.nm)}"></td></tr>`;}).join('')}</tbody></table></div>
     <label class="fine" for="how">밀도·피도·빈도는 어떤 값으로 나눴나요? 피도는 합으로 계산했나요, 평균으로 계산했나요? 상대값을 구할 때 단위는 어떻게 되었나요?</label>
-    <textarea id="how" placeholder="예: 상대 밀도는 … 를 … 로 나누어 구했다">${esc(k.how)}</textarea>
+    ${oldNote('how')}<textarea id="how" placeholder="예: 상대 밀도는 … 를 … 로 나누어 구했다">${esc(k.how)}</textarea>
     <div class="row"><button class="btn" id="chk">계산 확인</button>${k.attempts>=3&&!k.unlocked?`<button class="btn ghost" id="reveal">계산값 보고 넘어가기</button>`:''}</div>
-    ${k.fb.length?`<ul class="notes">${k.fb.map(f=>`<li class="${f.ok?'':'block'}">${esc(f.t)}</li>`).join('')}</ul>`:''}
+    ${k.changed?'<ul class="notes" id="chg"><li class="note">방형구를 더 조사해서 종합표가 바뀌었어요. 상대값을 다시 계산하고 확인해 주세요.</li></ul>':''}
+    ${k.fb.length?`<ul class="notes" id="fbs">${k.fb.map(f=>`<li class="${f.ok?'':'block'}">${esc(f.t)}</li>`).join('')}</ul>`:''}
   </section>${tail}`;
   const rank=()=>{const iv=calcRows.map(x=>({nm:x.nm,v:ivOf(x.nm)})).filter(o=>o.v!=null).sort((a,b)=>b.v-a.v);app.querySelectorAll('[data-rk]').forEach(td=>{const i=iv.findIndex(o=>o.nm===td.dataset.rk);td.textContent=i>=0?i+1:'';});};
   rank();
-  app.querySelectorAll('input[data-nm]').forEach(el=>el.oninput=()=>{k.in[el.dataset.nm+'|'+el.dataset.f]=el.value;const iv=ivOf(el.dataset.nm);app.querySelector(`[data-iv="${CSS.escape(el.dataset.nm)}"]`).textContent=iv!=null?fx(iv,1):'–';rank();});
-  $('#how').oninput=e=>k.how=e.target.value;
+  /* 답을 고치면 앞 판정과 열린 정리를 지움 */
+  const unjudge=()=>{if(!k.fb.length&&!k.unlocked)return;k.fb=[];k.unlocked=false;$('#fbs')?.remove();app.querySelectorAll('table.calc td').forEach(td=>td.classList.remove('good','bad'));[...app.querySelectorAll(':scope>section')].slice(2).forEach(s=>s.remove());};
+  app.querySelectorAll('input[data-nm]').forEach(el=>el.oninput=()=>{k.in[el.dataset.nm+'|'+el.dataset.f]=el.value;unjudge();const iv=ivOf(el.dataset.nm);app.querySelector(`[data-iv="${CSS.escape(el.dataset.nm)}"]`).textContent=iv!=null?fx(iv,1):'–';rank();});
+  $('#how').oninput=e=>write('how',e.target.value);
   $('#chk').onclick=()=>{
-    k.attempts++;const fb=[];
+    k.attempts++;k.changed=false;const fb=[];
     const bad={rd:0,rc:0,rf:0},empty=calcRows.some(x=>['rd','rc','rf'].some(f=>!isFinite(num(inp(x.nm,f)))));
     calcRows.forEach(x=>['rd','rc','rf'].forEach(f=>{const v=num(inp(x.nm,f));if(!isFinite(v)||Math.abs(v-x[f])>1.05)bad[f]++;}));
     if(empty) fb.push({ok:false,t:'빈칸이 있어요. 모든 종의 상대값을 채워 주세요.'});
@@ -950,7 +959,7 @@ function renderAnalysis(){
   const rv=$('#reveal'); if(rv) rv.onclick=()=>{calcRows.forEach(x=>['rd','rc','rf'].forEach(f=>k.in[x.nm+'|'+f]=fx(x[f],1)));k.unlocked=true;k.fb=[{ok:true,t:'계산값을 채워 두었어요. 어느 칸이 달랐는지 비교해 보세요.'}];log('분석표 계산값 확인');renderAnalysis();renderNotebook();};
   if(k.unlocked){
     const c=$('#cen'); if(c) c.onclick=()=>{k.showCensus=true;log('전수 조사 값 확인');renderAnalysis();renderNotebook();};
-    $('#concl').oninput=e=>{k.concl=e.target.value;$('#report').textContent=report();};
+    $('#concl').oninput=e=>{write('concl',e.target.value);$('#report').textContent=report();};
     $('#report').textContent=report();
     $('#copy').onclick=()=>{const txt=$('#report').textContent,done=m=>$('#copied').textContent=m;const sel=()=>{const rg=document.createRange();rg.selectNodeContents($('#report'));const sl=getSelection();sl.removeAllRanges();sl.addRange(rg);done('기록을 선택해 두었어요. 직접 복사해 주세요.');};try{navigator.clipboard.writeText(txt).then(()=>done('복사했어요. 탐구노트나 보고서에 붙여 넣으세요.'),sel);}catch(e){sel();}};
     $('#redesign').onclick=()=>{log('설계를 바꿔 다시 하기');S.design=fixDesign(JSON.parse(JSON.stringify(d)));S.run=null;go(1);};
@@ -973,7 +982,7 @@ function report(){
     p.rows.forEach(x=>{t+=`${x.nm} | ${x.c} | ${x.cvSum} | ${x.f} | ${fx(x.rd,1)} | ${fx(x.rc,1)} | ${fx(x.rf,1)} | ${fx(x.iv,1)}\n`;});
     t+=`우점종: ${p.rows[0].nm} · 누적 종 수 ${accCurve(r.sites[s]).join('→')}\n`;
     if(d.env){const L=r.sites[s].quads.map(q=>q.env.lux).filter(x=>x!=null),M=r.sites[s].quads.map(q=>q.env.moist).filter(x=>x!=null);t+=`환경: ${L.length?'조도 평균 '+Math.round(sum(L)/L.length/100)*100+' lx ':''}${M.length?'토양 수분 평균 '+fx(sum(M)/M.length,1)+' %':''}\n`;}});
-  t+=`\n조사 시간: 약 ${Math.round(r.minutes)}분\n결론: ${k.concl||'(적지 않음)'}\n`;
+  t+=`\n조사 시간: 약 ${Math.round(r.minutes)}분\n결론: ${k.old.concl?'(앞 실험에서 쓴 글) ':''}${k.concl||'(적지 않음)'}\n`;
   return t;
 }
 

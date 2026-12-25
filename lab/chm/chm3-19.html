@@ -469,7 +469,7 @@ function buildRun(){
    const p={b:b.i,tis:t,C,k,m0t:sh.V*TIS[t].rho*sz,sz,sa:sh.SA*Math.pow(sz,2/3),C0p:Math.max(0.05,TIS[t].C0+gauss(0.012)),slf:Math.max(0.7,1+gauss(0.08)),m0:null,m1:null,m1t:null};
    b.pieces.push(r.pieces.length);r.pieces.push(p);}
  }));
- S.a={fit:'interp',i:'',T:'',pi:{},q:{},err:new Set(),reveal:false};
+ S.a={fit:'interp',i:'',T:'',pi:{},q:S.a.q,err:new Set(),reveal:false};
 }
 function soak(){
  const d=S.d,r=S.r,sh=SHAPE[d.shape];
@@ -526,7 +526,7 @@ function viewRun(){
   weigh:'<button class="btn ghost" id="doAll">남은 비커 모두 재기</button>',
   done:'<button class="btn accent" id="toAna">결과 분석으로</button>'}[r.phase];
  return `<section class="panel"><h2>실험</h2>
- <p class="safety">칼로 무·감자를 자를 때는 도마 위에서 손가락이 칼날 쪽으로 가지 않게 잡아요. 코르크 보러는 몸 바깥쪽으로 돌리며 눌러요.</p>
+ <p class="safety">칼로 무·감자를 자를 때는 도마 위에서 손가락이 칼날 쪽으로 가지 않게 잡아요. 코르크 보러를 쓸 때는 무·감자를 손에 들지 말고 도마 위에 놓고 아래로 눌러 뚫어요. 베이면 바로 선생님께 알려요. 실험에 쓴 무·감자와 용액은 먹지 않아요.</p>
  <div class="bench2" id="bench">${benchSVG()}</div>
  <div class="row"><span class="clock" id="clock">${r.phase==='soaking'||r.phase==='weigh'||r.phase==='done'?`경과 ${Math.round(r.clock)}분 / ${d.t}분`:'타이머 대기'}</span>
   ${has('thermo')?`<span class="clock">실험실 온도 ${fx(r.room,1)} ℃</span>`:''}</div>
@@ -562,6 +562,11 @@ function series(){
  return out;
 }
 function estimate(se,fit){
+ const e=estimate0(se,fit);
+ if(!e.err&&!(Number(fx(e.C0,3))>0))return {err:'구한 C₀가 0 M보다 크지 않아서 등장 농도로 쓸 수 없어요. 고른 농도 범위로는 구할 수 없으니, 더 묽은 농도를 넣어 다시 실험해요.',line:e.line};
+ return e;
+}
+function estimate0(se,fit){
  const m=se.means;
  if(fit==='interp'){
   const cr=[];for(let i=0;i<m.length-1;i++){if(m[i].y>=0&&m[i+1].y<0||m[i].y>0&&m[i+1].y<=0)cr.push(i);}
@@ -646,6 +651,7 @@ function viewAna(){
    <li>무·감자는 같은 개체의 같은 부위에서 조각을 모두 떼어 내요. 껍질 쪽과 가운데 쪽은 세포액 농도가 다를 수 있어요.</li>
    <li>여기서 고른 농도 범위를 그대로 쓰되, C₀ 근처 두 농도 사이에 한두 개를 더 넣으면 C₀를 더 좁힐 수 있어요.</li>
    <li>설탕은 몰농도 × 부피 × 342.30 g/mol만큼 달아 녹이고, 녹인 뒤에 부피를 맞춰요.</li>
+   <li class="note">칼과 코르크 보러는 도마 위에서 써요. 무·감자를 손에 들고 뚫지 않아요. 실험에 쓴 무·감자와 용액은 먹지 않아요.</li>
    <li>꺼낸 조각은 모두 같은 방법으로, 같은 횟수만큼 물기를 닦아요.</li>
    <li>사용한 설탕물은 하수구에 흘려 버려도 돼요. 조각은 음식물 쓰레기로 버려요.</li>
   </ul></div>
@@ -680,8 +686,8 @@ function checkPi(ests){
   const v=parseFloat(a.pi[t]);inp.classList.remove('bad','good');el.className='msg';el.textContent='';
   if(!a.pi[t])return;
   if(!(i>0)||!(T>0)){el.textContent='i와 T를 먼저 적어요.';el.classList.add('bad');return;}
-  const exp=i*e.C0*R*T;
-  if(Math.abs(v-exp)/exp>0.03){inp.classList.add('bad');el.classList.add('bad');el.textContent=T<200?'T는 섭씨가 아니라 켈빈(K)으로 써요.':'계산을 다시 확인해요. i·C₀·R·T를 차례로 곱해요.';return;}
+  const exp=i*e.C0*R*T,shown=i*Number(fx(e.C0,3))*R*T;
+  if(!(Math.min(Math.abs(v-exp)/exp,Math.abs(v-shown)/shown)<=0.03)){inp.classList.add('bad');el.classList.add('bad');el.textContent=T<200?'T는 섭씨가 아니라 켈빈(K)으로 써요.':'계산을 다시 확인해요. i·C₀·R·T를 차례로 곱해요.';return;}
   const iok=d.sol==='suc'?Math.abs(i-1)<0.01:(i>=1.8&&i<=2.01);
   const Tok=has('thermo')?Math.abs(T-(S.r.room+273.15))<=1.2:(T>=290&&T<=300);
   inp.classList.add(iok&&Tok?'good':'bad');el.classList.add(iok&&Tok?'good':'bad');

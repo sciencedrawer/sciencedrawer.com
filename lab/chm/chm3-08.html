@@ -218,7 +218,7 @@ const app=$('#app');
 const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fx=(n,d=1)=>Number(n).toFixed(d);
-const num=v=>parseFloat(String(v).replace(',','.').replace(/[^\d.eE-]/g,''));
+const num=v=>parseFloat(String(v).replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.').replace(/[^\d.eE-]/g,''));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const rand=(a,b)=>a+Math.random()*(b-a);
 const rnd=(x,step)=>Math.round(x/step)*step;
@@ -319,7 +319,7 @@ const VAR_ORDER=['sub','conc','volt','elec','pre','water'];
 function ivOpts(k,d){
   const o={
     sub:()=>['none',...elyPicked()],
-    conc:()=>P('balance')&&P('spoon')?((d&&effSub(d)==='naoh')?[0.5,1,2]:[0.5,1,2,5,10]):['scoop'],
+    conc:()=>P('balance')&&P('spoon')?((d&&(effSub(d)==='naoh'||(d.iv==='sub'&&d.levels.includes('naoh'))))?[0.5,1,2]:[0.5,1,2,5,10]):['scoop'],
     volt:()=>[...(P('power')?[3,6,9,12]:[]),...(P('batt')?['batt']:[])],
     elec:()=>P('elecset')?['c','pt','ss','cu']:['c'],
     pre:()=>[0,1,3],
@@ -407,7 +407,8 @@ function checkPrep(){
   if(!P('wires'))blocks.push('전원과 전극을 무엇으로 이을까요?');
   if(!waterAvail())blocks.push('장치에 채울 물이 없어요.');
   if(solidPicked()&&!P('spoon'))blocks.push('가루 시약은 손으로 집지 않아요. 무엇으로 덜까요?');
-  if(P('naoh')&&!(P('goggles')&&P('gloves')))blocks.push('수산화 나트륨은 피부와 눈을 상하게 해요. 무엇을 착용해야 할까요?');
+  if(P('naoh')&&!(P('goggles')&&P('gloves')))blocks.push('수산화 나트륨은 피부와 눈을 심하게 상하게 해요. 보안경과 니트릴 장갑을 모두 골라요.');
+  if(!P('goggles')&&!P('naoh'))blocks.push('용액이 튀거나 모은 수소에 불을 댈 때 눈을 다칠 수 있어요. 기구 선반에서 보안경을 골라요.');
   if(!elyPicked().filter(k=>k!=='sugar').length)notes.push('물에 아무것도 녹이지 않거나 설탕만 녹이면 전류가 잘 흐를까요?');
   if(solidPicked()&&!P('balance'))notes.push('녹이는 양을 어떻게 똑같이 맞출까요? 숟가락 어림으로 충분할까요?');
   if(solidPicked()&&!P('cyl'))notes.push('물을 얼마나 넣었는지 모르면 같은 농도를 다시 만들 수 있을까요?');
@@ -415,9 +416,8 @@ function checkPrep(){
   if(!P('watch'))notes.push('시간을 재지 않으면 기체가 모이는 빠르기를 비교할 수 있을까요?');
   if(!P('mm'))notes.push('전류가 얼마나 흘렀는지 숫자로 알 수 없으면, 모인 기체의 양과 흘린 전기의 양을 비교할 수 있을까요?');
   if(!P('splint'))notes.push('각 관에 모인 기체가 무엇인지 어떻게 확인할까요?');
-  if(P('nacl'))notes.push('염화 나트륨 수용액에 전류를 흘리면 (+)극에서 물 대신 다른 이온이 먼저 반응할 수도 있어요. 환기가 되는 곳에서 해요.');
+  if(P('nacl'))notes.push('염화 나트륨 수용액에 전류를 흘리면 (+)극에서 물 대신 다른 이온이 먼저 반응할 수도 있어요. 이때 독성이 있는 자극성 기체가 생길 수 있으니 창문을 열거나 후드 안에서 해요.');
   if(P('btb')&&P('php'))notes.push('지시약 두 가지를 한꺼번에 넣으면 색을 읽기 어려워요. 이번에는 BTB 용액을 써요.');
-  if(!P('goggles'))notes.push('기체가 튀거나 용액이 넘칠 때를 대비해 무엇을 쓰면 좋을까요?');
   const dis=DISTRACT.filter(P);
   if(P('lamp'))notes.push('수소가 모이는 실험대에 불을 켜 둬도 될까요?');
   if(dis.length)notes.push(`물의 전기 분해에 꼭 필요할까요? ${dis.map(i=>ITEMS[i].name).join(', ')}`);
@@ -434,7 +434,7 @@ function renderPrep(){
     <div class="items">${TOOL_ORDER.map(itemBtn).join('')}</div>
     <div class="shelf-title"><h3>시약장</h3><span class="fine mono">${SUB_ORDER.length}종</span></div>
     <div class="items">${SUB_ORDER.map(itemBtn).join('')}</div>
-    ${c?`<ul class="notes">${c.blocks.map(b=>`<li class="block">${esc(b)}</li>`).join('')}${c.notes.map(n=>`<li class="note">${esc(n)}</li>`).join('')}${!c.blocks.length?'<li class="ok">실험을 설계할 수 있어요. 노트는 참고만 하세요.</li>':''}</ul>`:''}
+    ${c?`<ul class="notes">${c.blocks.map(b=>`<li class="block">${esc(b)}</li>`).join('')}${c.notes.map(n=>`<li class="note">${esc(n)}</li>`).join('')}${!c.blocks.length?'<li class="ok">실험을 설계할 수 있어요.'+(c.notes.length?' 노란 칸을 읽고, 불과 환기에 관한 것은 꼭 지켜요.':'')+'</li>':''}</ul>`:''}
     <div class="row end">
       <span class="fine">고른 준비물 <span class="mono">${S.picked.size}</span>개</span>
       <button class="btn ghost" id="check">준비물 점검</button>
@@ -447,6 +447,17 @@ function renderPrep(){
 }
 
 /* ---------- 2. 설계 ---------- */
+const usesElec=(d,e)=>d.iv==='elec'?d.levels.includes(e):d.ctrl.elec===e;
+const usesSub=(d,s)=>d.iv==='sub'?d.levels.includes(s):d.ctrl.sub===s;
+const NAOH_FIRST='수산화 나트륨 용액이 묻으면 곧바로 선생님께 알리고, 묻은 옷과 장갑을 벗고 흐르는 물로 15분 이상 씻은 뒤 병원에 가요. 피부에서 중화하지 않아요. 눈에 들어가면 흐르는 물로 15분 이상 씻고 바로 병원에 가요.';
+const SS_WARN='스테인리스를 (+)극으로 쓰면 녹아 나오면서 독성이 있는 크로뮴(Ⅵ)이 생길 수 있어요. 보안경과 장갑을 끼고, 용액과 갈색 물질을 맨손으로 만지지 않아요. 실제 실험에서는 탄소나 백금 전극을 써요.';
+function wasteText(d){
+  const a=[];
+  if(usesElec(d,'ss')||usesElec(d,'cu'))a.push('스테인리스나 구리 전극을 쓴 용액에는 녹아 나온 금속 이온이 들어 있어요. 하수구에 버리지 말고 '+(usesSub(d,'nacl')?'따로 담아, 금속 이온이 들어 있다고 적어 선생님께 맡겨요.':'중금속 폐액통에 모아요.'));
+  if(usesSub(d,'naoh'))a.push('수산화 나트륨 용액은 그대로 버리지 말고 염기 폐액통에 모아 선생님께 맡겨요.');
+  if(usesSub(d,'nacl'))a.push('전류를 흘린 염화 나트륨 용액은 다른 폐액과 섞지 말고 따로 모아 선생님께 맡겨요. 산이 닿으면 독성 기체가 나올 수 있어요.');
+  return a.join(' ')||'쓰고 난 용액은 선생님께 여쭙고 버려요.';
+}
 function newDesign(){
   const e=elyPicked();
   return {iv:null,levels:[],n:2,dur:10,int:1,hypo:'',why:'',
@@ -473,6 +484,7 @@ function renderDesign(){
   const iva=ivAvail(d);
   const ctrlKeys=VAR_ORDER.filter(k=>k!==d.iv);
   const trials=d.levels.length*d.n;
+  const ssNo=usesElec(d,'ss')&&!(P('goggles')&&P('gloves'));
   app.innerHTML=`
   <section class="panel">
     <div><span class="eyebrow">2단계</span><h2>실험 설계하기</h2></div>
@@ -512,15 +524,16 @@ function renderDesign(){
       <h3>설계 이유</h3>
       <textarea id="why" placeholder="이 조건과 값을 고른 이유를 적어 보세요">${esc(d.why)}</textarea>
     </div>
-    <p class="safety">안전: 전원을 켠 채로 전극이나 집게를 만지지 않아요. 수소는 불이 붙는 기체라 실험대에 불을 두지 않아요. 두 기체를 한 관에 섞어 모으지 않아요.${P('naoh')?' 수산화 나트륨은 장갑과 보안경을 쓰고 다루고, 묻으면 바로 물로 오래 씻어요.':''}${P('nacl')?' 염화 나트륨을 녹이면 (+)극에서 자극성 기체가 생길 수 있으니 환기하고 냄새를 직접 맡지 않아요.':''}</p>
+    <p class="safety">안전: 전원을 켠 채로 전극이나 집게를 만지지 않아요. 수소는 불이 붙는 기체라 실험대에 불을 두지 않아요. 두 기체를 한 관에 섞어 모으지 않아요.${P('naoh')?` 수산화 나트륨은 장갑과 보안경을 쓰고 다루고, 물에 알갱이를 조금씩 넣으며 녹여요. 녹일 때 뜨거워져요. ${NAOH_FIRST}`:''}${P('nacl')?' 염화 나트륨을 녹이면 (+)극에서 독성이 있는 자극성 기체가 생길 수 있으니 환기하고 냄새를 직접 맡지 않아요. 천식이 있으면 선생님께 미리 알려요.':''}${usesElec(d,'ss')?' '+SS_WARN:''}</p>
+    ${ssNo?'<p class="safety"><b>스테인리스 전극을 쓰려면 니트릴 장갑이 필요해요.</b> 준비물로 돌아가 장갑을 고르거나, 다른 전극을 골라요.</p>':''}
     <div class="row end">
-      <button class="btn" id="start" ${d.iv&&d.levels.length>=2?'':'disabled'}>이 설계로 실험 시작</button>
+      <button class="btn" id="start" ${d.iv&&d.levels.length>=2&&!ssNo?'':'disabled'}>이 설계로 실험 시작</button>
     </div>
   </section>`;
   app.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{
     const f=b.dataset.f,v=parseV(b.dataset.v);
     if(f==='iv'){if(d.iv!==v){d.iv=v;d.levels=[];fixDesign(d);}}
-    else if(f==='lv'){const i=d.levels.indexOf(v);if(i>=0)d.levels.splice(i,1);else if(d.levels.length<maxLv(d.iv))d.levels.push(v);const o=ivOpts(d.iv,d);d.levels.sort((a,b)=>o.indexOf(a)-o.indexOf(b));}
+    else if(f==='lv'){const i=d.levels.indexOf(v);if(i>=0)d.levels.splice(i,1);else if(d.levels.length<maxLv(d.iv))d.levels.push(v);const o=ivOpts(d.iv,d);d.levels.sort((a,b)=>o.indexOf(a)-o.indexOf(b));fixDesign(d);}
     else if(f.startsWith('ctrl:')){d.ctrl[f.slice(5)]=v;fixDesign(d);}
     else if(f==='dur')d.dur=v;
     else if(f==='int')d.int=v;
@@ -710,7 +723,7 @@ function obsOf(tr){
   }
   if(R.ind==='php'&&c.sub!=='naoh'&&r.ac>0.3)o.push('(−)극 근처만 붉게 변하고 (+)극 근처는 색이 없어요.');
   if(c.elec==='cu'&&r.Iavg>5)o.push('구리 (+)극 표면이 거칠어지고 얇아진 것 같아요.');
-  if(c.elec==='ss'&&r.Iavg>5)o.push('(+)극 근처에 갈색 물질이 조금 생겨요.');
+  if(c.elec==='ss'&&r.Iavg>5)o.push('(+)극 근처에 갈색 물질이 조금 생겨요. 크로뮴(Ⅵ)이 섞여 있을 수 있으니 맨손으로 만지지 않아요.');
   if(c.sub==='nacl'&&r.fCl>0.3&&r.Iavg>5)o.push('(+)극 쪽에서 수영장 같은 자극성 냄새가 나요. 냄새를 맡으려고 다가가지 않아요.');
   if(r.over)o.push('관이 기체로 가득 차서 눈금을 넘었어요. 그 뒤로는 읽을 수 없어요.');
   return o;
@@ -753,7 +766,8 @@ function renderRun(){
         </tbody></table></div>
         <ul class="obs">${obsOf(show).map(o=>`<li>${esc(o)}</li>`).join('')}</ul>`
         :`<p class="fine">측정을 시작하면 두 관에 기체가 모이고 읽은 값이 여기에 쌓여요.</p>`}
-        <p class="safety">안전: 측정이 끝나면 전원부터 끄고 집게를 떼요.${show.cond.sub==='nacl'?' 염화 나트륨 용액은 (+)극에서 자극성 기체가 생길 수 있어요. 환기해요.':''}</p>
+        <p class="safety">안전: 측정이 끝나면 전원부터 끄고 집게를 떼요.${show.cond.sub==='nacl'?' 염화 나트륨 용액은 (+)극에서 독성이 있는 자극성 기체가 생길 수 있어요. 창문을 열거나 후드 안에서 하고, 냄새를 맡으려고 다가가지 않아요.':''}${show.cond.sub==='naoh'?' '+NAOH_FIRST:''}${show.cond.elec==='ss'?' '+SS_WARN:''}</p>
+        <p class="safety">쓰고 난 용액: ${wasteText(d)}</p>
       </div>
     </div>
     <div class="row end">
@@ -777,14 +791,15 @@ function renderRun(){
   app.querySelectorAll('tr[data-k]').forEach(tr=>tr.onclick=e=>{if(e.target.closest('button'))return;const k=+tr.dataset.k;if(R.trials[k].done){R.cur=k;renderRun();}});
   app.querySelectorAll('button[data-x]').forEach(b=>b.onclick=()=>{
     const t=R.trials[+b.dataset.x];
-    if(t.excluded){t.excluded=false;t.reason='';log(`#${t.i} 다시 분석에 넣음`);}
+    if(t.excluded){t.excluded=false;t.reason='';clearCalc();log(`#${t.i} 다시 분석에 넣음`);}
     else{t.pending=true;}
     renderRun();renderNotebook();});
   app.querySelectorAll('button[data-r]').forEach(b=>b.onclick=()=>{
     const [k,j]=b.dataset.r.split(':');const t=R.trials[+k];t.pending=false;
-    if(j!=='x'){t.excluded=true;t.reason=EXR[+j];log(`#${t.i} 분석에서 뺌: ${t.reason}`);}
+    if(j!=='x'){t.excluded=true;t.reason=EXR[+j];clearCalc();log(`#${t.i} 분석에서 뺌: ${t.reason}`);}
     renderRun();renderNotebook();});
 }
+function clearCalc(){S.calcMsg='';delete S.ans.cr;delete S.ans.cq;delete S.ans.cv;}
 function gasTest(){
   const R=S.run;
   const t=R.trials[R.cur]&&R.trials[R.cur].done?R.trials[R.cur]:R.trials.find(x=>x.done);
@@ -795,7 +810,7 @@ function gasTest(){
   if(t.cond.sub==='nacl'&&t.res.fCl>0.3)m.push({k:'note',t:'(+)극 쪽 관: 모인 기체가 아주 적어 불씨로 확인하기 어려워요. 자극성 냄새가 났어요.'});
   else if(L.vp>=1)m.push({k:'ok',t:'(+)극 쪽 관: 꺼져 가는 향불을 넣자 다시 밝게 타올랐어요.'});
   else m.push({k:'note',t:'(+)극 쪽 관: 기체가 너무 적어 확인하기 어려워요.'});
-  m.push({k:'note',t:'안전: 기체는 조금씩만 내보내고, 두 관의 기체를 섞은 채로 불을 대지 않아요.'});
+  m.push({k:'note',t:'안전: 전원을 끄고 보안경을 쓴 채 해요. 기체는 조금씩만 내보내고, 두 관의 기체를 섞은 채로 불을 대지 않아요.'});
   S.gasMsg=m;S.tested=true;log(`기체 확인 (#${t.i})`);renderRun();renderNotebook();
 }
 
@@ -958,7 +973,9 @@ function renderAnalysis(){
       <li>기록지에 적힌 조작 변인, 통제 변인, 측정 시간과 간격을 그대로 옮겨 적고 같은 순서로 측정해요.</li>
       <li>키트의 장치와 전원은 여기와 다를 수 있어요. 바꾼 조건은 기록지에 함께 적어 두면 결과를 비교할 수 있어요.</li>
       <li>측정을 시작하기 전에 1~3분쯤 미리 전류를 흘리고, 모인 기체를 빼고 시작하면 처음 몇 분의 비율이 덜 흔들려요.</li>
-      <li>전원은 12 V 이하로 쓰고, 수소가 모이는 동안 실험대 근처에 불을 두지 않아요.</li>
+      <li>전원은 12 V 이하로 쓰고, 수소가 모이는 동안 실험대 근처에 불을 두지 않아요. 보안경은 다 정리할 때까지 벗지 않아요.</li>
+      <li>(+)극에는 탄소나 백금 전극을 써요. 스테인리스는 (+)극에서 녹아 독성이 있는 크로뮴(Ⅵ)이 생길 수 있어요.</li>
+      <li>쓰고 난 용액: ${wasteText(d)}</li>
     </ul>
   </section>
   <section class="panel">
@@ -975,9 +992,10 @@ function renderAnalysis(){
     <div class="row end"><button class="btn ghost" id="redo">다른 조건으로 다시 설계</button><button class="btn" id="copy">요약 복사</button></div>
   </section>`;
   app.querySelectorAll('[data-gs]').forEach(b=>b.onclick=()=>{S.gsel=+b.dataset.gs;renderAnalysis();});
+  ['cr','cq','cv'].forEach(k=>{const e=$('#'+k);if(e)e.oninput=()=>{ans[k]=e.value;};});
   const ck=$('#chk');if(ck)ck.onclick=()=>{
     const msgs=[];
-    const a=num($('#cr').value);ans.cr=$('#cr').value;const rr=gc.vm/gc.vp;const ok1=Math.abs(a-rr)<=Math.max(0.03,rr*0.02);
+    const a=num($('#cr').value);ans.cr=$('#cr').value;const r0=gc.vm/gc.vp,rr=+fx(gc.vm,1)/+fx(gc.vp,1);const ok1=[r0,rr].some(x=>Math.abs(a-x)<=Math.max(0.03,x*0.02));
     msgs.push(ok1?`부피비 맞아요: ${fx(gc.vm,1)} ÷ ${fx(gc.vp,1)} ≈ ${fx(rr,2)}. 2보다 ${rr>2.05?'크네요. 왜 그럴까요?':rr<1.95?'작네요. 왜 그럴까요?':'아주 가까워요.'}`:'부피비: (−)극 관의 평균 부피를 (+)극 관의 평균 부피로 나눠요.');
     if(calcQ){const q=num($('#cq').value),v=num($('#cv').value);ans.cq=$('#cq').value;ans.cv=$('#cv').value;
       const ok2=Math.abs(q-calcQ.Q)<=calcQ.Q*0.03,ok3=Math.abs(v-calcQ.V)<=calcQ.V*0.03;

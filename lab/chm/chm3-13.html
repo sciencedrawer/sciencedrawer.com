@@ -205,7 +205,7 @@ const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();r
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fx=(n,d=2)=>Number(n).toFixed(d);
 const shuffle=a=>{const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;};
-const numIn=v=>parseFloat(String(v).replace(',','.').replace(/[^\d.\-eE+]/g,''));
+const numIn=v=>parseFloat(String(v).replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.').replace(/[^\d.\-eE+]/g,''));
 
 /* ---------- 화학 모델 ----------
    [Co(H₂O)₆]²⁺ + 4Cl⁻ ⇌ [CoCl₄]²⁻ + 6H₂O   (정반응 흡열)
@@ -247,7 +247,7 @@ const TOOLS=[
  {id:'waste',name:'중금속 폐액통',spec:'코발트 폐액'}
 ];
 const REAGENTS=[
- {id:'co',name:'염화 코발트(Ⅱ) 수용액',spec:'0.10 M · 분홍색',tag:'발암성·생식독성 의심 · '+KITX},
+ {id:'co',name:'염화 코발트(Ⅱ) 수용액',spec:'0.10 M · 분홍색',tag:'발암성·생식독성·피부 알레르기 · '+KITX},
  {id:'hcl',name:'진한 염산',spec:'12 M',tag:'부식성·자극성 기체 · '+KITX},
  {id:'w',name:'증류수',spec:'500 mL'},
  {id:'etoh',name:'에탄올',spec:'95 %',tag:'인화성'},
@@ -380,6 +380,8 @@ function checkPrep(){
   if(!P('tube')) blocks.push('용액을 나눠 담아 수조에 넣을 시험관이 없어요.');
   if(!P('beaker')) blocks.push('온도별 수조를 만들 비커가 없어요.');
   if(!P('cyl')&&!P('drop')) blocks.push('염산의 양을 옮길 도구(눈금 실린더나 스포이트)가 없어요.');
+  if((P('co')||P('hcl'))&&!P('goggles')) blocks.push('진한 염산이나 코발트 용액이 눈에 튀면 크게 다칠 수 있어요. 보안경을 골라요.');
+  if((P('co')||P('hcl'))&&!P('gloves')) blocks.push('진한 염산과 코발트 용액은 피부에 닿으면 안 돼요. 실험용 장갑을 골라요.');
   if(!P('ice')&&!heatSrc()&&!blocks.length) notes.push('얼음도 가열 도구도 없으면 실온 근처 한 온도밖에 만들 수 없어요. 온도를 바꾸는 실험이 되지 않아요.');
   else if(!P('ice')) notes.push('얼음이 없으면 실온보다 차가운 수조를 만들 수 없어요. 온도 범위가 좁아져요.');
   else if(!heatSrc()) notes.push('가열 도구가 없으면 실온보다 뜨거운 수조를 만들 수 없어요.');
@@ -389,11 +391,11 @@ function checkPrep(){
   if(!P('rack')) notes.push('시험관대가 없으면 여러 시험관을 나란히 세워 비교하기 어려워요.');
   if(!P('big')) notes.push('삼각 플라스크가 없으면 한꺼번에 섞은 용액을 나눠 담을 수 없어요. 시험관마다 따로 염산을 넣어야 해요.');
   if(P('hcl')) safe.push('진한 염산은 피부와 눈을 상하게 하고, 데우면 염화 수소 기체가 더 많이 나와요. 흄 후드 안에서 다루고 끓이지 않아요.');
-  if(P('co')) safe.push('염화 코발트(Ⅱ)는 발암성·생식독성이 의심되는 물질이에요. 실험실 전용이고 키트에는 들어가지 않아요. 장갑을 끼고, 남은 용액은 중금속 폐액통에 모아요.');
+  if(P('hcl')) safe.push('염산이 피부에 묻으면 곧바로 선생님께 알리고, 묻은 옷과 장갑을 벗고 흐르는 물로 15분 이상 씻은 뒤 병원에 가요. 피부에서 중화하지 않아요. 눈에 들어가면 흐르는 물로 15분 이상 씻고 바로 병원에 가요. 증기를 들이마셔 기침이 나거나 숨이 차면 바로 맑은 공기를 쐬고 병원에 가요.');
+  if(P('co')) safe.push('염화 코발트(Ⅱ)는 들이마시면 암을 일으킬 수 있고, 생식 능력이나 태아를 해칠 수 있어요. 피부에 닿으면 알레르기가 생길 수 있으니, 묻으면 바로 많은 물로 씻어요. 실험실 전용이고 키트에는 들어가지 않아요. 장갑을 끼고, 남은 용액은 중금속 폐액통에 모아요.');
   if(P('co')&&!P('waste')) safe.push('중금속 폐액통이 없어요. 코발트 용액은 하수구에 버리면 안 돼요.');
   if(heatSrc()&&!P('tongs')) safe.push('뜨거운 수조에서 시험관을 꺼낼 시험관 집게가 없어요.');
   if(P('etoh')&&heatSrc()) safe.push('에탄올은 불이 잘 붙어요. 가열판 곁에 두지 않아요.');
-  if(!P('goggles')||!P('gloves')) safe.push('보안경과 장갑을 함께 갖추세요.');
   const dn=DISTRACT.filter(P).length;
   if(dn) notes.push(`고른 것 중 ${dn}개는 이 실험에 쓰이지 않아요. 왜 골랐는지 노트에 적어 두면 좋은 기록이 돼요.`);
   return {blocks,notes,safe};
@@ -556,6 +558,7 @@ function startRun(){
   const q=[];
   for(let t=1;t<=d.trials;t++) d.temps.forEach((set,i)=>q.push({tube:i,trial:t,set}));
   S.run={design:d,queue:q,idx:0,records:[],tubes:null,cur:null,reverted:null,batchTrial:0};
+  S.ans={};S.revealed=false;
   prepCur();
 }
 function prepCur(){
@@ -588,6 +591,8 @@ function doStage(){
   renderRun();
 }
 function recordCur(){
+  /* 측정이 늘면 평균과 기울기가 바뀌므로 앞 판정과 정리를 닫음(고른 방향과 쓴 답은 남김) */
+  ['lnkOk','lnkFb','dhOk','dhFb'].forEach(k=>delete S.ans[k]);S.revealed=false;
   const r=S.run,m=r.queue[r.idx],c=r.cur,d=r.design,M=c.meas;
   const level=d.meas==='card'?c.pick:null;
   const shown=d.meas==='card'?`단계 ${level}`:c.eye;
@@ -610,7 +615,7 @@ function renderRun(){
   const r=S.run,d=r.design,m=r.queue[r.idx],c=r.cur,done=!m;
   const qItems=r.queue.map((q,i)=>{const rec=i<r.idx?r.records.find(x=>x.tube===q.tube&&x.trial===q.trial):null;
     return `<li class="${i===r.idx?'cur':i<r.idx?'done':''}"><span>${q.trial}회 · ${q.set} °C 수조</span><span class="mono">${rec?esc(rec.Tshown+' · '+rec.shown):i<r.idx?'건너뜀':''}</span></li>`;}).join('');
-  const safety=['진한 염산을 섞을 때는 흄 후드 안에서, 염산을 용액 쪽에 조금씩 넣어요. 뜨거운 수조의 시험관은 입구를 얼굴 쪽으로 향하지 않아요.'];
+  const safety=['진한 염산을 섞을 때는 흄 후드 안에서, 염산을 용액 쪽에 조금씩 넣어요. 뜨거운 수조에 넣을 때는 시험관 입구를 막지 말고 열어 두고, 얼굴 쪽으로 향하지 않게 해요.','염산이 피부나 눈에 닿으면 곧바로 선생님께 알리고, 흐르는 물로 15분 이상 씻은 뒤 병원에 가요. 피부에서 중화하지 않아요.'];
   if(d.temps.some(t=>t>=60)) safety.push('60 °C 이상에서는 염화 수소 기체가 더 많이 나와요. 수조를 끓이지 말고, 시험관은 집게로 다뤄요.');
   safety.push('다 쓴 코발트 용액은 모두 중금속 폐액통에 모아요.');
   let ctrl='',status='';
@@ -723,7 +728,7 @@ function renderAnalysis(){
     const va=isCard?a.level:['분홍','보라','파랑'].indexOf(a.recs[0].eye),vb=isCard?b.level:['분홍','보라','파랑'].indexOf(b.recs[0].eye);return vb>va?'up':(vb<va?'down':'flat');})();
   const tbl=`<div class="tablewrap"><table><thead><tr><th>수조</th><th>기록 온도</th><th>읽은 값</th>${isCard?'<th>x (파랑 비율)</th><th>K′ = x/(1−x)</th><th>1/T (K⁻¹)</th><th>ln K′</th>':''}</tr></thead><tbody>
     ${rows.map((z,i)=>`<tr class="${isCard&&!z.usable?'off':''}"><td>${z.set} °C${!z.usable&&isCard?`<span class="sub">${esc(z.why)}</span>`:''}</td><td class="mono">${fx(z.T,1)} °C</td><td class="mono">${z.recs.map(x=>isCard?x.level:x.eye).join(', ')}</td>
-    ${isCard?`<td class="mono">${fx(z.x,2)}</td><td class="mono">${z.usable?fx(z.K,2):'—'}</td><td class="mono">${(z.invT*1000).toFixed(3)}×10⁻³</td><td>${z.usable?(i===rows.findIndex(y=>y.usable)?`<input type="text" inputmode="decimal" id="lnk" value="${esc(A.lnk||'')}" class="${A.lnkOk===undefined?'':A.lnkOk?'ok':'bad'}" aria-label="ln K′ 직접 계산">`:`<span class="mono">${fx(z.lnK,2)}</span>`):'—'}</td>`:''}</tr>`).join('')}
+    ${isCard?`<td class="mono">${fx(z.x,2)}</td><td class="mono">${z.usable?fx(z.K,2):'—'}</td><td class="mono">${(z.invT*1000).toFixed(3)}×10⁻³</td><td>${z.usable?(i===rows.findIndex(y=>y.usable)?`<input type="text" inputmode="text" id="lnk" value="${esc(A.lnk||'')}" class="${A.lnkOk===undefined?'':A.lnkOk?'ok':'bad'}" aria-label="ln K′ 직접 계산">`:`<span class="mono">${fx(z.lnK,2)}</span>`):'—'}</td>`:''}</tr>`).join('')}
   </tbody></table></div>`;
   const firstU=rows.find(z=>z.usable);
   const dirQ=`<div class="field"><h3>방향 판정</h3><p class="fine">온도를 높일수록 ${trend==='up'?'파래졌어요':trend==='down'?'분홍색에 가까워졌어요':'색 차이가 뚜렷하지 않았어요'}. 이 결과로 보면 정반응([CoCl₄]²⁻가 생기는 쪽)은 열을 어떻게 하나요?</p>
@@ -741,7 +746,7 @@ function renderAnalysis(){
         ${F?`<p class="fine mono">최소제곱 직선: 기울기 ${fx(F.m,0)} K · 절편 ${fx(F.b,2)} · 점 ${F.n}개 · R² ${fx(F.r2,3)}</p>`:'<p class="fine">점이 두 개 이상 있어야 직선을 그을 수 있어요.</p>'}
       </div>`;
       if(F) fitBlock+=`<div class="field"><h3>기울기로 ΔH 구하기</h3><p class="fine">ΔH = −R × 기울기, R = 8.314 J/(mol·K)예요. kJ/mol 단위로 적어 보세요.</p>
-        <div class="row"><input id="dh" type="text" inputmode="decimal" style="max-width:120px" value="${esc(A.dh||'')}" class="${A.dhOk===undefined?'':A.dhOk?'ok':'bad'}" aria-label="ΔH, kJ/mol"><span>kJ/mol</span><button class="btn ghost" id="chkH">확인</button></div>
+        <div class="row"><input id="dh" type="text" inputmode="text" style="max-width:120px" value="${esc(A.dh||'')}" class="${A.dhOk===undefined?'':A.dhOk?'ok':'bad'}" aria-label="ΔH, kJ/mol"><span>kJ/mol</span><button class="btn ghost" id="chkH">확인</button></div>
         ${A.dhFb?`<p class="fb">${esc(A.dhFb)}</p>`:''}</div>`;
     }
   } else fitBlock=`<div class="field"><h3>그래프로 반응열 어림하기</h3><p class="fine">색 이름만으로는 K′를 계산할 수 없어 직선화 그래프를 그릴 수 없어요. 방향(흡열·발열)까지는 판정할 수 있지만, 얼마나 흡열인지는 알 수 없어요.</p></div>`;
@@ -789,14 +794,17 @@ function renderAnalysis(){
     <ol class="qs">
       <li>여기서 정한 온도 목록, 염산 양, 기다리는 시간, 온도계 위치를 그대로 들고 실험실 실험으로 가져가세요.</li>
       <li>염화 코발트(Ⅱ)와 진한 염산은 ${KITX}이에요. 이 실험은 지도 교사가 있는 실험실에서 흄 후드 안에서 해요.</li>
-      <li>키트 구성은 원장 검토 후 확정돼요. 확정 전까지 화면 결과로만 정리해요.</li>
+      <li>이 실험은 화면 결과로 정리해요.</li>
       <li>실제 시험관은 화면보다 색 차이가 작게 느껴질 수 있어요. 같은 배경과 조명에서 사진을 찍어 두면 나중에 다시 비교할 수 있어요.</li>
     </ol>
   </section>`:''}`;
   app.querySelectorAll('.chip[data-f="dir"]').forEach(b=>b.onclick=()=>{A.dir=b.dataset.v;log(`방향 판정 · ${A.dir}`);renderAnalysis();});
   const lk=$('#lnk');if(lk)lk.oninput=()=>{A.lnk=lk.value;};
-  const cl=$('#chkL');if(cl)cl.onclick=()=>{const v=numIn(A.lnk),t=firstU.lnK;A.lnkOk=isFinite(v)&&Math.abs(v-t)<=0.05;
-    A.lnkFb=A.lnkOk?`맞아요. K′ = ${fx(firstU.K,3)}, ln K′ = ${fx(t,2)}. ${t<0?'K′ < 1이면 ln K′는 음수예요.':'K′ > 1이면 ln K′는 양수예요.'}`:`다시 해 보세요. 먼저 K′ = ${fx(firstU.x,2)} ÷ (1 − ${fx(firstU.x,2)})를 구하고, 상용로그(log)가 아니라 자연로그(ln)를 써요.`;
+  const cl=$('#chkL');if(cl)cl.onclick=()=>{const v=numIn(A.lnk);
+    /* 화면에 보이는(반올림한) x나 K′로 계산한 답도 맞다고 봄 */
+    const xs=+fx(firstU.x,2),Ks=+fx(firstU.K,2),t=[firstU.lnK,Math.log(xs/(1-xs)),Math.log(Ks)].filter(isFinite).reduce((a,b)=>Math.abs(v-b)<Math.abs(v-a)?b:a);
+    A.lnkOk=isFinite(v)&&Math.abs(v-t)<=0.05;
+    A.lnkFb=A.lnkOk?`맞아요. K′ = ${fx(Math.exp(t),3)}, ln K′ = ${fx(t,2)}. ${t<0?'K′ < 1이면 ln K′는 음수예요.':'K′ > 1이면 ln K′는 양수예요.'}`:`다시 해 보세요. 먼저 K′ = ${fx(firstU.x,2)} ÷ (1 − ${fx(firstU.x,2)})를 구하고, 상용로그(log)가 아니라 자연로그(ln)를 써요.`;
     log('ln K′ 계산 확인');renderAnalysis();};
   const dh=$('#dh');if(dh)dh.oninput=()=>{A.dh=dh.value;};
   const ch=$('#chkH');if(ch)ch.onclick=()=>{const v=numIn(A.dh),t=-R*F.m/1000;A.dhOk=isFinite(v)&&Math.abs(v-t)<=Math.max(0.05*Math.abs(t),0.5);

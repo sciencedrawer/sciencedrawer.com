@@ -342,6 +342,7 @@ function viewPick(){
  if(has('prot'))n.push(['note','돌아가는 실이 처진 각도는 각도기로 잴 수 없어요. 각도를 몰라도 질량을 구할 수 있는지는 분석에서 따져 봐요.']);
  if(has('bob'))n.push(['note','진자 추를 돌리면 이미 질량을 아는 물체를 재는 셈이에요. 찾을 것은 고무마개 X의 질량이에요.']);
  if((canA()||anyTube)&&!has('goggle'))n.push(['note','손으로 돌리다 매듭이 풀리면 마개가 날아가요. 보안경을 챙기는 게 좋아요.']);
+ else if(canB()&&!has('goggle'))n.push(['note','회전 장치가 돌 때 마개가 빠지면 날아갈 수 있어요. 보안경을 챙겨요.']);
  const ok=canA()||canB();
  const shelf=(title,k)=>`<div class="shelf"><h3>${title}</h3><div class="items">${ITEMS.filter(i=>i.k===k).map(i=>`<button class="item" data-id="${i.id}" aria-pressed="${has(i.id)}">${ico(i.id)}<div><b>${esc(i.name)}</b><span>${esc(i.spec)}</span></div></button>`).join('')}</div></div>`;
  app.innerHTML=`<section class="panel">
@@ -433,7 +434,7 @@ function viewDesign(){
  $('#toRun').onclick=()=>{
   if(d.timer==='gate')d.N=10;
   S.run={design:JSON.parse(JSON.stringify(d)),plan:planList(d),recs:[],wm:{},busy:false,anim:0,obs:''};
-  S.ana={ax:'Fw',origin:false,mIn:'',mOk:null,rev:false,q:{},c:{}};
+  S.ana={ax:A&&d.mode==='L'?'T2L':'Fw',origin:false,mIn:'',mOk:null,rev:false,q:S.ana.q,c:{}};
   log(`설계: ${A?'손으로 돌리는 관':'회전 장치'} · ${d.mode==='F'?(A?'받침쇠 수':'빠르기'):'반경'} ${d.levels.map(v=>lvLabel(d,v)).join(', ')} · ${fxLabel(d,d.fixed)} 고정 · ${TN[d.timer]}${d.timer==='gate'?'':' '+d.N+'바퀴'} · 반복 ${d.reps}번`);
   go(2);};
 }
@@ -520,7 +521,7 @@ function viewRun(){
   return `<tr class="${cur?'cur':''}${x&&x.fail?' fail':''}"><td>${i+1}</td><td>${lvLabel(d,p.v)}${d.reps>1?' · '+p.rep+'번째':''}</td>${A?'':`<td class="mono">${x&&!x.fail?fx(x.Fr,2):''}</td>`}<td class="mono">${x?(x.fail?'측정 불가':(d.timer==='gate'?fx(x.T,4):fx(x.t,d.timer==='watch'?2:3))):''}</td><td class="fine" style="text-align:left">${x?esc(x.note||''):''}</td></tr>`;}).join('');
  app.innerHTML=`<section class="panel">
  <div class="shelf-title"><h2>돌리고 재기</h2><span class="fine mono">${r.recs.length}/${r.plan.length}</span></div>
- <div class="safety"><b>안전</b> ${A?'보안경을 쓰고, 주변 2 m 안에 사람이 없는지 확인해요. 돌리기 전에 매듭을 당겨 보고, 금이 간 관은 쓰지 않아요. 얼굴 높이보다 위에서 돌리고 갑자기 빠르게 돌리지 않아요.':'회전 중에는 회전팔 쪽으로 손을 넣지 않아요. 마개가 홀더에 끼워졌는지 확인한 뒤 다이얼을 올려요.'}</div>
+ <div class="safety"><b>안전</b> ${A?'보안경을 쓰고, 창문에서 떨어진 넓은 곳에서 주변 2 m 안에 사람이 없는지 확인해요. 옆에서 보는 사람도 보안경을 써요. 돌리기 전에 매듭을 당겨 보고, 금이 간 관은 쓰지 않아요. 얼굴 높이보다 위에서 돌리고 갑자기 빠르게 돌리지 않아요.':'보안경을 쓰고, 회전 중에는 회전팔 쪽으로 손이나 얼굴을 가까이 하지 않아요. 마개가 홀더에 끼워졌는지 확인한 뒤 다이얼을 올려요.'}</div>
  ${needW?`<div class="field"><h3>받침쇠 질량 재기</h3><div class="row">${stacks.map(n=>`<button class="btn ghost sm" data-w="${n}" ${r.wm[n]!=null?'disabled':''}>받침쇠 ${n}개 ${r.wm[n]!=null?'= '+fx(r.wm[n],1)+' g':'저울에 올리기'}</button>`).join('')}</div><p class="fine">돌리기 전에 쓸 받침쇠를 모두 재 두세요. 표시값(10 g)과 같은지도 봐 두세요.</p></div>`:''}
  <div class="bench"><div class="rig">${rigSVG()}</div>
  <div class="controls">
@@ -589,9 +590,11 @@ function graph(){
  const f=ax.lin?fit(pts,a.origin):null;
  return {gs,pts,f,ax};
 }
+// 구심력 F가 (거의) 모두 같은지. 이때 F – 4π²L/T² 는 가로로 늘어서서 기울기로 m을 못 구함
+const sameF=gs=>{const Fs=gs.map(g=>g.F);return Fs.length>1&&(Math.max(...Fs)-Math.min(...Fs))/mean(Fs)<=0.02;};
 function mFrom(gr){ // 학생이 고른 그래프의 기울기로 계산한 m (kg)
  const a=S.ana,f=gr.f;if(!f)return null;const P=4*Math.PI*Math.PI;
- if(a.ax==='Fw')return f.a;
+ if(a.ax==='Fw')return !a.origin&&sameF(gr.gs)?null:f.a;
  if(a.ax==='T2iF'){const Ls=gr.gs.map(g=>g.L);if(Math.max(...Ls)-Math.min(...Ls)>1e-9)return null;return f.a/(P*Ls[0]);}
  if(a.ax==='T2L'){const Fs=gr.gs.map(g=>g.F);if((Math.max(...Fs)-Math.min(...Fs))/mean(Fs)>0.02)return null;return f.a*mean(Fs)/P;}
  return null;
@@ -611,7 +614,7 @@ function viewAna(){
  }
  const chip=(g,v,l,on)=>`<button class="chip txt" data-a="${g}" data-v="${v}" aria-pressed="${on}">${l}</button>`;
  const mc=mFrom(gr);
- const okMsg=a.mOk===true?`<p class="msg good">그래프로 계산한 값과 맞아요. 기울기에서 m = ${fx(mc*1000,1)} g</p>`:a.mOk===false?`<p class="msg bad">${mc==null?'지금 고른 그래프로는 m을 바로 구할 수 없어요. 조작 변인에 맞는 직선 그래프를 고르세요.':'계산을 다시 확인해 보세요. 단위(kg ↔ g)와 4π²를 곱했는지 나눴는지 살펴봐요.'}</p>`:'';
+ const okMsg=a.mOk===true?`<p class="msg good" id="mMsg">그래프로 계산한 값과 맞아요. 기울기에서 m = ${fx(mc*1000,1)} g</p>`:a.mOk===false?`<p class="msg bad" id="mMsg">${mc==null?'지금 고른 그래프로는 m을 바로 구할 수 없어요. 조작 변인에 맞는 직선 그래프를 고르세요.':'계산을 다시 확인해 보세요. 단위(kg ↔ g)와 4π²를 곱했는지 나눴는지 살펴봐요.'}</p>`:'';
  const errs=[['react','초시계를 누르는 반응 시간'],['count','바퀴 수를 잘못 센 측정'],['radius','돌리는 동안 반경(표시 위치)이 흔들림'],['ref','반경을 잰 기준점(매듭/중심)'],['wmass','받침쇠의 실제 질량이 표시값과 다름'],['fric','관 입구와 실 사이의 마찰'],['hand','관을 쥔 손도 작은 원을 그림'],['zero','힘 센서 영점']];
  app.innerHTML=`<section class="panel"><h2>결과 분석</h2>
  <p class="help">조건마다 평균 주기 T를 구하고, 직선이 되도록 축을 골라 그래프를 그려요. 그다음 기울기로 고무마개 X의 질량을 계산해요.</p>
@@ -623,6 +626,7 @@ function viewAna(){
  ${AX[a.ax].lin?`<div class="chips">${chip('origin','0','추세선 y = ax + b',!a.origin)}${chip('origin','1','원점을 지나게 y = ax',a.origin)}</div>`:''}
  ${ch}
  <p class="fine">${HOW[a.ax]}</p>
+ ${a.ax==='Fw'&&!a.origin&&sameF(gr.gs)?'<ul class="notes"><li class="note">이 설계는 구심력 F를 고정해서 점들이 가로로 늘어서요. 이 추세선의 기울기로는 m을 구할 수 없어요. T² – L 그래프로 바꾸거나, 원점을 지나는 직선으로 바꿔 보세요.</li></ul>':''}
  <div class="field"><h3>기울기로 계산한 고무마개 X의 질량</h3>
  <div class="answer">m = <input type="text" class="num" id="mIn" inputmode="decimal" value="${esc(a.mIn)}" aria-label="질량 (g)"> g <button class="btn sm" id="mChk">확인</button></div>${okMsg}</div>
  </section>
@@ -645,12 +649,12 @@ function viewAna(){
  <li>키트에는 입구를 다듬은 관, 굵은 실, 받침쇠, 집게, 줄자가 들어 있어요. 반경은 관 입구에서 마개 중심까지 잴지 매듭까지 잴지 먼저 정하고 기록해 두세요.</li>
  <li>스마트폰 슬로 영상으로 찍으면 바퀴 수를 잘못 세는 일을 줄이고, 시작과 끝 장면을 정확히 고를 수 있어요.</li>
  <li>받침쇠는 실제 질량이 표시값과 다를 수 있어요. 저울이 있으면 쓸 받침쇠 묶음을 미리 재 두세요.</li>
- <li class="note">보안경을 쓰고, 주변 2 m 안에 사람이 없는 곳에서 돌려요. 돌리기 전에 매듭을 꼭 확인해요.</li>
+ <li class="note">보안경을 쓰고, 창문에서 떨어진 넓은 곳에서, 주변 2 m 안에 사람이 없을 때 돌려요. 옆에서 보는 사람도 보안경을 써요. 돌리기 전에 매듭을 꼭 확인해요.</li>
  </ul></section>
  <section class="panel"><h2>실험 보고서 요약</h2><pre class="report">${esc(report(gr,mc))}</pre><div class="row end"><button class="btn ghost" id="copy">복사하기</button></div></section>`;
  app.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const g=b.dataset.a;if(g==='origin')a.origin=b.dataset.v==='1';else a[g]=b.dataset.v;a.mOk=null;log('그래프: '+AX[a.ax].y+' – '+AX[a.ax].x+(a.origin?' (원점)':''));render();});
- $('#mIn').oninput=e=>a.mIn=e.target.value.trim();
- $('#mChk').onclick=()=>{const v=parseFloat(String(a.mIn).replace(',','.'));const c=mFrom(graph());a.mOk=c!=null&&isFinite(v)&&Math.abs(v-c*1000)<=Math.max(0.02*c*1000,0.15);log(`m 계산값 ${a.mIn} g · ${a.mOk?'그래프와 일치':'다시 확인'}`);render();};
+ $('#mIn').oninput=e=>{a.mIn=e.target.value.trim();a.mOk=null;const g=$('#mMsg');if(g)g.remove();if(a.rev){a.rev=false;const v=$('.reveal');if(v)v.remove();$('#rev').textContent='고무마개 X를 저울에 올리기';}$('#rev').disabled=!a.mIn;$('pre.report').textContent=report(graph(),null);};
+ $('#mChk').onclick=()=>{const v=parseFloat(String(a.mIn).replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.'));const c=mFrom(graph());a.mOk=c!=null&&isFinite(v)&&Math.abs(v-c*1000)<=Math.max(0.02*c*1000,0.15);log(`m 계산값 ${a.mIn} g · ${a.mOk?'그래프와 일치':'다시 확인'}`);render();};
  $('#rev').onclick=()=>{a.rev=!a.rev;if(a.rev)log('고무마개 X 저울 측정');render();};
  app.querySelectorAll('textarea[data-q]').forEach(t=>t.oninput=()=>a.q[t.dataset.q]=t.value);
  app.querySelectorAll('[data-c]').forEach(c=>c.onchange=()=>a.c[c.dataset.c]=c.checked);
@@ -658,8 +662,8 @@ function viewAna(){
 }
 function reveal(mc){
  const r=S.run,d=r.design,ses=S.ses,A=d.rig==='A',mt=ses.m*1000;
- const mUser=parseFloat(String(S.ana.mIn).replace(',','.'));
- const est=isFinite(mUser)?mUser:(mc!=null?mc*1000:null);
+ const mUser=parseFloat(String(S.ana.mIn).replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.'));
+ const est=isFinite(mUser)?mUser:null;
  const err=est!=null?(est-mt)/mt*100:null;
  const slips=r.recs.filter(x=>x.slip).length,fails=r.recs.filter(x=>x.fail).length;
  const items=[];

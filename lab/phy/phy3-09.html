@@ -182,7 +182,7 @@ svg.ico .wd{fill:#C9A46B;stroke:none}
  <div id="nbdyn" style="display:flex;flex-direction:column;gap:14px"></div>
  <section class="memo-in">
  <label class="fine" for="memo">메모 · 관찰한 것, 고민한 것, 바꾸고 싶은 것</label>
- <textarea id="memo" placeholder="예: 1 cm에서 3 A를 흘리니 바늘이 거의 도선과 나란해져서 각도를 읽기 어려웠다."></textarea>
+ <textarea id="memo" placeholder="예: 1 cm에서 3 A를 흘리니 바늘이 70° 넘게 돌아 각도를 읽기 어려웠다."></textarea>
  <button class="btn" id="memoAdd">메모 남기기</button>
  </section>
  </aside>
@@ -276,6 +276,7 @@ function log(text,kind='ev'){S.log.push({t:now(),text,kind,where:WHERE[S.step]})
 const src=()=>P('ps')?'ps':'batt';
 const amm=()=>P('amm')?'amm':'ammA';
 const isPhone=d=>d.tool==='phone';
+const oldKeys=a=>Object.fromEntries(Object.keys(a).filter(k=>a[k].trim()).map(k=>[k,true])); // 앞 실험에서 쓴 답이 남은 질문
 const LAB={
  mode:{I:'전류 바꾸기',r:'거리 바꾸기',dir:'도선 방향 비교'},
  tool:{comp1:'소형 나침반',comp5:'큰 나침반',phone:'스마트폰 자기장 센서'},
@@ -348,9 +349,9 @@ function measure(pt){
  if(d.rev==='both'){const thB=readCompass(needleAngle(-Inow,hm,psi,D));res.thB=thB;res.val=(thB-thF)/2;}
  else res.val=thF-th0;
  res.abs=Math.abs(res.val);
- if(res.abs>70)notes.push('바늘이 거의 도선과 나란해졌어요. 각도가 조금만 달라도 tan 값이 크게 바뀌어서 읽은 값을 믿기 어려워요.');
+ if(pt.dir==='NS'&&res.abs>70)notes.push('바늘이 북쪽에서 70° 넘게 돌았어요. 각도가 조금만 달라도 tan 값이 크게 바뀌어서 읽은 값을 믿기 어려워요.');
  else if(res.abs<4)notes.push('바늘이 겨우 몇 도 움직였어요. 눈금 한 칸의 차이가 결과를 크게 흔들어요.');
- if(pt.dir==='EW'&&Math.abs(thF)>150)notes.push('바늘이 거의 반대쪽으로 뒤집혔어요.');
+ if(pt.dir==='EW'){if(Math.abs(thF)>150)notes.push('바늘이 거의 반대쪽으로 뒤집혔어요.');else if(Math.abs(res.thB||0)>150)notes.push('전류를 반대 방향으로 흘리니 바늘이 거의 반대쪽으로 뒤집혔어요.');}
  }
  if(src()==='batt')notes.push('전류계 숫자가 읽는 동안 조금씩 내려갔어요. 켠 순간의 값을 적었어요.');
  if(pt.I>=2.5){h.hot++;if(h.hot>=5)notes.push('도선과 집게가 따뜻해졌어요. 잠깐 끄고 식힌 뒤 다시 재세요.');}
@@ -369,7 +370,7 @@ function renderInner(){
 }
 function go(n){S.step=n;render();window.scrollTo({top:0,behavior:'smooth'});}
 $('#navBack').onclick=()=>{if(S.step>0)go(S.step-1);};
-$('#navReset').onclick=()=>{if(confirm('처음부터 다시 할까요? 고른 준비물, 설계, 측정값이 모두 지워지고 실험대의 숨은 조건도 새로 바뀌어요.')){S=newState();go(0);}};
+$('#navReset').onclick=()=>{if(confirm('처음부터 다시 할까요? 고른 준비물, 설계, 측정값이 모두 지워지고 실험대의 숨은 조건도 새로 바뀌어요.')){S=newState();$('#memo').value='';go(0);}};
 const chip=(k,v,label,on,dis=false,num=false)=>`<button class="chip${num?' num':''}" data-k="${k}" data-v="${v}" aria-pressed="${on}" ${dis?'disabled':''}>${label}</button>`;
 
 /* ---------- 1. 준비물 ---------- */
@@ -390,6 +391,7 @@ function renderPick(){
  if(P('coil')&&P('wire'))notes.push(['note','코일은 이번 실험에 쓰지 않아요.']);
  if(P('standFe')&&!P('standW'))notes.push(['note','쇠 스탠드는 도선을 단단히 잡아 줘요. 그런데 쇠가 나침반 가까이에 있으면 어떻게 될까요?']);
  if(P('magnet'))notes.push(['note','자석을 실험대 위에 두면 도선의 자기장과 지구 자기장 말고 또 하나의 자기장이 생겨요. 정말 필요할까요?']);
+ if(P('magnet'))notes.push(['note','네오디뮴 자석은 힘이 세요. 심장 박동기 같은 의료 기기를 몸에 넣은 사람은 가까이 가지 않아요.']);
  const ok=notes.every(n=>n[0]!=='block');
  const groups=[['회로','cir'],['측정·보조','mea']];
  app.innerHTML=`<section class="panel">
@@ -470,10 +472,11 @@ function renderDesign(){
  $('#why').oninput=e=>d.why=e.target.value;
  $('#toRun').onclick=()=>{
  if(!d.why.trim()&&!confirm('설계 이유를 비워 두었어요. 그대로 진행할까요?'))return;
- const key=JSON.stringify([d.mode,d.Is,d.r0,d.rs,d.I0,d.tool,d.rref,d.align,d.ret,d.rev,d.reps]);
+ const key=JSON.stringify([d.mode,d.Is,d.r0,d.rs,d.I0,d.tool,d.rref,d.align,d.ret,d.rev,d.reps,src(),amm(),standFe(),P('magnet')]); // 결과에 영향을 주는 준비물도 함께 봄
  if(!S.run||S.run.key!==key){
- if(S.run&&S.run.sets.length&&!confirm('측정 조건을 바꾸었어요. 지금까지의 측정을 지우고 새로 시작할까요?'))return;
- S.run={key,design:JSON.parse(JSON.stringify(d)),pts:points(d),cur:0,sets:[],last:null};S.ana=null;
+ if(S.run&&S.run.sets.length&&!confirm('준비물이나 측정 조건을 바꾸었어요. 지금까지의 측정과 결론에 넣은 값을 지우고 새로 시작할까요? 결론과 질문에 쓴 글은 남아요.'))return;
+ S.run={key,design:JSON.parse(JSON.stringify(d)),pts:points(d),cur:0,sets:[],last:null};
+ const a0=S.ana;S.ana=a0?{...a0,est:'',revealed:false,sig:'',chg:false,oldW:!!a0.why.trim(),oldQ:oldKeys(a0.answers)}:null;
  }else S.run.design=JSON.parse(JSON.stringify(d));
  log('설계: '+designLine(d));
  go(2);
@@ -525,7 +528,7 @@ function renderRun(){
  const lab=q=>d.mode==='I'?fx(q.I,1)+' A':d.mode==='r'?q.r+' cm':DIRL[q.dir].split(' ')[0];
  app.innerHTML=`<section class="panel">
  <div class="row" style="justify-content:space-between"><h2>실험 · ${ph?'센서 값 읽기':'바늘 각도 읽기'}</h2><span class="fine mono">읽은 횟수 ${r.sets.length} · 조건 ${done}/${r.pts.length}</span></div>
- <div class="safety"><b>안전</b> 굵은 도선 하나에 큰 전류가 흘러요. 전원 장치의 전류 제한을 먼저 3 A 이하로 맞추고, 한 번에 10초 넘게 흘리지 마세요. 건전지는 도선에 바로 잇지 말고 꼭 가변 저항을 거치세요. 도선과 집게가 뜨거워지면 끄고 식힌 뒤 다시 하세요. 피복이 벗겨진 집게 전선은 쓰지 마세요.</div>
+ <div class="safety"><b>안전</b> 굵은 도선 하나에 큰 전류가 흘러요. 전원 장치의 전류 제한을 먼저 3 A 이하로 맞추고, 한 번에 10초 넘게 흘리지 마세요. 전류가 흐르는 동안과 끈 바로 뒤에는 도선과 집게를 손으로 만지지 마세요. 건전지는 도선에 바로 잇지 말고 꼭 가변 저항을 거치세요. 도선과 집게가 뜨거워지면 끄고 식힌 뒤 다시 하세요. 피복이 벗겨진 집게 전선은 쓰지 마세요.${P('magnet')?' 네오디뮴 자석이 쇠붙이에 갑자기 달라붙으면 손가락이 끼이거나, 자석이 깨져 날카로운 조각이 튈 수 있어요. 휴대폰·카드·시계 가까이 두지 않아요. 심장 박동기 같은 의료 기기를 몸에 넣은 사람은 가까이 가지 않아요. 자석은 입에 넣지 말고, 삼켰다면 곧바로 병원에 가요.':''}</div>
  <div class="chips"><span class="fine">조건</span>${r.pts.map((q,i)=>chip('cur',i,lab(q)+(repsDone(i)>=d.reps?' ✓':''),r.cur===i,false,true)).join('')}</div>
  <div class="bench"><div class="tray">${benchSVG(p,last&&last.pi===r.cur?last:null)}</div>
  <div class="controls">
@@ -614,8 +617,11 @@ function plot(o){
 }
 function renderAna(){
  const r=S.run,d=r.design,ph=isPhone(d);
- if(!S.ana)S.ana={fit:'origin',est:'',why:'',revealed:false,answers:{}};
+ if(!S.ana)S.ana={fit:'origin',est:'',why:'',revealed:false,answers:{},sig:'',chg:false,oldW:false,oldQ:{}};
  const an=S.ana,A=analyse(),G=A.G,ft=A.ft;
+ // 더 재거나 지워서 측정값이 바뀌면 앞 값으로 낸 결론 값을 비움
+ const sg=JSON.stringify(r.sets.map(x=>[x.pi,x.I,x.val]));
+ if(an.sig!==sg){if(an.sig){an.chg=!!an.est;an.est='';an.revealed=false;}an.sig=sg;}
  let body='';
  const fitChips=d.mode==='I'?`<div class="chips"><span class="fine">맞춤 직선</span>${Object.keys(LAB.fit).map(k=>chip('fit',k,LAB.fit[k],an.fit===k)).join('')}</div>`:'';
  const slope=f=>f?sig(f.b,4)+(isFinite(f.se)?' ± '+sig(f.se,2):''):'—';
@@ -674,28 +680,32 @@ function renderAna(){
  ${warns.length?`<ul class="notes">${warns.map(t=>`<li class="note">${t}</li>`).join('')}</ul>`:''}</div>
  </section>
  <section class="panel"><h2>내 결론</h2>
+ ${an.chg?'<ul class="notes" id="chgNote"><li class="note">잰 값이 바뀌어서 앞에 넣은 결론 값을 비웠어요. 새 값으로 다시 정해 보세요.</li></ul>':''}
  <div class="row"><label class="fine" for="est">${target.lab}</label><input type="number" id="est" min="${target.min}" max="${target.max}" step="0.1" value="${esc(an.est)}"><span class="fine">${target.unit}</span></div>
  <textarea id="estWhy" placeholder="어느 값을 왜 믿었는지 적어 보세요. 어떤 점을 빼거나 남겼나요? 원점 직선과 절편 허용 직선 중 무엇을 골랐나요?">${esc(an.why)}</textarea>
+ ${an.oldW?'<p class="fine" id="whyOld">앞 실험에서 쓴 글이에요. 이번 결과에 맞게 고쳐요.</p>':''}
  <div class="row"><button class="btn" id="reveal" ${an.est?'':'disabled'}>기준값과 숨은 조건 보기</button></div>
  ${an.revealed?revealHTML():''}
  </section>
  <section class="panel"><h2>생각해 볼 질문</h2>
+ ${QS().some(([k])=>an.oldQ[k])?'<p class="fine" id="qsOld">앞 실험에서 쓴 답이 남아 있어요. 이번 결과에 맞게 고쳐요.</p>':''}
  <ol class="qs">${QS().map(([k,q])=>`<li><p>${q}</p><textarea data-q="${k}">${esc(an.answers[k]||'')}</textarea></li>`).join('')}</ol>
  </section>
  <section class="panel"><h2>키트 실험으로 넘어갈 때</h2>
  <ul class="notes">
  <li>여기서 정한 측정 도구, 조작 변인과 범위, 거리 기준, 도선 놓는 방향, 돌아오는 도선 위치를 그대로 가져가세요. 아래 ‘분석 내용 복사’로 기록지를 옮겨 두면 비교하기 쉬워요.</li>
  <li>집에서는 철 의자, 노트북, 스피커 자석이 나침반을 흔들어요. 실험 전에 전류 없이 나침반을 실험대 여기저기 놓아 보고, 바늘 방향이 바뀌지 않는 자리를 고르세요.</li>
- <li>전원은 전류 제한이 있는 장치를 쓰고 3 A를 넘기지 마세요. 한 번에 10초 이내로 흘리고, 도선이 따뜻해지면 쉬었다가 하세요.</li>
+ <li>전원은 전류 제한이 있는 장치를 쓰고 3 A를 넘기지 마세요. 한 번에 10초 이내로 흘리고, 도선이 따뜻해지면 쉬었다가 하세요. 전류가 흐르는 동안과 끈 바로 뒤에는 도선과 집게를 손으로 만지지 마세요.</li>
  <li>나침반 바늘이 케이스 윗면에서 얼마나 아래에 있는지 옆에서 재어 두세요. 키트의 나침반으로 거리 차이 r₀을 다시 구해 보세요.</li>
  </ul>
  <div class="row"><button class="btn ghost" id="copy">분석 내용 복사</button></div>
  </section>`;
  app.querySelectorAll('[data-k="fit"]').forEach(b=>b.onclick=()=>{an.fit=b.dataset.v;log('맞춤 직선: '+LAB.fit[an.fit]);render();});
- $('#est').oninput=e=>{an.est=e.target.value;$('#reveal').disabled=!an.est;};
- $('#estWhy').oninput=e=>an.why=e.target.value;
+ const wipe=(...ids)=>ids.forEach(id=>{const e=$('#'+id);if(e)e.remove();});
+ $('#est').oninput=e=>{an.est=e.target.value;an.revealed=false;an.chg=false;wipe('verdict','chgNote');$('#reveal').disabled=!an.est;};
+ $('#estWhy').oninput=e=>{an.why=e.target.value;an.oldW=false;wipe('whyOld');};
  $('#reveal').onclick=()=>{an.revealed=true;log(`판정: ${target.lab} ${an.est} ${target.unit}`);render();};
- app.querySelectorAll('[data-q]').forEach(t=>t.oninput=e=>an.answers[t.dataset.q]=e.target.value);
+ app.querySelectorAll('[data-q]').forEach(t=>t.oninput=e=>{an.answers[t.dataset.q]=e.target.value;delete an.oldQ[t.dataset.q];if(!QS().some(([k])=>an.oldQ[k]))wipe('qsOld');});
  $('#copy').onclick=()=>{
  const L=['PHY3-09 전선 옆 나침반 하나로 지구 자기장 세기 재기','설계: '+designLine(d),`가설: ${d.hyp}`,`설계 이유: ${d.why}`,'',
  ph?'#\tI(A)\tr(cm)\t방향\tBx(μT)\t도선 자기장(μT)':'#\tI(A)\tr(cm)\t방향\t끔/정방향(°)\t켬/반대(°)\t돈 각(°)'];
@@ -706,7 +716,7 @@ function renderAna(){
  if(ph&&A.mu)L.push(`μ0 = ${sig(A.mu*1e7,3)} ×10⁻⁷ T·m/A`);
  if(A.off!=null)L.push(`r₀ ≈ ${fx(A.off*10,1)} mm`);
  L.push(`내 결론: ${an.est||'-'} ${target.unit}`,'');
- QS().forEach(([k],i)=>L.push(`Q${i+1}. ${an.answers[k]||''}`));
+ QS().forEach(([k],i)=>L.push(`Q${i+1}. ${an.oldQ[k]?'(앞 실험에서 쓴 글) ':''}${an.answers[k]||''}`));
  const txt=L.join('\n');
  (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>{$('#copy').textContent='복사했어요';},()=>{prompt('아래 내용을 복사하세요',txt);});
  };
@@ -728,7 +738,7 @@ function revealHTML(){
  if(standFe())ex.push(`쇠 스탠드 때문에 나침반 자리 자기장이 ${fx(h.fe,2)}배였어요`);
  parts.push(`<span>숨은 조건: 바늘은 ${d.rref==='needle'?'눈높이로 맞춰 거의 그 높이에':`케이스 윗면에서 ${fx(dep,1)} mm 아래에`} 있었어요 · 도선 반지름 ${RW} mm만큼 더 멀었어요 · 도선과 바늘 방향 사이 ${fx(delta,1)}° · 돌아오는 도선 ${d.ret==='near'?'5 cm':'50 cm 이상'} 옆${ex.length?' · '+ex.join(' · '):''} · 전류계 ${h.gA>=0?'+':''}${fx(h.gA*100,2)} %${src()==='batt'?` · 읽는 동안 전류가 최대 ${fx(h.drift*100,1)} % 줄었어요`:''}</span>`);
  }
- return `<div class="verdict">${parts.join('')}<span class="fine">이 값들은 실험대 모형의 값이에요. 실제 지구 자기장은 장소와 건물에 따라 달라서, 키트 실험에서는 같은 자리에서 여러 번 재어 비교해야 해요.</span></div>`;
+ return `<div class="verdict" id="verdict">${parts.join('')}<span class="fine">이 값들은 실험대 모형의 값이에요. 실제 지구 자기장은 장소와 건물에 따라 달라서, 키트 실험에서는 같은 자리에서 여러 번 재어 비교해야 해요.</span></div>`;
 }
 function QS(){return [
  ['q1','바늘이 돈 각도 θ가 아니라 tanθ가 전류에 비례하는 까닭을, 지구 자기장과 도선 자기장을 화살표로 더한 그림으로 설명해 보세요. 전류를 아주 크게 하면 θ는 몇 도에 가까워지나요?'],

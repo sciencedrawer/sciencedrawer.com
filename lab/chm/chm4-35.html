@@ -224,7 +224,7 @@ const rnd=(a,b)=>a+Math.random()*(b-a);
 const gauss=s=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return s*Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 const fx=(x,n)=>Number(x).toFixed(n);
-const parseNum=s=>Number(String(s).trim().replace(/\s/g,'').replace('−','-').replace(',', '.'));
+const parseNum=s=>Number(String(s).trim().replace(/\s/g,'').replace('−','-').replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',', '.'));
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
 
 /* ── 물질 값 ──
@@ -283,6 +283,11 @@ const I={
  bottle:(c,t)=>`<svg class="ico" viewBox="0 0 48 48"><path d="M19 4h10v6l4 6v26a2 2 0 0 1-2 2H17a2 2 0 0 1-2-2V16l4-6z"/><path style="fill:${c};stroke:none" d="M16 30h16v12H16z"/><rect class="lab" x="16.5" y="17" width="15" height="10"/><text class="lt" x="24" y="24" text-anchor="middle">${t}</text></svg>`,
  five:'<svg class="ico" viewBox="0 0 48 48"><path d="M5 18h8v24H5zM15 18h8v24h-8zM25 18h8v24h-8zM35 18h8v24h-8z"/><path class="f" d="M5.7 30h6.6v11.3H5.7zM15.7 30h6.6v11.3h-6.6zM25.7 30h6.6v11.3h-6.6zM35.7 30h6.6v11.3h-6.6z"/><path d="M7 12h4v6M17 12h4v6M27 12h4v6M37 12h4v6"/></svg>'
 };
+/* 안전 글: 준비물 · 실험 · 키트에서 같이 씀 */
+const VAP='다섯 병의 증기를 들이마시지 않게 흄후드 안이나 환기가 잘되는 곳에서 해요. 냄새를 맡아서 구별하지 않아요.';
+const HARM='헥세인 증기는 오래 들이마시면 신경을 상하게 하고, 톨루엔 증기는 머리를 아프고 어지럽게 해요.';
+const FIRE='증기에 불이 붙기 쉬우니 가까이에 불꽃이 없는지 확인하고, 시료를 덜면 병을 바로 닫아요.';
+const WASH='피부에 묻으면 곧바로 선생님께 알리고, 묻은 옷과 장갑을 벗고 흐르는 물로 15분 이상 씻은 뒤 병원에 가요. 눈에 들어가면 흐르는 물로 15분 이상 씻고 바로 병원에 가요.';
 const ITEMS=[
  {id:'tube',cat:'t',name:'10×75 mm 시험관 20개',sub:'작은 시험관이라 시료를 아껴요',ico:I.tube},
  {id:'rack',cat:'t',name:'시험관대',sub:'시험관을 세워 둬요',ico:I.rack},
@@ -296,10 +301,10 @@ const ITEMS=[
  {id:'abbe',cat:'t',name:'아베 굴절계',sub:'굴절률을 0.0001까지 읽어요',ico:I.abbe},
  {id:'lens',cat:'t',name:'렌즈 종이',sub:'굴절계 프리즘을 닦아요',ico:I.lens},
  {id:'thermo',cat:'t',name:'온도계',sub:'0.5 °C 눈금',ico:I.thermo},
- {id:'pip1',cat:'t',name:'1.00 mL 부피 피펫',sub:'±0.006 mL',ico:I.pip},
+ {id:'pip1',cat:'t',name:'1.00 mL 부피 피펫·필러',sub:'±0.006 mL',ico:I.pip},
  {id:'bal3',cat:'t',name:'전자저울 0.001 g',sub:'1 mg까지',ico:I.bal},
  {id:'cap',cat:'t',name:'마개 있는 칭량병',sub:'증발을 막고 무게를 재요',ico:I.cap},
- {id:'gpip',cat:'t',name:'1 mL 눈금 피펫',sub:'0.01 mL 눈금',ico:I.gpip},
+ {id:'gpip',cat:'t',name:'1 mL 눈금 피펫·필러',sub:'0.01 mL 눈금',ico:I.gpip},
  {id:'vfl',cat:'t',name:'10 mL 부피 플라스크',sub:'용액을 정확한 부피로 맞춰요',ico:I.vfl},
  {id:'cyl10',cat:'t',name:'10 mL 눈금실린더',sub:'0.2 mL 눈금',ico:I.cyl},
  {id:'lampA',cat:'t',name:'알코올램프',sub:'불꽃으로 가열해요',ico:I.lamp},
@@ -353,6 +358,7 @@ function prepCheck(){
  if(!has('tube')||!has('drop')){n.push(['block','시험관과 스포이트가 있어야 시료를 덜 수 있어요.']);ok=false;}
  if(has('lampA')){n.push(['block','알코올램프는 실험대에서 내려 주세요. 다섯 병 모두 인화성이 크고, 헥세인 증기는 멀리 있는 불꽃에도 불이 붙어요.']);ok=false;}
  if(has('br2')&&!has('hood')){n.push(['block','브로민 용액은 증기가 독해서 흄후드 안에서만 열 수 있어요.']);ok=false;}
+ if(!has('hood'))n.push(['note','흄후드를 고르지 않았어요. 헥세인과 톨루엔 증기는 몸에 해로우니, 흄후드가 없으면 창문을 열고 환기 장치를 켠 곳에서만 해요.']);
  const av=testAv();
  if(ok&&!av.length){n.push(['block','지금 고른 것으로는 할 수 있는 시험이 없어요. 시약이나 측정 기구를 더 골라 보세요.']);ok=false;}
  if(ok)n.push(['',`할 수 있는 시험: ${av.map(k=>TESTS[k].name).join(', ')}`]);
@@ -369,6 +375,7 @@ function viewPrep(){
  <p>실험대에는 라벨 없는 병 A–E가 이미 놓여 있어요. 병마다 시료는 2.00 mL예요. 여기에 무엇을 더 올릴지 골라요. 필요 없는 물건도 섞여 있고, 무엇을 고르느냐에 따라 할 수 있는 시험이 달라져요.</p>
  <div class="res"><div class="row">${I.five}<div><b>미지 시료 A–E</b> <span class="lablock">실험실 전용·키트 미포함 포함</span><p class="fine">헥세인 · 사이클로헥세인 · 사이클로헥센 · 1-헥사인 · 톨루엔이 한 병씩. 어느 병이 무엇인지는 몰라요.</p></div></div></div>
  ${sh('t','기구 선반')}${sh('c','시약장')}
+ <p class="safety">${VAP} ${HARM} ${FIRE} 다 쓴 시료는 개수대에 버리지 않고 유기 폐액통에 모아요.</p>
  <ul class="notes">${pc.n.map(([k,t])=>`<li class="${k}">${esc(t)}</li>`).join('')}</ul>
  <div class="row end"><button class="btn accent" id="toDesign" ${pc.ok?'':'disabled'}>실험 설계로 →</button></div></section>`;
 }
@@ -494,10 +501,9 @@ function viewRun(){
  <div class="row end"><button class="btn accent" id="toAna" ${anyRes()?'':'disabled'}>결과 분석으로 →</button></div></section>`;
 }
 function safetyFor(k){
- if(k==='br2'||k==='titr')return '<p class="safety">흄후드 안에서 보안경·장갑을 끼고 다뤄요. 브로민 증기는 눈과 기도를 자극해요. 남은 용액은 할로젠 유기 폐액통에 모아요.</p>';
- if(k==='kmno4')return '<p class="safety">과망가니즈산 칼륨은 피부와 옷을 갈색으로 물들이고, 탄화수소와 함께 있으면 불이 붙기 쉬워요. 폐액은 따로 모아요.</p>';
- if(k==='dens'||k==='ri')return '<p class="safety">헥세인과 사이클로헥센 증기는 인화성이 커요. 근처에 불꽃이 없는지 확인해요.</p>';
- return '';
+ if(k==='br2'||k==='titr')return '<p class="safety">흄후드 안에서 보안경·장갑을 끼고 다뤄요. 브로민 증기는 눈과 기도를 자극해요. 시험관 입구는 사람이 없는 쪽으로 향하게 해요. 브로민 용액이 '+WASH+' 헥세인과 톨루엔 증기도 해로우니 병은 흄후드 안에서만 열어요. 남은 용액은 싸이오황산 나트륨으로 처리한 뒤 할로젠 유기 폐액통에 모아요.'+(k==='titr'?' 피펫은 필러를 끼워 쓰고, 입으로 빨아올리지 않아요.':'')+'</p>';
+ if(k==='kmno4')return '<p class="safety">과망가니즈산 칼륨은 피부와 옷을 갈색으로 물들이고, 탄화수소와 함께 있으면 불이 붙기 쉬워요. '+VAP+' 과망가니즈산 칼륨 용액이 '+WASH+' 폐액은 개수대에 버리지 않고, 유기 폐액통에도 섞지 않아요. 중금속 폐액통에 따로 모아요.</p>';
+ return '<p class="safety">'+VAP+' '+FIRE+(k==='dens'?' 피펫은 필러를 끼워 쓰고, 입으로 빨아올리지 않아요.':'')+' 다 쓴 시료는 개수대에 버리지 않고 유기 폐액통에 모아요.</p>';
 }
 function testDesc(k){
  const d=S.d;
@@ -708,7 +714,7 @@ function revealBox(){
 }
 function kitBox(){
  return `<div class="hidden-box"><h3>키트 실험으로 넘어갈 때</h3>
- <p class="safety">키트 구성은 원장 검토 후 확정. 이 실험의 브로민 용액과 톨루엔은 실험실 전용·키트 미포함이에요. 다른 탄화수소도 인화성이 커서 집에서 다루지 않아요.</p>
+ <p class="safety">이 실험의 브로민 용액과 톨루엔은 실험실 전용·키트 미포함이에요. 다른 탄화수소도 불이 붙기 쉽고 증기가 해로워서 집에서 다루지 않아요. 실험실에서는 흄후드 안이나 환기가 잘되는 곳에서 선생님과 함께 해요.</p>
  <p>키트 실험에서는 시약이 달라질 수 있지만, 여기서 세운 생각은 그대로 가져갈 수 있어요.</p>
  <ul class="notes"><li>화학 반응으로 먼저 크게 나누고, 화학적으로 비슷한 것은 물리적 성질로 가르는 판별 순서</li><li>색이 바뀐 원인을 가리는 대조 시험관(시약만 둔 관)</li><li>측정값을 문헌값과 비교하기 전에 온도를 맞추는 보정</li></ul></div>`;
 }
@@ -743,7 +749,7 @@ function bindAna(){
   if(Math.abs(v-ans)<=0.0015){m.className='msg good';m.textContent=`맞아요. ${fx(ans,3)} g/mL예요. 실온 ${has('thermo')?x.Tread.toFixed(1)+' °C':'(모름)'}에서는 20 °C 문헌값보다 조금 작게 나오는 게 정상이에요.${x.res[db].dens.cap?'':' 열린 용기라 증발로 더 작아졌을 수 있어요.'}`;log('밀도 계산');renderNotebook();}
   else{m.className='msg bad';m.textContent='밀도 = 질량 ÷ 부피예요. 부피는 1.00 mL예요.';}};
  const bt=$('#bT');if(bt)bt.onclick=()=>{const v=parseNum($('#cT').value),m=$('#mT'),ans=a._tAns;
-  if(isFinite(v)&&Math.abs(v-ans)/Math.max(ans,0.01)<=0.04){m.className='msg good';m.textContent=`계산은 맞아요(${fx(ans,2)}). 알켄이면 1, 알카인이 끝까지 반응하면 2가 기대값이에요. ${S.d.dropCal==='assume'?'그런데 방울 부피를 물 기준으로 잡았어요. 실제 방울이 더 작다면 이 값은 어떻게 바뀔까요?':'이 값이 1이나 2와 다르다면, 라벨 농도와 기다린 시간을 의심해 보세요.'}`;log(`브로민 당량 계산 ${fx(ans,2)}`);renderNotebook();}
+  if(isFinite(v)&&(Math.abs(v-ans)/Math.max(ans,0.01)<=0.04||Math.abs(v-Math.round(ans*100)/100)<1e-9)){m.className='msg good';m.textContent=`계산은 맞아요(${fx(ans,2)}). 알켄이면 1, 알카인이 끝까지 반응하면 2가 기대값이에요. ${S.d.dropCal==='assume'?'그런데 방울 부피를 물 기준으로 잡았어요. 실제 방울이 더 작다면 이 값은 어떻게 바뀔까요?':'이 값이 1이나 2와 다르다면, 라벨 농도와 기다린 시간을 의심해 보세요.'}`;log(`브로민 당량 계산 ${fx(ans,2)}`);renderNotebook();}
   else{m.className='msg bad';m.textContent='n(Br₂)를 n(시료)로 나눠요. 시료 몰수는 0.100 mL × 0.81 g/mL ÷ 82.14 g/mol에 0.50/10.0을 곱한 값이에요.';}};
  document.querySelectorAll('textarea[data-q]').forEach(t=>t.oninput=()=>{a.q[t.dataset.q]=t.value;});
  const cp=$('#bCopy');if(cp)cp.onclick=()=>{const t=$('#rep').textContent;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{cp.textContent='복사했어요';},()=>{cp.textContent='직접 선택해 복사해요';});};
@@ -774,7 +780,7 @@ function twoTap(btn,key,label,ask,fn){
  setTimeout(()=>{if(btn.dataset.arm===key){btn.dataset.arm='';btn.textContent=label;}},3500);
 }
 $('#navBack').onclick=function(){if(S.step===0)return;if(S.step===1)keepText();if(S.step===3){keepQ();go(2);return;}
- if(S.step===2&&anyRes()){twoTap(this,'back','← 이전 단계','한 번 더 누르면 측정값이 지워지고 설계로 돌아가요',()=>{const keep={map:S.x.map,T:S.x.T,Tread:S.x.Tread,dBr:S.x.dBr};S.x={...keep,left:Object.fromEntries(BOT.map(b=>[b,2.00])),min:0,prevRI:null,res:Object.fromEntries(BOT.map(b=>[b,{}])),ctrl:null,cal:null,titr:null,tdone:{}};S.r.last=null;S.a={assign:{},submitted:false,show20:false,q:{},errs:new Set()};log('측정값을 지우고 설계로 돌아감');go(1);});return;}
+ if(S.step===2&&anyRes()){twoTap(this,'back','← 이전 단계','한 번 더 누르면 측정값이 지워지고 설계로 돌아가요',()=>{const keep={map:S.x.map,T:S.x.T,Tread:S.x.Tread,dBr:S.x.dBr};S.x={...keep,left:Object.fromEntries(BOT.map(b=>[b,2.00])),min:0,prevRI:null,res:Object.fromEntries(BOT.map(b=>[b,{}])),ctrl:null,cal:null,titr:null,tdone:{}};S.r.last=null;S.a={assign:{},submitted:false,show20:false,q:S.a.q,errs:new Set()};log('측정값을 지우고 설계로 돌아감');go(1);});return;}
  go(S.step-1);};
 $('#navReset').onclick=function(){twoTap(this,'reset','처음부터 다시','한 번 더 누르면 모든 기록이 지워지고 병이 다시 섞여요',()=>{newSession();$('#memo').value='';go(0);});};
 $('#memoAdd').onclick=()=>{const v=$('#memo').value.trim();if(!v)return;log(v,'memo');$('#memo').value='';renderNotebook();};

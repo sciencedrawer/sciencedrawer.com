@@ -205,6 +205,19 @@ pre.report{white-space:pre-wrap;font-family:var(--f-mono);font-size:12.5px;backg
 .grid-runs .rl{font-size:12px;font-weight:600;align-self:center;min-width:0}
 .speed{display:flex;gap:4px;align-items:center}
 .chip.sm{padding:4px 9px;font-size:12px}
+.grid-runs.tight .cell{padding:5px 0;font-size:11px}
+@media (max-width:640px){
+  h1,h2,h3{word-break:keep-all}
+  input[type=text],textarea,.memo-in textarea{font-size:16px}
+  .tablewrap table{min-width:0}
+  .tablewrap .fold,.tablewrap .fold tbody{display:block}
+  .fold thead{display:none}
+  .fold tr{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px 8px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .fold td{grid-column:span var(--c,10);border:0;padding:0;text-align:left;min-width:0}
+  .fold td:first-child{font-weight:600}
+  .fold td[data-l]::before{content:attr(data-l);display:block;font:500 11px/1.4 var(--f-body);color:var(--muted)}
+  .fold input[type=text]{max-width:none!important;text-align:left!important}
+}
 </style>
 
 </head>
@@ -248,7 +261,7 @@ const rand=(a,b)=>a+Math.random()*(b-a);
 const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fx=(n,d=1)=>Number(n).toFixed(d);
-const num=v=>parseFloat(String(v).replace(',','.').replace(/[^\d.eE-]/g,''));
+const num=v=>parseFloat(String(v).replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.').replace(/[^\d.eE-]/g,''));
 
 /* ---------- 준비물 ---------- */
 const TOOLS=[
@@ -373,7 +386,7 @@ function ivAvail(){
 }
 function levelOpts(iv){
   if(iv==='temp') return P('bath')?[0,10,20,30,35,40,45,50,60,70,80]:[0,10,20,30,40,50,60];
-  if(iv==='ph') return P('buffers')?[3,5,7,9,11]:['산성','중성','염기성'];
+  if(iv==='ph') return P('buffers')?[3,5,7,9,11]:P('water')?['산성','중성','염기성']:['산성','염기성'];
   if(iv==='conc') return [0.03,0.06,0.1,0.15,0.2,0.3,0.45,0.6,1,1.5,3];
   if(iv==='thick') return [1,2,3,4,5];
 }
@@ -397,7 +410,7 @@ function checkPrep(){
   if(!P('pipette')&&!P('cylinder')) blocks.push('과산화 수소수를 일정한 부피로 덜어 낼 도구가 없어요.');
   if(!P('stopwatch')) blocks.push('디스크가 떠오르는 것을 보고 무엇을 재야 할까요? 그걸 잴 도구가 필요해요.');
   if(!P('tweezers')) blocks.push('디스크를 용액에 넣을 때 손으로 집으면 안 돼요.');
-  if(!P('goggles')) blocks.push('과산화 수소수를 다룰 때 눈과 손을 보호할 장비가 빠졌어요.');
+  if(!P('goggles')) blocks.push('과산화 수소수를 다룰 때 눈과 손을 보호할 장비가 빠졌어요. 보안경과 장갑을 골라 주세요.');
   const a=ivAvail();
   if(!Object.values(a).some(Boolean)) blocks.push('지금 준비물로는 바꿔 볼 수 있는 조건이 없어요. 온도, pH, 농도, 디스크 크기 중 무엇을 바꿔 볼지 생각해 보세요.');
   if(P('ice')&&!P('thermo')&&!P('bath')) notes.push('얼음과 온수만으로 온도를 맞췄다는 걸 어떻게 확인할 수 있을까요?');
@@ -453,6 +466,13 @@ function fixDesign(d){
 function chips(f,opts,cur,fmt=v=>v,cls='',multi=false){
   return `<div class="chips" role="group">${opts.map(v=>{const on=multi?cur.map(String).includes(String(v)):String(v)===String(cur);return `<button class="chip ${cls}" data-f="${f}" data-v="${v}" aria-pressed="${on}">${esc(fmt(v))}</button>`;}).join('')}</div>`;
 }
+// 실험을 시작하기 바로 전에 보여 주는 안전 안내
+function safeText(d){
+  const hot=(d.iv==='temp'?d.levels:[d.ctrlTemp]).some(v=>v>=50);
+  return '보안경과 장갑을 끼고 시작해요. 감자는 단단하고 평평한 곳에 놓고, '+(P('borer')?'코르크 보러는 아래로 눌러 써요. ':'')+'칼날 앞에 손가락을 두지 않아요. 과산화 수소수'+(d.iv==='ph'||d.ctrlPH!=='none'?'나 산, 염기 용액이':'가')+' 피부나 눈에 튀면 바로 흐르는 물로 씻고 선생님께 알려요.'
+    +(d.boiled?' 끓는 물과 불에 데지 않게 조심하고, 끓인 디스크는 식힌 뒤 핀셋으로 집어요.':'')
+    +(hot?' 뜨거운 수조 물에는 손을 넣지 않아요.':'');
+}
 function tempUsed(d){return d.iv==='temp'||(P('bath')&&d.ctrlTemp!==20);}
 function renderDesign(){
   const d=S.design,a=ivAvail();
@@ -466,12 +486,12 @@ function renderDesign(){
 
     <div class="field"><h3>바꿔 볼 조건 (조작 변인)</h3>
       ${chips('iv',ivList,d.iv,v=>IVS[v].name,'txt')}
-      ${missing.length?`<p class="help">${missing.map(k=>IVS[k].name).join(', ')}은(는) 지금 준비물로는 바꿀 수 없어요. 준비물로 돌아가 추가할 수 있어요.</p>`:''}
+      ${missing.length?`<p class="help">${missing.map(k=>IVS[k].name).join(', ')}는 지금 준비물로는 바꿀 수 없어요. 준비물로 돌아가 추가할 수 있어요.</p>`:''}
     </div>
 
-    <div class="field"><h3>${IVS[d.iv].name}을(를) 어떤 값들로 바꿀까요?</h3>
+    <div class="field"><h3>${IVS[d.iv].name}를 어떤 값들로 바꿀까요?</h3>
       ${chips('levels',levelOpts(d.iv),d.levels,v=>lvLabel(d.iv,v),d.iv==='ph'&&!P('buffers')?'txt':'',true)}
-      <p class="help">${d.iv==='ph'&&!P('buffers')?'완충 용액이 없어서 대신 과산화 수소수 10 mL에 염산, 증류수, NaOH 용액을 3 mL씩 넣어요.':'여러 개를 고를 수 있어요. 몇 개를, 어떤 간격으로 고를지도 설계의 일부예요.'}</p>
+      <p class="help">${d.iv==='ph'&&!P('buffers')?'완충 용액이 없어서 대신 과산화 수소수 '+d.vol+' mL에 염산'+(P('water')?', 증류수':'')+', NaOH 용액을 3 mL씩 넣어요.'+(P('water')?'':' 증류수가 없어서 증류수를 넣는 조건은 고를 수 없어요.'):'여러 개를 고를 수 있어요. 몇 개를, 어떤 간격으로 고를지도 설계의 일부예요.'}</p>
       ${d.iv==='conc'&&(P('inhX')||P('inhY'))?`<div style="margin-top:6px"><span class="fine">저해제를 넣은 계열도 재기 (같은 농도들을 저해제를 넣고 한 번 더 재요)</span>${chips('inh',['X','Y'].filter(x=>P('inh'+x)),d.inh,v=>'저해제 '+v,'txt',true)}</div>`:''}
       ${P('lamp')?`<label class="row fine" style="gap:6px"><input type="checkbox" id="boiled" ${d.boiled?'checked':''}> 끓는 물에 5분 둔 감자 디스크도 같은 조건에서 함께 재기</label>`:''}
     </div>
@@ -499,6 +519,7 @@ function renderDesign(){
       <textarea id="why" placeholder="예: 최적 온도 근처를 촘촘하게 보려고 30~45 ℃를 5 ℃ 간격으로 골랐다">${esc(d.why)}</textarea>
     </div>
 
+    <ul class="notes"><li class="note">${safeText(d)}</li></ul>
     <div class="row end">
       <span class="fine">시험관 <span class="mono">${conds(d).length*d.trials}</span>개 분량</span>
       <button class="btn" id="start" ${ok?'':'disabled'}>${ok?'실험 시작':'바꿔 볼 값을 2개 이상 골라 주세요'}</button>
@@ -594,7 +615,7 @@ function loop(ts){
   }
   if(r.sw.run) r.sw.acc+=dt;
   drawRig(); drawSW();
-  if(s&&s.t>600&&!$('#nofloat')?.dataset.on){const b=$('#nofloat'); if(b){b.hidden=false;b.dataset.on='1';}}
+  {const b=$('#nofloat'); if(b&&s) b.hidden=!(s.t>600&&s.liftT===null);}
   raf=requestAnimationFrame(loop);
 }
 function startLoop(){if(!raf){lastTs=performance.now();raf=requestAnimationFrame(loop);}}
@@ -603,6 +624,7 @@ function rigSVG(){
   const r=S.run,s=r.sim,tr=s.trial;
   const bath=tempUsed(r.design);
   const bot=300, top=60, liqTop=bot-60-tr.c.vol*9;
+  const bathY=Math.min(bot-110,liqTop-8);  // 수조 물이 시험관 속 용액보다 높게
   const prog=Math.min(1,s.progress);
   const discY=s.liftT===null?bot-14:(bot-14)-(bot-14-(liqTop+6))*easeOut(s.y);
   const tint=tr.c.inh?(tr.c.inh==='X'?'rgba(184,96,26,.14)':'rgba(47,95,192,.14)'):tr.c.pH<5?'rgba(224,123,31,.18)':tr.c.pH>9?'rgba(46,98,201,.16)':'transparent';
@@ -616,7 +638,7 @@ function rigSVG(){
   }
   const thermoTxt=!P('thermo')&&bath&&P('bath')?`<g><rect x="164" y="${top}" width="46" height="22" rx="4" fill="var(--ink)"/><text x="187" y="${top+15}" font-size="11" text-anchor="middle" fill="var(--bg)" font-family="IBM Plex Mono,monospace">${tr.c.T}℃</text><text x="187" y="${top+34}" font-size="9" text-anchor="middle" fill="var(--muted)">수조 설정</text></g>`:P('thermo')?`<g><rect x="164" y="${top}" width="46" height="22" rx="4" fill="var(--ink)"/><text x="187" y="${top+15}" font-size="11" text-anchor="middle" fill="var(--bg)" font-family="IBM Plex Mono,monospace">${fx(solT(tr,s.t),1)}℃</text><text x="187" y="${top+34}" font-size="9" text-anchor="middle" fill="var(--muted)">온도계</text></g>`:'';
   return `
-  ${bath?`<rect x="40" y="${bot-110}" width="140" height="130" rx="6" fill="var(--tint)" opacity=".55"/><rect x="40" y="${bot-110}" width="140" height="130" rx="6" fill="none" stroke="var(--glass-edge)"/>
+  ${bath?`<rect x="60" y="${bathY}" width="100" height="${bot+20-bathY}" rx="6" fill="var(--tint)" opacity=".55"/><rect x="60" y="${bathY}" width="100" height="${bot+20-bathY}" rx="6" fill="none" stroke="var(--glass-edge)"/>
 `:''}
   <clipPath id="tclip"><path d="M92 ${top} L92 ${bot-12} Q92 ${bot+8} 110 ${bot+8} Q128 ${bot+8} 128 ${bot-12} L128 ${top} Z"/></clipPath>
   <g clip-path="url(#tclip)">
@@ -641,7 +663,7 @@ function renderRun(){
   const ci=Math.floor(r.sel/d.trials),ti=r.sel%d.trials;
   const rec=r.records[r.sel];
   const cols=d.trials;
-  const grid=`<div class="grid-runs" style="grid-template-columns:minmax(70px,1.2fr) repeat(${cols},minmax(0,1fr))">
+  const grid=`<div class="grid-runs${cols>3?' tight':''}" style="grid-template-columns:minmax(70px,1.2fr) repeat(${cols},minmax(0,1fr))">
     <span></span>${Array.from({length:cols},(_,i)=>`<span class="hd">${i+1}회</span>`).join('')}
     ${r.conds.map((lv,c)=>`<span class="rl">${esc(lvLabel(d.iv,lv))}</span>${Array.from({length:cols},(_,t)=>{const k=cellIdx(c,t),v=r.records[k];return `<button class="cell ${v?'done':''} ${k===r.sel?'sel':''}" data-k="${k}" aria-label="${esc(lvLabel(d.iv,lv))} ${t+1}회">${v?(v.nofloat?'안 뜸':fx(v.typed,1)):'·'}</button>`;}).join('')}`).join('')}
   </div>`;
@@ -657,7 +679,7 @@ function renderRun(){
         <div class="speed"><span class="fine">시간 흐름</span>${[1,4,16].map(v=>`<button class="chip sm" data-speed="${v}" aria-pressed="${r.speed===v}">×${v}</button>`).join('')}</div>
       </div>
       <div class="controls">
-        <div class="status">${rec?`이 시행은 기록했어요${rec.nofloat?' (떠오르지 않음)':` (${fx(rec.typed,1)}초)`}. 다른 칸을 골라 계속하세요.`:!s.dropped?`시험관에 과산화 수소수 ${s.trial.c.vol} mL를 넣었어요${tempUsed(d)?`. 수조에서 ${d.wait}분 기다렸어요`:''}. 디스크를 넣고 초시계로 재세요.`:'디스크를 넣었어요. 기준 시점에 초시계를 멈추세요.'}</div>
+        <div class="status">${rec?`이 시행은 기록했어요${rec.nofloat?' (떠오르지 않음)':` (${fx(rec.typed,1)}초)`}. 다른 칸을 골라 계속하세요.`:!s.dropped?`시험관에 과산화 수소수 ${d.vol} mL${typeof s.trial.lv.lv==='string'&&d.iv==='ph'&&s.trial.lv.lv!=='boiled'?`와 ${lvLabel(d.iv,s.trial.lv.lv)}`:''}를 넣었어요${tempUsed(d)?`. 수조에서 ${d.wait}분 기다렸어요`:''}. 디스크를 넣고 초시계로 재세요.`:'디스크를 넣었어요. 기준 시점에 초시계를 멈추세요.'}</div>
         <div class="sw"><small>초시계</small><span id="swv">${swText()}</span></div>
         <div class="row">
           <button class="btn ghost" id="drop" ${s.dropped||rec?'disabled':''}>디스크 넣기</button>
@@ -667,7 +689,7 @@ function renderRun(){
         ${!rec?`<label class="fine" for="tin">잰 시간 (초)</label>
         <div class="readbox"><input type="text" id="tin" inputmode="decimal" placeholder="예: 14.2" autocomplete="off"><button class="btn" id="rec">기록</button></div>
         <p class="fine" id="tinErr" hidden></p>
-        <button class="btn ghost" id="nofloat" ${s.t>600?'':'hidden'}>10분이 지나도 떠오르지 않음으로 기록</button>
+        <button class="btn ghost" id="nofloat" ${s.t>600&&s.liftT===null?'':'hidden'}>10분이 지나도 떠오르지 않음으로 기록</button>
         <button class="btn ghost" id="retry" ${s.dropped?'':'hidden'}>이 시행 새 디스크로 다시</button>`:`<button class="btn ghost" id="redo">이 시행 지우고 다시 하기</button>`}
         <div><span class="eyebrow">실험 진행표</span></div>
         ${grid}
@@ -676,6 +698,7 @@ function renderRun(){
     </div>
   </section>`;
   bindRun(); drawSW(); renderNotebook();
+  if(!rec&&(s.dropped||r.sw.run)) startLoop();  // 분석을 보고 돌아와도 이어서 움직이게
 }
 function bindRun(){
   const r=S.run,s=r.sim;
@@ -689,6 +712,7 @@ function bindRun(){
     const v=num($('#tin').value),er=$('#tinErr');
     if(!isFinite(v)||v<=0){er.hidden=false;er.textContent='초 단위 숫자로 적어 주세요.';$('#tin').focus();return;}
     if(!s.dropped){er.hidden=false;er.textContent='아직 디스크를 넣지 않았어요.';return;}
+    if((r.design.crit==='lift'?s.liftT:s.surfT)===null){er.hidden=false;er.textContent=r.design.crit==='lift'?'디스크가 아직 바닥에서 떨어지지 않았어요. 떨어지는 순간까지 재고 기록하세요.':'디스크가 아직 수면에 닿지 않았어요. 닿는 순간까지 재고 기록하세요.';return;}
     saveRecord({typed:v,nofloat:false});
   };
   on('rec',rec); const ti=$('#tin'); if(ti) ti.onkeydown=e=>{if(e.key==='Enter')rec();};
@@ -724,6 +748,7 @@ function usedIds(){
   if(P('water')&&(d.iv==='conc'||d.ctrlConc!==3)) u.add('water');
   if(d.iv==='ph'&&!P('buffers')) u.add('water');
   if(d.boiled){u.add('lamp');u.add('beaker');}
+  (d.inh||[]).forEach(x=>u.add('inh'+x));
   return u;
 }
 function renderNotebook(){
@@ -781,11 +806,12 @@ function questions(r,cs){
     const lv=d.levels.filter(v=>v>=30&&v<=50).length;
     if(lv<2) q.push('가장 빠른 온도가 어디쯤인지 더 정확히 알려면 어떤 온도를 추가로 재야 할까요?');
     if(d.wait===0) q.push('시험관을 수조에 넣자마자 디스크를 넣었어요. 그 순간 용액의 온도는 수조 설정 온도와 같았을까요?');
+    if(d.wait===1) q.push('시험관을 수조에 넣고 1분만 기다렸어요. 디스크를 넣은 순간 용액의 온도는 수조 설정 온도와 같았을까요? 가장 빠르게 나온 온도를 최적 온도라고 해도 될까요?');
     if(!P('bath')) q.push('얼음과 온수로 맞춘 온도는 시행마다 얼마나 일정했을까요? 그 흔들림이 결과에 보였나요?');
   }
   if(d.iv==='ph'){
     q.push('반응 속도가 가장 컸던 pH는 어디였나요? 너무 산성이거나 염기성일 때 효소에 어떤 일이 생겼을지 설명해 보세요.');
-    if(!P('buffers')) q.push('염산 3 mL나 NaOH 3 mL를 넣은 용액의 pH는 실제로 얼마였을까요? 세 가지 조건만으로 최적 pH를 말할 수 있을까요?');
+    if(!P('buffers')) q.push(`염산 3 mL나 NaOH 3 mL를 넣은 용액의 pH는 실제로 얼마였을까요? ${d.levels.length===2?'두':'세'} 가지 조건만으로 최적 pH를 말할 수 있을까요?`);
   }
   if(d.iv==='conc'){
     q.push('과산화 수소 농도를 높일수록 속도가 계속 같은 비율로 커졌나요? 어느 순간부터 덜 늘어난다면 그 이유는 무엇일까요?');
@@ -852,10 +878,12 @@ function graphSVG(d,rows){
     const keys=[...new Set(pts.map(p=>p.lv.inh||'none'))];
     return plot({series:keys.map(k=>({name:SER_NAME[k],color:SER_COL[k],pts:pts.filter(p=>(p.lv.inh||'none')===k).map(p=>({x:Number(p.lv.lv),y:p.rate}))})),xLabel:IVS[d.iv].name+(IVS[d.iv].unit?' ('+IVS[d.iv].unit+')':''),yLabel:'반응 속도 (내가 정한 단위)',connect:true});
   }
-  const W=340,H=200,pl=40,pr=12,pt=12,pb=34;
+  const W=340,H=200,pl=46,pr=20,pt=12,pb=34;
   const ymax=Math.max(...pts.map(p=>p.rate))*1.15||1;
   const X=i=>pl+(pts.length>1?i/(pts.length-1):0.5)*(W-pl-pr),Y=y=>pt+(1-y/ymax)*(H-pt-pb);
   let g=`<line x1="${pl}" x2="${W-pr}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--muted)"/>`;
+  const sy=niceStep(ymax);for(let v=0;v<=ymax+1e-12;v+=sy){g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="var(--line)"/><text x="${pl-5}" y="${(Y(v)+3.5).toFixed(1)}" font-size="10" text-anchor="end" fill="var(--muted)" font-family="IBM Plex Mono,monospace">${fmtTick(v)}</text>`;}
+  g+=`<text x="12" y="${(pt+H-pb)/2}" font-size="10.5" text-anchor="middle" fill="var(--muted)" transform="rotate(-90 12 ${(pt+H-pb)/2})">반응 속도 (내가 정한 단위)</text>`;
   pts.forEach((p,i)=>{g+=`<text x="${X(i)}" y="${H-14}" font-size="10" text-anchor="middle" fill="var(--muted)">${esc(lvLabel(d.iv,p.lv.lv).split(' ')[0])}</text><circle cx="${X(i)}" cy="${Y(p.rate)}" r="3.6" fill="var(--accent)"/>`;});
   g+=`<polyline points="${pts.map((p,i)=>X(i)+','+Y(p.rate)).join(' ')}" fill="none" stroke="var(--accent)" stroke-width="1.8"/>`;
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:460px;height:auto;display:block" role="img" aria-label="반응 속도 그래프">${g}</svg>`;
@@ -881,13 +909,13 @@ function mmSection(r,cs){
       <li>이 곡선은 휘어 있어서 Vmax와 Km을 정확히 읽기 어려워요. 식을 변형해 직선으로 만들면 기울기와 절편에서 구할 수 있어요.</li>
     </ul>
     <h3>① 값 변환하기</h3>
-    <div class="tablewrap"><table>
+    <div class="tablewrap"><table class="fold">
       <thead><tr><th>계열</th><th>[S] (%)</th><th>[S] (M)</th><th>v (내 값)</th><th>1/[S] (M⁻¹)</th><th>1/v</th></tr></thead>
-      <tbody>${rows.map(x=>`<tr><td>${esc(SER_NAME[x.ser])}</td><td class="mono">${x.pct}</td><td>${inp('S',x.i,m.S[x.i])}</td><td class="mono">${esc(k.rate[x.i])}</td><td>${inp('iS',x.i,m.iS[x.i])}</td><td>${inp('iV',x.i,m.iV[x.i])}</td></tr>`).join('')}</tbody>
+      <tbody>${rows.map(x=>`<tr><td>${esc(SER_NAME[x.ser])}</td><td class="mono" style="--c:2" data-l="[S] (%)">${x.pct}</td><td style="--c:4" data-l="[S] (M)">${inp('S',x.i,m.S[x.i])}</td><td class="mono" style="--c:4" data-l="v (내 값)">${esc(k.rate[x.i])}</td><td style="--c:5" data-l="1/[S] (M⁻¹)">${inp('iS',x.i,m.iS[x.i])}</td><td style="--c:5" data-l="1/v">${inp('iV',x.i,m.iV[x.i])}</td></tr>`).join('')}</tbody>
     </table></div>
     <p class="fine">떠오르지 않은 조건은 v를 정할 수 없어서 표에서 뺐어요. 값을 넣는 대로 아래 그래프에 점이 찍혀요.</p>
     <div class="row"><button class="btn ghost" id="mmChk">변환한 값 확인</button></div>
-    ${m.fb.length?`<ul class="notes">${m.fb.map(f=>`<li class="${f.ok?'':'block'}">${esc(f.t)}</li>`).join('')}</ul>`:''}
+    ${m.fb.length?`<ul class="notes" id="mmFb">${m.fb.map(f=>`<li class="${f.ok?'':'block'}">${esc(f.t)}</li>`).join('')}</ul>`:''}
 
     <h3>② 그래프 A · v 와 [S]</h3>
     <div id="gA"></div>
@@ -903,15 +931,15 @@ function mmSection(r,cs){
     <h3>④ 그래프 B · 1/v 와 1/[S]</h3>
     <div id="gB"></div>
     <p class="fine">점들에 가장 잘 맞는 직선을 직접 정해 기울기와 y절편을 넣으면 그래프에 그려져요.</p>
-    <div class="tablewrap"><table>
+    <div class="tablewrap"><table class="fold">
       <thead><tr><th>계열</th><th>기울기</th><th>y절편</th><th>Vmax</th><th>Km (M)</th></tr></thead>
-      <tbody>${sers.map(sr=>{const L=m.line[sr]||{};return `<tr><td>${esc(SER_NAME[sr])}</td><td>${inp('lm',sr,L.m)}</td><td>${inp('lb',sr,L.b)}</td><td>${inp('vm',sr,m.vm[sr])}</td><td>${inp('km',sr,m.km[sr])}</td></tr>`;}).join('')}</tbody>
+      <tbody>${sers.map(sr=>{const L=m.line[sr]||{};return `<tr><td>${esc(SER_NAME[sr])}</td><td style="--c:5" data-l="기울기">${inp('lm',sr,L.m)}</td><td style="--c:5" data-l="y절편">${inp('lb',sr,L.b)}</td><td style="--c:5" data-l="Vmax">${inp('vm',sr,m.vm[sr])}</td><td style="--c:5" data-l="Km (M)">${inp('km',sr,m.km[sr])}</td></tr>`;}).join('')}</tbody>
     </table></div>
     <div class="row">
       <button class="btn ghost" id="mmLine">Vmax · Km 확인</button>
       <label class="fine row" style="gap:6px"><input type="checkbox" id="mmLsq" ${m.lsq?'checked':''}> 내 점들로 계산한 최소제곱 직선도 점선으로 겹쳐 보기</label>
     </div>
-    ${m.lfb.length?`<ul class="notes">${m.lfb.map(f=>`<li class="${f.ok?'':'block'}">${esc(f.t)}</li>`).join('')}</ul>`:''}
+    ${m.lfb.length?`<ul class="notes" id="mmLfb">${m.lfb.map(f=>`<li class="${f.ok?'':'block'}">${esc(f.t)}</li>`).join('')}</ul>`:''}
     <div id="mmCompare"></div>
     ${d.inh&&d.inh.length?`
     <h3>⑤ 저해제는 어떤 방식으로 작용했을까?</h3>
@@ -922,7 +950,7 @@ function mmSection(r,cs){
     </ul>
     ${d.inh.map(x=>`<div class="row"><span style="font-weight:600">저해제 ${x}</span>${['comp','non'].map(t=>`<button class="chip txt" data-cls="${x}" data-t="${t}" aria-pressed="${m.cls[x]===t}">${t==='comp'?'경쟁적 저해':'비경쟁적 저해'}</button>`).join('')}</div>`).join('')}
     <div class="row"><button class="btn ghost" id="clsChk">판단 확인</button></div>
-    ${m.clsFb?`<ul class="notes"><li class="${m.clsOk?'':'block'}">${esc(m.clsFb)}</li></ul>`:''}`:''}
+    ${m.clsFb?`<ul class="notes" id="clsFbBox"><li class="${m.clsOk?'':'block'}">${esc(m.clsFb)}</li></ul>`:''}`:''}
   </section>`;
 }
 function drawMM(r,cs){
@@ -949,6 +977,8 @@ function bindMM(r,cs,rerender){
     if(g==='S'||g==='iS'||g==='iV') m[g][i]=v;
     else if(g==='lm'||g==='lb'){m.line[i]=m.line[i]||{};m.line[i][g==='lm'?'m':'b']=v;}
     else if(g==='vm') m.vm[i]=v; else if(g==='km') m.km[i]=v;
+    const f=g==='S'||g==='iS'||g==='iV'?['fb','#mmFb']:['lfb','#mmLfb'];
+    if(m[f[0]].length&&m[f[0]][0].ok){m[f[0]]=[];const b=$(f[1]);if(b)b.remove();}
     drawMM(r,cs);
   }));
   app.querySelectorAll('.mmEye').forEach(el=>el.addEventListener('input',()=>{m.eye[el.id==='eyeVm'?'vm':'km']=el.value;drawMM(r,cs);}));
@@ -983,7 +1013,7 @@ function bindMM(r,cs,rerender){
     if(ok) log('라인위버-버크로 Vmax와 Km 계산 완료');
     rerender();
   };
-  app.querySelectorAll('[data-cls]').forEach(b=>b.onclick=()=>{m.cls[b.dataset.cls]=b.dataset.t;app.querySelectorAll(`[data-cls="${b.dataset.cls}"]`).forEach(x=>x.setAttribute('aria-pressed',String(x===b)));});
+  app.querySelectorAll('[data-cls]').forEach(b=>b.onclick=()=>{m.cls[b.dataset.cls]=b.dataset.t;m.clsFb='';m.clsOk=false;{const x=$('#clsFbBox');if(x)x.remove();}app.querySelectorAll(`[data-cls="${b.dataset.cls}"]`).forEach(x=>x.setAttribute('aria-pressed',String(x===b)));});
   const cc=$('#clsChk'); if(cc) cc.onclick=()=>{
     const d=r.design; const miss=d.inh.filter(x=>!m.cls[x]);
     if(miss.length){m.clsOk=false;m.clsFb=`저해제 ${miss.join(', ')}의 작용 방식을 골라 주세요.`;rerender();return;}
@@ -1001,6 +1031,15 @@ function renderAnalysis(){
   const d=r.design, cs=condStats(r);
   if(!r.calc) r.calc={mean:cs.map(()=>''),rate:cs.map(()=>''),how:'',fb:[],attempts:0,unlocked:false,concl:''};
   const k=r.calc;
+  // 잰 값이 바뀐 조건은 그 값으로 낸 답과 판정을 비운다
+  const sig=cs.map(c=>c.recs.map(x=>x.nofloat?'x':x.typed).join(','));
+  if(k.sig&&k.sig.join('|')!==sig.join('|')){
+    cs.forEach((c,i)=>{if(k.sig[i]===sig[i])return;k.mean[i]='';k.rate[i]='';if(k.mm)delete k.mm.iV[i];});
+    if(k.mm){k.mm.line={};k.mm.vm={};k.mm.km={};k.mm.fb=[];k.mm.lfb=[];k.mm.clsFb='';k.mm.clsOk=false;}
+    k.unlocked=false;
+    k.fb=[{ok:true,t:'잰 값이 바뀌었어요. 바뀐 조건의 대표값과 반응 속도를 다시 계산하고 확인해 보세요.'}];
+  }
+  k.sig=sig;
   const rows=cs.map((c,i)=>({lv:c.lv,rate:num(k.rate[i])}));
   let tail='';
   if(k.unlocked){
@@ -1032,6 +1071,7 @@ function renderAnalysis(){
       <h3>이제 키트로 직접 실험해 보세요</h3>
       <ol class="qs">
         <li>여기서 세운 설계를 그대로 키트 실험에 적용해 보세요. 감자는 같은 감자에서 디스크를 한꺼번에 뽑아 두면 좋아요.</li>
+        <li>보안경과 장갑을 끼고 해요. 감자는 단단하고 평평한 곳에서 자르고, 칼날 앞에 손가락을 두지 않아요. 용액이 튀면 바로 흐르는 물로 씻어요.</li>
         <li>실제로는 디스크가 시험관 벽에 붙거나 비스듬히 떠오르기도 해요. 그런 일이 생기면 기록지에 메모해 두세요.</li>
         <li>연습 결과와 실제 결과를 나란히 놓고, 차이가 난 이유를 설명하는 것이 탐구 보고서의 핵심이 됩니다.</li>
       </ol>
@@ -1042,11 +1082,11 @@ function renderAnalysis(){
     <div><span class="eyebrow">4단계</span><h2>결과 분석</h2></div>
     <p class="lede">평균과 반응 속도는 직접 계산해요. 아래 개념과 내가 잰 값으로 정리해 보세요.</p>
     <div><span class="eyebrow">① 내가 잰 값</span></div>
-    <div class="tablewrap"><table>
+    <div class="tablewrap"><table class="fold">
       <thead><tr><th>${esc(IVS[d.iv].name)}</th>${Array.from({length:d.trials},(_,i)=>`<th>${i+1}회 (초)</th>`).join('')}<th>대표값 (초)</th><th>반응 속도</th></tr></thead>
-      <tbody>${cs.map((c,i)=>`<tr><td>${esc(lvLabel(d.iv,c.lv))}</td>${Array.from({length:d.trials},(_,t)=>{const v=r.records[cellIdx(i,t)];return `<td class="mono">${v?(v.nofloat?'안 뜸':fx(v.typed,1)):'–'}</td>`;}).join('')}
-        <td><input type="text" class="mi" data-i="${i}" value="${esc(k.mean[i])}" inputmode="decimal" style="max-width:90px;margin-left:auto;display:block;text-align:right;font-family:var(--f-mono)" aria-label="${esc(lvLabel(d.iv,c.lv))} 대표값"></td>
-        <td><input type="text" class="ri" data-i="${i}" value="${esc(k.rate[i])}" inputmode="decimal" style="max-width:90px;margin-left:auto;display:block;text-align:right;font-family:var(--f-mono)" aria-label="${esc(lvLabel(d.iv,c.lv))} 반응 속도"></td></tr>`).join('')}</tbody>
+      <tbody>${cs.map((c,i)=>`<tr><td>${esc(lvLabel(d.iv,c.lv))}</td>${Array.from({length:d.trials},(_,t)=>{const v=r.records[cellIdx(i,t)];return `<td class="mono" style="--c:2" data-l="${t+1}회 (초)">${v?(v.nofloat?'안 뜸':fx(v.typed,1)):'–'}</td>`;}).join('')}
+        <td style="--c:5" data-l="대표값 (초)"><input type="text" class="mi" data-i="${i}" value="${esc(k.mean[i])}" inputmode="decimal" style="max-width:90px;margin-left:auto;display:block;text-align:right;font-family:var(--f-mono)" aria-label="${esc(lvLabel(d.iv,c.lv))} 대표값"></td>
+        <td style="--c:5" data-l="반응 속도"><input type="text" class="ri" data-i="${i}" value="${esc(k.rate[i])}" inputmode="decimal" style="max-width:90px;margin-left:auto;display:block;text-align:right;font-family:var(--f-mono)" aria-label="${esc(lvLabel(d.iv,c.lv))} 반응 속도"></td></tr>`).join('')}</tbody>
     </table></div>
   </section>
   <section class="panel">
@@ -1055,14 +1095,25 @@ function renderAnalysis(){
     <label class="fine" for="how">대표값은 어떻게 정했고, 반응 속도는 어떤 식으로 구했나요? 단위도 함께 적어 보세요. 떠오르지 않은 시행은 어떻게 다룰지도 정해 보세요.</label>
     <textarea id="how" placeholder="예: 대표값은 … 로 구했다. 반응 속도는 … 로 계산했고 단위는 …">${esc(k.how)}</textarea>
     <div class="row"><button class="btn" id="chk">계산 확인</button></div>
-    ${k.fb.length?`<ul class="notes">${k.fb.map(f=>`<li class="${f.ok?'':'block'}">${esc(f.t)}</li>`).join('')}</ul>`:''}
+    ${k.fb.length?`<ul class="notes" id="fbBox">${k.fb.map(f=>`<li class="${f.ok?'':'block'}">${esc(f.t)}</li>`).join('')}</ul>`:''}
     ${!k.unlocked&&k.attempts>=3?`<button class="btn ghost" id="unlock">계산은 나중에 다시 하고 다음으로</button>`:''}
   </section>
   ${tail}`;
   const save=()=>{app.querySelectorAll('.mi').forEach(e=>k.mean[+e.dataset.i]=e.value);app.querySelectorAll('.ri').forEach(e=>k.rate[+e.dataset.i]=e.value);k.how=$('#how').value;const c=$('#concl');if(c)k.concl=c.value;};
-  app.querySelectorAll('.mi,.ri,#how,#concl').forEach(e=>e.addEventListener('input',()=>{save();if(k.unlocked)fillReport();}));
+  app.querySelectorAll('.mi,.ri,#how,#concl').forEach(e=>e.addEventListener('input',()=>{save();
+    if(e.tagName==='INPUT'&&k.fb.length&&k.fb[0].ok){k.fb=[];const b=$('#fbBox');if(b)b.remove();}  // 답을 고치면 '맞아요'는 지운다
+    if(e.tagName==='INPUT'&&k.mm&&k.mm.fb.length&&k.mm.fb[0].ok){k.mm.fb=[];const b=$('#mmFb');if(b)b.remove();}
+    if(k.unlocked)fillReport();}));
   $('#chk').onclick=()=>{
-    save(); k.attempts++; const fb=[]; let allOk=true, scale=null;
+    save(); k.attempts++; const fb=[]; let allOk=true;
+    // 반응 속도 = 배율 ÷ 시간. 배율은 학생이 정해도 되고, 조건마다 같으면 맞음(60 ÷ 시간 = 분당 값 등)
+    const KS=[1,10,60,100,1000],same=(a,b)=>Math.abs(a/b-1)<0.03;
+    const mr=cs.map((c,i)=>c.vals.length?[num(k.mean[i]),num(k.rate[i])]:[NaN,NaN]).filter(([a,b])=>isFinite(a)&&isFinite(b)&&a>0&&b>0);
+    const rs=mr.map(([a,b])=>a*b);
+    const ts=mr.map(([a])=>a),alike=Math.max(...ts)/Math.min(...ts)<1.1;  // 시간이 서로 비슷하면 배율이 같은지로는 가릴 수 없어 정해진 배율만 받음
+    let scale=null,best=0;
+    [...KS,...rs].forEach(x=>{const n=rs.filter(y=>same(y,x)).length;if(n>best&&(KS.includes(x)||(n>1&&!alike))){best=n;scale=x;}});
+    if(mr.length>1&&mr.every(([a,b])=>Math.abs(b/a-1)<0.006)&&rs.some(x=>!same(x,1))) scale=null;  // 시간을 그대로 속도로 적음
     cs.forEach((c,i)=>{
       const m=num(k.mean[i]), rt=num(k.rate[i]), name=lvLabel(d.iv,c.lv);
       if(!c.vals.length){
@@ -1072,15 +1123,17 @@ function renderAnalysis(){
       }
       if(!isFinite(m)){allOk=false;fb.push({t:`${name}: 대표값을 적어 주세요.`});return;}
       const med=c.vals.slice().sort((a,b)=>a-b)[Math.floor((c.vals.length-1)/2)];
-      const okMean=Math.abs(m/c.mean-1)<0.012||(c.vals.length%2===1&&Math.abs(m/med-1)<0.012);
+      const seen=c.vals.map(x=>Number(fx(x,1))),mSeen=seen.reduce((a,b)=>a+b,0)/seen.length;  // 화면에 보이는 값의 평균
+      const near=x=>Math.abs(m/x-1)<0.012||Math.abs(m-x)<0.051;  // 0.1초까지 반올림해 적은 값도 맞음
+      const okMean=near(c.mean)||near(mSeen)||(c.vals.length%2===1&&near(med));
       if(!okMean){allOk=false;fb.push({t:`${name}: 대표값이 내가 잰 값들과 맞지 않아요. ${c.nofloat?'떠오르지 않은 시행을 어떻게 다뤘는지도 확인해 보세요.':'계산을 다시 확인해 보세요.'}`});}
       if(!isFinite(rt)){allOk=false;fb.push({t:`${name}: 반응 속도를 적어 주세요.`});return;}
       const ratio=rt*m; // k/t → ratio=k
-      const ks=[1,10,100,1000]; const kk=ks.find(x=>Math.abs(ratio/x-1)<0.03);
-      if(!kk){allOk=false;
+      if(scale===null||!same(ratio,scale)){allOk=false;
         if(Math.abs(rt/m-1)<0.05) fb.push({t:`${name}: 걸린 시간이 길수록 반응은 느린 거예요. 시간 값을 그대로 속도로 쓰면 어떤 문제가 생길까요?`});
+        else if(scale!==null&&KS.some(x=>same(ratio,x))) fb.push({t:`${name}: 다른 조건과 같은 방식(같은 배율)으로 계산했는지 확인해 보세요.`});
         else fb.push({t:`${name}: 반응 속도와 걸린 시간 사이의 관계를 다시 생각해 보세요.`});
-      } else { if(scale===null) scale=kk; else if(scale!==kk){allOk=false;fb.push({t:`${name}: 다른 조건과 같은 방식(같은 배율)으로 계산했는지 확인해 보세요.`});} }
+      }
     });
     if(allOk){fb.length=0;fb.push({ok:true,t:'내가 잰 값으로 정리한 결과와 맞아요. 이제 그래프로 경향을 보세요.'});k.unlocked=true;log('대표값과 반응 속도 계산 완료');}
     k.fb=fb; renderAnalysis(); $('#chk')&&$('#chk').focus();
@@ -1095,8 +1148,9 @@ function renderAnalysis(){
   function fillReport(){
     const lines=[
       '[감자 카탈레이스 탐구 기록 · 과학자의 서랍 온라인 실험실]',
-      `조작 변인: ${IVS[d.iv].name} (${d.levels.map(v=>lvLabel(d.iv,v)).join(', ')}${d.boiled?', 끓인 디스크 대조군':''})`,
-      `통제 변인: ${[d.iv!=='temp'?'온도 '+(P('bath')?d.ctrlTemp+' ℃':'실온'):'',d.iv!=='ph'?'pH '+(d.ctrlPH==='none'?'조절 안 함':d.ctrlPH):'',d.iv!=='conc'?'H₂O₂ '+d.ctrlConc+' %':'',d.iv!=='thick'?'디스크 두께 '+d.ctrlThick+' mm':'','부피 '+d.vol+' mL'].filter(Boolean).join(', ')}`,
+      `조작 변인: ${IVS[d.iv].name} (${d.levels.map(v=>lvLabel(d.iv,v)).join(', ')}${d.boiled?', 끓인 디스크 대조군':''})${d.inh&&d.inh.length?` · 저해제 ${d.inh.join(', ')}를 넣은 계열도 잼`:''}`,
+      `통제 변인: ${[d.iv!=='temp'?'온도 '+(P('bath')?d.ctrlTemp+' ℃':'실온'):'',d.iv!=='ph'?'pH '+(d.ctrlPH==='none'?'조절 안 함':d.ctrlPH):'',d.iv!=='conc'?'H₂O₂ '+d.ctrlConc+' %':'',d.iv!=='thick'?'디스크 두께 '+d.ctrlThick+' mm':'','부피 '+d.vol+' mL',tempUsed(d)?'수조에서 기다린 시간 '+d.wait+'분':''].filter(Boolean).join(', ')}`,
+      ...(tempUsed(d)&&d.wait<=1?['  ※ 수조에서 기다린 시간이 짧아서 용액이 설정 온도까지 이르지 않았을 수 있어요.']:[]),
       `측정: 디스크를 넣은 순간부터 ${d.crit==='lift'?'바닥에서 떨어질':'수면에 닿을'} 때까지의 시간, ${d.trials}회 반복`,
       `가설: ${d.hypo||'(기록 없음)'}`,
       `설계 이유: ${d.why||'(기록 없음)'}`,

@@ -242,6 +242,7 @@ const I={
  band:'<svg class="ico" viewBox="0 0 48 48"><ellipse cx="24" cy="24" rx="16" ry="10"/><ellipse cx="24" cy="24" rx="12" ry="6.5"/></svg>',
  syr:'<svg class="ico" viewBox="0 0 48 48"><path d="M10 20h22v8H10z"/><path d="M32 22h6v4h-6M6 18v12M6 24h4"/><path d="M38 24c4 0 6 4 6 10" /></svg>',
  therm:'<svg class="ico" viewBox="0 0 48 48"><rect x="12" y="6" width="18" height="16" rx="3"/><path d="M15 12h12" stroke-width="1"/><path d="M21 22v20"/><circle class="p" cx="21" cy="42" r="1.6"/></svg>',
+ goggle:'<svg class="ico" viewBox="0 0 48 48"><path d="M6 20h36v10a4 4 0 0 1-4 4h-9l-5-5-5 5h-9a4 4 0 0 1-4-4z"/></svg>',
  bath:'<svg class="ico" viewBox="0 0 48 48"><path d="M6 16h36v24H6z"/><path class="f" d="M6.8 22h34.4v17.2H6.8z"/><path d="M34 8v18M30 8h8" /><path d="M12 28c3-2 5 2 8 0s5 2 8 0" stroke-width="1.2"/></svg>',
  bal:'<svg class="ico" viewBox="0 0 48 48"><path d="M6 34h36v8H6z"/><path d="M12 30h24v4H12z"/><rect class="lab" x="15" y="36" width="18" height="4"/></svg>',
  vfl:'<svg class="ico" viewBox="0 0 48 48"><path d="M21 4h6v16a12 12 0 1 1-6 0z"/><path class="f" d="M12.6 32h22.8a11 11 0 0 1-22.8 0z"/><path d="M20 12h8" stroke-width="1"/></svg>',
@@ -264,6 +265,7 @@ const ITEMS=[
  {id:'cyl',cat:'t',name:'100 mL 눈금실린더',sub:'1 mL 눈금',ico:I.cyl},
  {id:'therm',cat:'t',name:'디지털 온도계',sub:'0.1 °C 표시',ico:I.therm},
  {id:'bath',cat:'t',name:'항온 수조',sub:'25.0 °C로 유지',ico:I.bath},
+ {id:'goggle',cat:'t',name:'보안경과 두꺼운 장갑',sub:'깨진 유리에서 눈과 손을 지킴',ico:I.goggle},
  {id:'burner',cat:'t',name:'분젠 버너',sub:'불꽃으로 가열',ico:I.burner},
  {id:'buret',cat:'t',name:'50 mL 뷰렛',sub:'0.1 mL 눈금',ico:I.buret},
  {id:'cent',cat:'t',name:'원심분리기',sub:'빠르게 돌려 가라앉힘',ico:I.cent},
@@ -311,6 +313,8 @@ function prepCheck(){
  if(has('osmo')&&!has('syr'))n.push(['note','주사기가 없으면 처음 액면을 원하는 높이에 맞추기 어려워요.']);
  if(has('burner'))n.push(['note','분젠 버너는 이 실험에서 무엇에 쓸까요? 삼투압은 온도에 따라 달라져요.']);
  if(has('buret')||has('cent'))n.push(['note','뷰렛이나 원심분리기가 이 실험의 어느 단계에 필요한지 생각해 보세요.']);
+ if(has('osmo')&&!has('goggle'))n.push(['note','안전 · 가는 유리관은 막을 묶거나 관을 갈아 끼울 때 부러지기 쉬워요. 기구 선반에서 보안경과 두꺼운 장갑을 골라 꼭 써요.']);
+ if(has('etoh'))n.push(['note','안전 · 에탄올은 불이 아주 잘 붙어요.'+(has('burner')?' 분젠 버너와 함께 두지 않아요. 둘 중 하나는 실험대에서 내려요.':' 불꽃 가까이에 두지 않아요.')]);
  if(has('etoh'))n.push(['note','에탄올은 인화성 액체예요. 이 실험에서 쓸 곳이 있는지 생각해 보세요.']);
  return {ok,n};
 }
@@ -405,6 +409,9 @@ function bindDesign(){
  $('#dnotes').innerHTML=notes.map(([k,t])=>`<li class="${k}">${t}</li>`).join('');
  $('#toRun').onclick=()=>{
   S.r.plan=planRuns();S.r.done=[];S.r.cur=null;
+  /* 새로 재면 앞 실험의 답 · 판정 · 열린 값은 비움. 질문에 쓴 글은 기록지로 옮겨 남김 */
+  for(let k=1;k<=6;k++){const t=(S.a['q'+k]||'').trim();if(t)log(`앞 실험의 질문 ${k}에 쓴 글: ${t}`,'memo');}
+  S.a={dil:false};
   log(`설계 확정 · ${MEM[d.mem].name} · ${d.sols.map(s=>SOL[s].name).join(', ')} · ${d.concs.join(', ')} g/L · 관 ${d.tube} mm · ${waitLabel(d.wait)} · ${d.bath?'항온 수조':'실온'} · h = ${BASE[d.base]} · ${d.reps}번 반복`);
   go(2);};
 }
@@ -507,7 +514,7 @@ function viewRun(){
  const r=S.r,d=S.d,c=r.cur,done=r.done.length>=r.plan.length,next=r.plan[r.done.length];
  const rows=r.plan.map((p,i)=>{const t=r.done[i];return `<tr class="${!t&&c&&i===r.done.length?'cur':''}"><td>${i+1}</td><td><span class="pill ${p.blank?'w':'s'}">${p.blank?'바탕':'용액'}</span></td><td>${p.blank?'순수한 물':SOL[p.sol].name}</td><td class="mono">${p.blank?'–':p.c}</td><td class="mono">${t?fx(t.hStart,2):''}</td><td class="mono">${t?fx(t.hEnd,2):''}</td><td class="mono">${t?(t.Trec==null?'–':fx(t.Trec,1)):''}</td><td class="flag">${t?t.flags.join(', '):''}</td></tr>`;}).join('');
  return `<section class="panel"><div class="row" style="justify-content:space-between"><h2>실험</h2><span class="fine">${r.done.length}/${r.plan.length}번 완료</span></div>
- <p class="safety">가는 유리관은 부러지기 쉬워요. 막을 고무줄로 감을 때 관을 잡고 비틀지 말고 전구 쪽을 잡아요. 스탠드에 관을 수직으로 고정한 뒤 바깥 통에 담가요.${d.bath?' 항온 수조의 전원 선이 물에 닿지 않게 해요.':''}</p>
+ <p class="safety">안전: 보안경과 두꺼운 장갑을 써요. 가는 유리관은 부러지기 쉬워요. 금이 간 관은 쓰지 않아요. 막을 고무줄로 감을 때 관을 잡고 비틀지 말고 전구 쪽을 잡아요. 스탠드에 관을 수직으로 고정한 뒤 바깥 통에 담가요. 유리가 깨지면 맨손으로 줍지 말고 선생님께 알려요. 베이면 깨끗한 천으로 눌러 피를 멎게 하고 바로 선생님께 알려요. 유리가 박혀 있으면 그 위를 누르거나 빼지 않아요.${d.bath?' 항온 수조의 전원 선이 물에 닿지 않게 해요.':''}</p>
  ${c?`<div class="runview"><div class="osmo">${osmoSVG(c)}</div><div class="curve">${curveSVG(c)}</div></div><div class="obs" aria-live="polite">${esc(obsText(c))}</div>
    <div class="readout"><span class="fine">처음 액면</span><span class="lcd">${fx(c.hStart,2)}</span><span class="fine">cm</span><span class="fine">· ${waitLabel(d.wait)} 뒤</span><span class="lcd">${fx(c.hEnd,2)}</span><span class="fine">cm</span>${c.Trec!=null?`<span class="fine">· 온도</span><span class="lcd">${fx(c.Trec,1)}</span><span class="fine">°C</span>`:''}</div>
    <div class="row"><button class="btn accent" id="bCommit">기록하고 다음으로</button></div>`
@@ -577,7 +584,7 @@ function targets(A){
 function viewAna(){
  const A=analyze(),a=S.a,d=S.d,tg=targets(A);
  const sx=A.series.find(s=>s.sol==='X');
- const calcBox=(id,label,unitT,hint)=>`<div class="calc"><div class="row"><label for="${id}"><b>${label}</b></label><input type="text" id="${id}" inputmode="decimal" value="${esc(a[id]||'')}" class="${a[id+'ok']===true?'good':a[id+'ok']===false?'bad':''}"><span>${unitT}</span><button class="btn sm" data-chk="${id}">확인</button></div><p class="help">${hint}</p><p class="msg ${a[id+'ok']?'good':a[id+'ok']===false?'bad':''}">${a[id+'ok']===true?'맞아요.':a[id+'ok']===false?'다시 계산해 봐요.':''}</p></div>`;
+ const calcBox=(id,label,unitT,hint)=>`<div class="calc"><div class="row"><label for="${id}"><b>${label}</b></label><input type="text" id="${id}" inputmode="${id==='c1'?'text':'decimal'}" value="${esc(a[id]||'')}" class="${a[id+'ok']===true?'good':a[id+'ok']===false?'bad':''}"><span>${unitT}</span><button class="btn sm" data-chk="${id}">확인</button></div><p class="help">${hint}</p><p class="msg ${a[id+'ok']?'good':a[id+'ok']===false?'bad':''}">${a[id+'ok']===true?'맞아요.':a[id+'ok']===false?'다시 계산해 봐요.':''}</p></div>`;
  const baseTxt=d.base==='blank'?(A.blank!=null?`바탕(순수한 물) 높이 평균 ${fx(A.blank,2)} cm를 뺀 값`:'바탕 값이 없어요'):d.base==='rise'?'처음 액면에서 올라간 만큼':'바깥 수면에서 액면까지 높이 그대로';
  const causes=[['eq','평형에 이르기 전에 마지막 눈금을 읽었다'],['leak','용질이 막을 지나 바깥으로 빠져나갔다'],['cap','가는 관에서 모세관 현상으로 액면이 더 올라갔다'],['temp','온도가 바뀌어 전구 속 액체가 늘었다 줄었다 했다'],['dil','물이 들어오면서 전구 속 용액이 묽어졌다'],['over','관 끝까지 차서 넘쳤다'],['conc','용액 농도를 정확히 만들지 못했다'],['ideal','진한 고분자 용액은 이상 용액처럼 행동하지 않는다'],['hole','막에 작은 구멍이 있었다']];
  return `<section class="panel"><h2>결과 분석</h2>
@@ -642,11 +649,14 @@ function bindAna(){
  const a=S.a,tg=targets(analyze());
  document.querySelectorAll('textarea[data-q]').forEach(t=>t.oninput=()=>a[t.dataset.q]=t.value);
  document.querySelectorAll('[data-c]').forEach(c=>c.onchange=()=>{a.c=a.c||{};a.c[c.dataset.c]=c.checked;});
+ /* 쓰던 답은 다른 칸을 확인해도 남기고, 고쳐 쓰면 앞 판정을 지움 */
+ document.querySelectorAll('.calc input').forEach(t=>t.oninput=()=>{a[t.id]=t.value;a[t.id+'ok']=undefined;t.className='';const m=t.closest('.calc').querySelector('.msg');m.textContent='';m.className='msg';});
  $('#bDil').onclick=()=>{a.dil=!a.dil;a.c1ok=a.c2ok=undefined;log(a.dil?'묽어짐 보정 적용':'묽어짐 보정 해제');render();renderNotebook();};
  document.querySelectorAll('[data-chk]').forEach(b=>b.onclick=()=>{
-  const id=b.dataset.chk,raw=$('#'+id).value,v=parseFloat((raw||'').replace(/,/g,''));a[id]=raw;
+  const id=b.dataset.chk,raw=$('#'+id).value,v=parseFloat((raw||'').replace(/[−–]/g,'-').replace(/,/g,''));a[id]=raw;
   const want=tg[id];
   a[id+'ok']=isFinite(v)&&Math.abs(v-want)<=Math.abs(want)*0.03+1e-9;
+  if(id==='c1'&&isFinite(v)){const w=1000*G*(+fx(tg.g.h,2))/100;if(Math.abs(v-w)<=Math.max(Math.abs(w)*0.03,0.5))a.c1ok=true;} /* 화면에 보인 h로 구한 값도 맞음 */
   log(`계산 ${({c1:'π',c2:'몰 질량',c3:'설탕 물기둥 높이'})[id]} ${a[id+'ok']?'맞음':'다시'} · ${raw}`);render();renderNotebook();});
  $('#bReveal').onclick=()=>{a.rev=!a.rev;if(a.rev)log('숨겨진 값 확인');render();renderNotebook();};
  $('#bCopy').onclick=()=>{const t=$('pre.report').textContent;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{$('#bCopy').textContent='복사했어요';},()=>{$('#bCopy').textContent='직접 선택해 복사해요';});};

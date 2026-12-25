@@ -260,7 +260,7 @@ const app=$('#app');
 const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fx=(n,d=1)=>Number(n).toFixed(d);
-const num=v=>parseFloat(String(v).replace(',','.').replace(/[^\d.eE-]/g,''));
+const num=v=>parseFloat(String(v).replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.').replace(/[^\d.eE-]/g,''));
 const rand=(a,b)=>a+Math.random()*(b-a);
 const rnd=(x,step)=>Math.round(x/step)*step;
 const sum=a=>a.reduce((x,y)=>x+y,0);
@@ -292,6 +292,8 @@ const ITEMS={
  oven:{name:'건조기',spec:'105 °C 유지'},
  bal:{name:'전자저울',spec:'0.01 g 단위'},
  watch:{name:'초시계',spec:'랩 기록 · 0.01 s'},
+ goggle:{name:'보안경',spec:'눈 보호'},
+ tongs:{name:'집게',spec:'뜨거운 증발 접시 · 비커 옮기기'},
  sep:{name:'분액 깔때기',spec:'100 mL · 꼭지 달림'},
  buret:{name:'뷰렛',spec:'50 mL · 최소 눈금 0.1 mL'},
  mortar:{name:'막자사발',spec:'고체 갈기'},
@@ -304,7 +306,7 @@ const ITEMS={
  hcl:{name:'묽은 염산',spec:'0.1 M'},
  etoh:{name:'에탄올',spec:'95 %'}
 };
-const TOOL_ORDER=['funnel','stand','buchner','flask','trap','tube','aspir','cyl','beaker','rod','washb','dish','hot','thermo','oven','bal','watch','sep','buret','mortar','magnet'];
+const TOOL_ORDER=['funnel','stand','buchner','flask','trap','tube','aspir','cyl','beaker','rod','washb','dish','hot','thermo','oven','bal','watch','goggle','tongs','sep','buret','mortar','magnet'];
 const PAPER_ORDER=['pA','pB','pC'];
 const REAG_ORDER=['sample','water','hcl','etoh'];
 const DISTRACT=['sep','buret','mortar','magnet'];
@@ -389,6 +391,8 @@ function ico(id){
    case 'oven':return w(`<rect x="6" y="7" width="32" height="30" rx="2"/><rect class="f" x="10" y="11" width="18" height="22" rx="1"/><circle cx="33" cy="15" r="2"/><circle cx="33" cy="23" r="2"/>`);
    case 'bal':return w(`<rect x="7" y="20" width="30" height="16" rx="2"/><path d="M11 16h22v4H11z"/><rect x="13" y="25" width="18" height="6" rx="1"/><text class="lt" x="22" y="30" text-anchor="middle">0.00</text>`);
    case 'watch':return w(`<circle cx="22" cy="25" r="13"/><path d="M22 25V17M22 25l6 3M19 6h6M22 6v6"/>`);
+   case 'goggle':return w(`<path d="M5 18h34v9a4 4 0 0 1-4 4h-8l-5-5-5 5H9a4 4 0 0 1-4-4z"/><path class="f" d="M9 21h9v5H9zM26 21h9v5h-9z"/>`);
+   case 'tongs':return w(`<path d="M18 38L26 16c1-4 4-6 8-9M26 38L18 16c-1-4-4-6-8-9"/><circle cx="22" cy="26" r="1.6"/>`);
    case 'sep':return w(`<path d="M18 4h8M20 4v6c-8 4-10 12-6 18l6 4v8h4v-8l6-4c4-6 2-14-6-18V4"/><path d="M18 36h8"/>`);
    case 'buret':return w(`<path d="M20 3h4v30h-4z"/><path d="M19 33h6l-2 4v4h-2v-4z"/><path d="M24 9h3M24 15h3M24 21h3M24 27h3"/>`);
    case 'mortar':return w(`<path d="M6 22h32c0 9-7 14-16 14S6 31 6 22z"/><path d="M26 22l10-16" stroke-width="3"/>`);
@@ -405,7 +409,7 @@ function ico(id){
 /* ---------- 1. 준비물 ---------- */
 function itemBtn(id){const t=ITEMS[id];return `<button class="item" data-id="${id}" aria-pressed="${P(id)}">${ico(id)}<div><b>${esc(t.name)}</b><span>${esc(t.spec)}</span></div></button>`;}
 function checkPrep(){
-  const blocks=[],notes=[];
+  const blocks=[],notes=[],safe=[];
   const papers=PAPER_ORDER.filter(P);
   const g=P('funnel')&&P('stand'),v=vacOK();
   if(!P('sample')) blocks.push('오늘 거를 시료가 실험대에 없어요. 시약장을 살펴보세요.');
@@ -431,7 +435,11 @@ function checkPrep(){
   if(P('etoh')) notes.push('염화 나트륨은 에탄올에 잘 녹을까요? 무엇에 녹여야 소금만 거름종이를 통과할까요?');
   const dis=DISTRACT.filter(P);
   if(dis.length) notes.push(`이번 실험에 꼭 필요할까요? ${dis.map(i=>ITEMS[i].name).join(', ')}`);
-  return {blocks,notes};
+  if(!P('goggle')) safe.push('거른 액을 증발시킬 때 뜨거운 소금 알갱이가 튀어요.'+(v?' 감압한 유리 기구가 깨질 수도 있어요.':'')+' 기구 선반에서 보안경을 골라 실험하는 동안 내내 써요.');
+  if(P('hot')&&!P('tongs')) safe.push('가열한 증발 접시는 불을 꺼도 한참 뜨거워요. 기구 선반에서 집게를 골라요.');
+  if(P('etoh')&&P('hot')) safe.push('에탄올은 불이 아주 잘 붙어요. 핫플레이트나 불꽃 가까이에 두지 않아요.');
+  if(P('hcl')) safe.push('묽은 염산이 피부에 묻으면 흐르는 물로 씻어요. 눈에 들어가면 바로 흐르는 물로 15분 이상 씻고 병원에 가요. 선생님께도 알려요.');
+  return {blocks,notes,safe};
 }
 function renderPrep(){
   const c=S.checked;
@@ -445,7 +453,7 @@ function renderPrep(){
     <div class="items">${PAPER_ORDER.map(itemBtn).join('')}</div>
     <div class="shelf-title"><h3>시약장</h3><span class="fine mono">${REAG_ORDER.length}종</span></div>
     <div class="items">${REAG_ORDER.map(itemBtn).join('')}</div>
-    ${c?`<ul class="notes">${c.blocks.map(b=>`<li class="block">${esc(b)}</li>`).join('')}${c.notes.map(n=>`<li class="note">${esc(n)}</li>`).join('')}${!c.blocks.length?'<li>실험을 설계할 수 있어요. 노트는 참고만 하세요.</li>':''}</ul>`:''}
+    ${c?`<ul class="notes">${c.blocks.map(b=>`<li class="block">${esc(b)}</li>`).join('')}${c.safe.map(n=>`<li class="note">안전 · ${esc(n)}</li>`).join('')}${c.notes.map(n=>`<li class="note">${esc(n)}</li>`).join('')}${!c.blocks.length?'<li>실험을 설계할 수 있어요. '+(c.safe.length?'‘안전’이라고 쓴 칸은 꼭 지키고, 나머지 노란 칸은 참고만 하세요.':'노란 칸은 참고만 하세요.')+'</li>':''}</ul>`:''}
     <div class="row end">
       <span class="fine">고른 준비물 <span class="mono">${S.picked.size}</span>개</span>
       <button class="btn ghost" id="check">준비물 점검</button>
@@ -525,7 +533,7 @@ function renderDesign(){
       <h3>설계 이유</h3>
       <textarea id="why" placeholder="이 조건과 값을 고른 이유를 적어 보세요">${esc(d.why)}</textarea>
     </div>
-    <p class="safety">안전: 증발 접시는 가열 뒤에도 한참 뜨거워요. 집게로 옮기고, 증발시킬 때는 보안경을 써요.${usesVac?' 감압 여과에는 금이 가지 않은 두꺼운 흡인병만 쓰고, 끝낼 때는 고무관을 먼저 뺀 뒤 수도를 잠가요.':''}${usesHot?' 데운 물은 비커 집게로 다루고, 60 °C를 넘기지 않아요.':''}</p>
+    <p class="safety">안전: 보안경은 실험하는 동안 내내 써요. 증발 접시는 가열 뒤에도 한참 뜨거우니 집게로 옮겨요. 물이 거의 사라질 무렵 뜨거운 소금 알갱이가 튀니 얼굴을 가까이 대지 않아요. 데면 바로 흐르는 시원한 물로 20분 동안 식히고 선생님께 알려요.${usesVac?' 감압 여과에는 금이 가거나 흠집이 난 곳이 없는 두꺼운 흡인병만 쓰고, 끝낼 때는 고무관을 먼저 뺀 뒤 수도를 잠가요.':''}${usesHot?' 데운 물은 비커 집게로 다루고, 60 °C를 넘기지 않아요.':''}</p>
     <div class="row end">
       <button class="btn" id="start" ${d.iv&&d.levels.length>=2?'':'disabled'}>이 설계로 실험 시작</button>
     </div>
@@ -547,6 +555,9 @@ function renderDesign(){
 function startRun(){
   const d=JSON.parse(JSON.stringify(S.design));
   const queue=[];for(let r=0;r<d.n;r++)d.levels.forEach(lv=>queue.push({lv,rep:r+1}));
+  /* 새로 재면 앞 실험의 답과 판정은 비움. 질문에 쓴 글은 기록지로 옮겨 남김 */
+  Object.keys(S.ans).filter(k=>/^q\d$/.test(k)&&S.ans[k].trim()).sort().forEach(k=>log(`앞 실험의 질문 ${+k[1]+1}에 쓴 글: ${S.ans[k].trim()}`,'memo'));
+  S.ans={};S.reveal=false;S.rshow='all';
   S.run={design:d,queue,trials:[],last:null};
   log(`실험 시작: ${VARS[d.iv].short} ${d.levels.map(v=>axLbl(d.iv,v)).join(' / ')} · ${d.n}회 반복`);
   if(!d.hypo.trim()) log('가설을 적지 않고 시작함');
@@ -700,7 +711,7 @@ function renderRun(){
     <div class="timebar"><i style="width:${total?done/total*100:0}%"></i></div>
     ${nextQ?`<h3>다음 시행 · ${esc(VARS[d.iv].fmt(nextQ.lv))} (${nextQ.rep}회째)</h3>
       <div class="cond">${VAR_ORDER.map(k=>{const v=k===d.iv?nextQ.lv:d.ctrl[k];return `<div class="${k===d.iv?'iv':''}"><span>${esc(VARS[k].short)}</span><b>${esc(axLbl(k,v))}</b></div>`;}).join('')}</div>
-      <p class="safety">${condFor(nextQ).method==='vac'?'감압 중에는 흡인병을 손으로 감싸지 말고, 끝낼 때 고무관을 먼저 빼요. ':''}증발 접시는 집게로 옮기고, 증발시킬 때는 보안경을 써요.${condFor(nextQ).temp===60?' 데운 물은 비커 집게로 부어요.':''}</p>
+      <p class="safety">안전: 보안경을 쓰고 시작해요. ${condFor(nextQ).method==='vac'?'흡인병에 금이나 흠집이 없는지 먼저 보고, 감압 중에는 흡인병을 손으로 감싸지 않아요. 끝낼 때 고무관을 먼저 빼요. ':''}증발 접시${condFor(nextQ).dry==='oven'?'와 건조기에서 꺼낸 고체':''}는 뜨거우니 집게로 옮겨요. 물이 거의 사라질 무렵 소금 알갱이가 튀니 얼굴을 가까이 대지 않아요. 데면 바로 흐르는 시원한 물로 20분 동안 식히고 선생님께 알려요.${condFor(nextQ).temp===60?' 데운 물은 비커 집게로 부어요.':''}</p>
       <div class="row end">
         ${done>=d.levels.length&&R.queue.length>1?`<button class="btn ghost" id="runAll">남은 ${R.queue.length}회 이어서 하기</button>`:''}
         <button class="btn accent" id="runOne">이 조건으로 거르기</button>
@@ -886,6 +897,8 @@ function renderAnalysis(){
   const pick=R.trials.find(x=>!x.excluded);
   const k40=pick&&pick.marks.find(k=>k.V===40),k80=pick&&pick.marks.find(k=>k.V===80);
   const diag=diagnose(d),Q=questions(d),ans=S.ans;
+  /* 계산 문제로 쓰는 시행이 바뀌면(제외 · 되살리기) 그 답과 판정을 비움 */
+  if(ans.pi!==(pick&&pick.i)){['ci','cs','ck','msg1','msg2'].forEach(k=>delete ans[k]);ans.pi=pick&&pick.i;}
   const big=F.filter(f=>f.pts.length).map(f=>Math.max(...f.pts.map(p=>p[1])));
   const spread=big.length>1&&Math.max(...big)/Math.min(...big)>15;
   app.innerHTML=`
@@ -917,7 +930,7 @@ function renderAnalysis(){
     <button class="btn ghost" id="chk1">확인</button></div>
     <p class="fine" id="msg1">${esc(ans.msg1||'')}</p>
     ${k40&&k80?`<p class="fine">랩 기록: 40 mL에서 <span class="mono">${fx(k40.t,1)} s</span>, 80 mL에서 <span class="mono">${fx(k80.t,1)} s</span></p>
-    <div class="row"><label for="ck">두 점으로 구한 기울기 a</label><input id="ck" type="text" inputmode="decimal" value="${esc(ans.ck||'')}"><span class="mono">s/mL²</span><button class="btn ghost" id="chk2">확인</button></div>
+    <div class="row"><label for="ck">두 점으로 구한 기울기 a</label><input id="ck" type="text" inputmode="text" value="${esc(ans.ck||'')}"><span class="mono">s/mL²</span><button class="btn ghost" id="chk2">확인</button></div>
     <p class="fine" id="msg2">${esc(ans.msg2||'')}</p>`:''}
   </section>`:''}
   ${diag.length?`<section class="panel"><h3>설계 돌아보기</h3><ul class="notes">${diag.map(x=>`<li class="note">${esc(x)}</li>`).join('')}</ul></section>`:''}
@@ -938,7 +951,7 @@ function renderAnalysis(){
       <li>여기서 세운 설계 그대로 키트로 해 보세요. 감압 장치가 없으면 주름 접기와 네 겹 접기를 비교해도 좋아요. 주름 접기는 한가운데를 조금 남기고 접어야 찢어지지 않아요.</li>
       <li>눈금실린더를 깔때기 아래에 받치고 10 mL마다 초시계 랩을 눌러요. 깔때기 속 액체 높이를 거의 일정하게 유지하며 부어야 t/V–V 그래프가 직선에 가까워져요.</li>
       <li>거름종이와 증발 접시는 거르기 전에 질량을 먼저 재 두고, 걸러진 고체는 다 마를 때까지 말린 뒤 재요.</li>
-      <li>증발 접시는 물이 거의 사라지면 불을 줄이고, 보안경을 써요. 뜨거운 접시는 집게로만 옮겨요.</li>
+      <li>보안경은 처음부터 끝까지 써요. 증발 접시는 물이 거의 사라지면 불을 줄이고, 소금이 튈 수 있으니 얼굴을 가까이 대지 않아요. 뜨거운 접시는 집게로만 옮겨요.</li>
     </ul>
   </section>
   <section class="panel">
@@ -948,6 +961,8 @@ function renderAnalysis(){
   </section>`;
   app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{S.metric=b.dataset.m;renderAnalysis();});
   app.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{S.rshow=b.dataset.r;renderAnalysis();});
+  /* 쓰던 답은 다시 그려도 남기고, 고쳐 쓰면 앞 판정을 지움 */
+  [['ci','msg1'],['cs','msg1'],['ck','msg2']].forEach(([id,ms])=>{const el=$('#'+id);if(el)el.oninput=()=>{ans[id]=el.value;ans[ms]='';el.className='';$('#'+ms).textContent='';};});
   if($('#chk1'))$('#chk1').onclick=()=>{
     const a=num($('#ci').value),b=num($('#cs').value);ans.ci=$('#ci').value;ans.cs=$('#cs').value;
     const ti=pick.insol,ts=pick.salt,okA=Math.abs(a-ti)<=0.15,okB=Math.abs(b-ts)<=0.15;

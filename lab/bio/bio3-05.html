@@ -238,7 +238,7 @@ const app=$('#app');
 const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fx=(n,d=1)=>Number(n).toFixed(d);
-const num=v=>parseFloat(String(v).replace(',','.').replace(/[^\d.eE-]/g,''));
+const num=v=>parseFloat(String(v).replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.').replace(/[^\d.eE-]/g,''));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const sum=a=>a.reduce((x,y)=>x+y,0);
 const mean=a=>a.length?sum(a)/a.length:NaN;
@@ -256,6 +256,7 @@ const ITEMS={
  dropper:{name:'스포이트',spec:'여러 개'},
  timer:{name:'타이머',spec:'초 단위'},
  magnet:{name:'막대자석',spec:'N·S극'},
+ ppe:{name:'보안경과 장갑',spec:'니트릴 장갑'},
  X:{name:'시료 X',spec:'흰 가루 · 정체 모름'},
  Y:{name:'시료 Y',spec:'흰 가루 · 정체 모름'},
  Z:{name:'시료 Z',spec:'연갈색 가루 · 정체 모름'},
@@ -266,7 +267,7 @@ const ITEMS={
  lime:{name:'석회수',spec:'이산화 탄소 확인'},
  iodine:{name:'아이오딘 용액',spec:'녹말 검출'}
 };
-const TOOL_ORDER=['tubeset','balloon','bath','thermo','scope','slide','hemo','scale','cyl','dropper','timer','magnet'];
+const TOOL_ORDER=['tubeset','balloon','bath','thermo','scope','slide','hemo','scale','cyl','dropper','timer','ppe','magnet'];
 const REAG_ORDER=['X','Y','Z','yeast','sugar','water','mb','lime','iodine'];
 const DISTRACT=['magnet','iodine'];
 /* 시료 정체(세션마다 X·Y·Z에 무작위 배정):
@@ -342,6 +343,7 @@ function ico(id){
     case 'dropper':return w(`<path d="M22 6v8M18 14h8l-2 18-2 6-2-6z"/><circle cx="22" cy="8" r="3" class="f"/>`);
     case 'timer':return w(`<circle cx="22" cy="24" r="12"/><path d="M22 24V17M19 8h6"/>`);
     case 'magnet':return w(`<path d="M12 12v12a10 10 0 0 0 20 0V12h-6v12a4 4 0 0 1-8 0V12z" class="f"/>`);
+    case 'ppe':return w(`<path d="M5 17h34v9a4 4 0 0 1-4 4h-7l-3-4h-6l-3 4H9a4 4 0 0 1-4-4z"/><path d="M9 20h9v4H9zM26 20h9v4h-9z" class="f"/>`);
     case 'X':return bottle('X');case 'Y':return bottle('Y');case 'Z':return bottle('Z');case 'yeast':return bottle('효모');
     case 'sugar':return bottle('설탕');case 'water':return bottle('H₂O');case 'mb':return bottle('MB');case 'lime':return bottle('석회');case 'iodine':return bottle('I₂');
   }return w('');
@@ -353,6 +355,8 @@ function checkPrep(){
   if(!['X','Y','Z'].some(P)) blocks.push('가려낼 시료를 하나 이상 골라야 해요.');
   if(!P('water')) blocks.push('가루를 녹이거나 띄울 물이 있어야 해요.');
   if(!measAvail().length) blocks.push('무엇을 재서 생물인지 판단할까요? 잴 도구가 하나도 없어요.');
+  if(['X','Y','Z'].some(P)) notes.push('시료는 정체를 모르는 가루예요. 맛보거나 코를 대고 냄새 맡지 않고, 맨손으로 만지지 않아요.');
+  if(!P('ppe')) notes.push(`${['정체를 모르는 가루',P('mb')&&'메틸렌 블루',P('lime')&&'석회수'].filter(Boolean).join(' · ')}를 다루려면 눈과 손을 지킬 보안경과 장갑이 필요해요.`);
   if(!P('yeast')) notes.push('살아 있다고 확실히 아는 기준 시료가 없으면, 시료가 "생물처럼 행동하는지" 비교할 대상이 없어요.');
   if(!P('sugar')) notes.push('생물이 쓸 수 있는 양분이 없어요. 양분이 있을 때와 없을 때를 비교할 수 없어요.');
   if(!P('bath')) notes.push('온도를 바꿀 방법이 없어요. 실온에서만 실험하게 돼요.');
@@ -404,9 +408,16 @@ function renderDesign(){
   $('#nrng').oninput=e=>{d.n=+e.target.value;$('#nval').textContent=d.n;};$('#nrng').onchange=()=>renderDesign();
   $('#hypo').oninput=e=>d.hypo=e.target.value;$('#why').oninput=e=>d.why=e.target.value;$('#start').onclick=startRun;
 }
+/* 고른 시약과 측정에 맞는 안전 글 */
+function safetyLines(c){const L=['보안경과 장갑을 끼고 다뤄요. 시료는 정체를 모르는 가루라서 맛보거나 코를 대고 냄새 맡지 않고, 맨손으로 만지지 않아요.'];
+  if(timeMeas(c.meas)) L.push('기체가 생기는 용기를 뚜껑이나 마개로 막지 않아요. 안의 압력이 커져 용기가 터지거나 마개가 튈 수 있어요.');
+  if(c.meas==='mb') L.push('메틸렌 블루는 눈을 자극하고 피부와 옷을 파랗게 물들여요. 눈에 들어가면 흐르는 물로 15분 이상 씻고 선생님께 알린 뒤 병원에 가요.');
+  if(P('lime')) L.push('석회수는 염기성 용액이라 눈과 피부를 자극해요. 피부에 묻으면 흐르는 물로 충분히 씻고, 눈에 들어가면 흐르는 물로 15분 이상 씻은 뒤 병원에 가요.');
+  L.push(`${[c.meas==='mb'&&'메틸렌 블루',P('lime')&&'석회수','남은 용액'].filter(Boolean).join(' · ')}은 개수대에 바로 버리지 말고 선생님이 정한 폐액통에 모아요. 끝나면 손을 씻어요.`);
+  return L;}
 function condFor(lv){const d=S.run.design;const c=Object.assign({},d.ctrl);c[d.iv]=lv;return c;}
 function startRun(){const d=JSON.parse(JSON.stringify(S.design));const queue=[];let i=0;for(let r=0;r<d.n;r++)d.levels.forEach(lv=>queue.push({i:++i,lv}));
-  S.run={design:d,queue,trials:[],cur:null};if(!S.runs)S.runs=0;S.runs++;log(`실험 시작(${S.runs}번째 설계): ${VARS[d.iv].short} ${d.levels.length}가지 × ${d.n}회, 측정 ${MEAS[d.ctrl.meas].name}`);go(2);}
+  S.run={design:d,queue,trials:[],cur:null};S.ans.a1=S.ans.a2='';S.reveal=false;if(!S.runs)S.runs=0;S.runs++;log(`실험 시작(${S.runs}번째 설계): ${VARS[d.iv].short} ${d.levels.length}가지 × ${d.n}회, 측정 ${MEAS[d.ctrl.meas].name}`);go(2);}
 function simulate(c){
   const id=ID[c.sample];const mf=P('scale')?1+0.03*gauss():clamp(1+0.2*gauss(),0.5,1.6);
   const Tr=c.temp+(P('thermo')||!P('bath')?0.3*gauss():1.5*gauss());
@@ -444,6 +455,7 @@ function renderRun(){
   const R=S.run,d=R.design,c=d.ctrl,t=R.cur,m=MEAS[c.meas];const done=R.trials.length,total=done+R.queue.length;
   const proc={gas:`설탕물을 채운 발효관에 가루를 넣고 ${c.tr}분까지 모인 기체 부피를 읽어요.`,balloon:`플라스크에 가루와 설탕물을 넣고 풍선을 씌운 뒤 ${c.tr}분에 둘레를 재요.`,count:'가루를 설탕물에 풀고 바로, 그리고 2시간 뒤 혈구 계산판 같은 칸의 세포 수를 세요.',mb:'30분 뒤 한 방울에 메틸렌 블루를 섞어 세포 100개 중 염색되지 않은 세포를 세요.'}[c.meas];
   app.innerHTML=`<section class="panel"><div><span class="eyebrow">3단계</span><h2>실험하고 기록하기</h2></div>
+    <div class="safety">${safetyLines(c).map(t=>`<p style="margin:0 0 4px">${esc(t)}</p>`).join('')}</div>
     ${d.iv==='temp'||c.temp>=45?'<p class="safety">45 °C 이상 물은 손을 데일 수 있어요. 수조에서 꺼낼 때 집게를 써요.</p>':''}
     <ol class="proc"><li>${esc(proc)}</li></ol>
     <div class="timebar" aria-hidden="true"><i style="width:${100*done/total}%"></i></div>
@@ -458,7 +470,7 @@ function renderRun(){
   const ob=$('#obs');if(ob)ob.onclick=()=>{runOne();renderRun();renderNotebook();};
   const al=$('#all');if(al)al.onclick=()=>{while(R.queue.length)runOne();renderRun();renderNotebook();};
   const ta=$('#toAn');if(ta)ta.onclick=()=>{log('측정 끝, 분석 시작');go(3);};
-  const ex=$('#excl');if(ex)ex.onclick=()=>{t.excluded=!t.excluded;log(`#${t.i} ${t.excluded?'제외':'다시 포함'}`);renderRun();renderNotebook();};
+  const ex=$('#excl');if(ex)ex.onclick=()=>{t.excluded=!t.excluded;S.ans.a1=S.ans.a2='';log(`#${t.i} ${t.excluded?'제외':'다시 포함'}`);renderRun();renderNotebook();};
 }
 function renderNotebook(){
   const dt=new Date();$('#nbdate').textContent=`${dt.getFullYear()}. ${dt.getMonth()+1}. ${dt.getDate()} · 생물과 비생물`;
@@ -492,12 +504,15 @@ function chartSVG(G,d){
   G.forEach((g,i)=>{const x=L+i*bw;if(g.n)s+=`<rect x="${x+bw*.2}" y="${Y(g.m)}" width="${bw*.6}" height="${H-B-Y(g.m)}" fill="var(--accent)" opacity=".8"/>`;s+=`<text x="${x+bw/2}" y="${H-B+15}" text-anchor="middle" font-size="11" fill="var(--muted)">${esc(VARS[d.iv].ax(g.lv))}${g.nocell?' (세포 없음)':''}</text>`;});
   return s+`<text x="${L}" y="${T-4}" font-size="11" fill="var(--muted)">${esc(m.name)} (${m.unit})</text></svg>`;
 }
+const r1=v=>Number(fx(v,1));
 function calcSpec(G,d){
   const m=d.ctrl.meas;
   if(m==='gas'){const g=G.filter(x=>x.n).sort((a,b)=>(b.curve[3]-b.curve[1])-(a.curve[3]-a.curve[1]))[0];if(!g)return null;const v10=g.curve[1],v30=g.curve[3];
-    const q=d.iv==='temp'&&G.find(x=>x.lv===25&&x.n)&&G.find(x=>x.lv===35&&x.n)?{r25:(G.find(x=>x.lv===25).curve[3]-G.find(x=>x.lv===25).curve[1])/20,r35:(G.find(x=>x.lv===35).curve[3]-G.find(x=>x.lv===35).curve[1])/20}:null;
-    return {kind:'rate',g,v10,v30,ans:(v30-v10)/20,q};}
-  if(m==='count'){const g=G.filter(x=>x.n&&!x.nocell).sort((a,b)=>b.m-a.m)[0];if(!g||g.m<=1.05)return null;return {kind:'td',g,ans:120*Math.LN2/Math.log(g.m)};}
+    const g25=G.find(x=>x.lv===25&&x.n),g35=G.find(x=>x.lv===35&&x.n),sl=(x,f)=>(f(x.curve[3])-f(x.curve[1]))/20,id=v=>v;
+    const q=d.iv==='temp'&&g25&&g35?{g25,g35,r25:sl(g25,id),r35:sl(g35,id),s25:sl(g25,r1),s35:sl(g35,r1)}:null;
+    if(q) q.no=q.r25<=0.05||q.r35<=0.05;
+    return {kind:'rate',g,v10,v30,ans:(v30-v10)/20,shown:sl(g,r1),q};}
+  if(m==='count'){const g=G.filter(x=>x.n&&!x.nocell).sort((a,b)=>b.m-a.m)[0];if(!g||g.m<=1.05)return null;return {kind:'td',g,ans:120*Math.LN2/Math.log(g.m),shown:120*Math.LN2/Math.log(Number(fx(g.m,2)))};}
   return null;
 }
 function diagnose(G,d){
@@ -526,7 +541,8 @@ function renderAnalysis(){
   ${cs?`<section class="panel calc"><h3>${cs.kind==='rate'?'기체 발생 속도 구하기':'배가 시간 구하기'}</h3>
     ${cs.kind==='rate'?`<p class="fine">${esc(VARS[d.iv].fmt(cs.g.lv))}의 평균 곡선에서 10분 ${fx(cs.v10,1)} mL, 30분 ${fx(cs.v30,1)} mL예요. 처음 몇 분은 효모가 깨어나는 시간이라 10~30분 구간의 기울기로 속도를 구해요.</p>
       <div class="row"><label class="fine" for="a1">① 속도 = (30분 값 − 10분 값) ÷ 20분</label><input type="text" id="a1" value="${esc(S.ans.a1||'')}"><span>mL/분</span></div>
-      ${cs.q?`<div class="row"><label class="fine" for="a2">② 25 °C → 35 °C 속도 비 (Q₁₀)</label><input type="text" id="a2" value="${esc(S.ans.a2||'')}"></div>`:''}`
+      ${cs.q&&cs.q.no?'<p class="fine">25 °C와 35 °C 가운데 기체가 꾸준히 나오지 않은 것이 있어 속도 비는 구할 수 없어요.</p>':''}
+      ${cs.q&&!cs.q.no?`<p class="fine">${[cs.q.g25,cs.q.g35].map(x=>`${x.lv} °C: 10분 ${fx(x.curve[1],1)} mL, 30분 ${fx(x.curve[3],1)} mL`).join(' · ')}</p><div class="row"><label class="fine" for="a2">② 25 °C → 35 °C 속도 비 (Q₁₀)</label><input type="text" id="a2" value="${esc(S.ans.a2||'')}"></div>`:''}`
     :`<p class="fine">${esc(VARS[d.iv].fmt(cs.g.lv))}에서 2시간 동안 세포 수가 평균 ${fx(cs.g.m,2)}배가 됐어요.</p>
       <div class="row"><label class="fine" for="a1">① 배가 시간 = 120분 × ln2 ÷ ln(배수)</label><input type="text" id="a1" value="${esc(S.ans.a1||'')}"><span>분</span></div>`}
     <button class="btn ghost" id="chk">계산 확인</button><div id="chkout" class="fine"></div></section>`:''}
@@ -537,15 +553,17 @@ function renderAnalysis(){
     <h3>생각해 볼 질문</h3><ol class="qs">${questions(d).map(t=>`<li>${esc(t)}</li>`).join('')}</ol>
     <div class="row end"><button class="btn ghost" id="again">다른 측정으로 다시 설계하기</button></div></section>
   <section class="panel"><h3>세 병의 정체</h3>${S.reveal?`<div class="reveal">${['X','Y','Z'].map(k=>`시료 ${k}: <b>${TRUE_NAME[ID[k]]}</b>${S.ans['j'+k]?` · 내 판정 ${S.ans['j'+k]} ${(S.ans['j'+k]==='생물')===(ID[k]==='live')?'(맞음)':'(다름)'}`:''}`).join('<br>')}<br>끓인 효모는 세포 모양은 그대로지만 물질대사도, 번식도 하지 않아요. 발포 가루는 물에 닿는 순간 구연산과 탄산수소 나트륨이 반응해 이산화 탄소를 한꺼번에 내놓고 끝나요. 살아 있는 효모만 깨어나는 시간이 지난 뒤 설탕을 써서 꾸준히 기체를 만들고, 알맞은 온도에서 가장 활발하며, 출아로 수가 늘어나요.</div>`:`<button class="btn ghost" id="rev">정체 확인 (판정을 먼저 한 뒤에)</button>`}</section>
-  <section class="panel"><h3>키트 실험으로 넘어갈 때</h3><ul class="notes"><li>제빵용 건조 효모는 35~40 °C 물에 풀면 잘 깨어나요. 너무 뜨거운 물(55 °C 이상)은 효모를 죽여요.</li><li>발효관이 없으면 페트병 입구에 풍선을 씌워도 돼요. 같은 시간에 둘레를 재요.</li><li>기체가 이산화 탄소인지는 석회수로 확인할 수 있지만, 그것만으로 생물이라고 판단하지 않아요.</li></ul>
+  <section class="panel"><h3>키트 실험으로 넘어갈 때</h3><ul class="notes"><li>제빵용 건조 효모는 35~40 °C 물에 풀면 잘 깨어나요. 너무 뜨거운 물(55 °C 이상)은 효모를 죽여요.</li><li>보안경과 장갑을 끼고, 가루를 맛보거나 코를 대고 냄새 맡지 않아요. 기체가 생기는 병은 뚜껑으로 막지 않아요.</li><li>발효관이 없으면 페트병 입구에 풍선을 씌워도 돼요. 같은 시간에 둘레를 재요.</li><li>기체가 이산화 탄소인지는 석회수로 확인할 수 있지만, 그것만으로 생물이라고 판단하지 않아요.</li><li>석회수와 메틸렌 블루는 눈에 들어가지 않게 하고, 쓴 뒤에는 선생님이 정한 폐액통에 모아요.</li></ul>
     <pre class="report" id="report">${esc(report(G,d))}</pre><div class="row end"><button class="btn ghost" id="sel">보고서 초안 선택</button></div></section>`;
   app.querySelectorAll('.chip[data-j]').forEach(b=>b.onclick=()=>{S.ans.basis=$('#basis').value;S.ans['j'+b.dataset.j]=b.dataset.v;log(`판정: 시료 ${b.dataset.j} → ${b.dataset.v}`);renderAnalysis();renderNotebook();});
+  ['a1','a2'].forEach(k=>{const e=$('#'+k);if(e)e.oninput=()=>{S.ans[k]=e.value;$('#chkout').textContent='';};});
   $('#basis').oninput=e=>S.ans.basis=e.target.value;
   const chk=$('#chk');if(chk)chk.onclick=()=>{S.ans.a1=$('#a1').value;if($('#a2'))S.ans.a2=$('#a2').value;const a1=num(S.ans.a1),out=[];
     const ok=(v,r,t)=>isFinite(v)&&Math.abs(v-r)<=Math.max(0.01,Math.abs(r)*t);
-    if(cs.kind==='rate'){out.push(ok(a1,cs.ans,0.05)?'① 맞아요.':`① (${fx(cs.v30,1)} − ${fx(cs.v10,1)}) ÷ 20 = ${fx(cs.ans,2)} mL/분`);
-      if(cs.q){const qv=cs.q.r25>0?cs.q.r35/cs.q.r25:NaN;out.push(ok(num(S.ans.a2),qv,0.06)?'② 맞아요. 생물의 반응에서 흔히 2~3 정도가 나와요.':`② ${fx(cs.q.r35,2)} ÷ ${fx(cs.q.r25,2)} = ${fx(qv,2)}`);}}
-    else out.push(ok(a1,cs.ans,0.05)?'① 맞아요.':`① 120 × 0.693 ÷ ln(${fx(cs.g.m,2)}) = ${fx(cs.ans,0)}분`);
+    const ok2=(v,a,b,t)=>ok(v,a,t)||ok(v,b,t);
+    if(cs.kind==='rate'){out.push(ok2(a1,cs.ans,cs.shown,0.05)?'① 맞아요.':`① (${fx(cs.v30,1)} − ${fx(cs.v10,1)}) ÷ 20 = ${fx(cs.shown,2)} mL/분`);
+      if(cs.q&&!cs.q.no){const qv=cs.q.s35/cs.q.s25,r2=v=>Number(fx(v,2));out.push(ok2(num(S.ans.a2),cs.q.r35/cs.q.r25,qv,0.06)||ok(num(S.ans.a2),r2(cs.q.s35)/r2(cs.q.s25),0.02)?'② 맞아요. 생물의 반응에서 흔히 2~3 정도가 나와요.':`② 35 °C 속도 ${fx(cs.q.s35,3)} ÷ 25 °C 속도 ${fx(cs.q.s25,3)} = ${fx(qv,2)}`);}}
+    else out.push(ok2(a1,cs.ans,cs.shown,0.05)?'① 맞아요.':`① 120 × 0.693 ÷ ln(${fx(cs.g.m,2)}) = ${fx(cs.shown,0)}분`);
     $('#chkout').innerHTML=out.map(esc).join('<br>');log('계산 확인');renderNotebook();};
   $('#again').onclick=()=>{S.run=null;go(1);};
   const rev=$('#rev');if(rev)rev.onclick=()=>{S.reveal=true;log('세 병의 정체 확인');renderAnalysis();renderNotebook();};
@@ -559,3 +577,4 @@ function report(G,d){const c=d.ctrl,m=MEAS[c.meas],L=[];L.push('[탐구 보고�
 setSteps();render();
 })();
 </script>
+</html>

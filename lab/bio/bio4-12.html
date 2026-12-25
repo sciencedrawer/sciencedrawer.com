@@ -1,4 +1,4 @@
-<meta charset="utf-8">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="sdlab-version" content="2026-12-17">
 <title>BIO4-12 빛의 세기로 잎의 보상점과 광포화점 찾기</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -249,7 +249,7 @@ const app=$('#app');
 const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fx=(n,d=1)=>Number(n).toFixed(d);
-const num=v=>parseFloat(String(v).replace(',','.').replace(/[^\d.eE+-]/g,''));
+const num=v=>parseFloat(String(v).replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.').replace(/[^\d.eE+-]/g,''));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const sum=a=>a.reduce((x,y)=>x+y,0);
 const mean=a=>a.length?sum(a)/a.length:NaN;
@@ -338,7 +338,7 @@ function world(){
     co2Off:(Math.random()*2-1)*30,co2Gain:1+(Math.random()*2-1)*0.03,o2Off:(Math.random()*2-1)*0.15,
     luxGain:1+gc(gauss()*0.02,-0.04,0.04),noRuler:8+Math.random()*5,lp};
 }
-function newSession(){W=world();S={step:0,picked:new Set(),checked:null,design:null,run:null,log:[],ans:{},fit:{},axis:null,reveal:false};}
+function newSession(){W=world();S={step:0,picked:new Set(),checked:null,design:null,run:null,log:[],ans:{},lab:{},qa:{},old:{},fit:{},axis:null,reveal:false};}
 const P=id=>S.picked.has(id);
 
 /* ---------- 측정 방법·변인 ---------- */
@@ -429,7 +429,7 @@ $('#navBack').onclick=function(){
   if(S.step===2&&S.run&&S.run.recs.length>0){
     twoTap(this,'back','← 설계로','한 번 더 누르면 이번 측정 기록을 지우고 설계로 가요',()=>{log('측정을 멈추고 설계로 돌아감');S.run=null;go(1);});return;
   }
-  if(S.step===2)S.run=null;
+  if(S.step===2){if(S.run)S.design.old=S.run.design.old;S.run=null;}
   go(S.step-1);
 };
 $('#navReset').onclick=function(){twoTap(this,'reset','처음부터 다시','한 번 더 누르면 모든 기록이 지워져요',()=>{newSession();$('#memo').value='';go(0);});};
@@ -652,6 +652,7 @@ function renderDesign(){
       <p class="help">모두 <span class="mono">${d.mode?runsOf(d):0}</span>번 ${sens?'기록':'컵을 관찰'}해요. 예상 실험 시간은 ${sens?'약':'길어야'} <span class="mono">${Math.round(mins)}</span>분이에요${sens?'':' (디스크가 일찍 다 뜨면 그 컵은 일찍 끝나요)'}.${mins>150?' 한 수업 시간에 끝내기 어려워요. 꼭 필요한 수준만 남겨 보세요.':''}</p>
     </div>
     <div class="field"><h3>가설</h3>
+      ${d.old&&(d.old.hypo||d.old.why)?'<p class="fine" id="oldNote">앞 실험에서 쓴 글이에요. 이번 실험에 맞게 고쳐요.</p>':''}
       <textarea id="hypo" placeholder="예: 음지 식물인 스킨답서스 잎은 양지 식물인 시금치 잎보다 더 약한 빛에서 보상점에 이를 것이다">${esc(d.hypo)}</textarea>
       <h3>이렇게 설계한 이유</h3>
       <textarea id="why" placeholder="예: 보상점 근처를 촘촘히 보려고 약한 빛 수준을 여러 개 넣었다">${esc(d.why)}</textarea>
@@ -677,8 +678,9 @@ function renderDesign(){
     else d.ctrl[f]=s;
     fixDesign(d);renderDesign();renderNotebook();
   });
-  $('#hypo').oninput=e=>{d.hypo=e.target.value;const st=$('#start');const ok2=d.method&&d.lamp&&d.mode&&d.levels.length>=3&&(d.group==='none'||d.gLevels.length===2)&&d.hypo.trim().length>0;st.disabled=!ok2;$('#hypoHint').hidden=!!d.hypo.trim();};
-  $('#why').oninput=e=>{d.why=e.target.value;};
+  const oldGone=k=>{if(d.old){d.old[k]=false;if(!d.old.hypo&&!d.old.why)$('#oldNote')?.remove();}};
+  $('#hypo').oninput=e=>{d.hypo=e.target.value;oldGone('hypo');const st=$('#start');const ok2=d.method&&d.lamp&&d.mode&&d.levels.length>=3&&(d.group==='none'||d.gLevels.length===2)&&d.hypo.trim().length>0;st.disabled=!ok2;$('#hypoHint').hidden=!!d.hypo.trim();};
+  $('#why').oninput=e=>{d.why=e.target.value;oldGone('why');};
   $('#start').onclick=()=>{startRun();log(`설계 확정: ${METHOD[d.method].short}, 빛 ${d.levels.length}수준 × ${Math.max(1,d.gLevels.length)}묶음 × ${d.reps}번`);go(2);};
 }
 
@@ -700,7 +702,9 @@ function startRun(){
   gl.forEach(g=>{for(let r=1;r<=d.reps;r++){orderLv(d).forEach(lv=>queue.push({g,lv,rep:r}));}});
   queue.forEach((q,i)=>q.i=i+1);
   S.run={design:d,queue,idx:0,recs:[],cur:null,clock:0,leaves:{},chamber:null,auto:false,rule:null};
-  S.fit={};S.axis=null;S.reveal=false;S.ans={};
+  S.fit={};S.axis=null;S.reveal=false;S.ans={};S.lab={};
+  S.old={};Object.keys(S.qa).forEach(q=>{if(S.qa[q].trim())S.old[q]=true;});
+  S.design.old={hypo:!!d.hypo.trim(),why:!!d.why.trim()};
 }
 function makeLeaf(type,d,clock){
   const L=LEAF[type],a20=d.ctrl.amount==='area20';
@@ -888,11 +892,11 @@ function condChips(d,q){
   return `<div class="cond">${out.join('')}</div>`;
 }
 function safetyList(d){
-  const L=['조명을 오래 켜 두면 갓과 전구가 뜨거워져요. 위치를 바꿀 때는 끄고 식힌 뒤 옮기세요.'];
-  if(d.lamp==='inc')L.push('백열전구 유리는 매우 뜨거워요. 물이나 용액이 튀지 않게 하고, 전선과 멀티탭은 물에서 멀리 두세요.');
+  const L=['조명을 오래 켜 두면 갓과 전구가 뜨거워져요. 위치를 바꿀 때는 끄고 식힌 뒤 옮기세요. 켜진 조명을 똑바로 들여다보지 않고, 젖은 손으로 전원을 만지지 않아요.'];
+  if(d.lamp==='inc')L.push('백열전구 유리는 매우 뜨거워요. 물이나 용액이 튀지 않게 하고, 전선과 멀티탭은 물에서 멀리 두세요. 데면 바로 흐르는 시원한 물에 20분쯤 식히고 선생님께 알려요. 유리가 깨지면 손으로 줍지 말고 선생님께 알려요.');
   if(d.method==='disk')L.push('주사기는 바늘 없는 것만 써요. 끝을 손가락으로 막고 당기고, 사람 쪽을 향해 누르지 않아요. 탄산수소 나트륨 용액이 눈에 들어가면 물로 충분히 씻어요.');
   else L.push('센서는 물에 닿지 않게 하고, 잎의 물기는 닦아서 넣어요.');
-  if(isSensor(d.method)&&(d.ctrl.co2==='breath'||d.group==='co2'))L.push('숨을 불어넣을 때는 빨대를 쓰고, 집기병 속 공기를 들이마시지 않아요.');
+  if(isSensor(d.method)&&(d.ctrl.co2==='breath'||d.group==='co2'))L.push('숨을 불어넣을 때는 빨대를 쓰고(빨대는 나눠 쓰지 않아요), 집기병 속 공기를 들이마시지 않아요.');
   if(d.lamp==='inc')L.push('백열전구는 시료에서 10 cm보다 가까이 두지 않아요.');
   return `<ul class="notes">${L.map(x=>`<li class="note">${esc(x)}</li>`).join('')}</ul>`;
 }
@@ -1127,6 +1131,7 @@ function axisOpts(d,G){
 const AXN={lux:'조도 (lux)',inv:'상대 빛 세기 (10/d)²',step:'밝기 단계'};
 function xOf(p,axis){if(axis==='lux')return p.lux;if(p.lv==='off')return 0;return axis==='inv'?Math.pow(10/p.lv,2):p.lv;}
 const xShow=(v,axis)=>!isFinite(v)?'–':axis==='lux'?luxShow(v):axis==='inv'?fx(v,2):fx(v,2);
+const xSeen=(v,axis)=>num(xShow(v,axis)); /* 화면에 보이는 반올림 값 */
 const xUnit=axis=>axis==='lux'?'lux':axis==='inv'?'(10 cm = 1)':'단계';
 function defFit(G){
   let v=G.pts.filter(p=>p.n>0);
@@ -1311,13 +1316,13 @@ function calcItems(G,FITS,axis,d){
   }else{
     const r=R.recs.find(x=>!x.excluded&&x.et!=null&&x.et>0);
     if(r){const half=r.nUse/2;const k=r.checks.findIndex(c=>c.c>=half);const a=r.checks[k-1],b=r.checks[k];
-      items.push({id:'k1',label:`#${r.i} 측정: 디스크 ${r.nUse}개, ${fx(a.t,1)}분에 ${a.c}개, ${fx(b.t,1)}분에 ${b.c}개 떠 있었어요 → 절반(${fx(half,1)}개)이 뜬 시각 ET50`,unit:'분',ans:r.et,tol:0.02,hint:'ET50 = 앞 시각 + (절반 − 앞 개수) ÷ (뒤 개수 − 앞 개수) × 간격'});}
+      items.push({id:'k1',label:`#${r.i} 측정: 디스크 ${r.nUse}개, ${fx(a.t,1)}분에 ${a.c}개, ${fx(b.t,1)}분에 ${b.c}개 떠 있었어요 → 절반(${fx(half,1)}개)이 뜬 시각 ET50`,unit:'분',ans:r.et,shown:+fx(r.et,1),tol:0.02,hint:'ET50 = 앞 시각 + (절반 − 앞 개수) ÷ (뒤 개수 − 앞 개수) × 간격'});}
   }
   const gi=FITS.findIndex(F=>F.f&&F.f.m>0&&isFinite(F.x0));
   if(gi>=0){const F=FITS[gi],pre=G.length>1?`[${gLabel(d,G[gi].g)}] `:'';
     const mD=+sig3(F.f.m),bD=+sig3(F.f.b);
-    items.push({id:'k2',label:`${pre}직선 y = ${sig3(F.f.m)}·x ${F.f.b>=0?'+':'−'} ${sig3(Math.abs(F.f.b))}에서 y = 0이 되는 x (${sens?'보상점':'x절편'})`,unit:xUnit(axis),ans:-bD/mD,tol:0.01,hint:'x = −b ÷ m'});
-    if(isFinite(F.xsat))items.push({id:'k3',label:`${pre}평평한 구간 평균 ${sig3(F.yp)}에 직선이 닿는 x (광포화점)`,unit:xUnit(axis),ans:(+sig3(F.yp)-bD)/mD,tol:0.01,hint:'x = (평평한 구간 평균 − b) ÷ m'});
+    items.push({id:'k2',label:`${pre}직선 y = ${sig3(F.f.m)}·x ${F.f.b>=0?'+':'−'} ${sig3(Math.abs(F.f.b))}에서 y = 0이 되는 x (${sens?'보상점':'x절편'})`,unit:xUnit(axis),ans:-bD/mD,shown:xSeen(F.x0,axis),tol:0.01,hint:'x = −b ÷ m'});
+    if(isFinite(F.xsat))items.push({id:'k3',label:`${pre}평평한 구간 평균 ${sig3(F.yp)}에 직선이 닿는 x (광포화점)`,unit:xUnit(axis),ans:(+sig3(F.yp)-bD)/mD,shown:xSeen(F.xsat,axis),tol:0.01,hint:'x = (평평한 구간 평균 − b) ÷ m'});
   }
   return items;
 }
@@ -1334,6 +1339,8 @@ function renderAnalysis(){
   });
   const FITS=G.map(g=>fitOf(g,S.fit[g.gi],axis));
   const diag=diagnose(G,FITS,axis,d),Q=questions(d),ans=S.ans,CI=calcItems(G,FITS,axis,d);
+  /* 측정을 빼거나 점·가로축을 바꿔 문제가 달라지면 앞 답을 비움 */
+  Object.keys(ans).forEach(k=>{const it=CI.find(x=>x.id===k);if(!it||S.lab[k]!==it.label){delete ans[k];delete S.lab[k];}});
   const tbl=`<div class="tablewrap"><table><thead><tr>${G.length>1?'<th>묶음</th>':''}<th>빛</th>${ax.includes('lux')?'<th>조도 (lux)</th>':''}<th>n</th><th>평균</th><th>표준편차</th>${sens&&P('temps')?'<th>온도 변화 (°C)</th>':''}</tr></thead><tbody>${G.map(g=>g.pts.map(p=>`<tr>${G.length>1?`<td><span class="tag g${g.gi+1}">${esc(gLabel(d,g.g))}</span></td>`:''}<td>${esc(lvShort(d,p.lv))}</td>${ax.includes('lux')?`<td class="mono">${p.lux!=null?luxShow(p.lux):'–'}</td>`:''}<td class="mono">${p.n}${p.cens?` <span class="tag bad">뜨지 않음 ${p.cens}</span>`:''}${p.early?` <span class="tag bad">처음부터 뜸 ${p.early}</span>`:''}</td><td class="mono">${p.n?sig3(p.m):'–'}</td><td class="mono">${isFinite(p.s)?sig3(p.s):'–'}</td>${sens&&P('temps')?`<td class="mono">${isFinite(p.dT)?sgnF(p.dT,1):'–'}</td>`:''}</tr>`).join('')).join('')}</tbody></table></div>`;
   const fitUI=G.map((g,gi)=>{const F=FITS[gi],sel=S.fit[gi];const v=g.pts.filter(p=>p.n>0);
     return `<div class="fitbox">${G.length>1?`<span class="tag g${gi+1}">${esc(gLabel(d,g.g))}</span>`:''}
@@ -1359,14 +1366,14 @@ function renderAnalysis(){
   </section>
   <section class="panel calc">
     <h3>계산 과정 확인하기</h3>
-    ${CI.map(it=>`<div class="row"><span>${esc(it.label)} =</span><input id="${it.id}" type="text" inputmode="decimal" value="${esc(ans[it.id]||'')}"><span>${esc(it.unit)}</span></div>`).join('')||'<p class="fine">확인할 계산이 없어요.</p>'}
+    ${CI.map(it=>`<div class="row"><span>${esc(it.label)} =</span><input id="${it.id}" type="text" inputmode="text" value="${esc(ans[it.id]||'')}"><span>${esc(it.unit)}</span></div>`).join('')||'<p class="fine">확인할 계산이 없어요.</p>'}
     ${CI.length?'<div class="row"><button class="btn ghost" id="chk">확인</button></div>':''}
     <p class="msg" id="chkmsg"></p>
   </section>
   ${diag.length?`<section class="panel"><h3>설계 돌아보기</h3><ul class="notes">${diag.map(x=>`<li class="note">${esc(x)}</li>`).join('')}</ul></section>`:''}
   <section class="panel">
     <h3>생각해 볼 질문</h3>
-    <ol class="qs">${Q.map((x,i)=>`<li><p>${esc(x)}</p><textarea data-q="${i}" placeholder="내 생각">${esc(ans['q'+i]||'')}</textarea></li>`).join('')}</ol>
+    <ol class="qs">${Q.map((x,i)=>`<li><p>${esc(x)}</p>${S.old[x]?`<p class="fine" data-old="${i}">앞 실험에서 쓴 글이에요. 이번 결과에 맞게 고쳐요.</p>`:''}<textarea data-q="${i}" placeholder="내 생각">${esc(S.qa[x]||'')}</textarea></li>`).join('')}</ol>
   </section>
   <section class="panel">
     <div class="phase"><h3>실제 값과 비교하기</h3>${S.reveal?'':'<button class="btn ghost" id="rev">실제 값 공개</button>'}</div>
@@ -1392,13 +1399,15 @@ function renderAnalysis(){
     const arr=S.fit[gi][k];S.fit[gi][k]=arr.includes(v)?arr.filter(x=>x!==v):arr.concat([v]);
     renderAnalysis();
   });
+  CI.forEach(it=>{$('#'+it.id).oninput=e=>{ans[it.id]=e.target.value;S.lab[it.id]=it.label;e.target.className='';const m=$('#chkmsg');m.textContent='';m.className='msg';};});
   if($('#chk'))$('#chk').onclick=()=>{
+    if(CI.some(it=>!$('#'+it.id).value.trim())){CI.forEach(it=>{$('#'+it.id).className='';});const m=$('#chkmsg');m.textContent='빈칸에 답을 모두 적고 확인을 눌러요.';m.className='msg bad';return;}
     const msgs=[];let all=true;
-    CI.forEach(it=>{const el=$('#'+it.id);S.ans[it.id]=el.value;const v=num(el.value);const ok=isFinite(v)&&isFinite(it.ans)&&Math.abs(v-it.ans)<=Math.abs(it.ans)*it.tol+1e-12;el.className=ok?'good':'bad';if(!ok){all=false;msgs.push(it.hint);}});
+    CI.forEach(it=>{const el=$('#'+it.id);S.ans[it.id]=el.value;S.lab[it.id]=it.label;const v=num(el.value);const ok=isFinite(v)&&isFinite(it.ans)&&(Math.abs(v-it.ans)<=Math.abs(it.ans)*it.tol+1e-12||(it.shown!=null&&Math.abs(v-it.shown)<1e-9));el.className=ok?'good':'bad';if(!ok){all=false;msgs.push(it.hint);}});
     const m=$('#chkmsg');m.textContent=all?'모두 맞아요. 이 계산이 그래프와 표의 모든 값에 똑같이 쓰였어요.':'다시 해 보세요. '+msgs.join(' / ');m.className='msg '+(all?'good':'bad');
     log(`계산 확인: ${all?'모두 정답':'다시 계산 필요'}`);renderNotebook();
   };
-  app.querySelectorAll('textarea[data-q]').forEach(t=>t.oninput=e=>{ans['q'+t.dataset.q]=e.target.value;$('#report').textContent=report(G,FITS,axis,d);});
+  app.querySelectorAll('textarea[data-q]').forEach(t=>t.oninput=e=>{const x=Q[+t.dataset.q];S.qa[x]=e.target.value;delete S.old[x];const n=$(`[data-old="${t.dataset.q}"]`);if(n)n.remove();$('#report').textContent=report(G,FITS,axis,d);});
   if($('#rev'))$('#rev').onclick=()=>{S.reveal=true;log('실제 값 공개');renderAnalysis();renderNotebook();};
   $('#copy').onclick=function(){const txt=report(G,FITS,axis,d);const done=()=>{this.textContent='복사했어요';setTimeout(()=>this.textContent='요약 복사',1800);};
     if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done,()=>selectReport());}else selectReport();};
@@ -1415,14 +1424,14 @@ function report(G,FITS,axis,d){
   if(sens)L.push(`통제: 잎 양 ${AMOUNT[d.ctrl.amount]}, ${LEAFUSE[d.ctrl.leafUse]}, 기다림 ${d.ctrl.wait} s, 기록 ${d.ctrl.dur} s, 공기 ${d.ctrl.refresh?'매번 바꿈':'이어서'}${d.group!=='co2'?`, ${CO2C[d.ctrl.co2]}`:''}, 순서 ${ORDER[d.order]}`);
   else L.push(`통제: 디스크 ${d.ctrl.ndisk}개, ${d.ctrl.dt===0.5?'30초':d.ctrl.dt+'분'} 간격, 최대 ${d.ctrl.tmax}분${d.group!=='co2'?`, NaHCO₃ ${d.ctrl.nahco3} %`:''}, 세제 ${d.ctrl.soap?'넣음':'안 넣음'}, 순서 ${ORDER[d.order]}`);
   L.push(`반복: ${d.reps}번`);
-  if(d.hypo)L.push(`가설: ${d.hypo}`);
-  if(d.why)L.push(`설계 이유: ${d.why}`);
+  if(d.hypo)L.push(`가설: ${(d.old||{}).hypo?'(앞 실험에서 쓴 글) ':''}${d.hypo}`);
+  if(d.why)L.push(`설계 이유: ${(d.old||{}).why?'(앞 실험에서 쓴 글) ':''}${d.why}`);
   L.push(`결과 (${yUnit(d)}, 평균 ± 표준편차):`);
   G.forEach(g=>{if(G.length>1)L.push(`  [${gLabel(d,g.g)}]`);g.pts.forEach(p=>L.push(`  ${lvShort(d,p.lv)}${p.lux!=null?` (${luxShow(p.lux)} lux)`:''}: ${p.n?sig3(p.m):'–'}${isFinite(p.s)?' ± '+sig3(p.s):''} (n=${p.n}${p.cens?`, 뜨지 않음 ${p.cens}`:''}${p.early?`, 처음부터 뜸 ${p.early}`:''})`));});
   G.forEach((g,gi)=>{const F=FITS[gi];L.push(`${G.length>1?`[${gLabel(d,g.g)}] `:''}${sens?'보상점':'x절편'} ${isFinite(F.x0)?xShow(F.x0,axis)+' '+xUnit(axis):'–'}, 광포화점 ${F.rising?'정할 수 없음 (가장 밝은 쪽에서도 아직 오름)':isFinite(F.xsat)?xShow(F.xsat,axis)+' '+xUnit(axis):'–'}`);});
   const ex=R.recs.filter(r=>r.excluded);
   if(ex.length)L.push(`뺀 측정: ${ex.map(r=>'#'+r.i).join(', ')}`);
-  questions(d).forEach((q,i)=>{const a=(S.ans['q'+i]||'').trim();if(a)L.push(`Q${i+1}. ${a}`);});
+  questions(d).forEach((q,i)=>{const a=(S.qa[q]||'').trim();if(a)L.push(`Q${i+1}. ${S.old[q]?'(앞 실험에서 쓴 글) ':''}${a}`);});
   return L.join('\n');
 }
 

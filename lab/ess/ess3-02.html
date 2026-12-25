@@ -235,6 +235,7 @@ const ICON={
  drop:'<svg class="ico" viewBox="0 0 40 40"><path d="M20 6c6 9 9 13 9 18a9 9 0 0 1-18 0c0-5 3-9 9-18z"/></svg>',
  tab:'<svg class="ico" viewBox="0 0 40 40"><ellipse cx="20" cy="22" rx="12" ry="6"/><path d="M8 22v-4c0-3 5-6 12-6s12 3 12 6v4"/></svg>',
  jar:'<svg class="ico" viewBox="0 0 40 40"><path d="M13 8h14v4l2 3v19H11V15l2-3z"/><path class="f" d="M11 22h18v12H11z"/></svg>',
+ goggles:'<svg class="ico" viewBox="0 0 40 40"><path d="M5 15h30v7a6 6 0 0 1-6 6h-3a5 5 0 0 1-4-2.500L20 23l-2 2.500a5 5 0 0 1-4 2.500h-3a6 6 0 0 1-6-6z"/><path d="M5 18H2M35 18h3"/></svg>',
  cyl2:'<svg class="ico" viewBox="0 0 40 40"><rect x="13" y="10" width="14" height="26" rx="6"/><path d="M17 10V6h6v4M23 6h5"/></svg>'
 };
 const ITEMS={
@@ -249,6 +250,7 @@ const ITEMS={
   {id:"led",ic:"lamp",n:"LED 전구와 스탠드",s:"15 W · 적외선이 거의 없음"},
   {id:"ruler",ic:"ruler",n:"30 cm 자",s:"램프와 병 거리"},
   {id:"timer",ic:"timer",n:"초시계",s:""},
+  {id:"gog",ic:"goggles",n:"보안경",s:"석회수와 마개 닫은 병 앞에서"},
   {id:"foil",ic:"foil",n:"알루미늄 포일",s:"온도계 끝 가림막"},
   {id:"cyl",ic:"cyl",n:"눈금실린더 100 mL",s:"물 양 맞추기"},
   {id:"beaker",ic:"beaker",n:"비커와 실온의 물",s:"온도계끼리 비교"},
@@ -350,11 +352,12 @@ function doRun(lamp,r){
     const tr=simBottle({...p,hOn:true,absOn:true});
     const pts=[];
     for(let t=0;t<=p.total;t+=step){
-      let tt=t; if(!S.items.has("timer")&&t>0&&t<p.total) tt=clamp(Math.round(t+gauss()*8),1,p.total-1);
-      const on=tt<p.heat;
+      let tt=t; if(!S.items.has("timer")&&t>0&&t<p.total) tt=clamp(Math.round(t+gauss()*8),t>p.heat?p.heat+1:1,t>p.heat?p.total-1:p.heat);
+      const on=tt>0&&tt<=p.heat; // 0분은 켜기 직전, 가열 끝 분은 끄기 직전에 읽음
       pts.push([t,probeRead(tr[tt],p.P,on,probe)]);
     }
-    run.bottles.push({i,pos,probe,P:p.P,dist:p.dist,pts,co2:p.co2,ar:p.ar});
+    const room=probeRead(run.Tr,0,false,probe); // 병에 꽂기 전에 같은 온도계로 잰 실온
+    run.bottles.push({i,pos,probe,room,P:p.P,dist:p.dist,pts,co2:p.co2,ar:p.ar});
   }
   return run;
 }
@@ -379,11 +382,12 @@ function stats(b){
   const d=S.d;const pts=b.pts;
   const T0=pts[0][1];
   let Tend=T0;for(const [t,v] of pts){if(t<=d.heat)Tend=v;}
-  const r={T0,Tend,dT:Tend-T0,fit:null,slope:null};
+  const Tr=b.room;
+  const r={T0,Tr,Tend,dT:Tend-T0,fit:null,slope:null};
   const hp=pts.filter(([t])=>t>=30&&t<=150).map(([t,v])=>[t/60,v]);
   if(hp.length>=2){const n=hp.length,sx=hp.reduce((a,p)=>a+p[0],0),sy=hp.reduce((a,p)=>a+p[1],0),sxx=hp.reduce((a,p)=>a+p[0]*p[0],0),sxy=hp.reduce((a,p)=>a+p[0]*p[1],0);r.slope=(n*sxy-sx*sy)/(n*sxx-sx*sx);}
   if(d.cool>0){
-    const cp=pts.filter(([t,v])=>t>d.heat&&v-T0>0.3).map(([t,v])=>[(t-d.heat)/60,Math.log(v-T0)]);
+    const cp=pts.filter(([t,v])=>t>d.heat&&v-Tr>1).map(([t,v])=>[(t-d.heat)/60,Math.log(v-Tr)]);
     if(cp.length>=3){
       const n=cp.length,sx=cp.reduce((a,p)=>a+p[0],0),sy=cp.reduce((a,p)=>a+p[1],0);
       const sxx=cp.reduce((a,p)=>a+p[0]*p[0],0),sxy=cp.reduce((a,p)=>a+p[0]*p[1],0);
@@ -444,7 +448,8 @@ function renderPrep(){
   <section class="panel">
     <div class="shelf-title"><h2>시약장</h2><span class="fine">고른 시약에 따라 병에 넣을 수 있는 기체가 정해져요.</span></div>
     <div class="items">${ITEMS.cab.map(itemBtn).join("")}</div>
-    <div class="safety"><b>안전</b><span>적외선 램프와 백열 전구는 켜고 몇 분만 지나도 손을 델 만큼 뜨거워져요. 끈 뒤에도 식을 때까지 만지지 마세요. 아르곤은 고압 실린더에 든 기체라 실험실에서 선생님과 함께만 다뤄요.</span></div>
+    <div class="safety"><b>안전</b><span>적외선 램프와 백열 전구는 켜고 몇 분만 지나도 손을 델 만큼 뜨거워져요. 끈 뒤에도 식을 때까지 만지지 마세요. 종이, 비닐, 천처럼 타기 쉬운 것은 램프에서 멀리 두고, 켜 둔 채 자리를 비우지 않아요. 다 쓰면 플러그를 뽑아요. 아르곤은 고압 실린더에 든 기체라 실험실에서 선생님과 함께만 다뤄요. 좁은 곳에 새면 산소가 모자라 정신을 잃을 수 있으니 환기를 해요.</span></div>
+    <div class="safety"><b>안전</b><span>석회수는 눈과 피부를 다치게 해요. 보안경을 끼고 써요. 피부에 묻으면 바로 흐르는 물로 충분히 씻고 선생님께 알려요. 눈에 들어가면 흐르는 물로 15분 이상 씻고 바로 병원에 가요. 발포정이나 식초를 넣은 병은 마개를 닫으면 압력이 올라 마개가 튈 수 있어서, 이때도 보안경을 껴요. 막대 온도계는 유리라서 마개 구멍에 억지로 밀어 넣으면 부러져 손을 베어요. 빡빡하면 선생님께 부탁해요.</span></div>
   </section>
   <div class="msg" id="prepMsg"></div>
   <div class="row end"><button class="btn accent" id="toDesign">실험 설계로</button></div>`;
@@ -456,6 +461,7 @@ function renderPrep(){
     if(!it.has("ir")&&!it.has("inc")&&!it.has("led"))miss.push("조명");
     if(miss.length){$("#prepMsg").innerHTML=`<span class="bad">${miss.join(", ")}이(가) 없으면 실험을 할 수 없어요.</span>`;return;}
     if(!it.has("tab")&&!it.has("soda")&&!it.has("ar")){$("#prepMsg").innerHTML=`<span class="meh">이산화 탄소나 다른 기체를 넣을 재료가 없어요. 공기끼리만 비교하게 돼요. 그래도 괜찮다면 한 번 더 누르세요.</span>`;if(!S._warned){S._warned=1;return;}}
+    if(!it.has("gog")&&(it.has("lime")||it.has("tab")||it.has("soda"))&&!S._gw){S._gw=1;$("#prepMsg").innerHTML=`<span class="meh">보안경이 없어요. ${it.has("lime")?"석회수가 눈에 튀거나 ":""}마개를 닫은 병에서 마개가 튀면 눈을 다칠 수 있어요. 보안경을 고르거나, 그대로 가려면 한 번 더 누르세요.</span>`;return;}
     S.d.lamps=["ir","inc","led"].filter(l=>it.has(l)).slice(0,1);
     const names=[...it].map(i=>NAME[i]);addLog("준비물 "+names.length+"가지를 실험대에 올림");
     go(1);
@@ -480,7 +486,7 @@ function renderDesign(){
       <p class="help">${np<3?"온도계가 부족해 병은 2개까지예요.":"온도계가 3개라 병 3개를 동시에 잴 수 있어요."}</p></div>
     ${BOT.slice(0,d.nb).map(b=>`<div class="field"><h3>병 ${b}에 넣을 것 <span class="fine">(모든 병에 물 200 mL)</span></h3>${chips("ct_"+b,contOpts,d.content[b],contDis)}</div>`).join("")}
     <div class="field"><h3>발포정·식초는 어떻게 녹일까요?</h3>${chips("vent",[[1,"마개를 열어 두고 다 녹인 뒤 닫기"],[0,"넣자마자 마개 닫기"]],d.vent?1:0)}
-      <p class="help">기체가 생기면서 병 안의 공기를 밀어내요. 닫힌 병에 기체가 계속 생기면 압력이 올라 마개가 튈 수 있어요.</p></div>
+      <p class="help">기체가 생기면서 병 안의 공기를 밀어내요. 닫힌 병에 기체가 계속 생기면 압력이 올라 마개가 튈 수 있어요.${!d.vent&&BOT.slice(0,d.nb).some(b=>["tab","soda"].includes(CONTENT[d.content[b]].need))?` <span class="meh">보안경을 ${it.has("gog")?"끼고":"준비물에서 골라 끼고"}, 병 위로 얼굴을 가져가지 않아요. 닫은 뒤에는 한 걸음 물러나요. 마개를 열어 두고 다 녹이는 쪽이 안전해요.</span>`:""}</p></div>
   </section>
   <section class="panel">
     <h2>조건과 측정 방법</h2>
@@ -531,7 +537,10 @@ function renderDesign(){
     const notes=[];
     if(d.hyp.trim().length<5)notes.push("가설");if(d.why.trim().length<5)notes.push("설계 이유");
     if(notes.length&&!S._dw){S._dw=1;$("#dMsg").innerHTML=`<span class="meh">${notes.join("·")} 칸이 비어 있어요. 나중에 결과를 해석할 때 꼭 필요해요. 그대로 진행하려면 한 번 더 누르세요.</span>`;return;}
-    S.env=makeEnv();S.runs=[];S.calib=null;S.ran=false;S.reveal=false;S.ans={};S.view={run:0,mode:"T",corr:false};
+    if(S.runs.length)addLog("새로 재려고 앞 측정값을 비웠어요. 쓴 답은 남아 있어요");
+    S.env=makeEnv();S.runs=[];S.calib=null;S.ran=false;S.reveal=false;
+    S.old={};Object.keys(S.ans).forEach(k=>{if((S.ans[k]||"").trim())S.old[k]=true;});
+    S.view={run:0,mode:"T",corr:false};
     addLog("설계 확정: "+BOT.slice(0,d.nb).map(b=>b+" "+CONTENT[d.content[b]].n).join(" / "));
     go(2);
   };
@@ -563,6 +572,14 @@ function sceneSVG(run,readings){
   }
   return g+"</svg>";
 }
+/* 고른 병과 시약에 맞는 안전 글 */
+function runSafe(){
+  const d=S.d,need=BOT.slice(0,d.nb).map(b=>CONTENT[d.content[b]].need),gas=need.includes("tab")||need.includes("soda");let t="";
+  if(gas&&!d.vent)t+=" 마개를 닫은 병은 압력이 올라 마개가 튈 수 있어요. 보안경을 끼고, 병 위로 얼굴을 가져가지 않고 한 걸음 물러나요.";
+  if(need.includes("ar"))t+=" 아르곤은 선생님이 넣어 줘요. 환기를 하고 써요.";
+  if(gas&&S.items.has("lime"))t+=" 석회수는 눈과 피부를 다치게 해요. 보안경을 껴요. 피부에 묻으면 바로 흐르는 물로 충분히 씻고 선생님께 알려요. 눈에 들어가면 흐르는 물로 15분 이상 씻고 바로 병원에 가요.";
+  return t;
+}
 function renderRun(){
   const d=S.d;const P=plan();
   const done=S.runs.length;
@@ -572,7 +589,7 @@ function renderRun(){
   <section class="panel">
     <div class="shelf-title"><h2>실험대</h2><span class="fine">${done}/${P.length}회 완료</span></div>
     <div id="scene">${sceneSVG(S.runs[done-1]||null,null)}</div>
-    <div class="safety"><b>안전</b><span>조명이 켜진 동안 전구와 갓은 만지지 마세요. 전선이 물에 닿지 않게 병과 떨어뜨려 두세요. 조명은 병에서 20 cm보다 가까이 두지 않는 편이 안전해요.</span></div>
+    <div class="safety"><b>안전</b><span>조명이 켜진 동안 전구와 갓은 만지지 마세요. 전선이 물에 닿지 않게 병과 떨어뜨려 두세요. 조명은 병에서 20 cm보다 가까이 두지 않는 편이 안전해요. 종이나 비닐처럼 타기 쉬운 것은 램프에서 멀리 치워요. 끈 뒤에도 전구가 식을 때까지 만지지 않아요. 데었으면 바로 흐르는 시원한 물에 20분 동안 식히고 선생님께 알려요.${runSafe()}</span></div>
     ${canCal?`<div class="reveal"><h3>먼저 온도계 영점 비교</h3><p class="fine">온도계를 모두 같은 비커 물에 2분 동안 넣어 두고 읽어요.</p><div class="row"><button class="btn" id="calBtn">같은 물에 넣고 읽기</button></div></div>`:""}
     ${S.calib?`<div class="notes"><li class="okk">영점 비교: ${S.calib.map(c=>`온도계 ${c.probe+1} ${c.v.toFixed(1)} ℃`).join(" · ")} <span class="fine">(같은 물인데 값이 다르면 그만큼이 온도계 차이예요)</span></li></div>`:""}
     <div class="msg" id="runMsg">${next?`다음: ${LAMP[next[0]].n} · ${next[1]+1}번째${d.swapPos&&next[1]%2===1?" · 병 자리 바꿈":""}${d.swapProbe&&next[1]%2===1?" · 온도계 바꿔 꽂음":""}`:"계획한 측정을 모두 마쳤어요."}</div>
@@ -617,7 +634,7 @@ function drawLive(run,tt){
   if(tt>=total){
     const step=Math.max(1,Math.round(60/d.interval));
     const rows=run.bottles[0].pts.map((p,k)=>k).filter(k=>k%step===0);
-    $("#liveTable").innerHTML=`<table class="wide"><thead><tr><th>시간(분)</th>${run.bottles.map(b=>`<th>병 ${BOT[b.i]} (℃)</th>`).join("")}</tr></thead><tbody>${rows.map(k=>`<tr><td class="mono">${f1(run.bottles[0].pts[k][0]/60)}</td>${run.bottles.map(b=>`<td class="mono">${b.pts[k][1].toFixed(1)}</td>`).join("")}</tr>`).join("")}</tbody></table><p class="fine">표는 1분마다 한 줄씩 보여 줘요. 그래프에는 측정한 값이 모두 있어요.</p>`;
+    $("#liveTable").innerHTML=`<table class="wide"><thead><tr><th>시간(분)</th>${run.bottles.map(b=>`<th>병 ${BOT[b.i]} (℃)</th>`).join("")}</tr></thead><tbody>${rows.map(k=>`<tr><td class="mono">${f1(run.bottles[0].pts[k][0]/60)}</td>${run.bottles.map(b=>`<td class="mono">${b.pts[k][1].toFixed(1)}</td>`).join("")}</tr>`).join("")}</tbody></table><p class="fine">표는 1분마다 한 줄씩 보여 줘요. 그래프에는 측정한 값이 모두 있어요. 0분은 조명을 켜기 직전, ${d.heat/60}분은 끄기 직전에 읽은 값이에요.</p><p class="fine">병에 꽂기 전에 같은 온도계로 잰 실온: ${run.bottles.map(b=>`병 ${BOT[b.i]} ${f1(b.room)} ℃`).join(" · ")}</p>`;
   }
 }
 
@@ -641,7 +658,7 @@ function renderAnalysis(){
   const cooling=d.cool>0;
   const fitSeries=cooling?run.bottles.map((b,k)=>{const f=st[v.run][k].fit;if(!f)return null;const xs=f.pts.map(p=>p[0]);const x0=Math.min(...xs),x1=Math.max(...xs);return {name:"병 "+BOT[b.i],color:BCOL[b.i],pts:f.pts,fit:[[x0,f.c+f.m*x0],[x1,f.c+f.m*x1]],dotsOnly:true};}).filter(Boolean):[];
   const calcTxt=cooling?run.bottles.map((b,k)=>{const f=st[v.run][k].fit;if(!f)return `병 ${BOT[b.i]}: 식는 동안 온도 차가 너무 작아 직선을 긋기 어려워요`;
-    return `병 ${BOT[b.i]}: ln(T − T₀) = ${f2(f.c)} ${f.m<0?"−":"+"} ${Math.abs(f.m).toFixed(3)} × t(분)   (점 ${f.n}개)\n        기울기 = ${f.m.toFixed(3)} /분  →  τ = −1/기울기 = ${f1(f.tau)} 분`;}).join("\n"):"";
+    return `병 ${BOT[b.i]}: T₀ = ${f1(st[v.run][k].Tr)} ℃\n        ln(T − T₀) = ${f2(f.c)} ${f.m<0?"−":"+"} ${Math.abs(f.m).toFixed(3)} × t(분)   (점 ${f.n}개)\n        기울기 = ${f.m.toFixed(3)} /분  →  τ = −1/기울기 = ${f1(f.tau)} 분`;}).join("\n"):"";
   const runChips=runs.map((r,k)=>[k,`${LAMP[r.lamp].n} ${r.rep}회`]);
   app.innerHTML=`
   <section class="panel">
@@ -650,6 +667,7 @@ function renderAnalysis(){
     <div class="row">${chips("vmode",[["T","온도계 값 그대로"],["dT","시작 온도를 0으로 맞추기"]],v.mode)}
     ${S.calib&&v.mode==="T"?`<label class="check"><input type="checkbox" id="vCorr" ${v.corr?"checked":""}> 영점 비교값으로 보정</label>`:""}</div>
     <div class="chart">${chartSVG(series,{xmin:0,xmax:(d.heat+d.cool)/60,xl:"시간 (분)",yl:v.mode==="dT"?"시작보다 오른 온도 (℃)":"온도 (℃)",vline:cooling?d.heat/60:null})}</div>
+    ${d.foil?"":`<p class="fine"><b>포일 가림막 없이 쟀어요.</b> 조명이 켜진 동안에는 온도계 끝이 빛을 직접 받아 병 속 기체보다 ${f1(0.2*run.bottles[0].P)} ℃쯤 높게 읽혀요. 조명을 켜고 끌 때 값이 뚝 바뀌는 까닭이에요.</p>`}
     <p class="fine">실온 약 ${f1(run.Tr)} ℃ · 조명 ${LAMP[run.lamp].n} · 거리 ${d.dist} cm${S.items.has("ruler")?"":"(눈대중)"}</p>
   </section>
   <section class="panel">
@@ -663,11 +681,11 @@ function renderAnalysis(){
     <div class="gridwrap"><table class="reftable"><thead><tr><th>병</th><th>처음 기울기 (0.5~2.5분)</th><th>식는 시간 상수 τ</th></tr></thead><tbody>
     ${run.bottles.map((b,k)=>{const q=st[v.run][k];return `<tr><td>병 ${BOT[b.i]} · ${CONTENT[d.content[BOT[b.i]]].n}</td><td class="mono">${q.slope!=null?f2(q.slope)+" ℃/분":"-"}</td><td class="mono">${q.fit?f1(q.fit.tau)+" 분":(cooling?"-":"식는 과정을 재지 않음")}</td></tr>`;}).join("")}
     </tbody></table></div>
-    <p class="fine">값 하나만으로는 판단하기 어려워요. 반복한 결과끼리 비교하고, 측정 간격이 길면 기울기가 거칠게 나온다는 점도 생각하세요.</p>
+    <p class="fine">값 하나만으로는 판단하기 어려워요. 반복한 결과끼리 비교하고, 측정 간격이 길면 기울기가 거칠게 나온다는 점도 생각하세요.${cooling&&st[v.run].some(q=>q.Tend-q.Tr<3)?" <b>이번에는 가열 끝 온도가 실온보다 3 ℃도 높지 않은 병이 있어요.</b> 온도계 오차가 크게 섞여 τ를 믿기 어려워요.":""}</p>
   </section>
   ${cooling?`<section class="panel">
     <h2>식는 곡선 직선화</h2>
-    <p class="fine">조명을 끈 뒤 병은 실온 쪽으로 식어요. 열이 빠져나가는 빠르기가 일정하면 T − T₀ 가 지수함수로 줄어서, ln(T − T₀)를 시간에 대해 그리면 직선이 돼요. 기울기에서 시간 상수 τ(분)를 구해요. τ가 길수록 열이 천천히 빠져나가는 병이에요. 여기서 T₀는 그 병의 시작 온도로 실온 대신 써요.</p>
+    <p class="fine">조명을 끈 뒤 병은 실온 쪽으로 식어요. 열이 빠져나가는 빠르기가 일정하면 T − T₀ 가 지수함수로 줄어서, ln(T − T₀)를 시간에 대해 그리면 직선이 돼요. 기울기에서 시간 상수 τ(분)를 구해요. τ가 길수록 열이 천천히 빠져나가는 병이에요. 여기서 T₀는 병에 꽂기 전에 같은 온도계로 잰 실온이에요. 발포정이 녹아 차가워진 병은 시작 온도가 실온보다 낮아서, 시작 온도를 T₀로 쓰면 τ가 틀리게 나와요.</p>
     <div class="chart">${fitSeries.length?chartSVG(fitSeries,{xl:"조명 끈 뒤 시간 (분)",yl:"ln(T − T₀)"}):'<p class="meh">직선을 그을 점이 부족해요.</p>'}</div>
     <div class="calc">${esc(calcTxt)}</div>
   </section>`:""}
@@ -678,7 +696,7 @@ function renderAnalysis(){
       ["q2","‘가열 끝 온도 차’와 ‘오른 양의 차’가 서로 다르게 나왔다면 왜일까요? 교과서처럼 마지막 온도만 비교하면 어떤 문제가 생길 수 있나요?","시작 온도, 발포정이 녹을 때의 온도 변화를 떠올려 보세요."],
       ["q3","이산화 탄소 병이 더 따뜻해진 까닭이 ‘온실 효과(적외선 흡수)’라는 설명을 여러분의 결과는 지지하나요? 어떤 병·조건이 그 판단의 근거가 되었나요?","적외선을 흡수하지 않는 기체, 적외선이 거의 없는 조명, 처음 기울기와 τ 중 무엇을 비교했나요?"],
       ["q4","페트병 안과 실제 지구는 어떤 점이 다른가요? 병 속 열은 주로 어떤 길로 빠져나가고, 지구의 열은 어떤 길로만 우주로 나갈 수 있나요?","기체 층의 두께, 병 벽, 대류·전도, 우주라는 열의 출구를 생각해 보세요."]
-    ].map(([k,q,h])=>`<label for="${k}">${q}<br><span class="help">${h}</span></label><textarea id="${k}">${esc(S.ans[k]||"")}</textarea>`).join("")}
+    ].map(([k,q,h])=>`<label for="${k}">${q}<br><span class="help">${h}</span></label>${oldQ(k)}<textarea id="${k}">${esc(S.ans[k]||"")}</textarea>`).join("")}
     <div class="row"><button class="btn" id="revealBtn">모형이 본 진짜 원인 보기</button><span class="msg" id="rMsg"></span></div>
     <div id="revealBox">${S.reveal?revealHTML():""}</div>
   </section>
@@ -690,7 +708,7 @@ function renderAnalysis(){
     <div class="chart" id="ebm"></div>
     <div class="calc" id="ebmCalc"></div>
     <label for="q5" style="font-weight:600;font-size:14px">ε를 키우면 어떤 값이 늘고, 어떤 값이 줄고, 어떤 값이 그대로인가요? 페트병 실험은 이 중 무엇을 보여 주지 못했나요?</label>
-    <textarea id="q5">${esc(S.ans.q5||"")}</textarea>
+    ${oldQ("q5")}<textarea id="q5">${esc(S.ans.q5||"")}</textarea>
   </section>
   <section class="panel">
     <div class="kitnext">
@@ -703,7 +721,7 @@ function renderAnalysis(){
   </section>`;
   app.querySelectorAll(".chip[data-g]").forEach(c=>c.onclick=()=>{const g=c.dataset.g;saveAns();if(g==="vrun")v.run=+c.dataset.v;if(g==="vmode"){v.mode=c.dataset.v;}renderAnalysis();});
   const vc=$("#vCorr");if(vc)vc.onchange=()=>{saveAns();v.corr=vc.checked;renderAnalysis();};
-  ["q1","q2","q3","q4","q5"].forEach(k=>$("#"+k).oninput=()=>{saveAns();report();});
+  ["q1","q2","q3","q4","q5"].forEach(k=>$("#"+k).oninput=()=>{saveAns();if(S.old&&S.old[k]){delete S.old[k];const n=$(`[data-old="${k}"]`);if(n)n.remove();}report();});
   $("#revealBtn").onclick=()=>{saveAns();
     const short=["q1","q2","q3"].filter(k=>(S.ans[k]||"").trim().length<8);
     if(short.length){$("#rMsg").innerHTML=`<span class="meh">질문 ${short.map(k=>k.slice(1)).join("·")}에 먼저 답을 적어 보세요.</span>`;return;}
@@ -711,6 +729,7 @@ function renderAnalysis(){
   $("#eps").oninput=e=>{S.eps=+e.target.value;$("#epsv").textContent=S.eps.toFixed(2);drawEBM();};
   drawEBM();report();
 }
+const oldQ=k=>S.old&&S.old[k]?`<p class="fine" data-old="${k}">앞 실험에서 쓴 글이에요. 이번 결과에 맞게 고쳐요.</p>`:"";
 function saveAns(){["q1","q2","q3","q4","q5"].forEach(k=>{const e=$("#"+k);if(e)S.ans[k]=e.value;});}
 function revealHTML(){
   const d=S.d;let h=`<div class="reveal"><h3>이 화면의 모형에서 차이를 나눠 보면 (${LAMP[S.runs[S.view.run].lamp].n} ${S.runs[S.view.run].rep}회, 가열 끝 기준)</h3><div class="gridwrap"><table class="wide"><thead><tr><th>비교</th><th>열이 덜 빠져나감<br><span class="fine">기체의 열전도·대류</span></th><th>램프 적외선을<br>기체가 직접 흡수</th><th>측정·배치 차이<br><span class="fine">온도계·자리·시작 온도</span></th><th>합계</th></tr></thead><tbody>`;
@@ -749,8 +768,9 @@ function report(){
   let t=`[ESS3-02] 페트병 속 이산화 탄소, 정말 온실 효과일까?\n\n가설: ${d.hyp||"(비어 있음)"}\n설계 이유: ${d.why||"(비어 있음)"}\n조작 변인: ${d.manip||"-"} / 통제 변인: ${d.ctrl||"-"} / 종속 변인: ${d.dep||"-"}\n`;
   t+=`병: ${BOT.slice(0,d.nb).map(b=>b+" "+CONTENT[d.content[b]].n).join(", ")} (물 200 mL)\n조명: ${d.lamps.map(l=>LAMP[l].n).join(", ")} · ${d.dist} cm · 가열 ${d.heat/60}분 · 간격 ${d.interval}초 · 식힘 ${d.cool/60}분 · 반복 ${d.reps}번\n`;
   t+=`처리: ${[d.calib&&"영점 비교",d.foil&&"포일 가림막",d.wait&&"5분 대기",d.swapPos&&"자리 바꿈",d.swapProbe&&"온도계 바꿈"].filter(Boolean).join(", ")||"없음"}\n\n결과\n`;
-  S.runs.forEach((r,k)=>{t+=`${LAMP[r.lamp].n} ${r.rep}회: `+r.bottles.map((b,j)=>`${BOT[b.i]} ${st[k][j].T0.toFixed(1)}→${st[k][j].Tend.toFixed(1)} ℃ (${sg(st[k][j].dT)})${st[k][j].fit?` τ ${f1(st[k][j].fit.tau)}분`:""}`).join(", ")+"\n";});
-  t+=`\n분석\n1. ${S.ans.q1||""}\n2. ${S.ans.q2||""}\n3. ${S.ans.q3||""}\n4. ${S.ans.q4||""}\n5. ${S.ans.q5||""}\n`;
+  S.runs.forEach((r,k)=>{t+=`${LAMP[r.lamp].n} ${r.rep}회: `+r.bottles.map((b,j)=>`${BOT[b.i]} 실온 ${f1(st[k][j].Tr)}, ${st[k][j].T0.toFixed(1)}→${st[k][j].Tend.toFixed(1)} ℃ (${sg(st[k][j].dT)})${st[k][j].fit?` τ ${f1(st[k][j].fit.tau)}분`:""}`).join(", ")+"\n";});
+  const an=k=>(S.old&&S.old[k]?"(앞 실험에서 쓴 글) ":"")+(S.ans[k]||"");
+  t+=`\n분석\n1. ${an("q1")}\n2. ${an("q2")}\n3. ${an("q3")}\n4. ${an("q4")}\n5. ${an("q5")}\n`;
   el.textContent=t;
 }
 

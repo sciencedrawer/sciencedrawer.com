@@ -164,6 +164,7 @@ const ITEMS=[
  {id:'bal',g:'tool',name:'전자저울',sub:'0.01 g'},
  {id:'watch',g:'tool',name:'칭량 접시',sub:'덮어서 잴 수 있음'},
  {id:'paperw',g:'tool',name:'약포지'},
+ {id:'spoon',g:'tool',name:'약숟가락',sub:'알갱이를 덜 때'},
  {id:'rod',g:'tool',name:'유리 막대'},
  {id:'timer',g:'tool',name:'초시계'},
  {id:'goggles',g:'tool',name:'보안경'},
@@ -194,6 +195,8 @@ const LIT={A:-44.5,B:-55.8,C:-100.3};
 const C_W=4.18; /* 실제 물의 비열(시뮬레이션) */
 const C_STU=4.2; /* 학생 계산용 비열: 교재·SERC 자료 값 */
 const TEND=240;
+/* 젓지 않으면 알갱이가 천천히 녹아, 식어 가는 뒷부분이 보일 때까지 A·C를 더 오래 기록한다 */
+const tEnd=rx=>S.d.stir!=='rod'&&rx!=='B'?480:TEND;
 
 /* ---------- 상태 ---------- */
 let S;
@@ -218,6 +221,7 @@ function checkPicks(){
  if(!has('dtherm')&&!has('atherm')) block.push('온도 변화를 무엇으로 재나요?');
  if(!has('bal')) block.push('알갱이의 질량을 모르면 몰수를 구할 수 없어요.');
  else if(!has('watch')&&!has('paperw')) block.push('알갱이를 저울 위 어디에 올려 잴까요? 저울에 바로 올리면 저울이 부식돼요.');
+ if(has('naoh_s')&&!has('spoon')) block.push('수산화 나트륨 알갱이는 맨손으로 만지면 안 돼요. 알갱이를 덜 약숟가락을 올려요.');
  if(!has('cyl')&&!has('pip')) block.push('물과 염산의 부피를 무엇으로 맞추나요?');
  else if(!has('cyl')&&has('pip')&&!has('filler')) block.push('부피 피펫은 입으로 빨아올리면 안 돼요. 무엇으로 용액을 빨아올릴까요?');
  if(!has('timer')) block.push('온도를 일정한 시간 간격으로 기록하려면 무엇이 필요할까요?');
@@ -232,7 +236,8 @@ function checkPicks(){
  if(!has('hot')) hint.push('열량계 자체가 흡수하는 열의 크기는 어떻게 알아낼 수 있을까요? (선택)');
  if(!has('php')) hint.push('반응이 끝난 뒤 용액에 산이나 염기가 남았는지 확인하려면? (선택)');
  ['burner','funnel','tube','nacl'].forEach(id=>{if(has(id))hint.push(NAME[id]+'은(는) 이 실험의 어느 단계에서 쓰나요? 쓸 곳이 없으면 선반에 돌려놓아도 돼요.')});
- if(has('h2so4')) hint.push('진한 황산은 이 실험의 세 반응 어디에도 나오지 않아요. 실험실 전용·키트 미포함 시약이라 선반에 돌려놓는 편이 안전해요.');
+ if(has('h2so4')) hint.push('진한 황산은 이 실험의 세 반응 어디에도 나오지 않아요. 물이나 염기와 만나면 아주 세게 열이 나고 피부와 눈을 심하게 상하게 해요. 실험실 전용·키트 미포함 시약이니 선반에 돌려놓아요.');
+ if(has('burner')&&has('php')) hint.push('페놀프탈레인 용액에는 에탄올이 들어 있어 불이 잘 붙어요. 알코올램프 가까이에 두지 않아요.');
  if(has('dtherm')&&has('atherm')) hint.push('온도계가 두 종류예요. 실험 설계에서 어느 것으로 잴지 정하세요.');
  return {block,hint};
 }
@@ -278,7 +283,7 @@ function simulate(rx){
  const Ctot=m*c+Ccal, tauTh=d.thermo==='dtherm'?4:12, bias=d.thermo==='atherm'?0.25*gauss():0;
  let T=T0,Tth=(rx==='B'&&pre)?pre.Th:T0;const dt=0.25,ts=[],Ts=[];
  const step=d.interval;
- for(let i=0;i<=TEND/dt;i++){
+ for(let i=0;i<=tEnd(rx)/dt;i++){
   const t=i*dt;
   if(Math.abs(t/step-Math.round(t/step))<1e-9){ts.push(t);Ts.push(readTherm(Tth,bias,stir));}
   const dQ=heat*(Math.exp(-t/tau)-Math.exp(-(t+dt)/tau));
@@ -360,6 +365,12 @@ function dTmean(rx,method){
  const v=runs.map(r=>{const e=endT(r,method);return {T0:r.T0read,Te:e.T,dT:e.T-r.T0read}});
  return {rows:v,mean:v.reduce((a,x)=>a+x.dT,0)/v.length};
 }
+/* 외삽한 온도가 기록의 최고 온도(이웃한 세 값의 평균으로 잡음을 줄인 값)보다 뚜렷이 낮은지 */
+function extLow(rx){
+ const rs=S.runs[rx],tol=S.d.thermo==='atherm'?0.4:(S.d.stir==='rod'?0.12:0.2);
+ const pk=r=>{let m=-Infinity;for(let i=1;i<r.Ts.length-1;i++)m=Math.max(m,(r.Ts[i-1]+r.Ts[i]+r.Ts[i+1])/3);return m;};
+ return rs.length>0&&rs.reduce((a,r)=>a+endT(r,'ext').T-pk(r),0)/rs.length<-tol;
+}
 function qRef(rx){const c=calcOf(rx),dm=dTmean(rx,c.method); const Ce=c.useC&&S.calres&&S.calres.ok?S.calres.C:0; return (massAssumed(rx,c.inclNa)*C_STU+Ce)*dm.mean;}
 function nCandidates(rx){const m=molInfo(); if(rx==='A')return [{v:m.nS,k:'NaOH'}]; if(rx==='C')return [{v:m.nS,k:'NaOH'},{v:m.nHC,k:'HCl'}]; return [{v:m.nB,k:'NaOH'},{v:m.nHB,k:'HCl'}];}
 
@@ -387,7 +398,7 @@ function stepPrep(){
  return `<section class="panel"><h2>실험대에 올릴 것 고르기</h2>
  <p>오늘 다룰 세 반응이에요. 세 반응을 모두 할 수 있게 준비해야 하나를 숨기고 확인할 수 있어요.</p>
  <div class="note">${['A','B','C'].map(r=>`<div><span class="tag ${r}">${RX[r].short}</span> <span class="mono">${RX[r].eq}</span> <span class="muted small">${RX[r].desc}</span></div>`).join('')}</div>
- <div class="safety"><strong>안전</strong> 수산화 나트륨 알갱이는 부식성이 강하고, 녹을 때 열이 나서 용액이 튈 수 있어요. 맨손으로 만지지 말고 핀셋이나 약숟가락으로 다뤄요. 염산이 피부에 묻으면 바로 많은 물로 씻어요.</div>
+ <div class="safety"><strong>안전</strong> 수산화 나트륨 알갱이는 부식성이 강하고, 녹을 때 열이 나서 용액이 튈 수 있어요. 보안경과 니트릴 장갑을 끼고, 맨손으로 만지지 말고 약숟가락으로 다뤄요.</div>
  <h3>기구 선반</h3><div class="shelf">${shelf('tool')}</div>
  <h3>시약장</h3><div class="shelf">${shelf('chem')}</div>
  <div class="row" style="margin-top:12px"><button class="btn" data-act="check">준비물 점검</button><span class="muted small">고른 것 ${S.picks.size}개</span></div>
@@ -411,7 +422,7 @@ function stepDesign(){
  </fieldset>
  <fieldset><legend>온도 재기</legend>
   ${opt('thermo','dtherm',d.thermo,'디지털 온도계','',!has('dtherm'))}${opt('thermo','atherm',d.thermo,'알코올 온도계','눈금 사이는 눈대중으로 0.5 ℃까지 읽어요',!has('atherm'))}
-  <label class="opt" style="display:block">기록 간격 <select data-d="interval" ${L}>${[10,20,30].map(v=>`<option ${d.interval===v?'selected':''} value="${v}">${v}초</option>`).join('')}</select> <span class="muted small">반응을 넣은 뒤 ${TEND}초까지</span></label>
+  <label class="opt" style="display:block">기록 간격 <select data-d="interval" ${L}>${[10,20,30].map(v=>`<option ${d.interval===v?'selected':''} value="${v}">${v}초</option>`).join('')}</select> <span class="muted small">반응을 넣은 뒤 ${TEND}초까지${d.stir==='rod'?'':'. 젓지 않으면 알갱이가 천천히 녹아 A·C는 480초까지'}</span></label>
   ${opt('stir','rod',d.stir,'유리 막대로 계속 젓기','',!has('rod'))}${opt('stir','swirl',d.stir,'가끔 컵을 흔들기','')}
  </fieldset>
  </div>
@@ -452,7 +463,7 @@ function runCard(rx,i){
  const col=rx==='cal'?'var(--muted)':`var(--path${rx})`;
  return `<div class="runcard"><h4>${title}</h4>${pre}
  ${r?`<div class="row"><span class="readout" aria-live="polite">${r.Ts[r.shown-1]!=null?r.Ts[r.shown-1].toFixed(1):'–'} ℃</span><span class="muted small">${r.ts[r.shown-1]} s</span></div>
- ${chart([{pts:r.ts.slice(0,r.shown).map((t,j)=>[t,r.Ts[j]]),color:col,dots:true}],{xmax:rx==='cal'?120:TEND})}
+ ${chart([{pts:r.ts.slice(0,r.shown).map((t,j)=>[t,r.Ts[j]]),color:col,dots:true}],{xmax:r.ts[r.ts.length-1]})}
  <details><summary class="small">기록한 값 보기</summary><div class="scroll"><table class="data"><tr><th>시간(s)</th>${r.ts.slice(0,r.shown).map(t=>`<th>${t}</th>`).join('')}</tr><tr><td>온도(℃)</td>${r.Ts.slice(0,r.shown).map(v=>`<td>${v.toFixed(1)}</td>`).join('')}</tr></table></div></details>
  ${r.shown===r.ts.length&&has('php')&&rx!=='cal'?`<p class="small">페놀프탈레인 몇 방울: <b>${r.ph==='base'?'붉게 변해요':'색이 변하지 않아요'}</b></p>`:''}`:''}
  </div>`;
@@ -463,7 +474,8 @@ function calcPanel(rx){
  return `<div class="note"><b>${RX[rx].short}의 ΔH 구하기</b>
  <fieldset><legend>끝 온도를 정하는 방법</legend>${['max','ext'].map(v=>`<label class="opt"><input type="radio" name="m_${rx}" data-calc="${rx}" data-k="method" value="${v}" ${c.method===v?'checked':''} ${c.ok?'disabled':''}><span>${v==='max'?'기록 중 가장 높은 온도':'식어 가는 뒷부분을 직선으로 이어 0초로 되돌린 온도'}</span></label>`).join('')}</fieldset>
  <div class="scroll"><table class="data"><tr><th>회</th><th>처음(℃)</th><th>끝(℃)</th><th>ΔT(℃)</th></tr>${dm.rows.map((x,i)=>`<tr><td>${i+1}</td><td>${x.T0.toFixed(2)}</td><td>${x.Te.toFixed(2)}</td><td>${x.dT.toFixed(2)}</td></tr>`).join('')}<tr><td>평균</td><td></td><td></td><td><b>${dm.mean.toFixed(2)}</b></td></tr></table></div>
- ${c.method==='ext'?chart([{pts:S.runs[rx][0].ts.map((t,j)=>[t,S.runs[rx][0].Ts[j]]),color:`var(--path${rx})`,dots:true},{pts:(()=>{const e=endT(S.runs[rx][0],'ext');return [[0,e.T],[e.line.t1,e.line.a+e.line.b*e.line.t1]]})(),color:'var(--ink)',dash:true}],{xmax:TEND,label:'1회 측정과 외삽 직선'}):''}
+ ${c.method==='ext'?chart([{pts:S.runs[rx][0].ts.map((t,j)=>[t,S.runs[rx][0].Ts[j]]),color:`var(--path${rx})`,dots:true},{pts:(()=>{const e=endT(S.runs[rx][0],'ext');return [[0,e.T],[e.line.t1,e.line.a+e.line.b*e.line.t1]]})(),color:'var(--ink)',dash:true}],{xmax:tEnd(rx),label:'1회 측정과 외삽 직선'}):''}
+ ${c.method==='ext'&&extLow(rx)?'<p class="bad small">되돌린 온도가 실제로 잰 가장 높은 온도보다 낮아요. 열이 많이 빠져나가 식는 선이 곧지 않거나, 반응이 아직 끝나지 않은 거예요. 이때는 「기록 중 가장 높은 온도」를 써요.</p>':''}
  <p class="small">q = (m × c + C<sub>열량계</sub>) × ΔT, c = 4.2 J/(g·℃), 용액 밀도는 1.00 g/mL로 가정해요.</p>
  ${rx!=='B'?`<label class="opt"><input type="checkbox" data-calc="${rx}" data-k="inclNa" ${c.inclNa?'checked':''} ${c.ok?'disabled':''}><span>녹인 NaOH 질량(${S.d.mass.toFixed(2)} g)도 m에 더하기</span></label>`:''}
  ${hasCal?`<label class="opt"><input type="checkbox" data-calc="${rx}" data-k="useC" ${c.useC?'checked':''} ${c.ok?'disabled':''}><span>잰 열량계 열용량 ${S.calres.C.toFixed(1)} J/℃ 넣기</span></label>`:''}
@@ -471,7 +483,7 @@ function calcPanel(rx){
  <div class="calc">
   <label>q (J)<input type="number" step="any" data-calc="${rx}" data-k="q" value="${esc(c.q)}" ${c.ok?'disabled':''}></label>
   <label>n (mol) — 어느 물질 기준?<input type="number" step="any" data-calc="${rx}" data-k="n" value="${esc(c.n)}" ${c.ok?'disabled':''}></label>
-  <label>ΔH (kJ/mol)<input type="number" step="any" data-calc="${rx}" data-k="dH" value="${esc(c.dH)}" ${c.ok?'disabled':''}></label>
+  <label>ΔH (kJ/mol)<input type="text" inputmode="text" data-calc="${rx}" data-k="dH" value="${esc(c.dH)}" ${c.ok?'disabled':''}></label>
  </div>
  ${c.ok?`<p class="ok small">확인했어요. ${RX[rx].short}: ΔH = ${fmt(c.dH)} kJ/mol (n은 ${c.nKey} 기준)</p>`:`<div class="row" style="margin-top:8px"><button class="btn small" data-act="calc" data-rx="${rx}">계산 확인</button></div>${c.msg?`<p class="bad small">${c.msg}</p>`:''}`}
  </div>`;
@@ -484,7 +496,7 @@ function calPanel(){
  <fieldset><legend>섞은 뒤 온도</legend>${['max','ext'].map(v=>`<label class="opt"><input type="radio" name="calm" data-cal="method" value="${v}" ${cr.method===v?'checked':''} ${cr.ok?'disabled':''}><span>${v==='max'?'기록 중 가장 높은 온도':'뒷부분 직선을 0초로 되돌린 온도'}</span></label>`).join('')}</fieldset>
  <p class="small">섞은 뒤 온도 T<sub>f</sub> = <b class="mono">${e.T.toFixed(2)} ℃</b>. 따뜻한 물이 잃은 열 = 찬물이 얻은 열 + 열량계가 얻은 열</p>
  <p class="small mono">50 × 4.2 × (${r.Th.toFixed(1)} − T<sub>f</sub>) = 50 × 4.2 × (T<sub>f</sub> − ${r.Tc.toFixed(1)}) + C × (T<sub>f</sub> − ${r.Tc.toFixed(1)})</p>
- <div class="calc"><label>C (J/℃)<input type="number" step="any" data-cal="val" value="${esc(cr.val)}" ${cr.ok?'disabled':''}></label></div>
+ <div class="calc"><label>C (J/℃)<input type="text" inputmode="text" data-cal="val" value="${esc(cr.val)}" ${cr.ok?'disabled':''}></label></div>
  ${cr.ok?`<p class="ok small">확인했어요. 열량계 열용량 C = ${cr.C.toFixed(1)} J/℃</p>`:`<div class="row" style="margin-top:8px"><button class="btn small" data-act="calcal">계산 확인</button></div>${cr.msg?`<p class="bad small">${cr.msg}</p>`:''}`}
  </div>`;
 }
@@ -492,7 +504,7 @@ function stepRun(){
  const d=S.d,ord=order(),kn=known(),h=d.hidden;
  const busy=!!S.anim;
  let html=`<section class="panel"><h2>실험</h2>
- <div class="safety"><strong>안전</strong> 알갱이를 넣을 때 얼굴을 컵 위로 가져가지 마세요. 녹으면서 열이 나서 용액이 튈 수 있어요. 끝난 용액은 페놀프탈레인이나 pH 시험지로 액성을 확인하고, 중화한 뒤 많은 물과 함께 버려요.</div>
+ <div class="safety"><strong>안전</strong> 알갱이를 넣을 때 얼굴을 컵 위로 가져가지 마세요. 녹으면서 열이 나서 용액이 튈 수 있어요. 알갱이에 물을 붓지 말고, 액체에 알갱이를 넣어요. 수산화 나트륨이나 염산이 묻으면 곧바로 선생님께 알리고, 묻은 옷과 장갑을 벗고 흐르는 물로 15분 이상 씻은 뒤 병원에 가요. 피부에서 중화하지 않아요. 눈에 들어가면 흐르는 물로 15분 이상 씻고 바로 병원에 가요. 끝난 용액에는 산이나 염기가 남아 있을 수 있으니, 선생님과 함께 중화한 뒤 많은 물과 함께 버려요.</div>
  <p>순서: ${d.calib?'열량계 열용량 → ':''}${kn.map(r=>`<span class="tag ${r}">${RX[r].short}</span>`).join(' → ')} → 예측 → <span class="tag ${h} hid">${RX[h].short} (숨긴 반응)</span></p></section>`;
  if(d.calib){
   html+=`<section class="panel"><h2>열량계 열용량</h2>${runCard('cal',0)}${S.runs.cal.length?'':`<button class="btn" data-act="run" data-rx="cal" ${busy?'disabled':''}>섞고 기록 시작</button>`}${calPanel()}</section>`;
@@ -509,7 +521,7 @@ function stepRun(){
  const v=accepted(), knownOk=kn.every(r=>v[r]!=null);
  html+=`<section class="panel"><h2>숨긴 반응 예측하기</h2>${stair(v)}`;
  if(!knownOk) html+=`<p class="muted">두 반응의 ΔH를 모두 확인하면 예측할 수 있어요.</p>`;
- else if(S.pred==null) html+=`<p>${RX[h].short}의 ΔH는 얼마일까요? 엔탈피 계단에서 두 경로가 같은 곳에서 끝난다고 생각해 보세요.</p><div class="calc"><label>${RX[h].short} 예측 ΔH (kJ/mol)<input type="number" step="any" data-pred value="${esc(S.predTxt)}"></label></div><div class="row" style="margin-top:8px"><button class="btn small" data-act="pred">예측값 적기</button></div>${S.predMsg?`<p class="bad small">${S.predMsg}</p>`:''}`;
+ else if(S.pred==null) html+=`<p>${RX[h].short}의 ΔH는 얼마일까요? 엔탈피 계단에서 두 경로가 같은 곳에서 끝난다고 생각해 보세요.</p><div class="calc"><label>${RX[h].short} 예측 ΔH (kJ/mol)<input type="text" inputmode="text" data-pred value="${esc(S.predTxt)}"></label></div><div class="row" style="margin-top:8px"><button class="btn small" data-act="pred">예측값 적기</button></div>${S.predMsg?`<p class="bad small">${S.predMsg}</p>`:''}`;
  else html+=`<p class="ok">예측값: ${RX[h].short} ΔH = ${fmt(S.pred)} kJ/mol. 이제 직접 재서 확인하세요.</p>`;
  html+=`</section>`;
  if(S.pred!=null){
@@ -547,10 +559,10 @@ function review(){
  if(d.startT==='hcl'&&S.runs.B.length){const r=S.runs.B[0]; out.push(`반응 B의 처음 온도를 염산 온도로만 잡았어요. NaOH(aq)가 ${(r.preRead.b-r.preRead.h).toFixed(1)} ℃ 달라서 처음 온도가 약 ${((r.preRead.b-r.preRead.h)/2).toFixed(2)} ℃ 어긋났어요.`);}
  if(d.vtool==='cyl') out.push('눈금 실린더로 잰 부피는 1 % 안팎 오차가 있어요. 반응 B에서는 두 용액의 몰수가 이만큼 어긋날 수 있어요. 부피 피펫이면 0.1 % 안팎이에요.');
  if(d.thermo==='atherm') out.push('알코올 온도계는 눈금이 1 ℃라 0.5 ℃ 단위로 읽었고, 반응도 디지털 온도계보다 느려요. ΔT가 3 ℃ 정도인 반응 B에서는 이것만으로 오차가 10 %를 넘을 수 있어요.');
- if(d.stir!=='rod') out.push('젓지 않아 알갱이가 천천히 녹았어요. 녹는 동안 열이 빠져나가 최고 온도가 덜 올라가요. 외삽을 쓰면 일부 보정돼요.');
+ if(d.stir!=='rod') out.push('젓지 않아 알갱이가 천천히 녹았어요. 녹는 동안 열이 빠져나가 최고 온도가 덜 올라가요. '+(extLow('A')||extLow('C')?'이 컵은 열이 많이 빠져나가 외삽으로도 바로잡기 어려워요.':'다 녹고 식어 가는 뒷부분으로 외삽하면 일부 보정돼요.'));
  if(d.interval>=30) out.push('30초 간격으로 기록해 최고 온도를 놓쳤을 수 있어요.');
  const mth=['A','B','C'].map(r=>S.calc[r]&&S.calc[r].method).filter(Boolean);
- if(mth.length&&mth.every(x=>x==='max')) out.push('세 반응 모두 최고 온도를 썼어요. 반응이 느린 A·C는 녹는 동안 식은 만큼 ΔT가 작게 잡혀요. 외삽으로 다시 구해 비교해 보세요.');
+ if(mth.length&&mth.every(x=>x==='max')) out.push('세 반응 모두 최고 온도를 썼어요. 반응이 느린 A·C는 녹는 동안 식은 만큼 ΔT가 작게 잡혀요.'+(extLow('A')||extLow('C')?'':' 외삽으로 다시 구해 비교해 보세요.'));
  return out;
 }
 function stepAnalysis(){
@@ -581,7 +593,7 @@ function stepAnalysis(){
  <li>이 방법으로 직접 재기 어려운 다른 반응의 열을 하나 골라, 어떤 두 반응을 재면 구할 수 있을지 설계해 보세요.</li>
  </ol></section>
  <section class="panel"><h2>키트 실험으로 넘어가기</h2>
- <div class="safety"><strong>키트 구성은 원장 검토 후 확정</strong> 이 실험은 부식성 시약(고체 수산화 나트륨, 염산)을 써요. 키트에 어떤 형태와 농도로 들어갈지는 아직 정해지지 않았어요.</div>
+ <div class="safety">이 실험은 부식성 시약(고체 수산화 나트륨, 염산)을 써요. 실제로 할 때는 보안경과 장갑을 끼고 선생님과 함께 해요. 묻으면 바로 흐르는 물로 15분 이상 씻고 병원에 가요.</div>
  <p>여기서 정한 설계를 기록지에 적어 두세요. 키트 실험에서는 같은 순서로, 숨긴 반응의 예측값을 먼저 적은 뒤에 재세요.</p>
  <ul><li>열량계: ${CUP[cupKey()].name}${S.d.lid?' + 뚜껑':''}, 온도계: ${NAME[S.d.thermo]}, 기록 간격 ${S.d.interval}초</li><li>NaOH(s) ${S.d.mass.toFixed(2)} g, 액체 ${S.d.vol} mL, 염산 ${S.d.hclM.toFixed(2)} M, B는 각 ${S.d.bV} mL</li><li>설계 돌아보기에서 고칠 점으로 나온 것을 하나 이상 바꿔 보세요.</li></ul>
  </section>`;
@@ -645,8 +657,10 @@ document.addEventListener('change',e=>{
  S.d[k]=t.type==='checkbox'?t.checked:+t.value; render();
 });
 function near(a,b,rel,abs){return Math.abs(a-b)<=Math.max(Math.abs(b)*rel,abs||0)}
+/* 긴 빼기표로 적은 음수도 읽는다 */
+const signed=s=>parseFloat(String(s).trim().replace(/[\u2212\u2013\u2014]/g,'-').replace(/^-\s+/,'-'));
 function checkCalc(rx){
- const c=calcOf(rx),q=parseFloat(c.q),n=parseFloat(c.n),dH=parseFloat(c.dH);
+ const c=calcOf(rx),q=parseFloat(c.q),n=parseFloat(c.n),dH=signed(c.dH);
  const qr=qRef(rx);
  if(!isFinite(q)){c.msg='q를 숫자로 적어 주세요.';return render();}
  if(!near(q,qr,0.015,2)){c.msg=near(Math.abs(q),qr,0.015,2)?'q는 열량계 안 용액이 얻은 열이에요. 부호 없이 크기로 적어 보세요.':'q = (m × c + C) × ΔT에 위의 m과 평균 ΔT를 넣어 다시 계산해 보세요.';return render();}
@@ -658,12 +672,12 @@ function checkCalc(rx){
 }
 function checkCal(){
  const cr=S.calres,r=S.runs.cal[0],e=endT(r,cr.method),Tf=e.T;
- const Cr=(50*C_STU*(r.Th-Tf)-50*C_STU*(Tf-r.Tc))/(Tf-r.Tc), val=parseFloat(cr.val);
+ const Cr=(50*C_STU*(r.Th-Tf)-50*C_STU*(Tf-r.Tc))/(Tf-r.Tc), val=signed(cr.val);
  if(!isFinite(val)||!near(val,Cr,0.05,1.5)){cr.msg='위 식을 C에 대해 풀어 보세요. C = [50 × 4.2 × (따뜻한 물 − T_f) − 50 × 4.2 × (T_f − 찬물)] ÷ (T_f − 찬물)';return render();}
  cr.ok=true;cr.C=Math.max(0,val);cr.msg='';render();
 }
 function checkPred(){
- const v=accepted(),h=S.d.hidden,p=parseFloat(S.predTxt);
+ const v=accepted(),h=S.d.hidden,p=signed(S.predTxt);
  const right=h==='C'?v.A+v.B:(h==='A'?v.C-v.B:v.C-v.A);
  if(!isFinite(p)){S.predMsg='예측값을 숫자로 적어 주세요.';return render();}
  if(!near(p,right,0.01,0.6)){S.predMsg='두 경로가 같은 출발점에서 같은 도착점으로 간다면, 한 경로의 ΔH 합은 다른 경로의 ΔH와 같아야 해요. 어느 값을 더하고 빼야 할지 계단 그림에서 찾아보세요.';return render();}

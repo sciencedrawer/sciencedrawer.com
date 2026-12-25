@@ -202,7 +202,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const fx=(n,d=2)=>Number(n).toFixed(d);
 const sgn=(n,d)=>(n>=0?'+':'')+fx(n,d);
 const shuffle=a=>{const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;};
-const numIn=v=>parseFloat(String(v).replace(',','.').replace(/[^\d.\-eE+]/g,''));
+const numIn=v=>parseFloat(String(v).replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.').replace(/[^\d.\-eE+]/g,''));
 const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
 const sdev=a=>{if(a.length<2)return 0;const m=mean(a);return Math.sqrt(a.reduce((s,x)=>s+(x-m)*(x-m),0)/(a.length-1));};
 
@@ -381,7 +381,8 @@ function checkPrep(){
  if((P('cyl10')||P('cyl100')||P('bk'))&&!P('drop'))notes.push('스포이트가 없으면 실린더나 비커의 눈금을 마지막에 한 방울씩 맞추기 어려워요.');
  if(!P('thermo'))notes.push('온도계가 없으면 물의 밀도를 1.000 g/mL로 두고 계산하게 돼요. 어떤 차이가 생길지 예상해 두세요.');
  if(P('abal')&&P('beaker')&&!P('flask'))notes.push('분석용 저울에 뚜껑 없는 비커를 올리면 숫자가 저절로 조금씩 줄어들 수 있어요. 무엇 때문일지 생각해 보세요.');
- if(mt.length&&!blocks.length)safe.push('유리 피펫·뷰렛은 깨지기 쉬워요. 필러를 끼울 때는 피펫 윗부분을 잡고 살살 돌려 끼우세요.');
+ if(mt.length&&!blocks.length)safe.push('유리 피펫·뷰렛은 깨지기 쉬워요. 필러를 끼울 때는 피펫 윗부분을 잡고 살살 돌려 끼우고, 세게 밀지 않아요.');
+ if(P('etoh'))safe.push('에탄올은 불이 잘 붙어요. 알코올램프나 불 가까이에 두지 않아요. 이 실험에는 쓰지 않아요.');
  const dn=DISTRACT.filter(P).length;
  if(dn)notes.push(`고른 것 중 ${dn}개는 이 실험에 쓰이지 않아요. 왜 골랐는지 기록지에 적어 두면 좋은 기록이 돼요.`);
  return {blocks,notes,safe};
@@ -487,6 +488,7 @@ function renderDesign(){
 
 /* ---------- 3. 실험 ---------- */
 function startRun(){
+ S.ans={};S.revealed=false;
  const d=JSON.parse(JSON.stringify(S.design));
  const list=[];d.test.forEach(k=>{for(let i=1;i<=d.reps;i++)list.push({tool:k,rep:i});});
  S.run={design:d,list,idx:0,meas:[],stage:'tare',eye:{},bur:{level:null,r1:null,r2:null,bubble:d.bubble?0:S.hid.bubble,firstDone:false},
@@ -598,8 +600,9 @@ function renderRun(){
  const r=S.run,d=r.design,bl=BAL[d.bal];
  if(r.idx>=r.list.length){go(3);return;}
  const it=curItem(),k=it.tool,t=MT[k];
- const safety=[t.kind==='td1'||t.kind==='td2'?'피펫은 입으로 빨지 말고 필러로 채워요. 필러를 끼울 때는 피펫 윗부분을 잡고 살살 돌려 끼워요.':'물만 쓰는 실험이지만 유리 기구는 깨지기 쉬워요. 조심해서 다뤄요.'];
+ const safety=[t.kind==='td1'||t.kind==='td2'?'피펫은 입으로 빨지 말고 필러로 채워요. 필러를 끼울 때는 피펫 윗부분을 잡고 살살 돌려 끼워요. 세게 밀면 부러져 손을 다칠 수 있어요.':'물만 쓰는 실험이지만 유리 기구는 깨지기 쉬워요. 조심해서 다뤄요.'];
  if(k==='buret')safety.push('뷰렛은 눈높이보다 낮게 내려서 채우고, 채운 뒤에는 깔때기를 빼요.');
+ safety.push('유리가 깨지면 손으로 줍지 말고 선생님께 알려요. 바닥에 흘린 물은 바로 닦아요.');
  const queue=r.list.map((x,i)=>{const m=r.meas[i];return `<li class="${i===r.idx?'cur':(i<r.idx?'done':'')}"><span>${MT[x.tool].short} ${x.rep}회</span><span class="mono">${m?fx(m.m,bl.dec)+' g':''}</span></li>`;}).join('');
  const stageName={tare:'영점 맞추기',xfer:'물 옮기기',read:'질량 읽기'}[r.stage];
  let main='';
@@ -720,8 +723,11 @@ const TASKS=[
  {id:'b',q:'적정에서 흘려 넣은 표준 용액 부피를 0.01 mL 자리까지 재기 (얼마나 들어갈지 미리 모름)',lim:null},
  {id:'c',q:'반응에 넉넉히 넣는 물 약 10 mL 넣기 (요구: ±0.5 mL 안이면 충분)',lim:0.5}
 ];
+/* 표에 보이는 소수 셋째 자리 값으로 판단한다 */
+const r3=x=>Math.round(x*1000)/1000;
+const need=s=>r3(Math.abs(r3(s.bias))+2*r3(s.spread));
 function taskTruth(task,st){
- const ok=s=>Math.abs(s.bias)+2*s.spread<=task.lim;
+ const ok=s=>need(s)<=task.lim;
  if(task.id==='b')return st.filter(s=>s.k==='buret').map(s=>s.k);
  return st.filter(ok).map(s=>s.k);
 }
@@ -768,7 +774,7 @@ function renderAnalysis(){
   <div class="row"><button class="btn ghost" id="chkS">확인</button></div>${A.sFb?`<p class="fb">${esc(A.sFb)}</p>`:''}</div>`:'';
  const bBlock=A.mOk&&A.sOk?`<div class="field"><h3>③ 계통 오차 (정확도)</h3>
   <div class="eq">계통 오차 (%) = (평균 실제 부피 − 평균 읽은 부피) ÷ 평균 읽은 부피 × 100</div>
-  <div class="row"><label class="fine" for="bin">계통 오차 (%)</label><input type="text" inputmode="decimal" id="bin" style="max-width:130px" value="${esc(A.b||'')}" class="${A.bOk===undefined?'':A.bOk?'ok':'bad'}"><button class="btn ghost" id="chkB">확인</button></div>${A.bFb?`<p class="fb">${esc(A.bFb)}</p>`:''}
+  <div class="row"><label class="fine" for="bin">계통 오차 (%)</label><input type="text" inputmode="text" id="bin" style="max-width:130px" value="${esc(A.b||'')}" class="${A.bOk===undefined?'':A.bOk?'ok':'bad'}"><button class="btn ghost" id="chkB">확인</button></div>${A.bFb?`<p class="fb">${esc(A.bFb)}</p>`:''}
   ${A.bOk?`<p class="fine">${t0.name}의 표시 허용 오차는 ±${t0.tol} mL예요. 내 데이터로 본 계통 오차(${sgn(s0.bias,3)} mL)는 허용 오차 안에 있나요?</p>${chips('jd',['안에 있다','벗어난다'],x=>A.jd===x,x=>x)}${A.jdFb?`<p class="fb">${esc(A.jdFb)}</p>`:''}`:''}
  </div>`:'';
  const ready=A.bOk&&A.jd;
@@ -829,12 +835,15 @@ function renderAnalysis(){
    <li>여기서 정한 반복 횟수·받는 용기·눈 위치 규칙을 그대로 들고 키트 실험으로 가져가세요. 기록표는 “읽은 부피 · 물 질량 · 물 온도 · 실제 부피” 칸으로 미리 만들어 가요.</li>
    <li>키트에 든 측정 도구를 저울과 함께 같은 방법으로 검정하고, 이 화면에서 나온 흩어짐과 계통 오차의 크기와 비교해 보세요.</li>
    <li>물 온도를 재지 못하면 실온 물을 하루 두었다가 쓰고, 그 온도를 기록지에 적어요.</li>
-   <li>홀 피펫·뷰렛·분석용 저울은 실험실에서 선생님과 함께 써요. 유리 기구는 깨지지 않게 다루고, 피펫은 반드시 필러로 채워요.</li>
+   <li>홀 피펫·뷰렛·분석용 저울은 실험실에서 선생님과 함께 써요. 유리 기구는 깨지지 않게 다루고, 피펫은 입으로 빨지 말고 반드시 필러로 채워요. 필러에 세게 밀어 넣지 않아요.</li>
   </ol>
  </section>`:''}`;
  const val=id=>{const el=$('#'+id);return el?el.value:'';};
- const keep=()=>{A.v=val('vin')||A.v;A.mean=val('min')||A.mean;A.sd=val('sin')||A.sd;A.b=val('bin')||A.b;};
- ['vin','min','sin','bin'].forEach(id=>{const el=$('#'+id);if(el)el.oninput=()=>keep();});
+ const keep=()=>{[['vin','v'],['min','mean'],['sin','sd'],['bin','b']].forEach(([id,k])=>{if($('#'+id))A[k]=val(id);});};
+ [['vin','vOk','vFb'],['min','mOk','sFb'],['sin','sOk','sFb'],['bin','bOk','bFb']].forEach(([id,ok,fb])=>{const el=$('#'+id);if(el)el.oninput=()=>{keep();
+  if(A[ok]===undefined)return;
+  A[ok]=undefined;A[fb]='';if(ok!=='bOk')A.bOk=undefined,A.bFb='';A.jd=A.jdFb=undefined;A.task=A.taskFb=undefined;S.revealed=false; /* 고친 칸 아래의 판정도 다시 */
+  const p=el.selectionStart;renderAnalysis();const n=$('#'+id);if(n){n.focus();try{n.setSelectionRange(p,p);}catch(e){}}};});
  const on=(id,fn)=>{const el=$('#'+id);if(el)el.onclick=fn;};
  on('chkV',()=>{keep();const x=numIn(A.v),t=s0.V[0];A.vOk=isFinite(x)&&Math.abs(x-t)<=Math.max(0.002,bl.res*0.6);
   A.vFb=A.vOk?`맞아요. ${fx(s0.ms[0].m,bl.dec)} g × ${fx(Z,4)} mL/g = ${fx(t,bl.dec+1)} mL. 나머지 회차도 같은 방법으로 채웠어요.`:`다시 해 보세요. 실제 부피 = 물 질량 × Z예요. Z는 ${fx(Z,4)} mL/g이에요.`;
@@ -849,7 +858,7 @@ function renderAnalysis(){
   A.bFb=A.bOk?`맞아요. (${fx(s0.mV,3)} − ${fx(s0.mVr,3)}) ÷ ${fx(s0.mVr,3)} × 100 = ${sgn(t,2)} %. 부피로는 ${sgn(s0.bias,3)} mL예요.`:'다시 해 보세요. 평균 실제 부피에서 평균 읽은 부피를 빼고, 평균 읽은 부피로 나눈 뒤 100을 곱해요. 부호도 함께 적어요.';
   log('계통 오차 확인');renderAnalysis();});
  app.querySelectorAll('.chip[data-f="jd"]').forEach(x=>x.onclick=()=>{
-  A.jd=x.dataset.v;const inside=Math.abs(s0.bias)<=t0.tol,truth=inside?'안에 있다':'벗어난다';
+  A.jd=x.dataset.v;const inside=Math.abs(r3(s0.bias))<=t0.tol,truth=inside?'안에 있다':'벗어난다';
   const se=s0.spread/Math.sqrt(s0.ms.length);
   A.jdFb=(A.jd===truth?'맞아요. ':'다시 보세요. ')+`|${fx(s0.bias,3)}| mL는 ±${t0.tol} mL ${inside?'안':'밖'}이에요. 평균의 흩어짐(s ÷ √n)은 약 ${fx(se,3)} mL라서 ${Math.abs(s0.bias)>2*se?'이 계통 오차는 우연으로 보기 어려워요.':'이 정도 계통 오차는 우연과 구별하기 어려워요.'}${!inside&&d.temp==='assume'?' 밀도를 1.000으로 둔 것만으로도 약 −0.3 %가 생긴다는 점도 따져 보세요.':''}`;
   log(`허용 오차 판단 · ${A.jd}`);renderAnalysis();});
@@ -864,7 +873,7 @@ function renderAnalysis(){
   }else{
    const lim=tk.lim;
    if(pick==='none')fb=good.length?`다시 보세요. ${good.map(g=>MT[g].name).join(', ')}은(는) 내 데이터로 요구 범위 ±${lim} mL를 만족해요.`:`맞아요. 내 데이터로는 요구 범위 ±${lim} mL를 만족하는 기구가 없어요.`;
-   else{const v=Math.abs(s.bias)+2*s.spread;const ok=v<=lim;
+   else{const v=need(s);const ok=v<=lim;
     fb=(ok?'요구를 만족해요. ':'요구를 넘어요. ')+`${MT[pick].name}: |${fx(s.bias,3)}| + 2 × ${fx(s.spread,3)} = ${fx(v,3)} mL, 요구 ±${lim} mL.`;
     if(ok&&tk.id==='c'&&MT[pick].kind!=='tc')fb+=' 다만 넉넉히 넣는 물에 피펫·뷰렛까지 쓸 필요는 없어요. 더 빠른 기구는 무엇일까요?';
     if(ok&&tk.id==='a'&&MT[pick].kind==='bur')fb+=' 뷰렛으로도 정확히 옮길 수 있어요. 정해진 10.00 mL를 한 번에 옮기는 데 더 알맞은 기구도 생각해 보세요.';

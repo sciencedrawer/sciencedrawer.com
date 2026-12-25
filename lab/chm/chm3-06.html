@@ -231,6 +231,7 @@ const TOOLS=[
   {id:"pip",name:"눈금 피펫 10 mL",sub:"0.1 mL 눈금",kind:"vol"},
   {id:"filler",name:"피펫 필러",sub:"피펫에 끼우는 고무 펌프",kind:"hand"},
   {id:"thermo",name:"온도계",sub:"0.1 ℃까지 표시",kind:"etc"},
+  {id:"goggles",name:"보안경",sub:"눈 보호",kind:"etc"},
   {id:"lamp",name:"알코올램프",sub:"",kind:"etc"},
   {id:"funnel",name:"깔때기",sub:"",kind:"etc"},
   {id:"litmus",name:"리트머스 종이",sub:"",kind:"etc"}
@@ -265,7 +266,9 @@ function has(id){return S.kit.has(id);}
 function kitOf(kind){return [...S.kit].filter(id=>ALL[id].kind===kind);}
 function subsIn(){return kitOf("chem");}
 function rhoUsed(sub){if(SUBS[sub].st!=="l")return null;if(S.d.rho==="book")return BOOK[sub];const T=S.env.Tread!=null?S.env.Tread:20;return +rhoAt(sub,T).toFixed(4);}
-function rowLabel(r){const s=SUBS[r.sub];return `${s.name} ${fx(r.n,3)} mol · ${r.method==="mass"?BAL[r.tool].label+" / "+CONTL[r.cont]:VOLT[r.tool].label}`;}
+/* 목표 몰수: 넷째 자리까지 정했으면 넷째 자리까지 보여 줌 */
+function nf(n){return fx(n,4).replace(/0$/,"");}
+function rowLabel(r){const s=SUBS[r.sub];return `${s.name} ${nf(r.n)} mol · ${r.method==="mass"?BAL[r.tool].label+" / "+CONTL[r.cont]:VOLT[r.tool].label}`;}
 
 /* ---------- 단계 ---------- */
 function renderSteps(){document.querySelectorAll("#steps li").forEach((li,i)=>{li.className=i===S.step?"on":(i<S.step?"done":"");});$("#navBack").disabled=S.step===0;}
@@ -283,6 +286,7 @@ function icon(id){
   if(k==="vol")return '<svg class="ico" viewBox="0 0 40 40" aria-hidden="true"><path d="M17 4h6v30a3 3 0 0 1-6 0z"/><path d="M17 12h3M17 18h3M17 24h3"/></svg>';
   if(k==="chem")return SUBS[id].st==="s"?'<svg class="ico" viewBox="0 0 40 40" aria-hidden="true"><rect x="11" y="10" width="18" height="24" rx="3"/><path d="M14 6h12v4H14z"/><path class="f" d="M13 22h14v10H13z"/></svg>':'<svg class="ico" viewBox="0 0 40 40" aria-hidden="true"><path d="M16 4h8v6l5 6v16a2 2 0 0 1-2 2H13a2 2 0 0 1-2-2V16l5-6z"/><path class="f" d="M12 22h16v10H12z"/></svg>';
   if(id==="thermo")return '<svg class="ico" viewBox="0 0 40 40" aria-hidden="true"><path d="M17 6a3 3 0 0 1 6 0v19a6 6 0 1 1-6 0z"/><circle class="f" cx="20" cy="30" r="3.5"/></svg>';
+  if(id==="goggles")return '<svg class="ico" viewBox="0 0 40 40" aria-hidden="true"><path d="M5 15h30v9a4 4 0 0 1-4 4h-6l-5-5-5 5H9a4 4 0 0 1-4-4z"/><path class="f" d="M9 18h9v5l-2 2H9zM22 18h9v7h-7l-2-2z"/></svg>';
   return '<svg class="ico" viewBox="0 0 40 40" aria-hidden="true"><rect x="9" y="9" width="22" height="22" rx="4"/></svg>';
 }
 function itemBtn(it){return `<button class="item" data-item="${it.id}" aria-pressed="${has(it.id)}">${icon(it.id)}<div><b>${esc(it.name)}</b>${it.sub?`<span>${esc(it.sub)}</span>`:""}</div></button>`;}
@@ -296,6 +300,8 @@ function kitCheck(){
   if(liq.length&&!((bal&&(has("beaker")||has("watch")))||vol.length))n.push(["block","액체를 잴 방법이 없어요. 저울과 비커(또는 시계 접시), 아니면 눈금 기구가 필요해요."]);
   if(has("pip")&&!has("filler"))n.push(["block","피펫은 입으로 빨아올리지 않아요. 피펫 필러가 있어야 피펫을 쓸 수 있어요."]);
   if(liq.length&&!has("dropper"))n.push(["note","스포이트가 없으면 액체를 한 방울씩 맞출 수 없어 목표값에 딱 맞추기 어려워요."]);
+  if(has("etoh")&&!has("goggles"))n.push(["block","에탄올이 눈에 튀면 아프고 눈이 상할 수 있어요. 보안경을 고르거나, 에탄올을 빼고 물로 재 보세요."]);
+  else if(subs.length&&!has("goggles"))n.push(["note","가루나 액체가 눈에 튈 수 있어요. 실제 실험에서는 보안경을 써요."]);
   if(has("etoh")&&has("lamp"))n.push(["note","에탄올은 불이 잘 붙어요. 이 실험에서 알코올램프는 켜지 않아요. 에탄올 근처에서는 불꽃을 쓰지 않습니다."]);
   if(has("funnel")||has("litmus"))n.push(["note","깔때기와 리트머스 종이는 이 실험에서 쓰지 않아요. 실험대에 두기만 하면 돼요."]);
   if(has("balA")&&has("balB"))n.push(["okk","저울을 두 종류 골랐어요. 설계에서 시료마다 다른 저울을 써서 비교할 수 있어요."]);
@@ -313,7 +319,7 @@ function renderKit(){
   <section class="panel">
     <div class="shelf-title"><h2>시약장</h2><span class="fine">교재에 나온 몰질량 표는 없어요. 화학식으로 직접 계산해 보세요.</span></div>
     <div class="items">${CHEMS.map(itemBtn).join("")}</div>
-    <div class="safety"><b>안전</b><span>에탄올은 불이 붙기 쉬우니 불꽃에서 멀리 두고 뚜껑을 바로 닫아요. 탄산 칼슘 가루는 날리지 않게 천천히 덜고, 가루가 눈에 들어가면 물로 씻어 내요. 실험한 시약은 맛보지 않아요.</span></div>
+    <div class="safety"><b>안전</b><span>에탄올은 불이 붙기 쉬우니 불꽃에서 멀리 두고 뚜껑을 바로 닫아요. 탄산 칼슘 가루는 날리지 않게 천천히 덜고, 가루나 에탄올이 눈에 들어가면 곧바로 선생님께 알리고 흐르는 물로 씻은 뒤 병원에 가요. 실험한 시약은 맛보지 않아요. 덜어 낸 시약은 병에 되돌리지 않고, 다 쓴 에탄올은 개수대에 버리지 않고 선생님이 정해 준 통에 모아요.</span></div>
   </section>
   <section class="panel">
     <ul class="notes">${notes.map(x=>`<li class="${x[0]}">${x[1]}</li>`).join("")||'<li>준비물을 고르면 여기에 점검 결과가 나와요.</li>'}</ul>
@@ -488,7 +494,7 @@ function renderRun(){
   const needT=S.d.rho==="table"&&has("thermo")&&S.env.Tread==null&&S.d.rows.some(x=>SUBS[x.sub].st==="l");
   let ctrl="";
   if(run.state==="calc"){
-    ctrl=`<div class="grp"><p>${esc(s.name)}(${s.f}) <b class="mono">${fx(r.n,3)} mol</b>을 ${mass?"질량으로":"부피로"} 재요. 목표 ${mass?"질량(g)":"부피(mL)"}을 계산해서 넣으세요.</p>
+    ctrl=`<div class="grp"><p>${esc(s.name)}(${s.f}) <b class="mono">${nf(r.n)} mol</b>을 ${mass?"질량으로":"부피로"} 재요. 목표 ${mass?"질량(g)":"부피(mL)"}을 계산해서 넣으세요.</p>
       <p class="help">${mass?"화학식의 원자량을 더해 몰질량을 먼저 구하세요. (H 1.008, C 12.01, O 16.00, Na 22.99, Cl 35.45, Ca 40.08)":`몰질량과 밀도를 함께 써야 해요. 이 설계의 밀도 값: ${S.d.rho==="book"?"반올림 값":"밀도표(실온)"}`}</p>
       <div class="target"><input type="number" class="num" id="calc" step="0.01" min="0" aria-label="목표값"><span>${mass?"g":"mL"}</span><button class="btn" id="calcOk">이 값으로 덜기 시작</button></div></div>`;
   } else if(run.state==="fill"){
@@ -532,7 +538,7 @@ function renderRun(){
       <div>${mass?balanceSVG(run,run.shown):cylSVG(run)}</div>
       <div class="ctrl">${ctrl}</div>
     </div>
-    ${s.st==="l"&&r.sub==="etoh"?'<div class="safety"><b>안전</b><span>에탄올 병은 쓰고 바로 닫아요. 근처에 불꽃이 없는지 확인해요.</span></div>':""}
+    ${s.st==="l"&&r.sub==="etoh"?'<div class="safety"><b>안전</b><span>에탄올 병은 쓰고 바로 닫아요. 근처에 불꽃이 없는지 확인해요. 다 잰 에탄올은 병에 되돌리거나 개수대에 버리지 않고, 선생님이 정해 준 통에 모아요.</span></div>':""}
     ${r.sub==="caco3"?'<div class="safety"><b>안전</b><span>탄산 칼슘 가루가 날리지 않게 병 입구를 그릇 가까이 대고 천천히 덜어요.</span></div>':""}
   </section>`;
   bindRun(run);
@@ -563,7 +569,7 @@ function bindRun(run){
     if(mass){const v=display(run);run.rec=+fx(v,BAL[r.tool].res<0.1?2:1);evap(run,3);run.mTrue=run.pan;}
     else{run.rec=run.read;run.mTrue=Math.max(0,run.level+S.env.vb[r.tool])*rhoAt(r.sub,S.env.T);}
     run.nTrue=run.mTrue/s.M;run.state="post";
-    log(`시료 ${run.ri+1}${S.d.reps>1?"-"+(run.rep+1):""}: ${s.name} 목표 ${fx(r.n,3)} mol, 계산 ${run.calc} → 기록 ${run.rec} ${mass?"g":"mL"}${mass&&!run.tared?" (영점 안 맞춤)":""}`);
+    log(`시료 ${run.ri+1}${S.d.reps>1?"-"+(run.rep+1):""}: ${s.name} 목표 ${nf(r.n)} mol, 계산 ${run.calc} → 기록 ${run.rec} ${mass?"g":"mL"}${mass&&!run.tared?" (영점 안 맞춤)":""}`);
     renderRun();};
   if(b("next"))b("next").onclick=()=>{run.state="done";S.cur++;renderRun();};
 }
@@ -579,7 +585,7 @@ function rows(){
     const r=x.r,s=SUBS[r.sub],mass=r.method==="mass",rho=rhoUsed(r.sub);
     const mMe=mass?x.rec:x.rec*rho;const nMe=mMe/s.M;
     const right=mass?r.n*s.M:r.n*s.M/rho;
-    return{x,r,s,mass,rho,mMe,nMe,right,calcOk:Math.abs(x.calc-right)/right<0.01,
+    return{x,r,s,mass,rho,mMe,nMe,right,calcOk:Math.abs(x.calc-right)/right<0.01||Math.abs(x.calc-right)<=0.005+1e-9,
       dispErr:(x.nTrue-r.n)/r.n*100,repErr:(nMe-x.nTrue)/x.nTrue*100};
   });
 }
@@ -613,7 +619,7 @@ const QS=[
 function review(R){
   const d=S.d,o=[];
   if(R.some(z=>z.mass&&!z.x.tared))o.push(["note","영점을 맞추지 않은 시료가 있어요. 그 시료의 기록값에는 그릇 질량이 들어가 있어서, 그래프의 y절편이 커지거나 점이 위로 튀어요."]);
-  if(R.some(z=>!z.calcOk))o.push(["note","목표값 계산이 몰질량×몰수(또는 ÷밀도)와 1 % 넘게 다른 시료가 있어요. 아래 표의 계산 칸을 확인하세요."]);
+  if(R.some(z=>!z.calcOk))o.push(["note","목표값 계산이 몰질량×몰수(또는 ÷밀도)와 1 % 넘게 다른 시료가 있어요. 위 표의 계산 칸을 확인하세요."]);
   if(R.some(z=>z.mass&&z.r.tool==="balA"&&z.right<5))o.push(["note","5 g보다 가벼운 시료를 0.1 g 저울로 잰 경우가 있어요. 저울이 보여 주는 자릿수만으로도 상대 오차가 2 %를 넘어요."]);
   if(R.some(z=>z.x.spill>0))o.push(["note","시약포지에 너무 많이 올려 가루를 흘렸어요. 흘린 가루는 저울판에 남아 숫자에는 들어가지만, 실제 시료에서는 빠져요."]);
   if(R.some(z=>!z.mass&&z.r.tool==="beaker"))o.push(["note","비커 눈금(10 mL 간격)으로 몇 mL를 재면 오차가 매우 커요. 비커 눈금은 대략의 부피를 보는 용도예요."]);
@@ -663,7 +669,7 @@ function renderAna(){
       <p>키트에서는 전자저울, 약숟가락, 시약포지, 스포이트, 눈금실린더로 같은 실험을 직접 해요. 아래 두 가지를 그대로 들고 가세요.</p>
       <p>1. 이 화면의 시료 목록과 목표값 계산. 키트 저울이 몇 g까지 보여 주는지 먼저 확인하고, 상대 오차가 2 %를 넘지 않는 몰수를 고르세요.</p>
       <p>2. 영점을 맞추는 순서와 그래프의 y절편. 키트 결과의 y절편이 0에서 멀다면 어느 단계를 빠뜨렸는지 찾아보세요.</p>
-      <p>에탄올을 키트에 넣을지는 아직 정해지지 않았어요. 키트에 없으면 물로 질량·부피 두 방법을 비교하면 돼요.</p>
+      <p>키트에 에탄올이 없으면 물로 질량·부피 두 방법을 비교하면 돼요.</p>
     </div></section>
   <section class="panel"><h2>보고서 초안</h2><pre class="report" id="rep">${esc(report(R,fits))}</pre>
     <div class="row end"><button class="btn ghost" id="copy">보고서 초안 복사</button></div></section>`;
@@ -690,7 +696,7 @@ function renderNB(){
      <dt>시료</dt><dd>${d.rows.length}개 × ${d.reps}번</dd>
      <dt>밀도</dt><dd>${d.rho==="book"?"반올림 값":"밀도표"}${S.env.Tread!=null?` · 실온 ${fx(S.env.Tread,1)} ℃`:""}</dd>
      ${d.hyp?`<dt>가설</dt><dd>${esc(d.hyp)}</dd>`:""}</dl></section>`:""}
-   ${done.length?`<section><h3>측정값</h3><div class="gridwrap"><table><tr><th>시료</th><th>목표 n</th><th>계산</th><th>기록</th></tr>${done.map(r=>`<tr><td>${r.ri+1}${d.reps>1?"-"+(r.rep+1):""}</td><td class="mono">${fx(r.r.n,3)}</td><td class="mono">${r.calc}</td><td class="mono">${r.rec}${r.r.method==="mass"?" g":" mL"}</td></tr>`).join("")}</table></div></section>`:""}
+   ${done.length?`<section><h3>측정값</h3><div class="gridwrap"><table><tr><th>시료</th><th>목표 n</th><th>계산</th><th>기록</th></tr>${done.map(r=>`<tr><td>${r.ri+1}${d.reps>1?"-"+(r.rep+1):""}</td><td class="mono">${nf(r.r.n)}</td><td class="mono">${r.calc}</td><td class="mono">${r.rec}${r.r.method==="mass"?" g":" mL"}</td></tr>`).join("")}</table></div></section>`:""}
    <section><h3>기록</h3><ul class="entries">${S.log.map(l=>`<li class="${l.memo?"memo":""}"><time>${l.t}</time><span>${esc(l.text)}</span></li>`).join("")||'<li><time></time><small>실험을 진행하면 여기에 쌓여요.</small></li>'}</ul></section>`;
 }
 $("#memoAdd").onclick=()=>{const m=$("#memo");if(m.value.trim()){log(m.value.trim(),true);m.value="";}};

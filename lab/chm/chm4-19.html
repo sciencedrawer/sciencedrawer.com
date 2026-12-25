@@ -210,7 +210,7 @@ const fx=(n,d=2)=>Number(n).toFixed(d);
 const sgn=(n,d)=>(n>=0?'+':'')+fx(n,d);
 const rnd=(v,step)=>Math.round(v/step)*step;
 const shuffle=a=>{const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;};
-const numIn=v=>parseFloat(String(v).replace(',','.').replace(/[^\d.\-eE+]/g,''));
+const numIn=v=>parseFloat(String(v).replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.').replace(/[^\d.\-eE+]/g,''));
 const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
 const mmss=s=>{s=Math.max(0,Math.round(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');};
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -220,7 +220,7 @@ function fit(pts){const n=pts.length,mx=mean(pts.map(p=>p.x)),my=mean(pts.map(p=
  증기압: 앙투안 식(자료 외 값)
   에탄올 log10(P/bar) = 5.24677 − 1598.673/(T/K − 46.424)  (NIST, 292–366 K)
   물     log10(P/mmHg) = 8.07131 − 1730.63/(233.426 + t/°C)
-  디클로로메테인 log10(P/mmHg) = 7.40916 − 1325.938/(252.616 + t/°C)
+  다이클로로메테인 log10(P/mmHg) = 7.40916 − 1325.938/(252.616 + t/°C)
   1 mmHg = 1.33322 hPa
  끓음: 액체 위 압력 ≤ 그 온도의 증기압이면 끓는다 (교재 95–97쪽, 이원숙 교수학습자료)
  증발 속도(끓는 동안): 열 전달 UA·(수조 − 그 압력의 끓는점) ÷ 1 mL를 증발시키는 데 드는 열
@@ -232,13 +232,13 @@ const SOL={
  W:{name:'물',rho:0.997,M:18.02,dH:43500,film:0.040,
   pv:t=>1.33322*Math.pow(10,8.07131-1730.63/(233.426+t)),
   ts:P=>1730.63/(8.07131-Math.log10(P/1.33322))-233.426},
- D:{name:'디클로로메테인',rho:1.326,M:84.93,dH:28800,film:0.015,
+ D:{name:'다이클로로메테인',rho:1.326,M:84.93,dH:28800,film:0.015,
   pv:t=>1.33322*Math.pow(10,7.40916-1325.938/(252.616+t)),
   ts:P=>1325.938/(7.40916-Math.log10(P/1.33322))-252.616}
 };
 Object.values(SOL).forEach(s=>s.Jml=s.dH/s.M*s.rho);
 const SOLN={solE:'E',solW:'W',solD:'D'};
-const SOLNAME={solE:'카페인 에탄올 용액',solW:'카페인 물 용액',solD:'카페인 디클로로메테인 용액'};
+const SOLNAME={solE:'카페인 에탄올 용액',solW:'카페인 물 용액',solD:'카페인 다이클로로메테인 용액'};
 const CAF_LABEL=0.200, V0=60, TCOOL=15, R=8.314, DH_REF=42.0;
 const FLASK={rbf100:{name:'둥근바닥 플라스크 100 mL',short:'100 mL',nom:100,UA:1.6,surf:0.7},rbf250:{name:'둥근바닥 플라스크 250 mL',short:'250 mL',nom:250,UA:2.4,surf:1}};
 const ROT={0:0.35,60:0.75,120:1,200:1.12};
@@ -260,6 +260,8 @@ const TOOLS=[
  {id:'bal4',name:'분석용 저울',spec:'0.0001 g · 최대 220 g'},
  {id:'bal2',name:'전자저울',spec:'0.01 g · 최대 600 g'},
  {id:'goggle',name:'보안경',spec:'측면 막힘'},
+ {id:'glove',name:'보호 장갑',spec:'유기 용매에 견디는 것'},
+ {id:'hood',name:'흄 후드',spec:'증기를 밖으로 빼는 장치'},
  {id:'sep',name:'분별 깔때기',spec:'250 mL'},
  {id:'buch',name:'뷰흐너 깔때기',spec:'감압 플라스크 세트'},
  {id:'hot',name:'핫플레이트',spec:'가열용'},
@@ -269,7 +271,7 @@ const TOOLS=[
 const REAGENTS=[
  {id:'solE',name:'카페인 에탄올 용액',spec:'카페인 0.200 g / 60 mL',tag:'인화성'},
  {id:'solW',name:'카페인 물 용액',spec:'카페인 0.200 g / 60 mL'},
- {id:'solD',name:'카페인 디클로로메테인 용액',spec:'카페인 0.200 g / 60 mL · 교재 추출 단계 산물',tag:'실험실 전용·키트 미포함'},
+ {id:'solD',name:'카페인 다이클로로메테인 용액',spec:'카페인 0.200 g / 60 mL · 교재 추출 단계 산물',tag:'실험실 전용·키트 미포함'},
  {id:'etoh',name:'순수 에탄올',spec:'99.5 % · 끓음 압력 측정용',tag:'인화성'},
  {id:'na2so4',name:'무수 황산 소듐',spec:'건조제'}
 ];
@@ -285,6 +287,8 @@ const ICONS={
  trap:`<path d="M24 4v8M18 12h12l2 10a8 8 0 0 1-16 0zM24 30v14"/><path class="f" d="M18 22h12a6 6 0 0 1-12 0z"/>`,
  bal4:`<rect x="5" y="32" width="38" height="11" rx="2"/><path d="M9 32V12h30v20M17 26h14"/><rect x="26" y="35" width="12" height="5" rx="1"/>`,
  bal2:`<rect x="5" y="26" width="38" height="16" rx="2"/><path d="M10 21h28M14 21v5M34 21v5"/><rect x="24" y="31" width="14" height="6" rx="1"/>`,
+ glove:`<path d="M16 42V28l-6-8 4-3 5 6V8h5v12h2V6h5v14h2V9h4v20l-4 13z"/>`,
+ hood:`<path d="M6 6h36v36H6zM10 10h28v14H10zM10 24h28v6H10zM20 34h8"/>`,
  goggle:`<path d="M6 20h36v10a4 4 0 0 1-4 4h-9l-5-5-5 5h-9a4 4 0 0 1-4-4z"/>`,
  sep:`<path d="M16 6h16M18 6l-4 18a10 10 0 0 0 20 0L30 6M24 34v10M20 38h8"/>`,
  buch:`<path d="M10 8h28l-6 12H16zM24 20v6M14 40l4-14h12l4 14zM34 32h8"/>`,
@@ -384,10 +388,11 @@ function checkPrep(){
  if(!pickedSols().length)blocks.push('농축할 카페인 용액이 없어요.');
  if(!P('bal4')&&!P('bal2'))blocks.push('남은 카페인의 질량을 잴 저울이 없어요.');
  if(!P('goggle'))blocks.push('감압한 유리 기구는 금이 가 있으면 안쪽으로 터질 수 있어요. 보안경 없이 시작할 수 없어요.');
+ if(P('solD')&&(!P('hood')||!P('glove')))blocks.push(`다이클로로메테인 증기를 들이마시면 어지럽고 위험해요. 피부로도 들어가요. ${[!P('hood')&&'흄 후드',!P('glove')&&'보호 장갑'].filter(Boolean).join('와 ')}를 골라요. 없으면 다이클로로메테인 용액을 빼고 다른 용액으로 해요.`.replace('장갑를','장갑을'));
  if(!P('chiller'))notes.push('냉각수 순환기가 없으면 냉각관이 차갑지 않아요. 증기가 액체로 돌아오지 못하면 어디로 갈지 생각해 보세요.');
  if(!P('trap'))notes.push('범프 트랩 없이도 돌릴 수는 있어요. 용액이 갑자기 튀어 오르면 어디로 가는지 실험에서 확인해 보세요.');
  if(P('chips'))notes.push('끓임쪽은 이 장치에서 쓰지 않아요. 무엇이 끓임쪽 역할을 대신하는지 설계에서 찾아보세요.');
- if(P('solD'))safe.push('디클로로메테인은 실험실 전용이에요(키트 미포함). 흄 후드 안에서, 용매에 견디는 펌프로만 다뤄요.');
+ if(P('solD'))safe.push('다이클로로메테인은 실험실 전용이에요(키트 미포함). 처음부터 끝까지 흄 후드 안에서 보호 장갑과 보안경을 쓰고, 용매에 견디는 펌프로만 다뤄요. 피부에 묻으면 묻은 옷을 벗고 비누와 물로 씻어요. 눈에 들어가면 바로 흐르는 물로 15분 이상 씻고 병원에 가요. 들이마셔 어지러우면 맑은 공기가 있는 곳으로 나가 선생님께 알리고 병원에 가요.');
  if(P('lamp')||P('hot'))safe.push('불꽃·가열판으로 플라스크를 직접 가열하지 않아요. 에탄올 증기는 불이 잘 붙어요. 수조가 열을 대신해요.');
  safe.push('감압하기 전에 플라스크에 별 모양 금이 없는지 확인하고, 회전부에 소매·머리카락이 닿지 않게 해요.');
  const dn=DISTRACT.filter(id=>P(id)&&id!=='chips'&&id!=='lamp'&&id!=='hot').length;
@@ -404,7 +409,7 @@ function renderPrep(){
  <div class="items">${TOOL_ORDER.map(itemBtn).join('')}</div>
  <div class="shelf-title"><h3>시약장</h3><span class="fine mono">${REAGENTS.length}종</span></div>
  <div class="items">${REAG_ORDER.map(itemBtn).join('')}</div>
- ${c?`<ul class="notes">${c.blocks.map(b=>`<li class="block">${esc(b)}</li>`).join('')}${c.safe.map(b=>`<li class="safe">안전 · ${esc(b)}</li>`).join('')}${c.notes.map(n=>`<li class="note">${esc(n)}</li>`).join('')}${!c.blocks.length?'<li class="good">실험을 시작할 수 있어요. 노란 칸은 참고만 하세요.</li>':''}</ul>`:''}
+ ${c?`<ul class="notes">${c.blocks.map(b=>`<li class="block">${esc(b)}</li>`).join('')}${c.safe.map(b=>`<li class="safe">안전 · ${esc(b)}</li>`).join('')}${c.notes.map(n=>`<li class="note">${esc(n)}</li>`).join('')}${!c.blocks.length?'<li class="good">실험을 시작할 수 있어요. ‘안전’이라고 쓴 칸은 꼭 지키고, 나머지 노란 칸은 참고만 하세요.</li>':''}</ul>`:''}
  <div class="row end">
  <span class="fine">고른 준비물 <span class="mono">${S.picked.size}</span>개</span>
  <button class="btn ghost" id="check">준비물 점검</button>
@@ -517,6 +522,7 @@ function renderDesign(){
 function startA(){
  const a=JSON.parse(JSON.stringify(S.design.A)),list=[];
  a.temps.forEach(T=>{for(let i=0;i<a.reps;i++)list.push({T});});
+ S.ans={};S.revealed=false;S.Bdraft=null; /* 새로 재면 앞 실험의 답과 정리는 비움 */
  S.A={design:a,list,idx:0,trials:[],stage:'ready',cur:null,done:false};S.B=null;
 }
 function newATrial(){
@@ -597,7 +603,7 @@ function renderRun(){
  app.innerHTML=`
  <section class="panel">
  <div class="shelf-title"><div><span class="eyebrow">3단계 · A</span><h2>끓기 시작하는 압력 잡기</h2></div><span class="fine">${RAMP[A.design.ramp].name} · ${A.design.rot?'회전':'정지'}</span></div>
- <ul class="notes"><li class="safe">안전 · 보안경을 써요. 감압한 플라스크는 금이 있으면 안쪽으로 터질 수 있어요.</li><li class="safe">안전 · 에탄올 증기는 불이 잘 붙어요. 주변에 불꽃이 없게 해요.</li></ul>
+ <ul class="notes"><li class="safe">안전 · 보안경을 써요. 감압한 플라스크는 금이 있으면 안쪽으로 터질 수 있으니, 압력을 내리기 전에 금이나 흠집이 없는지 살펴봐요.</li><li class="safe">안전 · 에탄올 증기는 불이 잘 붙어요. 주변에 불꽃이 없게 해요.</li>${Math.max(...A.design.temps)>=50?'<li class="safe">안전 · 50 °C 이상인 수조 물에는 손을 넣지 않아요. 데면 바로 흐르는 시원한 물로 20분 동안 식히고 선생님께 알려요.</li>':''}</ul>
  <div class="bench"><div class="rig" id="rig">${rigA()}</div>
  <div class="controls">${main}<ul class="queue" aria-label="측정 순서">${queue}</ul></div></div>
  </section>
@@ -701,7 +707,7 @@ function renderRunB(){
  app.innerHTML=`
  <section class="panel">
  <div class="shelf-title"><div><span class="eyebrow">3단계 · B</span><h2>카페인 용액 농축하기</h2></div><span class="fine">${esc(SOLNAME[d.sol])} · ${d.bath} °C · ${d.P===1013?'대기압':d.P+' hPa'} · ${d.rpm} rpm</span></div>
- <ul class="notes"><li class="safe">안전 · 보안경을 쓰고, 회전부에 소매·머리카락이 닿지 않게 해요. 수조가 뜨거우면 화상에 조심해요.</li><li class="safe">안전 · 끝낼 때는 플라스크를 먼저 올리고, 대기압으로 되돌린 뒤 펌프를 꺼요.</li>${d.sol==='solD'?'<li class="safe">안전 · 디클로로메테인은 실험실 전용이에요. 흄 후드 안에서만 다뤄요.</li>':''}</ul>
+ <ul class="notes"><li class="safe">안전 · 보안경을 쓰고, 회전부에 소매·머리카락이 닿지 않게 해요. ${d.bath>=50?`수조가 ${d.bath} °C라 물에 손을 넣으면 델 수 있어요. 데면 바로 흐르는 시원한 물로 20분 동안 식히고 선생님께 알려요.`:''}</li><li class="safe">안전 · 돌리기 전에 플라스크에 금이나 흠집이 없는지 한 번 더 살펴봐요.${d.sol==='solE'?' 에탄올 증기는 불이 잘 붙으니 주변에 불꽃이 없게 해요.':''}</li><li class="safe">안전 · 끝낼 때는 플라스크를 먼저 올리고, 대기압으로 되돌린 뒤 펌프를 꺼요.</li>${d.sol==='solD'?'<li class="safe">안전 · 다이클로로메테인은 실험실 전용이에요. 흄 후드 안에서만 다루고, 보호 장갑을 써요. 모은 용매는 싱크대에 버리지 않고 할로젠 유기 폐액통에 모아 선생님께 드려요.</li>':''}</ul>
  <div class="bench"><div class="rig" id="rig">${rigB()}</div>
  <div class="controls">${ro}${main}</div></div>
  </section>`;
@@ -767,7 +773,7 @@ function questionsFor(fitA,dHs){
  if(r.Vleft>0.05||r.solvRes>0.01)q.push('남은 고체에 용매가 섞여 있으면 회수율이 100 %를 넘을 수도 있어요. 언제 멈춰야 하는지, 다 말랐는지 어떻게 확인할 수 있을지 적어 보세요.');
  if(d.bal==='bal2')q.push('0.01 g 저울로 0.2 g 남짓을 재면 눈금 하나가 몇 %일까요? 이 실험에 맞는 저울은 무엇일까요?');
  if(k==='W')q.push('물은 같은 부피를 날리는 데 에탄올보다 약 3.4배 많은 열이 필요해요. 같은 조건에서 물 용액이 왜 느린지, 무엇을 바꾸면 빨라질지 생각해 보세요.');
- if(k==='D')q.push(`디클로로메테인은 ${d.P} hPa에서 약 ${fx(sol.ts(d.P),0)} °C에 끓어요. 냉각관이 15 °C라면 증기가 다시 액체가 될 수 있을까요? 교재가 이 용매를 고른 까닭과 위험을 함께 생각해 보세요.`);
+ if(k==='D')q.push(`다이클로로메테인은 ${d.P} hPa에서 약 ${fx(sol.ts(d.P),0)} °C에 끓어요. 냉각관이 15 °C라면 증기가 다시 액체가 될 수 있을까요? 교재가 이 용매를 고른 까닭과 위험을 함께 생각해 보세요.`);
  q.push('수조 온도가 용매의 끓는점보다 낮은데도 용매가 끓은 까닭을 A에서 잰 값으로 설명해 보세요.');
  q.push('회전 증발 농축기로 용질만 남기려면 용매와 용질이 각각 어떤 성질이어야 할까요?');
  return q.slice(0,7);
@@ -788,7 +794,7 @@ function renderAnalysis(){
  else{
  h+=`<div class="field"><h3>① ${p0.t.no}번 점 바꾸기</h3>
  <div class="eq">T = ${p0.t.T} + 273.15 K · P = ${p0.t.P} hPa</div>
- ${fieldIn('xin','1/T (× 10⁻³ K⁻¹)',Ans.x,Ans.xOk)}${fieldIn('yin','ln P (P는 hPa 그대로)',Ans.y,Ans.yOk)}
+ ${fieldIn('xin','1/T (× 10⁻³ K⁻¹, 소수 셋째 자리까지)',Ans.x,Ans.xOk)}${fieldIn('yin','ln P (P는 hPa 그대로, 소수 셋째 자리까지)',Ans.y,Ans.yOk)}
  <div class="row"><button class="btn ghost" id="chkX">확인</button></div>${Ans.xFb?`<p class="fb">${esc(Ans.xFb)}</p>`:''}</div>`;
  if(Ans.xOk&&Ans.yOk){
  h+=`<div class="field"><h3>② ln P – 1/T 그래프와 기울기</h3>
@@ -865,7 +871,7 @@ function renderAnalysis(){
  <ol class="qs">
  <li>키트에는 회전 증발 농축기가 없어요. 대신 끝을 막은 주사기에 따뜻한 물을 조금 넣고 피스톤을 당겨 압력을 낮추면, 물이 끓는 순간을 직접 볼 수 있어요. 물 온도를 바꿔 가며 끓기 시작하는 순간을 비교해 보세요.</li>
  <li>여기서 세운 기준(언제 끓기 시작했다고 볼지, 어느 쪽 조건을 바꿀지)을 그대로 들고 가요. 기록표는 "온도 · 당긴 부피 · 끓기 시작한 순간 · 관찰"로 미리 만들어 두세요.</li>
- <li>보안경을 쓰고, 주사기 끝은 손가락이 아니라 마개로 막아요. 키트 구성은 원장 검토 후 확정돼요.</li>
+ <li>보안경을 쓰고, 주사기 끝은 손가락이 아니라 마개로 막아요.</li>
  </ol></section>`;
  }
  app.innerHTML=h;
@@ -874,7 +880,7 @@ function renderAnalysis(){
  ['xin','yin','hin','tin','rin','cin','sin'].forEach(id=>{const el=$('#'+id);if(el)el.oninput=keep;});
  const on=(id,fn)=>{const el=$('#'+id);if(el)el.onclick=fn;};
  on('chkX',()=>{keep();const x=numIn(Ans.x),y=numIn(Ans.y),tx=p0.x*1000,ty=p0.y;
- Ans.xOk=isFinite(x)&&Math.abs(x-tx)<=0.002;Ans.yOk=isFinite(y)&&Math.abs(y-ty)<=0.01;
+ Ans.xOk=isFinite(x)&&Math.abs(x-tx)<=0.0051;Ans.yOk=isFinite(y)&&Math.abs(y-ty)<=0.01;
  Ans.xFb=Ans.xOk&&Ans.yOk?`맞아요. 1/T = ${fx(tx,4)} × 10⁻³ K⁻¹, ln P = ${fx(ty,3)}. 나머지 점은 같은 방법으로 계산해 그래프에 올렸어요.`:(!Ans.xOk?'1/T를 다시 보세요. 온도를 켈빈으로 바꾼 뒤 역수를 구하고, 1000을 곱해 × 10⁻³ 단위로 적어요.':'ln P를 다시 보세요. 상용로그(log)가 아니라 자연로그(ln)예요.');
  log('A 점 변환 확인');renderAnalysis();});
  on('chkH',()=>{keep();const x=numIn(Ans.h);Ans.hOk=isFinite(x)&&Math.abs(x-dHs)<=Math.abs(dHs)*0.02;

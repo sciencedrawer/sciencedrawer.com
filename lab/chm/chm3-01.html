@@ -365,8 +365,10 @@ function kitNotes(){
  if(!S.reag.has('water'))n.push(['block','금속과 반응시킬 물이 없어요.']);
  if(!S.tools.has('beaker'))n.push(['block','반응을 일으킬 용기가 없어요.']);
  if(!S.tools.has('goggles')||!S.tools.has('shield'))n.push(['block','알칼리 금속 반응은 보안경과 안전 가림판 없이는 시작하지 않아요. 실험실 규칙이에요.']);
- if(!S.tools.has('knife'))n.push(['note','칼이 없으면 덩어리를 작게 자를 수 없어요. 큰 조각은 불꽃이나 폭발로 이어져요.']);
- if(!S.tools.has('tweezer'))n.push(['note','핀셋이 없으면 맨손으로 조각을 집게 돼요. 피부의 물기와도 반응해요.']);
+ if(!S.tools.has('knife'))n.push(['block','칼이 없으면 덩어리를 작게 자를 수 없어요. 큰 조각은 불꽃이나 폭발로 이어져서 칼 없이는 시작하지 않아요.']);
+ if(!S.tools.has('tweezer'))n.push(['block','핀셋이 없으면 맨손으로 조각을 집게 돼요. 피부의 물기와도 반응해서 핀셋 없이는 시작하지 않아요.']);
+ if(S.reag.has('pe')&&S.tools.has('lamp'))n.push(['block','석유에테르는 증기에도 불이 잘 붙어요. 알코올 램프를 내려놓아요.']);
+ if(S.reag.has('pe')&&S.tools.has('tube'))n.push(['note','석유에테르가 가까이 있을 때는 성냥을 켜지 않아요. 수소 확인은 석유에테르를 치운 뒤에 해요.']);
  if(S.tools.has('lamp'))n.push(['note','이 반응은 가열할 필요가 없어요. 오히려 열이 나는 반응이에요.']);
  if(S.reag.has('vinegar'))n.push(['note','산 속에서는 반응이 훨씬 격렬해져요. 이 실험에서는 쓰지 않을게요.']);
  if(S.tools.has('magnet'))n.push(['note','알칼리 금속은 자석에 붙지 않아요. 이 실험에서는 쓸 일이 없어요.']);
@@ -432,7 +434,7 @@ function step2(){
   <div class="field"><h3>이렇게 설계한 이유</h3><textarea id="why" placeholder="예: 원자 수를 맞춰야 금속마다 생기는 열을 공정하게 비교할 수 있다">${esc(d.why)}</textarea></div>
  </section>
  <section class="panel">
-  <ul class="notes">${designNotes().map(x=>`<li class="${x[0]}">${x[1]}</li>`).join('')}</ul>
+  <ul class="notes" id="dnotes">${designNotes().map(x=>`<li class="${x[0]}">${x[1]}</li>`).join('')}</ul>
   <div class="row end"><button class="btn accent" id="next2" ${designOK()?'':'disabled'}>이 설계로 실험하기</button></div>
  </section>`;
  app.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{
@@ -447,7 +449,8 @@ function step2(){
  });
  $('#reps').oninput=e=>{d.reps=+e.target.value;$('#repsv').textContent=d.reps+'회';};
  $('#reps').onchange=()=>renderNB();
- $('#hyp').oninput=e=>d.hyp=e.target.value;$('#why').oninput=e=>d.why=e.target.value;
+ const recheck=()=>{$('#next2').disabled=!designOK();$('#dnotes').innerHTML=designNotes().map(x=>`<li class="${x[0]}">${x[1]}</li>`).join('');};
+ $('#hyp').oninput=e=>{d.hyp=e.target.value;recheck();};$('#why').oninput=e=>{d.why=e.target.value;recheck();};
  $('#next2').onclick=()=>{keepText();
   addLog(`설계 확정: ${d.metals.map(m=>METALS[m].sym).join('·')} · ${sizeLabel()} · 물 ${d.vol} mL · 측정 ${[...d.meas].join(', ')} · ${d.reps}회`);
   S.cur=null;go(2);};
@@ -531,7 +534,8 @@ function step3(){
   <div class="safety"><b>실제로 할 때는</b><ul>
    <li>선생님 시범으로만 하고, 보안경을 쓰고 가림판 뒤에서 봐요.</li>
    <li>조각은 쌀알보다 작게 잘라요. 콩알만 한 조각은 불꽃을 내다 폭발할 수 있어요.</li>
-   <li>맨손으로 만지지 않아요. 남은 조각은 물이나 쓰레기통에 버리지 않고 선생님이 따로 처리해요.</li>
+   <li>맨손으로 만지지 않고 핀셋으로만 집어요. 남은 조각은 물이나 쓰레기통에 버리지 않고 선생님이 따로 처리해요.</li>
+   <li>금속에 불이 붙으면 물을 붓지 않고 마른 모래로 덮어요. 선생님이 마른 모래를 옆에 준비해 둬요.</li>
    <li>반응 뒤 용액은 강한 염기성이에요. 피부에 묻으면 바로 물로 씻어요.</li></ul></div>
   <div class="shelf-title"><h2>측정하기</h2><span class="fine">${sizeLabel()} · 물 ${d.vol} mL</span></div>
   <div class="chips">${d.metals.map(m=>`<button class="chip txt" data-m="${m}" aria-pressed="${m===sel}" ${c&&c.stage!=='saved'?'disabled':''}>${METALS[m].name} ${counts(m)}/${d.reps}회</button>`).join('')}</div>
@@ -547,13 +551,16 @@ function step3(){
  </section>`;
  app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{S.sel=b.dataset.m;step3();});
  $('#next3').onclick=()=>{addLog('측정 종료 · 결과 분석 시작');go(3);};
- if(S.reag.has('pe'))app.querySelectorAll('[data-pe]').forEach(b=>b.onclick=()=>{const m=b.dataset.pe;S.peSeen[m]=1;addLog(`석유에테르 층 관찰 · ${METALS[m].sym}: ${METALS[m].pe}`);step3();});
+ if(S.reag.has('pe'))app.querySelectorAll('[data-pe]').forEach(b=>b.onclick=()=>{const m=b.dataset.pe;S.peSeen[m]=1;addLog(`석유에테르 층 ${m==='k'?'영상 ':''}관찰 · ${METALS[m].sym}: ${METALS[m].pe}`);step3();});
  ctl();
 }
 function peBlock(){
  return `<section class="panel"><h3>덤 관찰 · 석유에테르 층 위에 떨어뜨리기</h3>
   <p class="fine">물 위에 석유에테르를 비슷한 높이로 붓고 조각을 넣어요. 측정값에는 넣지 않는 관찰이에요. 밀도는 물 1.00, 석유에테르 0.65 g/mL예요.</p>
-  <div class="chips">${S.d.metals.map(m=>`<button class="chip txt" data-pe="${m}">${METALS[m].name} 넣어 보기</button>`).join('')}</div>
+  <div class="safety"><b>불 조심</b><ul>
+   <li>석유에테르는 증기에도 불이 잘 붙어요. 선생님 시범으로만 하고, 가까이에 있는 불을 모두 끄고 환기되는 곳에서 해요.</li>
+   ${S.d.metals.includes('k')?'<li>칼륨은 물에 닿으면 불꽃을 내서 석유에테르에 불이 붙을 수 있어요. 실제로는 넣지 않고 영상으로만 봐요.</li>':''}</ul></div>
+  <div class="chips">${S.d.metals.map(m=>`<button class="chip txt" data-pe="${m}">${METALS[m].name} ${m==='k'?'영상으로 보기':'넣어 보기'}</button>`).join('')}</div>
   ${S.d.metals.filter(m=>S.peSeen[m]).map(m=>`<div class="obs"><b>${METALS[m].sym}</b> ${METALS[m].pe}</div>`).join('')}
  </section>`;
 }
@@ -571,7 +578,7 @@ function ctl(){
    <div class="readings">${c.read!=null?`<div class="stat"><span class="k">조각 질량</span><span class="v">${fx(c.read,3)} g</span></div>`:'<div class="stat"><span class="k">조각 질량</span><span class="v">잴 수 없음</span></div>'}
    ${d.meas.has('temp')&&S.tools.has('dthermo')?`<div class="stat"><span class="k">처음 온도</span><span class="v">${fx(Math.round(c.T0*10)/10,1)} °C</span></div>`:''}</div>
    ${S.tools.has('filter')?'':'<ul class="notes"><li class="note">거름종이가 없어서 조각에 석유가 묻은 채로 넣어요.</li></ul>'}
-   <button class="btn accent" id="bDrop">${S.tools.has('tweezer')?'핀셋으로':'손으로'} 물에 넣기</button>`;
+   <button class="btn accent" id="bDrop">핀셋으로 물에 넣기</button>`;
   $('#bDrop').onclick=()=>{runReaction(c);animate(c);};
   return;
  }
@@ -708,7 +715,7 @@ function step4(){
  </section>
  <section class="panel">
   <h2>다음 단계</h2>
-  <div class="safety"><b>키트 안내</b><span>알칼리 금속은 키트에 넣을 수 없는 실험실 전용 물질이에요. 이 실험의 키트 구성은 원장 검토 후 확정됩니다.</span><span>그 전까지는 여기서 정한 비교 기준과 측정 방법, 예측을 기록지에 남겨 두고, 시범 실험이나 영상을 볼 때 하나씩 맞춰 보세요.</span></div>
+  <div class="safety"><b>키트 안내</b><span>알칼리 금속은 키트에 넣을 수 없는 실험실 전용 물질이에요. 이 실험은 화면으로만 해요.</span><span>여기서 정한 비교 기준과 측정 방법, 예측을 기록지에 남겨 두고, 시범 실험이나 영상을 볼 때 하나씩 맞춰 보세요.</span></div>
   <h3>보고서 초안</h3>
   <pre class="report" id="report"></pre>
  </section>`;

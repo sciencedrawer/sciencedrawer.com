@@ -218,7 +218,7 @@ const rand=(a,b)=>a+Math.random()*(b-a);
 const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fx=(n,d=2)=>Number(n).toFixed(d);
-const num=v=>parseFloat(String(v).replace(',','.').replace(/[^\d.eE+-]/g,''));
+const num=v=>parseFloat(String(v).replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.').replace(/[^\d.eE+-]/g,''));
 const G=9.80, RHO=1.20, CD=0.47;
 
 /* ---------- 준비물 ---------- */
@@ -271,7 +271,7 @@ const ico=id=>`<svg class="ico" viewBox="0 0 48 48" aria-hidden="true">${ICONS[i
 
 /* ---------- 상태 ---------- */
 let S;
-function newSession(){S={step:0,picked:new Set(),checked:null,design:null,run:null,log:[]};}
+function newSession(){S={step:0,picked:new Set(),checked:null,design:null,run:null,log:[],concl:'',conclOld:false};}
 newSession();
 const P=id=>S.picked.has(id);
 const ballsPicked=()=>['steel','pp'].filter(P);
@@ -446,6 +446,7 @@ function startRun(){
   const d=S.design;const conds=d.iv==='none'?['반복']:d.levels.slice();
   const shots=[];conds.forEach((lv,ci)=>{for(let t=0;t<d.trials;t++)shots.push({lv,ci,ti:t,fired:false,sh:null,f0:null,A:null,B:null,track:[],pend:null});});
   S.run={design:JSON.parse(JSON.stringify(d)),conds,shots,sel:0,cur:0,mode:null,zoom:false,playing:false};
+  S.conclOld=!!S.concl.trim();
 }
 let raf=null;
 function stopPlay(){if(raf)cancelAnimationFrame(raf);raf=null;if(S.run)S.run.playing=false;}
@@ -545,7 +546,7 @@ function renderRun(){
   if(!s.fired){
     body=`<div class="frame" style="aspect-ratio:4/3;display:grid;place-items:center;color:#C9D3CF;font-size:13px">촬영 대기 중</div>
     <div class="controls"><div class="status go">스마트폰 촬영을 켠 뒤 막대로 자를 쳐서 두 공을 출발시켜요. 왼쪽 공(A)은 그대로 떨어지고, 오른쪽 공(B)은 옆으로 날아가요.</div>
-    <div class="safety"><b>실제 실험 안전</b> · 쇠구슬이 날아가는 방향에 사람이 없게 하고, 착지 지점에는 스펀지를 깔아요. 막대로 칠 때 손가락이 자 끝에 걸리지 않게 조심해요.</div>
+    <div class="safety"><b>실제 실험 안전</b> · 공이 날아가는 방향에 사람이 없게 하고, 착지 지점에는 스펀지를 깔아요. 막대로 칠 때 손가락이 자 끝에 걸리지 않게 조심해요. 바닥에 굴러간 공은 밟으면 넘어질 수 있으니 바로 주워요. 높이를 바꿀 때 의자나 책상 위에 올라서지 않아요.</div>
     <button class="btn accent" id="fire">촬영하며 발사</button></div>`;
   }else{
     const ck=[[s.f0!==null,'출발 프레임(t = 0) 정하기'],[!!s.A,'A가 바닥에 닿은 프레임 찍기'],[!!s.B,'B가 바닥에 닿은 프레임 찍기']];
@@ -582,7 +583,7 @@ function renderRun(){
 function bindRun(){
   const r=S.run,s=r.shots[r.sel];const on=(id,fn)=>{const el=$('#'+id);if(el)el.onclick=fn;};
   on('fire',()=>{s.sh=makeShot(r.design,s.lv);s.fired=true;r.cur=0;r.mode=null;log(`${shotName(r.sel)} 발사 · 촬영 ${s.sh.N}프레임`);renderRun();playVideo(1);});
-  on('refire',function(){twoTap(this,'refire','이 시행 다시 촬영','한 번 더 누르면 이 시행 기록을 지우고 다시 찍어요',()=>{Object.assign(s,{fired:false,sh:null,f0:null,A:null,B:null,track:[],pend:null});r.mode=null;log(`${shotName(r.sel)} 기록 지우고 다시 촬영`);stopPlay();renderRun();});});
+  on('refire',function(){twoTap(this,'refire','이 시행 다시 촬영','한 번 더 누르면 이 시행 기록을 지우고 다시 찍어요',()=>{Object.assign(s,{fired:false,sh:null,f0:null,A:null,B:null,track:[],pend:null});if(r.calc&&r.sel===0)r.calc.excl={};r.mode=null;log(`${shotName(r.sel)} 기록 지우고 다시 촬영`);stopPlay();renderRun();});});
   document.querySelectorAll('.cell').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.i);if(i===r.sel)return;stopPlay();r.sel=i;r.cur=0;r.mode=null;renderRun();});
   const mv=dk=>{stopPlay();r.cur=Math.max(0,Math.min(s.sh.N-1,r.cur+dk));if(r.mode==='trA'||r.mode==='trB'){r.mode=null;s.pend=null;}renderRun();};
   on('bk',()=>mv(-r.design.k));on('b1',()=>mv(-1));on('f1',()=>mv(1));on('fk',()=>mv(r.design.k));
@@ -593,7 +594,7 @@ function bindRun(){
   on('mA',()=>{r.mode=r.mode==='A'?null:'A';renderRun();});
   on('mB',()=>{r.mode=r.mode==='B'?null:'B';renderRun();});
   on('trk',()=>{if(r.mode==='trA'||r.mode==='trB'){r.mode=null;s.pend=null;}else{r.cur=s.track.length?s.track[s.track.length-1].f+r.design.k:s.f0;if(r.cur>s.sh.N-1){r.cur=s.sh.N-1;r.mode=null;}else r.mode='trA';}renderRun();});
-  on('undo',()=>{if(s.pend){s.pend=null;r.mode='trA';}else if(s.track.length){const p=s.track.pop();r.cur=p.f;r.mode='trA';}renderRun();});
+  on('undo',()=>{if(s.pend){s.pend=null;r.mode='trA';}else if(s.track.length){const p=s.track.pop();if(r.calc)delete r.calc.excl[p.f];r.cur=p.f;r.mode='trA';}renderRun();});
   on('toAnalysis',()=>{stopPlay();go(3);});
 }
 
@@ -666,12 +667,19 @@ function plot({series,xLabel,yLabel,lines=[],connect=false,W=360,H=240,invertY=f
 function lsq(pts){const n=pts.length;if(n<2)return null;const mx=pts.reduce((a,p)=>a+p.x,0)/n,my=pts.reduce((a,p)=>a+p.y,0)/n;let sxx=0,sxy=0;pts.forEach(p=>{sxx+=(p.x-mx)**2;sxy+=(p.x-mx)*(p.y-my);});if(!sxx)return null;const m=sxy/sxx;return {m,b:my-m*mx};}
 
 /* ---------- 4. 분석 ---------- */
+function resetCalc(k){
+  const had=[k.xm,k.lm,k.lb,k.g,...Object.values(k.vin)].some(v=>String(v||'').trim())||k.filled;
+  Object.assign(k,{vin:{},vok:{},filled:false,att:0,vfb:[],xm:'',xok:null,lm:'',lb:'',g:'',gfb:[],gOk:false});if(had)k.chg=true;
+}
 function renderAnalysis(){
   const r=S.run;
   if(!r||!r.shots.some(s=>s.f0!==null&&s.A&&s.B)){app.innerHTML=`<section class="panel"><h2>아직 착지까지 기록한 시행이 없어요</h2><div class="row"><button class="btn" id="b">실험으로 돌아가기</button></div></section>`;$('#b').onclick=()=>go(2);return;}
   const d=r.design;
-  if(!r.calc)r.calc={excl:{},vin:{},vok:{},filled:false,att:0,vfb:[],xm:'',xok:null,lm:'',lb:'',g:'',lsq:false,gfb:[],gOk:false,concl:''};
+  if(!r.calc)r.calc={excl:{},vin:{},vok:{},filled:false,att:0,vfb:[],xm:'',xok:null,lm:'',lb:'',g:'',lsq:false,gfb:[],gOk:false,chg:false};
   const k=r.calc;
+  const sig=JSON.stringify([r.shots[0].f0,r.shots[0].track]);
+  if(k.sig!=null&&k.sig!==sig)resetCalc(k);
+  k.sig=sig;
   const land=r.shots.map((s,i)=>({i,s,ok:s.f0!==null&&s.A&&s.B})).filter(x=>x.ok).map(x=>{const fps=x.s.sh.fps;const tA=(x.s.A.f-x.s.f0)/fps,tB=(x.s.B.f-x.s.f0)/fps;return {...x,tA,tB,dt:tB-tA,xB:x.s.B.x,v0:x.s.B.x/100/tB};});
   const T=r.shots[0];const fps0=T.fired?T.sh.fps:d.fps;
   const tr=T.f0!==null?T.track.map(p=>({t:(p.f-T.f0)/fps0,yA:p.yA,yB:p.yB,xB:p.xB,f:p.f})).sort((a,b)=>a.t-b.t):[];
@@ -681,7 +689,7 @@ function renderAnalysis(){
   const vFit=lsq(iv.map(x=>({x:x.tm,y:x.v})));
   const xPts=use.map(p=>({x:p.t,y:p.xB}));const xFit=lsq(xPts);
   const qs=questions(r,land,tr);r._qs=qs;
-  const inp=(cls,key,val,w=84)=>`<input type="text" class="num ${cls}" data-k="${key}" value="${esc(val??'')}" inputmode="decimal" style="max-width:${w}px">`;
+  const inp=(cls,key,val,w=84)=>`<input type="text" class="num ${cls}" data-k="${key}" value="${esc(val??'')}" inputmode="${cls==='vin'?'text':'decimal'}" style="max-width:${w}px">`;
   const gIn=num(k.g);
   app.innerHTML=`
   <section class="panel">
@@ -701,33 +709,35 @@ function renderAnalysis(){
   </section>
   <section class="panel">
     <div><span class="eyebrow">③ B의 수평 운동</span><h3>x − t 그래프의 기울기로 B의 수평 속력 구하기</h3></div>
+    ${k.chg?`<ul class="notes" id="chgNote"><li class="note">분석에 쓰는 점이 바뀌어서 ③ · ④의 앞 답을 비웠어요. 새 값으로 다시 계산해 보세요.</li></ul>`:''}
     ${plot({series:[{name:'B',color:'var(--s2)',shape:'sq',pts:xPts}],xLabel:'t (s)',yLabel:'x (cm)',lines:k.lsq&&xFit?[{...xFit,color:'var(--s2)',dash:true}]:[]})}
     <div class="row"><label class="fine" for="xm">기울기로 구한 수평 속력 (m/s)</label>${inp('','xm',k.xm,100).replace('class="num ','id="xm" class="num ')}<button class="btn sm" id="xChk">확인</button></div>
-    ${k.xok!==null?`<ul class="notes"><li class="${k.xok?'good':'block'}">${k.xok?`맞아요. 점들이 거의 직선 위에 있다면 B는 수평 방향으로 일정한 속력으로 움직인 거예요.`:`그래프에 그은 직선의 기울기를 다시 읽어 보세요. x가 cm 단위라는 점도 확인해요.`}</li></ul>`:''}
+    ${k.xok!==null?`<ul class="notes" id="xfb"><li class="${k.xok?'good':'block'}">${k.xok?`맞아요. 점들이 거의 직선 위에 있다면 B는 수평 방향으로 일정한 속력으로 움직인 거예요.`:`그래프에 그은 직선의 기울기를 다시 읽어 보세요. x가 cm 단위라는 점도 확인해요.`}</li></ul>`:''}
   </section>
   <section class="panel">
     <div><span class="eyebrow">④ A의 연직 운동</span><h3>구간 평균 속도로 중력 가속도 구하기</h3></div>
     <p class="fine">구간 평균 속도 = (다음 점의 y − 이번 점의 y) ÷ 두 점 사이 시간. 이 값은 구간의 가운데 시각에서의 속도로 봐요. 처음 두 구간은 직접 계산해 보세요.</p>
     <div class="tablewrap"><table><thead><tr><th>구간</th><th>가운데 시각 (s)</th><th>Δy (cm)</th><th>Δt (s)</th><th>평균 속도 (m/s)</th></tr></thead>
     <tbody>${iv.map((x,j)=>`<tr><td>${j+1}</td><td class="mono">${fx(x.tm,3)}</td><td class="mono">${fx(x.dy,1)}</td><td class="mono">${fx(x.dt,4)}</td><td>${k.filled&&j>=2?`<span class="mono">${fx(x.v,2)}</span>`:(j<2||k.filled?inp('vin',j,k.vin[j]):'<span class="fine">·</span>')}</td></tr>`).join('')}</tbody></table></div>
-    <div class="row"><button class="btn sm" id="vChk" ${k.filled?'disabled':''}>속도 계산 확인</button>${!k.filled&&iv.length>2?`<span class="fine">처음 두 구간이 맞으면 나머지는 자동으로 채워져요.</span>`:''}</div>
-    ${k.vfb.length?`<ul class="notes">${k.vfb.map(f=>`<li class="${f.ok?'good':'block'}">${esc(f.t)}</li>`).join('')}</ul>`:''}
+    <div class="row"><button class="btn sm" id="vChk" ${k.filled&&k.vfb.length&&k.vfb.every(f=>f.ok)?'disabled':''}>속도 계산 확인</button>${!k.filled&&iv.length>2?`<span class="fine">처음 두 구간이 맞으면 나머지는 자동으로 채워져요.</span>`:''}</div>
+    ${k.vfb.length?`<ul class="notes" id="vfb">${k.vfb.map(f=>`<li class="${f.ok?'good':'block'}">${esc(f.t)}</li>`).join('')}</ul>`:''}
     ${k.filled?`
       ${plot({series:[{name:'A',color:'var(--accent)',pts:vPts}],xLabel:'가운데 시각 t (s)',yLabel:'평균 속도 v (m/s)',lines:[{m:num(k.lm),b:num(k.lb),color:'var(--accent)'}].concat(k.lsq&&vFit?[{...vFit,color:'var(--accent)',dash:true}]:[])})}
       <p class="fine">점들에 가장 잘 맞는 직선을 정해 기울기와 y절편을 넣으면 그래프에 그려져요.</p>
-      <div class="row"><label class="fine" for="lm">기울기</label><input type="text" id="lm" class="num" value="${esc(k.lm)}" inputmode="decimal"><label class="fine" for="lb">y절편</label><input type="text" id="lb" class="num" value="${esc(k.lb)}" inputmode="decimal">
+      <div class="row"><label class="fine" for="lm">기울기</label><input type="text" id="lm" class="num" value="${esc(k.lm)}" inputmode="decimal"><label class="fine" for="lb">y절편</label><input type="text" id="lb" class="num" value="${esc(k.lb)}" inputmode="text">
         <label class="fine row" style="gap:6px"><input type="checkbox" id="lsq" ${k.lsq?'checked':''}> 최소제곱 직선도 점선으로 보기 (③에도 적용)</label></div>
       <div class="row"><label class="fine" for="gIn">기울기로 구한 g (m/s²)</label><input type="text" id="gIn" class="num" value="${esc(k.g)}" inputmode="decimal"><button class="btn sm" id="gChk">g 확인</button></div>
-      ${k.gfb.length?`<ul class="notes">${k.gfb.map(f=>`<li class="${f.ok?'good':'block'}">${esc(f.t)}</li>`).join('')}</ul>`:''}
-      ${k.gOk?`<div class="stats"><div class="stat"><span class="k">내가 구한 g</span><span class="v">${fx(gIn,2)}</span></div><div class="stat"><span class="k">기준값</span><span class="v">9.80</span></div><div class="stat"><span class="k">상대 오차</span><span class="v" style="color:${Math.abs(gIn/G-1)<0.02?'var(--ok)':Math.abs(gIn/G-1)<0.05?'var(--warn)':'var(--accent)'}">${(gIn>=G?'+':'')+fx((gIn/G-1)*100,1)}%</span></div></div>
-      <p class="fine">기준값은 지표면 근처 표준 값으로 정한 9.80 m/s²예요. 상대 오차 = (측정값 − 기준값) ÷ 기준값 × 100</p>`:''}
+      ${k.gfb.length?`<ul class="notes" id="gfb">${k.gfb.map(f=>`<li class="${f.ok?'good':'block'}">${esc(f.t)}</li>`).join('')}</ul>`:''}
+      ${k.gOk?`<div class="stats" id="gst"><div class="stat"><span class="k">내가 구한 g</span><span class="v">${fx(gIn,2)}</span></div><div class="stat"><span class="k">기준값</span><span class="v">9.80</span></div><div class="stat"><span class="k">상대 오차</span><span class="v" style="color:${Math.abs(gIn/G-1)<0.02?'var(--ok)':Math.abs(gIn/G-1)<0.05?'var(--warn)':'var(--accent)'}">${(gIn>=G?'+':'')+fx((gIn/G-1)*100,1)}%</span></div></div>
+      <p class="fine" id="gst2">기준값은 지표면 근처 표준 값으로 정한 9.80 m/s²예요. 상대 오차 = (측정값 − 기준값) ÷ 기준값 × 100</p>`:''}
     `:''}
   </section>`:`<section class="panel"><h3>추적 점이 2개 미만이에요</h3><p class="fine">★ 시행에서 출발 프레임을 정하고 프레임 추적을 하면 운동 분석을 할 수 있어요.</p><div class="row"><button class="btn ghost" id="backRun">실험으로 돌아가기</button></div></section>`}
   <section class="panel">
     <h3>생각해 볼 질문</h3>
     <ol class="qs">${qs.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
     <label class="fine" for="concl">나의 결론</label>
-    <textarea id="concl" placeholder="가설과 비교해 결과를 해석하고, 오차의 원인과 개선할 점을 적어 보세요">${esc(k.concl)}</textarea>
+    ${S.conclOld?`<p class="fine" id="conclOld">앞 실험에서 쓴 글이에요. 이번 결과에 맞게 고쳐요.</p>`:''}
+    <textarea id="concl" placeholder="가설과 비교해 결과를 해석하고, 오차의 원인과 개선할 점을 적어 보세요">${esc(S.concl)}</textarea>
   </section>
   <section class="panel">
     <h3>탐구 보고서용 기록</h3>
@@ -741,26 +751,32 @@ function renderAnalysis(){
     <ol class="qs">
       <li>여기서 세운 설계(촬영 속도, 읽는 간격, 바꿀 조건)를 그대로 키트 실험에 적용해 보세요. 자 한 개와 나무 도막만 있으면 두 공을 동시에 출발시킬 수 있어요.</li>
       <li>스마트폰 슬로모션으로 찍고, 영상 분석 앱(Tracker 등)에서 공을 프레임마다 찍으면 이 화면과 같은 표를 얻을 수 있어요. 모눈판은 공이 움직이는 면에 최대한 가깝게 두세요.</li>
-      <li>실제 실험에서는 쇠구슬이 사람을 향하지 않게 방향을 정하고, 착지 지점에 스펀지를 깔아요.</li>
+      <li>실제 실험에서는 공이 사람을 향하지 않게 방향을 정하고, 착지 지점에 스펀지를 깔아요. 바닥에 굴러간 공은 밟지 않게 바로 주워요.</li>
       <li>온라인 결과와 실제 결과의 g를 나란히 놓고, 차이가 난 이유를 설명하는 것이 탐구 보고서의 핵심이 돼요.</li>
     </ol>
   </section>`;
   const save=()=>{
     app.querySelectorAll('.vin').forEach(e=>k.vin[e.dataset.k]=e.value);
-    const g=(id,f)=>{const e=$('#'+id);if(e)k[f]=e.value;};g('xm','xm');g('lm','lm');g('lb','lb');g('gIn','g');g('concl','concl');
+    const g=(id,f)=>{const e=$('#'+id);if(e)k[f]=e.value;};g('xm','xm');g('lm','lm');g('lb','lb');g('gIn','g');const c=$('#concl');if(c)S.concl=c.value;
   };
   app.querySelectorAll('input[type=text],textarea').forEach(e=>e.addEventListener('input',()=>{save();fillReport();}));
+  const wipe=(...ids)=>ids.forEach(id=>{const e=$('#'+id);if(e)e.remove();});
+  const edit=(q,fn)=>app.querySelectorAll(q).forEach(e=>e.addEventListener('input',()=>fn(e)));
+  edit('#xm',()=>{k.xok=null;wipe('xfb');});
+  edit('.vin',e=>{k.vok[e.dataset.k]=false;k.vfb=[];wipe('vfb');$('#vChk').disabled=false;});
+  edit('#lm,#lb,#gIn',()=>{k.gOk=false;k.gfb=[];wipe('gfb','gst','gst2');});
+  edit('#concl',()=>{S.conclOld=false;wipe('conclOld');fillReport();});
   const rerender=()=>{const y=window.scrollY;renderAnalysis();window.scrollTo(0,y);};
   ['lm','lb'].forEach(id=>{const e=$('#'+id);if(e)e.addEventListener('change',rerender);});
   const on=(id,fn)=>{const e=$('#'+id);if(e)e.onclick=fn;};
   on('backRun',()=>go(2));
-  on('xChk',()=>{save();const v=num(k.xm);k.xok=!!(xFit&&isFinite(v)&&Math.abs(v/(xFit.m/100)-1)<0.04);if(k.xok)log(`수평 속력 ${fx(v,2)} m/s`);rerender();});
-  on('vChk',()=>{save();k.att++;const fb=[];let ok=true;
-    iv.slice(0,2).forEach((x,j)=>{const v=num(k.vin[j]);if(isFinite(v)&&Math.abs(v/x.v-1)<0.02){k.vok[j]=true;}else{ok=false;k.vok[j]=false;
-      fb.push({t:`구간 ${j+1}: ${isFinite(v)&&Math.abs(v*100/x.v-1)<0.02?'cm를 m로 바꿨는지 확인해 보세요.':isFinite(v)&&Math.abs(v/(x.dy/100)-1)<0.02?'Δy를 Δt로 나눴는지 확인해 보세요.':'Δy ÷ Δt를 다시 계산해 보세요.'}`});}});
-    if(ok||k.att>=3){k.filled=true;fb.length=0;fb.push({ok:true,t:ok?'계산이 맞아요. 나머지 구간도 같은 방법으로 채웠어요.':'나머지는 자동으로 채웠어요. 틀린 구간의 계산을 노트에서 다시 확인해 보세요.'});log('구간 평균 속도 계산 완료');}
+  on('xChk',()=>{save();const v=num(k.xm);k.xok=!!(xFit&&isFinite(v)&&Math.abs(v/(xFit.m/100)-1)<0.04);k.chg=false;if(k.xok)log(`수평 속력 ${fx(v,2)} m/s`);rerender();});
+  on('vChk',()=>{save();k.att++;k.chg=false;const fb=[];let ok=true;
+    iv.slice(0,2).forEach((x,j)=>{const v=num(k.vin[j]);if(isFinite(v)&&Math.abs(v-x.v)<=Math.max(Math.abs(x.v)*0.02,0.006)){k.vok[j]=true;}else{ok=false;k.vok[j]=false;
+      fb.push({t:`구간 ${j+1}: ${isFinite(v)&&Math.abs(v/100/x.v-1)<0.02?'cm를 m로 바꿨는지 확인해 보세요.':isFinite(v)&&Math.abs(v/(x.dy/100)-1)<0.02?'Δy를 Δt로 나눴는지 확인해 보세요.':'Δy ÷ Δt를 다시 계산해 보세요.'}`});}});
+    if(ok||k.att>=3&&!k.filled){k.filled=true;fb.length=0;fb.push({ok:true,t:ok?'계산이 맞아요. 나머지 구간도 같은 방법으로 채웠어요.':'나머지는 자동으로 채웠어요. 틀린 구간의 계산을 노트에서 다시 확인해 보세요.'});log('구간 평균 속도 계산 완료');}
     k.vfb=fb;rerender();});
-  app.querySelectorAll('.usept').forEach(e=>e.onchange=()=>{const f=e.dataset.f;if(e.checked)delete k.excl[f];else k.excl[f]=true;k.vin={};k.vok={};k.filled=false;k.att=0;k.vfb=[];k.gOk=false;k.gfb=[];k.xok=null;log(`추적 점 t = ${fx((f-T.f0)/fps0,3)} s ${e.checked?'다시 사용':'분석에서 뺌'}`);rerender();});
+  app.querySelectorAll('.usept').forEach(e=>e.onchange=()=>{const f=e.dataset.f;if(e.checked)delete k.excl[f];else k.excl[f]=true;resetCalc(k);log(`추적 점 t = ${fx((f-T.f0)/fps0,3)} s ${e.checked?'다시 사용':'분석에서 뺌'}`);rerender();});
   const ls=$('#lsq');if(ls)ls.onchange=e=>{k.lsq=e.target.checked;rerender();};
   on('gChk',()=>{save();const g=num(k.g),m=num(k.lm),fb=[];let ok=true;
     if(!isFinite(m)||m<=0){ok=false;fb.push({t:'먼저 직선의 기울기를 넣어 주세요.'});}
@@ -780,7 +796,7 @@ function renderAnalysis(){
       `B 수평 속력: ${k.xm||'-'} m/s`,`v − t 직선: 기울기 ${k.lm||'-'}, y절편 ${k.lb||'-'}`,`구한 g: ${k.g||'-'} m/s² (기준값 9.80 m/s²)`,
       '생각해 볼 점:',...qs.map((x,i)=>`  ${i+1}. ${x}`),
       '실험 메모:',...S.log.filter(e=>e.kind==='memo').map(e=>`  [${e.t} ${e.where}] ${e.text}`),
-      `나의 결론: ${k.concl||''}`];
+      `나의 결론: ${S.conclOld?'(앞 실험에서 쓴 글) ':''}${S.concl||''}`];
     $('#report').textContent=lines.join('\n');
   }
   fillReport();

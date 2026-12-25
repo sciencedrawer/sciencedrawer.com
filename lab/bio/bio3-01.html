@@ -250,7 +250,7 @@ const app=$('#app');
 const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fx=(n,d=1)=>Number(n).toFixed(d);
-const num=v=>parseFloat(String(v).replace(',','.').replace(/[^\d.eE-]/g,''));
+const num=v=>parseFloat(String(v).replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.').replace(/[^\d.eE-]/g,''));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const sum=a=>a.reduce((x,y)=>x+y,0);
 const mean=a=>a.length?sum(a)/a.length:NaN;
@@ -505,7 +505,7 @@ function startRun(){
   const d=JSON.parse(JSON.stringify(S.design));
   const queue=[];let i=0;
   for(let r=0;r<d.n;r++) d.levels.forEach(lv=>queue.push({i:++i,lv}));
-  S.run={design:d,queue,trials:[],cur:null};
+  S.run={design:d,queue,trials:[],cur:null};S.ans={};S.reveal=false;
   log(`실험 시작: ${VARS[d.iv].short} ${d.levels.length}가지 × ${d.n}회`);
   go(2);
 }
@@ -572,7 +572,7 @@ function renderRun(){
   app.innerHTML=`
   <section class="panel">
     <div><span class="eyebrow">3단계</span><h2>실험하고 기록하기</h2></div>
-    <p class="safety">칼집을 낼 때 칼날이 손가락 쪽을 향하지 않게 해요. 현미경 반사경으로 햇빛을 직접 보지 않아요.</p>
+    <p class="safety">칼집을 낼 때 칼날이 손가락 쪽을 향하지 않게 해요. 현미경 반사경으로 햇빛을 직접 보지 않아요. 덮개 유리는 얇아서 잘 깨져요. 깨지면 손으로 줍지 말고 선생님께 알려요.</p>
     <ol class="proc">${proc.map(p=>`<li>${esc(p)}</li>`).join('')}</ol>
     <div class="timebar" aria-hidden="true"><i style="width:${100*done/total}%"></i></div>
     <div class="trial-wrap">
@@ -733,6 +733,7 @@ function renderAnalysis(){
     <pre class="report" id="report">${esc(report(G,d,C50))}</pre>
     <div class="row end"><button class="btn ghost" id="sel">보고서 초안 선택</button></div>
   </section>`;
+  ['a1','a2','a3'].forEach(k=>{const el=$('#'+k);if(el)el.oninput=()=>{S.ans[k]=el.value;$('#chkout').innerHTML='';};});
   const chk=$('#chk');
   if(chk) chk.onclick=()=>{
     ['a1','a2','a3'].forEach(k=>S.ans[k]=$('#'+k).value);

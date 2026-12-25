@@ -205,6 +205,15 @@ pre.report{white-space:pre-wrap;font-family:var(--f-mono);font-size:12.5px;backg
 .grid-runs .rl{font-size:12px;font-weight:600;align-self:center;min-width:0}
 .speed{display:flex;gap:4px;align-items:center}
 .chip.sm{padding:4px 9px;font-size:12px}
+.grid-runs.tight .cell{padding:5px 0;font-size:10.5px;letter-spacing:-.02em}
+.nbtable.tight{font-size:10.5px}.nbtable.tight th,.nbtable.tight td{padding:4px 2px}
+@media (max-width:640px){
+  h1,h2,h3{word-break:keep-all}
+  input[type=text],textarea,.memo-in textarea{font-size:16px}
+  .tablewrap table{min-width:0}
+  .tablewrap th,.tablewrap td{padding:7px 3px;word-break:keep-all}
+  .tablewrap input[type=text]{width:78px;padding:8px 6px}
+}
 </style>
 
 </head>
@@ -248,7 +257,7 @@ const rand=(a,b)=>a+Math.random()*(b-a);
 const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fx=(n,d=2)=>Number(n).toFixed(d);
-const num=v=>parseFloat(String(v).replace(',','.').replace(/[^\d.eE-]/g,''));
+const num=v=>parseFloat(String(v).replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.').replace(/[^\d.eE-]/g,''));
 const G=9.80;
 
 /* ---------- 준비물 ---------- */
@@ -336,6 +345,7 @@ function stamp(){const d=new Date();return String(d.getHours()).padStart(2,'0')+
 function log(text,kind='auto'){S.log.push({t:stamp(),text,kind,where:['준비물','설계','실험','분석'][S.step]});}
 
 /* ---------- 변인 ---------- */
+const eun=k=>k==='amp'?'은':'는',eul=k=>k==='amp'?'을':'를';  // 진폭(당긴 각도)은 괄호 앞 낱말에 맞춤
 const IVS={L:{name:'줄의 길이',unit:'m'},amp:{name:'진폭(당긴 각도)',unit:'°'},bob:{name:'추의 종류',unit:''}};
 function bobsPicked(){return ['bobFe','bobAl','bobWood'].filter(P);}
 function ivAvail(){return {L:P('tape')||P('ruler'),amp:P('protractor'),bob:bobsPicked().length>=2};}
@@ -344,6 +354,7 @@ function levelOpts(iv){
   if(iv==='amp') return [5,10,15,20,30,45,60];
   return bobsPicked();
 }
+const ft=x=>fx(x.t,x.gate?3:2);  // 포토게이트는 0.001초까지
 function lvLabel(iv,v){if(iv==='L')return v.toFixed(2)+' m';if(iv==='amp')return v+'°';return BOB[v].name+' 구슬';}
 
 /* ---------- 1. 준비물 ---------- */
@@ -413,9 +424,9 @@ function renderDesign(){
 
     <div class="field"><h3>바꿔 볼 조건 (조작 변인)</h3>
       ${chips('iv',ivList,d.iv,v=>IVS[v].name,'txt')}
-      ${missing.length?`<p class="help">${missing.map(k=>IVS[k].name).join(', ')}은(는) 지금 준비물로는 바꿀 수 없어요.</p>`:''}
+      ${missing.length?`<p class="help">${missing.map(k=>IVS[k].name).join(', ')}${eun(missing[missing.length-1])} 지금 준비물로는 바꿀 수 없어요.</p>`:''}
     </div>
-    <div class="field"><h3>${IVS[d.iv].name}을(를) 어떤 값들로 바꿀까요?</h3>
+    <div class="field"><h3>${IVS[d.iv].name}${eul(d.iv)} 어떤 값들로 바꿀까요?</h3>
       ${chips('levels',levelOpts(d.iv),d.levels,v=>lvLabel(d.iv,v),d.iv==='bob'?'txt':'',true)}
       <p class="help">${d.iv==='L'?'스탠드 높이 때문에 1 m까지 매달 수 있어요. 몇 개를, 어떤 간격으로 고를지도 설계의 일부예요.':'여러 개를 고를 수 있어요.'}</p>
     </div>
@@ -509,16 +520,21 @@ function loop(ts){
   raf=requestAnimationFrame(loop);
 }
 const PX=300; // px per m
+// 이번 설계에서 가장 옆으로 멀리 가는 조건까지 그림 안에 들어오게. 조건마다 같은 축척이라 길이를 그대로 비교할 수 있음
+function rigScale(r){
+  const far=Math.max(...r.conds.map(lv=>{const c=condOf(r.design,lv),a=(c.amp==null?25:c.amp)*1.15*Math.PI/180;return (c.L+0.02)*Math.sin(a);}),r.sim.tr.Leff*Math.sin(r.sim.tr.amp0));
+  return Math.min(PX,118/far);
+}
 function rigSVG(){
   const r=S.run,s=r.sim,tr=s.tr;
   const W=260,H=380,px=130,py=26;
-  const scale=Math.min(PX,(H-70)/Math.max(0.3,tr.Leff));
+  const scale=Math.min(rigScale(r),(H-70)/Math.max(0.3,tr.Leff));
   const Ls=tr.Leff*scale;
   const bx=px+Ls*Math.sin(s.th),by=py+Ls*Math.cos(s.th);
   const br=Math.max(5,R*scale);
   const col=r.design.iv==='bob'||true?({bobFe:'#5C6670',bobAl:'#C9D1D6',bobWood:'#C99A5B'}[tr.c.bob]):'';
   let prot='';
-  if(P('protractor')){const rr=56;prot=`<path d="M${px-rr} ${py} A${rr} ${rr} 0 0 0 ${px+rr} ${py}" fill="none" stroke="var(--muted)" stroke-width=".8"/>`;
+  if(P('protractor')){const rr=Math.min(56,Ls-br-4);prot=`<path d="M${px-rr} ${py} A${rr} ${rr} 0 0 0 ${px+rr} ${py}" fill="none" stroke="var(--muted)" stroke-width=".8"/>`;
     for(let a=-60;a<=60;a+=10){const ra=a*Math.PI/180;prot+=`<line x1="${px+rr*Math.sin(ra)}" y1="${py+rr*Math.cos(ra)}" x2="${px+(rr-(a%30===0?9:5))*Math.sin(ra)}" y2="${py+(rr-(a%30===0?9:5))*Math.cos(ra)}" stroke="var(--muted)" stroke-width=".8"/>`;}
     prot+=`<line x1="${px}" y1="${py}" x2="${px}" y2="${py+rr+6}" stroke="var(--muted)" stroke-dasharray="2 3"/>`;}
   const gate=r.design.timer==='gate'?`<g><path d="M${px-26} ${py+Ls-br-14} h10 v${2*br+28} h-10 z M${px+16} ${py+Ls-br-14} h10 v${2*br+28} h-10 z" fill="var(--ink)" opacity=".8"/><line x1="${px-16}" x2="${px+16}" y1="${py+Ls}" y2="${py+Ls}" stroke="#D2524A" stroke-dasharray="3 2"/></g>`:'';
@@ -539,9 +555,9 @@ function renderRun(){
   const r=S.run,d=r.design,s=r.sim;
   const ci=Math.floor(r.sel/d.trials),ti=r.sel%d.trials;
   const rec=r.records[r.sel];const cols=d.trials;
-  const grid=`<div class="grid-runs" style="grid-template-columns:minmax(70px,1.2fr) repeat(${cols},minmax(0,1fr))">
+  const grid=`<div class="grid-runs${d.timer==='gate'&&cols>3?' tight':''}" style="grid-template-columns:minmax(70px,1.2fr) repeat(${cols},minmax(0,1fr))">
     <span></span>${Array.from({length:cols},(_,i)=>`<span class="hd">${i+1}회</span>`).join('')}
-    ${r.conds.map((lv,c)=>`<span class="rl">${esc(lvLabel(d.iv,lv))}</span>${Array.from({length:cols},(_,t)=>{const k=cellIdx(c,t),v=r.records[k];return `<button class="cell ${v?'done':''} ${k===r.sel?'sel':''}" data-k="${k}">${v?fx(v.t,2):'·'}</button>`;}).join('')}`).join('')}
+    ${r.conds.map((lv,c)=>`<span class="rl">${esc(lvLabel(d.iv,lv))}</span>${Array.from({length:cols},(_,t)=>{const k=cellIdx(c,t),v=r.records[k];return `<button class="cell ${v?'done':''} ${k===r.sel?'sel':''}" data-k="${k}">${v?ft(v):'·'}</button>`;}).join('')}`).join('')}
   </div>`;
   const allDone=r.records.every(Boolean);
   const gate=d.timer==='gate';
@@ -552,7 +568,7 @@ function renderRun(){
     <div class="bench">
       <div style="min-width:0"><svg id="rig" viewBox="0 0 260 380" style="width:100%;max-width:340px;height:auto;display:block" role="img" aria-label="단진자">${rigSVG()}</svg></div>
       <div class="controls">
-        <div class="status">${rec?`이 시행은 기록했어요 (${fx(rec.t,2)}초, ${rec.n}번 왕복). 다른 칸을 골라 계속하세요.`:!s.released?'추를 정한 각도만큼 당겨 두었어요. 손을 놓으면 흔들리기 시작해요.':gate?'포토게이트가 정한 횟수만큼 왕복한 시간을 재요. 표시된 값을 읽어 기록하세요.':'왕복 횟수를 직접 세면서 초시계를 누르세요.'}</div>
+        <div class="status">${rec?`이 시행은 기록했어요 (${ft(rec)}초, ${rec.n}번 왕복). 다른 칸을 골라 계속하세요.`:!s.released?'추를 정한 각도만큼 당겨 두었어요. 손을 놓으면 흔들리기 시작해요.':gate?'포토게이트가 정한 횟수만큼 왕복한 시간을 재요. 표시된 값을 읽어 기록하세요.':'왕복 횟수를 직접 세면서 초시계를 누르세요.'}</div>
         ${gate?`<div class="sw"><small>포토게이트</small><span id="gatev">꺼짐</span></div>`:`<div class="sw"><small>초시계</small><span id="swv">${swText()}</span></div>`}
         <div class="row">
           <button class="btn ghost" id="release" ${s.released||rec?'disabled':''}>추 놓기</button>
@@ -586,7 +602,7 @@ function bindRun(){
     if(!(n>=1)){er.hidden=false;er.textContent='센 왕복 횟수를 적어 주세요.';$('#nin').focus();return;}
     const d=r.design;
     r.records[r.sel]={t:v,n,lv:r.conds[Math.floor(r.sel/d.trials)],gate:d.timer==='gate',Ttrue:2*Math.PI*Math.sqrt(s.tr.leq/S.gLocal),Leff:s.tr.Leff,amp0:s.tr.amp0};
-    log(`${lvLabel(d.iv,r.records[r.sel].lv)} ${r.sel%d.trials+1}회 · ${fx(v,2)}초 / ${n}번 왕복 기록`);
+    log(`${lvLabel(d.iv,r.records[r.sel].lv)} ${r.sel%d.trials+1}회 · ${ft(r.records[r.sel])}초 / ${n}번 왕복 기록`);
     const next=r.records.findIndex(x=>!x); if(next>=0) prepCell(next);
     r.sw={run:false,acc:0}; renderRun();
   };
@@ -627,7 +643,7 @@ function renderNotebook(){
     <dt>시간 측정</dt><dd>${d.timer==='gate'?'포토게이트':'초시계'} · ${d.N}번 왕복</dd>
     <dt>반복</dt><dd>${d.trials}회</dd></dl></section>`;}
   if(S.run){const r=S.run;
-    h+=`<section><h3>측정값 (초)</h3><table class="nbtable"><thead><tr><th>조건</th>${Array.from({length:d.trials},(_,i)=>`<th>${i+1}</th>`).join('')}</tr></thead><tbody>${r.conds.map((lv,c)=>`<tr><td>${esc(lvLabel(d.iv,lv))}</td>${Array.from({length:d.trials},(_,t)=>{const v=r.records[cellIdx(c,t)];return `<td class="mono">${v?fx(v.t,2)+(v.n!==d.N?'/'+v.n:''):'·'}</td>`;}).join('')}</tr>`).join('')}</tbody></table></section>`;}
+    h+=`<section><h3>측정값 (초)</h3><table class="nbtable${d.timer==='gate'&&d.trials>3?' tight':''}"><thead><tr><th>조건</th>${Array.from({length:d.trials},(_,i)=>`<th>${i+1}</th>`).join('')}</tr></thead><tbody>${r.conds.map((lv,c)=>`<tr><td>${esc(lvLabel(d.iv,lv))}</td>${Array.from({length:d.trials},(_,t)=>{const v=r.records[cellIdx(c,t)];return `<td class="mono">${v?ft(v)+(v.n!==d.N?'/'+v.n:''):'·'}</td>`;}).join('')}</tr>`).join('')}</tbody></table></section>`;}
   h+=`<section><h3>기록</h3>${S.log.length?`<ul class="entries">${S.log.map(e=>`<li class="${e.kind}"><time>${e.t}</time><div><span>${esc(e.text)}</span> <small>· ${esc(e.where)}</small></div></li>`).join('')}</ul>`:`<p class="fine">실험하면서 생긴 일과 메모가 시간순으로 남아요.</p>`}</section>`;
   $('#nbdyn').innerHTML=h;
   const memos=S.log.filter(e=>e.kind==='memo').length;$('#nbtoggle').textContent=`기록지 열기${memos?` · 메모 ${memos}`:''}`;
@@ -695,6 +711,17 @@ function renderAnalysis(){
   const d=r.design,rows=condRows(r);
   if(!r.calc) r.calc={T:{},Tm:{},T2:{},gc:{},how:'',fb:[],attempts:0,unlocked:false,line:{m:'',b:''},g:'',lfb:[],lsq:false,concl:''};
   const k=r.calc;
+  // 잰 값이 바뀌었으면 그 값으로 낸 답과 판정을 비운다
+  const sig=rows.map(x=>x.recs.map(y=>y.k+':'+y.rec.t+'/'+y.rec.n).join(','));
+  if(k.sig&&k.sig.join('|')!==sig.join('|')){
+    rows.forEach(x=>{if(k.sig[x.c]===sig[x.c])return;
+      const had=(k.sig[x.c]||'').split(','),now=sig[x.c].split(',');
+      for(let t=0;t<d.trials;t++){const key=cellIdx(x.c,t),f=a=>a.find(s=>s.startsWith(key+':'));if(f(had)!==f(now))delete k.T[key];}
+      delete k.Tm[x.c];delete k.T2[x.c];delete k.gc[x.c];});
+    k.line={m:'',b:''};k.g='';k.lfb=[];k.gOk=false;k.unlocked=false;
+    k.fb=[{ok:true,t:'잰 값이 바뀌었어요. 바뀐 조건의 주기를 다시 계산하고 확인해 보세요.'}];
+  }
+  k.sig=sig;
   const inp=(cls,key,val,w=84)=>`<input type="text" class="${cls}" data-k="${key}" value="${esc(val||'')}" inputmode="decimal" style="max-width:${w}px;margin-left:auto;display:block;text-align:right;font-family:var(--f-mono)">`;
   const Lshown=lv=>d.iv==='L'?lv:d.ctrlL;
   let tail='';
@@ -717,12 +744,12 @@ function renderAnalysis(){
         <tbody>${rows.filter(x=>x.recs.length).map(x=>`<tr><td>${esc(lvLabel(d.iv,x.lv))}</td><td class="mono">${d.ctrlL.toFixed(2)}</td><td class="mono">${esc(k.Tm[x.c]||'')}</td><td>${inp('gc',x.c,k.gc[x.c])}</td></tr>`).join('')}</tbody></table></div>
       <div id="gGraph"></div>
       <div class="row"><label class="fine" for="gIn">내가 대표로 정한 g (m/s²)</label><input type="text" id="gIn" value="${esc(k.g)}" style="max-width:100px;font-family:var(--f-mono)"><button class="btn" id="gChk">g 확인</button></div>`}
-      ${k.lfb.length?`<ul class="notes">${k.lfb.map(f=>`<li class="${f.ok?'':'block'}">${esc(f.t)}</li>`).join('')}</ul>`:''}
-      ${k.gOk?`<div class="stats">
+      ${k.lfb.length?`<ul class="notes" id="lfbBox">${k.lfb.map(f=>`<li class="${f.ok?'':'block'}">${esc(f.t)}</li>`).join('')}</ul>`:''}
+      ${k.gOk?`<div id="gBox"><div class="stats">
         <div class="stat"><span class="k">내가 구한 g</span><span class="v">${fx(gIn,2)}</span></div>
         <div class="stat"><span class="k">협정 참값</span><span class="v">9.80</span></div>
         <div class="stat"><span class="k">상대 오차</span><span class="v" style="color:${Math.abs(gIn/9.8-1)<0.01?'var(--ok)':Math.abs(gIn/9.8-1)<0.03?'var(--warn)':'var(--accent)'}">${(gIn>=9.8?'+':'')+fx((gIn/9.8-1)*100,1)}%</span></div>
-      </div><p class="fine">협정 참값은 지표면 근처의 표준 값으로 정한 9.80 m/s²예요. 상대 오차 = (측정값 − 참값) ÷ 참값 × 100</p>`:''}
+      </div><p class="fine">협정 참값은 지표면 근처의 표준 값으로 정한 9.80 m/s²예요. 상대 오차 = (측정값 − 참값) ÷ 참값 × 100</p></div>`:''}
     </section>
     <section class="panel">
       <h3>생각해 볼 질문</h3>
@@ -741,6 +768,7 @@ function renderAnalysis(){
       <h3>이제 키트로 직접 실험해 보세요</h3>
       <ol class="qs">
         <li>여기서 세운 설계를 그대로 키트 실험에 적용해 보세요. 실은 매단 점에서 미끄러지지 않게 단단히 고정해요.</li>
+        <li>스탠드는 넘어지지 않게 책상에 단단히 고정하고, 추가 흔들리는 길에서 떨어져 서요.</li>
         <li>실제로는 추가 원을 그리며 돌거나 매단 점이 흔들리기도 해요. 그런 일이 생기면 기록지에 메모해 두세요.</li>
         <li>연습 결과와 실제 결과의 g를 나란히 놓고, 차이가 난 이유를 설명하는 것이 탐구 보고서의 핵심이 됩니다.</li>
       </ol>
@@ -753,7 +781,7 @@ function renderAnalysis(){
     <div><span class="eyebrow">① 내가 잰 값으로 주기 구하기</span></div>
     <div class="tablewrap"><table>
       <thead><tr><th>조건</th><th>회</th><th>잰 시간 (s)</th><th>왕복 횟수</th><th>주기 T (s)</th></tr></thead>
-      <tbody>${rows.map(x=>x.recs.map((y,i)=>`<tr><td>${i===0?esc(lvLabel(d.iv,x.lv)):''}</td><td>${i+1}</td><td class="mono">${fx(y.rec.t,2)}</td><td class="mono">${y.rec.n}</td><td>${inp('tp',y.k,k.T[y.k])}</td></tr>`).join('')+`<tr><td></td><td colspan="3" class="fine" style="text-align:right">평균 주기</td><td>${inp('tm',x.c,k.Tm[x.c])}</td></tr>`).join('')}</tbody>
+      <tbody>${rows.map(x=>x.recs.map((y,i)=>`<tr><td>${i===0?esc(lvLabel(d.iv,x.lv)):''}</td><td>${i+1}</td><td class="mono">${ft(y.rec)}</td><td class="mono">${y.rec.n}</td><td>${inp('tp',y.k,k.T[y.k])}</td></tr>`).join('')+(x.recs.length?`<tr><td></td><td colspan="3" class="fine" style="text-align:right">평균 주기</td><td>${inp('tm',x.c,k.Tm[x.c])}</td></tr>`:'')).join('')}</tbody>
     </table></div>
   </section>
   <section class="panel">
@@ -766,7 +794,7 @@ function renderAnalysis(){
     <label class="fine" for="how">주기와 g를 어떻게 구할지 식과 과정을 적어 보세요.</label>
     <textarea id="how" placeholder="예: T = (잰 시간) ÷ … , g = …">${esc(k.how)}</textarea>
     <div class="row"><button class="btn" id="chk">주기 계산 확인</button></div>
-    ${k.fb.length?`<ul class="notes">${k.fb.map(f=>`<li class="${f.ok?'':'block'}">${esc(f.t)}</li>`).join('')}</ul>`:''}
+    ${k.fb.length?`<ul class="notes" id="fbBox">${k.fb.map(f=>`<li class="${f.ok?'':'block'}">${esc(f.t)}</li>`).join('')}</ul>`:''}
     ${!k.unlocked&&k.attempts>=3?`<button class="btn ghost" id="unlock">계산은 나중에 다시 하고 다음으로</button>`:''}
   </section>
   ${tail}`;
@@ -777,17 +805,25 @@ function renderAnalysis(){
     k.how=$('#how').value;const c=$('#concl');if(c)k.concl=c.value;
     const lm=$('#lm');if(lm){k.line.m=lm.value;k.line.b=$('#lb').value;}const gi=$('#gIn');if(gi)k.g=gi.value;
   };
-  app.querySelectorAll('input[type=text],textarea').forEach(e=>e.addEventListener('input',()=>{save();if(k.unlocked){drawG();fillReport();}}));
+  app.querySelectorAll('input[type=text],textarea').forEach(e=>e.addEventListener('input',()=>{save();
+    if(e.tagName==='INPUT'){  // 답을 고치면 앞서 받은 판정은 지운다
+      const own=e.classList.contains('tp')||e.classList.contains('tm');
+      if(own&&k.fb.length&&k.fb[0].ok){k.fb=[];const b=$('#fbBox');if(b)b.remove();}
+      if(k.gOk&&!e.classList.contains('tp')){k.gOk=false;k.lfb=[];['#lfbBox','#gBox'].forEach(s=>{const b=$(s);if(b)b.remove();});}
+    }
+    if(k.unlocked){drawG();fillReport();}}));
   const rerender=()=>{const y=window.scrollY;renderAnalysis();window.scrollTo(0,y);};
   $('#chk').onclick=()=>{
     save();k.attempts++;const fb=[];let ok=true;
     rows.forEach(x=>{
-      const name=lvLabel(d.iv,x.lv);const Ts=[];
-      x.recs.forEach((y,i)=>{const T=num(k.T[y.k]),want=y.rec.t/y.rec.n;Ts.push(want);
+      const name=lvLabel(d.iv,x.lv);const Ts=[],mine=[];
+      x.recs.forEach((y,i)=>{const T=num(k.T[y.k]),want=y.rec.t/y.rec.n;Ts.push(want);mine.push(T);
         if(!(isFinite(T)&&Math.abs(T/want-1)<0.006)){ok=false;fb.push({t:`${name} ${i+1}회: 주기를 다시 계산해 보세요. ${Math.abs(T/y.rec.t-1)<0.006?'잰 시간은 몇 번 왕복한 시간이었나요?':Math.abs(T*2/want-1)<0.01||Math.abs(T/(2*want)-1)<0.01?'왕복 한 번과 편도 한 번을 구분해 보세요.':''}`});}});
       if(!x.recs.length) return;
       const m=Ts.reduce((a,b)=>a+b,0)/Ts.length,tm=num(k.Tm[x.c]);
-      if(!(isFinite(tm)&&Math.abs(tm/m-1)<0.006)){ok=false;fb.push({t:`${name}: 평균 주기를 확인해 보세요.`});}
+      const m2=mine.reduce((a,b)=>a+b,0)/mine.length;  // 내가 반올림해 적은 주기로 낸 평균
+      const mOk=isFinite(m2)&&Math.abs(m2/m-1)<0.006;
+      if(!(isFinite(tm)&&(Math.abs(tm/m-1)<0.006||(mOk&&Math.abs(tm/m2-1)<0.006)))){ok=false;fb.push({t:`${name}: 평균 주기를 확인해 보세요.`});}
     });
     if(ok){k.unlocked=true;fb.length=0;fb.push({ok:true,t:'주기 계산이 모두 맞아요. 이제 g를 구해 보세요.'});log('주기 계산 완료');}
     k.fb=fb.slice(0,6);rerender();
@@ -842,7 +878,7 @@ function renderAnalysis(){
       `통제 변인: ${[d.iv!=='L'?'길이 '+d.ctrlL.toFixed(2)+' m':'',d.iv!=='amp'?'각도 '+(P('protractor')?d.ctrlAmp+'°':'눈대중'):'',d.iv!=='bob'?BOB[d.ctrlBob].name+' 구슬':''].filter(Boolean).join(', ')}`,
       `측정 방법: 길이는 매단 점 ~ ${d.lenDef==='top'?'구슬 윗부분':'구슬 중심'}, ${d.timer==='gate'?'포토게이트':'초시계'}로 ${d.N}번 왕복 시간, ${d.trials}회 반복`,
       `가설: ${d.hypo||'(기록 없음)'}`,`설계 이유: ${d.why||'(기록 없음)'}`,
-      '측정값:',...rows.map(x=>`  ${lvLabel(d.iv,x.lv)}: ${x.recs.map(y=>fx(y.rec.t,2)+' s/'+y.rec.n+'번').join(', ')} → 평균 주기 ${k.Tm[x.c]||'-'} s${d.iv==='L'?', T² '+(k.T2[x.c]||'-'):', g '+(k.gc[x.c]||'-')}`),
+      '측정값:',...rows.map(x=>!x.recs.length?`  ${lvLabel(d.iv,x.lv)}: 재지 않음`:`  ${lvLabel(d.iv,x.lv)}: ${x.recs.map(y=>ft(y.rec)+' s/'+y.rec.n+'번').join(', ')} → 평균 주기 ${k.Tm[x.c]||'-'} s${d.iv==='L'?', T² '+(k.T2[x.c]||'-'):', g '+(k.gc[x.c]||'-')}`),
       ...(d.iv==='L'?[`직선: 기울기 ${k.line.m||'-'}, y절편 ${k.line.b||'-'}`]:[]),
       `구한 g: ${k.g||'-'} m/s² (협정 참값 9.80 m/s²)`,
       `계산 방법: ${k.how||'(기록 없음)'}`,

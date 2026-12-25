@@ -217,6 +217,8 @@ const LV=[1,2,3,4,6,8,10];
 
 /* ── 아이콘 ── */
 const I={
+ gog:'<svg class="ico" viewBox="0 0 48 48"><path d="M5 20c0-4 4-6 8-6h22c4 0 8 2 8 6v6c0 4-3 6-7 6h-6l-3-4h-6l-3 4h-6c-4 0-7-2-7-6z"/><path class="f" d="M9 20h11v7H9zM28 20h11v7H28z"/></svg>',
+ waste:'<svg class="ico" viewBox="0 0 48 48"><path d="M12 12h24l-2 30H14zM10 12h28M20 6h8v6h-8z"/><path class="f" d="M15 28h18l-1 12H16z"/></svg>',
  beaker:'<svg class="ico" viewBox="0 0 48 48"><path d="M12 8h24M14 8v30a4 4 0 0 0 4 4h12a4 4 0 0 0 4-4V8"/><path class="f" d="M15.5 26h17v12a2.5 2.5 0 0 1-2.5 2.5H18a2.5 2.5 0 0 1-2.5-2.5z"/><path d="M14 16h4M14 22h4M14 28h4" stroke-width="1.2"/></svg>',
  cyl:'<svg class="ico" viewBox="0 0 48 48"><path d="M17 6h14M18 6v36h12V6"/><path class="f" d="M18.8 24h10.4v17.2H18.8z"/><path d="M14 44h20M18 12h4M18 18h4M18 24h4M18 30h4" stroke-width="1.2"/></svg>',
  pip:'<svg class="ico" viewBox="0 0 48 48"><path d="M24 4v6M21 10h6v28l-3 6-3-6z"/><path class="f" d="M22 24h4v13h-4z"/><path d="M27 16h3M27 22h3M27 28h3" stroke-width="1.2"/><circle cx="24" cy="5" r="3" class="p"/></svg>',
@@ -238,6 +240,8 @@ const ITEMS=[
  {id:'phone',cat:'t',name:'스마트폰 동영상',sub:'30 fps 촬영 후 돌려 보기',ico:I.phone},
  {id:'paper',cat:'t',name:'흰 종이',sub:'비커 아래에 까는 배경',ico:I.paper},
  {id:'therm',cat:'t',name:'온도계',sub:'0.1 ℃',ico:I.therm},
+ {id:'gog',cat:'t',name:'보안경·장갑',sub:'눈과 손 보호',ico:I.gog},
+ {id:'waste',cat:'t',name:'폐액통',sub:'반응이 끝난 용액 모으기',ico:I.waste},
  {id:'hot',cat:'t',name:'가열판',sub:'용액 데우기',ico:I.hot},
  {id:'bal',cat:'t',name:'전자저울',sub:'0.01 g',ico:I.bal},
  {id:'kio3',cat:'c',name:'0.05 M 아이오딘산 칼륨',sub:'KIO₃(aq), 산화제',ico:I.bottle('KIO₃')},
@@ -272,6 +276,8 @@ function prepCheck(){
  if(!has('kio3')||!has('nahso3'))block('두 반응물(아이오딘산 칼륨, 아황산수소 나트륨)이 모두 있어야 반응이 일어나요.');
  if(!has('water'))block('농도를 바꾸려면 묽힐 증류수가 필요해요.');
  if(!has('sw')&&!has('phone'))block('색이 변할 때까지의 시간을 잴 도구가 없어요.');
+ if(!has('gog'))note('안전 · 두 반응물 용액은 눈과 피부를 자극할 수 있고, 생기는 아이오딘은 피부와 옷을 물들여요. 보안경·장갑을 함께 골라요.');
+ if(!has('waste'))note('안전 · 반응이 끝난 용액을 모을 폐액통이 없어요.');
  if(!has('starch'))note('녹말이 없으면 청남색 대신 아이오딘의 옅은 노란색을 보고 판단해야 해요. 끝점이 늦고 흐려져요.');
  if(!has('cyl')&&!has('pip'))note('부피를 잴 도구가 없어서 비커 눈금으로 재야 해요. 비커 눈금은 어림값이라 오차가 커요.');
  if(!has('rod'))note('유리 막대가 없으면 붓기만 하고 섞어야 해요. 고르게 섞이기까지 시간이 걸려요.');
@@ -368,6 +374,7 @@ function bindDesign(){
  if(d.vtool==='beaker')n.push(['note','비커 눈금으로 1~3 mL를 재면 오차가 넣은 양만큼 커질 수 있어요.']);
  $('#dnotes').innerHTML=n.map(([k,t])=>`<li class="${k}">${t}</li>`).join('');
  $('#toRun').onclick=()=>{S.r.plan=condsOf();S.r.runs=[];S.r.live=null;S.r.obs='';
+  S.a={x:'conc',y:'inv',scale:'lin',c:{},q1:S.a.q1,q2:S.a.q2,q3:S.a.q3,q4:S.a.q4,q5:S.a.q5};
   log(`설계 확정 · ${RN[d.mv]} ${d.levels.join(', ')} mL · 물 ${d.fill==='yes'?'맞춤':'안 넣음'} · ${VT[d.vtool]} · ${TM[d.timer]} · 반복 ${d.reps}번`);go(2);};
 }
 
@@ -426,7 +433,7 @@ function viewRun(){
   return `<tr class="${cur?'cur':''}"><td>${i+1}</td><td class="l">${RN[d.mv]} ${p.V} mL${d.reps>1?` · ${p.rep}번째`:''}</td><td class="mono">${fx(c.a*1000,2)}</td><td class="mono">${fx(c.b*1000,2)}</td>${has('therm')?`<td class="mono">${run?fx(run.Tread,1):''}</td>`:''}<td class="mono">${run?(run.t==null?'변화 없음':fx(run.t,2)):''}</td><td class="l fine">${run?esc(run.note):''}</td></tr>`;}).join('')}</table></div>`;
  const lt=liveTime(live);
  return `<section class="panel"><div class="row" style="justify-content:space-between"><h2>실험</h2><span class="fine">${r.runs.length}/${r.plan.length}번 완료</span></div>
- <p class="safety">보안경과 장갑을 껴요. 아황산수소 나트륨 용액에서는 자극적인 냄새(SO₂)가 날 수 있으니 환기하고, 산과 섞지 않아요. 아이오딘산 칼륨은 산화제라 유기물·환원제와 따로 보관해요. 반응이 끝난 용액은 하수구에 버리지 말고 폐액통에 모아요.</p>
+ <p class="safety">보안경과 장갑을 껴요. 용액이 피부에 묻으면 바로 흐르는 물로 씻고, 눈에 들어가면 흐르는 물로 15분 이상 씻은 뒤 병원에 가요. 어느 쪽이든 선생님께 알려요. 아황산수소 나트륨 용액에서는 자극적인 냄새(SO₂)가 날 수 있으니 환기하고, 산과 섞지 않아요. 천식이 있으면 냄새를 맡지 말고 먼저 선생님께 말해요. 아이오딘산 칼륨은 산화제라 유기물·환원제와 따로 보관해요. 반응이 끝난 용액은 하수구에 버리지 말고 폐액통에 모아요.</p>
  <div class="benchwrap"><div class="bench">${benchSVG()}</div>
  <div class="side"><div class="readout"><span class="fine">${TM[d.timer]}</span><span class="lcd">${lt==null?'0.00':fx(lt,2)}</span><span class="fine">s</span>
   ${has('therm')&&live&&live.Tread!=null?`<span class="fine">온도</span><span class="lcd">${fx(live.Tread,1)}</span><span class="fine">℃</span>`:''}</div>
@@ -535,7 +542,7 @@ function viewAna(){
   <li>키트에서는 비커를 하나씩 섞고, 스마트폰으로 비커를 위에서 찍으면 색이 변한 순간을 돌려 보며 정할 수 있어요.</li>
   <li>용액을 실온에 미리 두고, 시행마다 온도를 적어요. 1 ℃만 달라도 시간이 눈에 띄게 달라질 수 있어요.</li>
   <li>${fixedNm}의 부피를 바꾼 실험도 해 보면 두 반응물의 역할 차이를 직접 확인할 수 있어요.</li>
-  <li class="note">보안경과 장갑을 쓰고, 아황산수소 나트륨 용액은 산과 섞지 않아요. 반응이 끝난 용액은 폐액통에 모아요.</li>
+  <li class="note">보안경과 장갑을 쓰고 환기해요. 아황산수소 나트륨 용액은 산과 섞지 않아요. 반응이 끝난 용액은 폐액통에 모아요.</li>
  </ul></section>
  <section class="panel"><h3>실험 보고서 요약</h3><pre class="report">${esc(report())}</pre><div class="row end"><button class="btn ghost" id="bCopy">복사하기</button></div></section>`;
 }
@@ -559,7 +566,8 @@ function bindAna(){
  document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{a[b.dataset.a]=b.dataset.v;render();});
  document.querySelectorAll('textarea[data-q]').forEach(t=>t.oninput=()=>a[t.dataset.q]=t.value);
  document.querySelectorAll('[data-c]').forEach(c=>c.onchange=()=>{a.c[c.dataset.c]=c.checked;});
- const b=$('#bCI');if(b)b.onclick=()=>{const g0=groups().find(g=>g.mean!=null);const v=parseFloat(($('#cI').value||'').replace(',','.'));a.cI=$('#cI').value;
+ $('#cI').oninput=()=>{a.cI=$('#cI').value;if(a.cIok!==undefined){delete a.cIok;$('#cI').className='';const m=document.querySelector('.calc + .msg');m.className='msg ';m.textContent='';}};
+ const b=$('#bCI');if(b)b.onclick=()=>{const g0=groups().find(g=>g.mean!=null);const v=parseFloat(($('#cI').value||'').replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.'));a.cI=$('#cI').value;
   a.cIok=isFinite(v)&&Math.abs(v-g0.inv)<=g0.inv*0.02;log(`1/t 계산 ${a.cIok?'맞음':'다시'} · ${a.cI}`);render();renderNotebook();};
  $('#bReveal').onclick=()=>{a.rev=!a.rev;if(a.rev)log('숨겨진 값 확인');render();renderNotebook();};
  $('#bCopy').onclick=()=>{const t=$('pre.report').textContent;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{$('#bCopy').textContent='복사했어요';},()=>{$('#bCopy').textContent='직접 선택해 복사해요';});};

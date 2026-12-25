@@ -236,6 +236,9 @@ const TH={
 
 /* ── 아이콘 ── */
 const I={
+ goggles:'<svg class="ico" viewBox="0 0 48 48"><path d="M5 20c0-4 4-6 8-6h22c4 0 8 2 8 6v6c0 4-3 6-7 6h-6l-3-4h-6l-3 4h-6c-4 0-7-2-7-6z"/><path class="f" d="M9 20h11v7H9zM28 20h11v7H28z"/></svg>',
+ gloves:'<svg class="ico" viewBox="0 0 48 48"><path d="M16 44V24l-4-6v-6l3-1 3 6V8h3v10V6h3v12V7h3v11l2-8h3l-2 14v20z"/></svg>',
+ tongs:'<svg class="ico" viewBox="0 0 48 48"><path d="M20 5c-6 8-6 18 2 24l-4 14M28 5c6 8 6 18-2 24l4 14"/><circle cx="24" cy="28" r="2"/></svg>',
  hot:'<svg class="ico" viewBox="0 0 48 48"><rect x="7" y="30" width="34" height="12" rx="2"/><path d="M11 30v-3h26v3"/><circle cx="15" cy="36" r="2"/><path class="p" d="M14 27h20v2H14z"/></svg>',
  flask:'<svg class="ico" viewBox="0 0 48 48"><path d="M19 5h10M20 5v12L9 41a3 3 0 0 0 3 4h24a3 3 0 0 0 3-4L28 17V5"/><path class="f" d="M14 32h20l4 9a2 2 0 0 1-2 3H12a2 2 0 0 1-2-3z"/></svg>',
  chips:'<svg class="ico" viewBox="0 0 48 48"><circle cx="16" cy="28" r="4"/><circle cx="27" cy="24" r="3.5"/><circle cx="33" cy="33" r="4"/><circle cx="20" cy="37" r="3"/></svg>',
@@ -270,6 +273,9 @@ const ITEMS=[
  {id:'stir',cat:'t',name:'유리 막대',sub:'젓기',ico:I.stir},
  {id:'baro',cat:'t',name:'기압계 앱(스마트폰)',sub:'오늘의 대기압 hPa',ico:I.baro},
  {id:'cyl',cat:'t',name:'눈금실린더 100 mL',sub:'1 mL 눈금',ico:I.cyl},
+ {id:'goggles',cat:'t',name:'보안경',sub:'끓는 용액이 튈 때 눈 보호',ico:I.goggles},
+ {id:'gloves',cat:'t',name:'두꺼운 내열 장갑',sub:'뜨거운 플라스크 · 차가운 수조',ico:I.gloves},
+ {id:'tongs',cat:'t',name:'집게',sub:'뜨거운 플라스크 잡기',ico:I.tongs},
  {id:'lamp',cat:'t',name:'알코올램프',sub:'가열 도구',ico:I.lamp},
  {id:'litmus',cat:'t',name:'리트머스 종이',sub:'산·염기 확인',ico:I.paper},
  {id:'funnel',cat:'t',name:'깔때기',sub:'용액 옮기기',ico:I.funnel},
@@ -309,6 +315,9 @@ function prepCheck(){
  if(!thermos().length){n.push(['block','온도를 잴 도구가 없어요.']);ok=false;}
  if(!bals().length){n.push(['block','용질의 질량을 잴 저울이 없어요. 몰랄 농도를 정하려면 질량이 필요해요.']);ok=false;}
  if(!canBoil()&&!canFreeze()){n.push(['block','끓이는 실험(핫플레이트 + 플라스크)이나 얼리는 실험(시험관 + 비커 + 얼음) 중 하나는 꾸릴 수 있어야 해요.']);ok=false;}
+ if(canBoil()&&!(has('goggles')&&has('gloves')&&has('tongs')))n.push(['note','안전 · 끓는 용액과 뜨거운 플라스크를 다뤄요. 보안경, 두꺼운 내열 장갑, 집게를 함께 골라요.']);
+ else if(canFreeze()&&has('rock')&&!has('gloves'))n.push(['note','안전 · 얼음과 소금 수조는 −15 °C 아래로 내려가요. 두꺼운 내열 장갑을 함께 골라요.']);
+ if(has('eth')&&(has('hot')||has('lamp')))n.push(['note','안전 · 에탄올은 불이 아주 잘 붙어요. 불꽃이나 뜨거운 핫플레이트 가까이에 두지 않아요.']);
  if(has('hot')&&!has('flask'))n.push(['note','핫플레이트만 있고 용액을 담아 끓일 용기가 없어요.']);
  if(has('lamp')&&!has('hot'))n.push(['note','이 실험에서는 알코올램프로 끓이지 않아요. 불꽃 위에서 오래 끓이면 위험해서 핫플레이트를 써요.']);
  if(canBoil()&&!has('chips'))n.push(['note','끓임쪽 없이 끓여도 실험은 할 수 있어요. 결과가 어떻게 나오는지 보세요.']);
@@ -421,6 +430,7 @@ function bindDesign(){
  $('#dnotes').innerHTML=notes.map(([k,t])=>`<li class="${k}">${t}</li>`).join('');
  $('#toRun').onclick=()=>{
   S.r.plan=planRuns();S.r.done=[];S.r.cur=null;
+  S.a={q1:S.a.q1,q2:S.a.q2,q3:S.a.q3,q4:S.a.q4,q5:S.a.q5};
   log(`설계 확정 · ${d.target==='both'?'끓는점·어는점':d.target==='b'?'끓는점':'어는점'} · ${d.sols.map(s=>SOL[s].name).join(', ')} · ${d.concs.map(m=>fx(m,1)).join(', ')} m · ${TH[d.therm].name} · ${d.reps}번 반복 · 순수한 물 ${d.ref==='measure'?'직접 측정':'100/0 °C 가정'}`);
   go(2);};
 }
@@ -557,8 +567,8 @@ function viewRun(){
  const rows=r.plan.map((p,i)=>{const t=r.done[i];return `<tr class="${!t&&c&&i===r.done.length?'cur':''}"><td>${i+1}</td><td><span class="pill ${p.t}">${p.t==='b'?'끓는점':'어는점'}</span></td><td>${p.sol?SOL[p.sol].name:'순수한 물'}</td><td class="mono">${fx(p.m,1)}</td><td class="mono">${t?fmtT(t.val):''}</td><td class="flag">${t?t.flags.join(', '):''}</td></tr>`;}).join('');
  const showSafety=next&&next.t==='b'||c&&c.t==='b';
  return `<section class="panel"><div class="row" style="justify-content:space-between"><h2>실험</h2><span class="fine">${r.done.length}/${r.plan.length}번 완료</span></div>
- ${showSafety?'<p class="safety">끓는 용액과 플라스크는 화상을 입힐 수 있어요. 집게와 내열 장갑을 쓰고, 끓임쪽은 가열하기 전에 넣어요. 이미 뜨거운 용액에 끓임쪽을 넣으면 갑자기 끓어넘쳐요.</p>':''}
- ${d.target!=='b'?'<p class="safety">얼음과 소금 수조는 −15 °C 아래로 내려가요. 맨손으로 오래 만지면 동상을 입을 수 있으니 장갑을 껴요.</p>':''}
+ ${showSafety?'<p class="safety">끓는 용액과 플라스크는 화상을 입힐 수 있어요. 보안경을 쓰고 집게와 두꺼운 내열 장갑으로 잡아요. 끓임쪽은 가열하기 전에 넣어요. 이미 뜨거운 용액에 끓임쪽을 넣으면 갑자기 끓어넘쳐요. 데면 바로 흐르는 시원한 물로 20분 동안 식히고 선생님께 알려요.</p>':''}
+ ${d.target!=='b'&&has('rock')?'<p class="safety">얼음과 소금 수조는 −15 °C 아래로 내려가요. 맨손으로 만지면 동상을 입을 수 있으니 두꺼운 내열 장갑을 껴요.</p>':''}
  ${baro}
  ${c?`<div class="curve">${curveSVG(c)}</div><div class="obs" aria-live="polite">${esc(obsText(c))}</div>
    <div class="readout"><span class="fine">${c.t==='b'?{onset:'끓기 시작한 순간',avg2:'2분 평균',max5:'5분 최고'}[d.bRead]:{peak:'과냉각 뒤 최고점',plateau:'평평한 구간 평균',extrap:'외삽 교점'}[d.fRead]}</span><span class="lcd">${fmtT(c.val)}</span><span class="fine">°C</span></div>
@@ -616,7 +626,7 @@ function viewAna(){
   <div class="chart">${chart(t,X)}</div>
   <div class="tablewrap"><table><tr><th>용질</th><th>m</th><th>평균(°C)</th><th>${t==='b'?'ΔTb':'ΔTf'}(°C)</th><th>횟수</th></tr>
   ${X.series.flatMap(s=>s.pts.map(p=>`<tr><td>${SOL[s.sol].name}</td><td class="mono">${fx(p.m,1)}</td><td class="mono">${fx(p.v,3)}</td><td class="mono">${fx(p.dT,3)}${p.froze?'':' <span class="flag">얼지 않음</span>'}</td><td class="mono">${p.n}</td></tr>`)).join('')}</table></div>
-  <div class="stats">${X.series.map(s=>`<div class="stat"><span class="k">${SOL[s.sol].name} 직선 기울기(${K} 추정)</span><span class="v">${fx(s.fit.a,3)}</span></div><div class="stat"><span class="k">${SOL[s.sol].name} y 절편</span><span class="v">${fx(s.fit.b,3)} °C</span></div>`).join('')}</div></div>`;};
+  <div class="stats">${X.series.map(s=>`<div class="stat"><span class="k">${SOL[s.sol].name} 직선 기울기(${s.sol==='nacl'?`i·${K}`:`${K} 추정`})</span><span class="v">${fx(s.fit.a,3)}</span></div><div class="stat"><span class="k">${SOL[s.sol].name} y 절편</span><span class="v">${fx(s.fit.b,3)} °C</span></div>`).join('')}</div></div>`;};
  const first=(A.b||A.f).series[0],tFirst=A.b?'b':'f',pMax=first.pts[first.pts.length-1];
  const causes=[['press','오늘 기압이 1기압(1013 hPa)이 아니었다'],['offset','온도계 자체가 조금 높게(낮게) 읽힌다'],['res','온도계 표시가 차이보다 굵다'],['evap','끓는 동안 물이 증발해 용액이 진해졌다'],['bump','끓임쪽이 없어 갑자기 끓어올랐다'],['super','과냉각 때문에 어는 순간을 놓쳤다'],['conc','얼음이 생기면서 남은 용액이 진해졌다'],['bath','수조가 충분히 차갑지 않았다'],['bal','저울 끝자리 때문에 농도가 조금 달랐다']];
  const hasN=d.sols.includes('nacl'),cmp=d.sols.length===2;
@@ -625,9 +635,9 @@ function viewAna(){
   <div class="twocol">${block('b')}${block('f')}</div>
  </section>
  <section class="panel"><h3>계산 과정 직접 해 보기</h3>
-  <p>${SOL[first.sol].name} ${fx(pMax.m,1)} m 용액의 ${tFirst==='b'?'ΔTb':'ΔTf'}는 ${fx(pMax.dT,3)} °C예요. 이 한 점만으로 ${tFirst==='b'?'Kb':'Kf'}를 구해 보세요.</p>
-  <div class="row calc"><label for="cK">${tFirst==='b'?'Kb':'Kf'}</label><input type="text" id="cK" inputmode="decimal" value="${esc(a.cK||'')}" class="${a.cKok===true?'good':a.cKok===false?'bad':''}"><span>°C·kg/mol</span><button class="btn sm" id="bCK">확인</button></div>
-  <p class="msg ${a.cKok?'good':a.cKok===false?'bad':''}">${a.cKok===true?`맞아요. ${fx(pMax.dT,3)} ÷ ${fx(pMax.m,1)} = ${fx(pMax.dT/pMax.m,3)}. ${first.sol==='nacl'?'소금은 입자가 두 개로 나뉘니, 물의 상수와 비교하려면 2로 나눠 봐요.':''}`:a.cKok===false?'다시 해 봐요. 상수 = 온도 변화 ÷ 몰랄 농도예요.':''}</p>
+  <p>${SOL[first.sol].name} ${fx(pMax.m,1)} m 용액의 ${tFirst==='b'?'ΔTb':'ΔTf'}는 ${fx(pMax.dT,3)} °C예요. 이 한 점만으로 물의 ${tFirst==='b'?'Kb':'Kf'}를 구해 보세요.${first.sol==='nacl'?' 소금은 녹으면 입자가 두 개(Na⁺, Cl⁻)로 나뉘는 것도 넣어 계산해요.':''}</p>
+  <div class="row calc"><label for="cK">${tFirst==='b'?'Kb':'Kf'}</label><input type="text" id="cK" inputmode="text" value="${esc(a.cK||'')}" class="${a.cKok===true?'good':a.cKok===false?'bad':''}"><span>°C·kg/mol</span><button class="btn sm" id="bCK">확인</button></div>
+  <p class="msg ${a.cKok?'good':a.cKok===false?'bad':''}">${a.cKok===true?`맞아요. ${fx(pMax.dT,3)} ÷ ${first.sol==='nacl'?`(2 × ${fx(pMax.m,1)})`:fx(pMax.m,1)} = ${fx(pMax.dT/pMax.m/SOL[first.sol].i,3)}.${first.sol==='nacl'?' 소금은 입자가 두 개로 나뉘어서 몰랄 농도의 2배로 나눠요.':''}`:a.cKok===false?(first.sol==='nacl'?'다시 해 봐요. 상수 = 온도 변화 ÷ (입자 수 × 몰랄 농도)예요. 소금은 입자 수가 2예요.':'다시 해 봐요. 상수 = 온도 변화 ÷ 몰랄 농도예요.'):''}</p>
  </section>
  <section class="panel"><h3>질문</h3><ol class="qs">
   <li><b>기준점.</b> 순수한 물의 끓는점을 ${d.ref==='measure'?'오늘 직접 쟀어요. 만약 100 °C로 두었다면 그래프의 y 절편과 기울기 중 무엇이 틀어졌을까요?':'100 °C로 두었어요. 그래프의 y 절편이 0에서 벗어났다면 왜일까요? 같은 날 순수한 물을 직접 잰다면 무엇이 달라질까요?'}<textarea data-q="q1">${esc(a.q1||'')}</textarea></li>
@@ -645,7 +655,7 @@ function viewAna(){
   <li>이 화면에서 정한 몰랄 농도, 물 질량, 온도계, 읽는 방법, 순수한 물 기준을 기록지에서 그대로 옮겨 가요. 녹일 설탕 질량도 미리 계산해 적어 가요.</li>
   <li>끓는점은 날씨(기압)에 따라 바뀌어요. 실험하는 날 순수한 물을 같은 온도계로 먼저 재고, 가능하면 기압도 적어 두세요.</li>
   <li>끓이는 동안 물이 증발해요. 끓기 시작한 뒤 언제 읽을지 미리 정해 두고, 모든 농도에서 같은 방법으로 읽어요.</li>
-  <li class="note">끓는 용액은 화상을, 얼음과 소금 수조는 동상을 입힐 수 있어요. 끓임쪽은 가열 전에 넣고, 장갑과 집게를 써요. 다 쓴 설탕물과 소금물은 물을 충분히 흘려보내며 싱크대에 버려도 돼요.</li>
+  <li class="note">끓는 용액은 화상을, 얼음과 소금 수조는 동상을 입힐 수 있어요. 끓임쪽은 가열 전에 넣고, 보안경 · 두꺼운 내열 장갑 · 집게를 써요. 다 쓴 설탕물과 소금물은 물을 충분히 흘려보내며 싱크대에 버려도 돼요.</li>
  </ul></section>
  <section class="panel"><h3>실험 보고서 요약</h3><pre class="report">${esc(report(A))}</pre><div class="row end"><button class="btn ghost" id="bCopy">복사하기</button></div></section>`;
 }
@@ -672,7 +682,8 @@ function bindAna(){
  const a=S.a,A=analyze();
  document.querySelectorAll('textarea[data-q]').forEach(t=>t.oninput=()=>a[t.dataset.q]=t.value);
  document.querySelectorAll('[data-c]').forEach(c=>c.onchange=()=>{a.c=a.c||{};a.c[c.dataset.c]=c.checked;});
- $('#bCK').onclick=()=>{const first=(A.b||A.f).series[0],p=first.pts[first.pts.length-1],K=p.dT/p.m;const v=parseFloat(($('#cK').value||'').replace(',','.'));a.cK=$('#cK').value;a.cKok=isFinite(v)&&Math.abs(v-K)<=Math.max(0.01,Math.abs(K)*0.02);log(`상수 계산 ${a.cKok?'맞음':'다시'} · ${a.cK}`);render();renderNotebook();};
+ $('#cK').oninput=()=>{a.cK=$('#cK').value;if(a.cKok!==undefined){delete a.cKok;$('#cK').className='';const m=document.querySelector('.calc + .msg');m.className='msg ';m.textContent='';}};
+ $('#bCK').onclick=()=>{const first=(A.b||A.f).series[0],p=first.pts[first.pts.length-1],K=p.dT/p.m/SOL[first.sol].i;const v=parseFloat(($('#cK').value||'').replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.'));a.cK=$('#cK').value;a.cKok=isFinite(v)&&Math.abs(v-K)<=Math.max(0.01,Math.abs(K)*0.02);log(`상수 계산 ${a.cKok?'맞음':'다시'} · ${a.cK}`);render();renderNotebook();};
  $('#bReveal').onclick=()=>{a.rev=!a.rev;if(a.rev)log('숨겨진 값 확인');render();renderNotebook();};
  $('#bCopy').onclick=()=>{const t=$('pre.report').textContent;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{$('#bCopy').textContent='복사했어요';},()=>{$('#bCopy').textContent='직접 선택해 복사해요';});};
 }

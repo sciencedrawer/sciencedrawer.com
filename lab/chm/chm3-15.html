@@ -206,7 +206,7 @@ const U=(a,b)=>a+Math.random()*(b-a);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fx=(n,d=2)=>Number(n).toFixed(d);
 const shuffle=a=>{const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;};
-const numIn=v=>parseFloat(String(v).replace(/[−–]/g,'-').replace(',','.').replace(/[^\d.\-eE+]/g,''));
+const numIn=v=>parseFloat(String(v).replace(/[−–]/g,'-').replace(/[−–]/g,'-').replace(/^(\D*[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/,(m,p,q)=>p+q.replace(/,/g,'')).replace(',','.').replace(/[^\d.\-eE+]/g,''));
 const SUPD={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
 const sup=n=>String(n).split('').map(c=>SUPD[c]||c).join('');
 const cLabel=k=>`1.0×10${sup(-(k+1))} M`;
@@ -560,6 +560,7 @@ function renderDesign(){
 /* ---------- 3. 실험 ---------- */
 function startRun(){
   const d=JSON.parse(JSON.stringify(S.design));
+  S.ans={};S.revealed=false;
   S.run={design:d,stage:d.meas==='phm'?'cal':'prep',cal:{kind:d.meas==='phm'?d.cal:'none'},calDone:false,
     sysT:gauss()*TRANS[d.tr].rel*0.5,sysV:gauss()*VESS[d.vs].rel*0.5,made:false,queue:[],qi:0,prevComp:null,lastRead:7.00};
 }
@@ -645,7 +646,7 @@ function rigSVG(){
 function renderRun(){
   const r=S.run,d=r.design;
   const safety=[];
-  if(d.subs.includes('hcl')||d.subs.includes('naoh'))safety.push('0.1 M 염산·수산화 나트륨이 피부나 눈에 닿으면 바로 흐르는 물로 15분 이상 씻어요. 보안경과 장갑을 벗지 않아요.');
+  if(d.subs.includes('hcl')||d.subs.includes('naoh'))safety.push('보안경과 장갑을 끼고 해요. 0.1 M 염산·수산화 나트륨이 피부에 묻으면 묻은 장갑과 옷을 벗고 바로 흐르는 물로 충분히 씻은 뒤 선생님께 알려요. 눈에 들어가면 흐르는 물로 15분 이상 씻고 병원에 가요.');
   if(d.tr!=='cyl10')safety.push('피펫은 반드시 피펫 필러로 빨아올려요. 입으로 빨지 않아요.');
   safety.push('남은 용액과 헹군 물은 폐액통에 모아요.');
   let main='',head='';
@@ -744,7 +745,7 @@ function chartSVG(rows,d){
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="−log c에 따른 측정 pH 그래프">${g}</svg>`;
 }
 function devStart(arr,s){
-  const bad=arr.find(z=>z.k>0&&Math.abs(z.m-ideal(s,z.k))>0.3);
+  const bad=arr.find(z=>z.k>0&&Math.abs(Number(fx(z.m,2))-ideal(s,z.k))>0.3001);
   if(!bad)return 'none';
   return bad.k<=2?'early':(bad.k<=4?'k45':(bad.k===5?'k6':'k7'));
 }
@@ -781,7 +782,7 @@ function renderAnalysis(){
   const slopeT=p1&&p2?p2.m-p1.m:null;
   const q1=slopeT==null?'':`<div class="field"><h3>① 진한 쪽에서 10배 묽힐 때 pH 변화</h3>
     <p class="fine">${SUBS[s0].f} ${cLabel(1)}과 ${cLabel(2)}의 측정 pH로 ΔpH = pH(${cShort(2)}) − pH(${cShort(1)})를 구해 적으세요. 소수 둘째 자리까지.</p>
-    <div class="row"><input type="text" inputmode="decimal" id="in1" style="max-width:140px" value="${esc(A.s1||'')}" class="${A.s1ok===undefined?'':A.s1ok?'ok':'bad'}" aria-label="ΔpH"><button class="btn ghost" id="chk1">확인</button></div>
+    <div class="row"><input type="text" inputmode="text" id="in1" style="max-width:140px" value="${esc(A.s1||'')}" class="${A.s1ok===undefined?'':A.s1ok?'ok':'bad'}" aria-label="ΔpH"><button class="btn ghost" id="chk1">확인</button></div>
     ${A.s1fb?`<p class="fb">${esc(A.s1fb)}</p>`:''}</div>`;
   // ② 물의 자동 이온화를 넣은 계산
   const s2=s0==='naoh'?'naoh':'hcl',ex7=exactPH(s2,1e-7);
@@ -846,12 +847,12 @@ function renderAnalysis(){
       <li>여기서 정한 희석 횟수·물·보정 방법·재는 순서를 그대로 들고 키트 실험으로 가져가세요.</li>
       <li>규칙이 깨진 농도 근처는 실제 실험에서 두 번 이상 재고, 값이 멈출 때까지 기다린 시간도 함께 적어 두세요.</li>
       <li>키트 실험은 0.1 M 염산·수산화 나트륨을 다뤄요. 보안경과 장갑을 끼고, 피펫은 피펫 필러로만 쓰고, 폐액은 폐액통에 모아요.</li>
-      <li>이 실험은 강산·강염기를 써서, 키트 구성은 원장 검토 후 확정이에요.</li>
+      <li>이 실험은 강산·강염기를 써요. 실제로 할 때는 보안경과 장갑을 끼고 선생님과 함께 해요.</li>
     </ol>
   </section>`:''}`;
   const val=id=>{const el=$('#'+id);return el?el.value:'';};
-  const keep=()=>{A.s1=val('in1')||A.s1;A.s2=val('in2')||A.s2;};
-  ['in1','in2'].forEach(id=>{const el=$('#'+id);if(el)el.oninput=keep;});
+  const keep=()=>{['1','2'].forEach(n=>{const el=$('#in'+n);if(el)A['s'+n]=el.value;});};
+  ['in1','in2'].forEach(id=>{const el=$('#'+id);if(el)el.oninput=()=>{keep();const n='s'+id.slice(2);if(A[n+'ok']!==undefined){delete A[n+'ok'];delete A[n+'fb'];el.className='';const f=el.closest('.field').querySelector('.fb');if(f)f.remove();$('#reveal').disabled=true;}};});
   const on=(id,fn)=>{const el=$('#'+id);if(el)el.onclick=fn;};
   on('chk1',()=>{keep();const x=numIn(A.s1);A.s1ok=isFinite(x)&&Math.abs(x-slopeT)<=0.02;
     const exp=s0==='hcl'?'+1':(s0==='naoh'?'−1':'+0.5 안팎');
