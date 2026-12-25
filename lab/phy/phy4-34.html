@@ -531,7 +531,7 @@ function fitLine(xs,ys,origin){
  const xm=mean(xs),ym=mean(ys),sxx=xs.reduce((s,x)=>s+(x-xm)**2,0);
  const b=xs.reduce((s,x,i)=>s+(x-xm)*(ys[i]-ym),0)/sxx,a=ym-b*xm;
  const res=ys.map((y,i)=>y-a-b*xs[i]);const se=n>2?Math.sqrt(res.reduce((s,e)=>s+e*e,0)/(n-2)/sxx):NaN;
- return {a,b,se,n};
+ return {a,b,se,n,sq:isFinite(se)?se/Math.abs(b)*Math.sqrt(sxx/n+(ym/b)**2):NaN}; // sq: a/b(절편을 전류로 바꾼 값)의 표준 오차
 }
 function analyse(){
  const r=S.run,d=r.design,an=S.ana;
@@ -543,7 +543,7 @@ function analyse(){
   const xs=gi.map(x=>x.I+BEs/KC),ys=gi.map(x=>1/x.rr);
   const ft=fitLine(xs,ys,an.fit==='origin');
   res.I={pts:gi,ft};
-  if(ft){const s=ft.b/KC;res.I.em=2*d.V0*s*s;res.I.u=res.I.em*2*(isFinite(ft.se)?ft.se/ft.b:NaN);res.I.Bres=an.fit==='free'?KC*ft.a/ft.b:0;}
+  if(ft){const s=ft.b/KC;res.I.em=2*d.V0*s*s;res.I.u=res.I.em*2*(isFinite(ft.se)?ft.se/ft.b:NaN);res.I.Bres=an.fit==='free'?KC*ft.a/ft.b:0;res.I.uB=an.fit==='free'?KC*ft.sq:NaN;}
  }
  if(gv.length){
   const xs=gv.map(x=>x.V),ys=gv.map(x=>x.rr*x.rr);
@@ -586,7 +586,7 @@ function renderAna(){
  ${plot({series:[{pts:A.I.pts.map(x=>({x:x.I+A.BEs/KC,y:1/x.rr})),color:'var(--accent)',line:ft?{a:ft.a,b:ft.b}:null}],xl:'I (A)',yl:'1/r (1/m)',aria:'1/r과 코일 전류 I의 그래프와 맞춤 직선'})}
  <div class="readout"><span>기울기 ${ft?sig(ft.b,4)+(isFinite(ft.se)?' ± '+sig(ft.se,2):''):'—'} (1/m)/A${an.fit==='free'&&ft?` · 절편 ${fx(ft.a,2)} 1/m`:''}</span>
  <span><b>e/m = ${A.I.em?E11(A.I.em)+(isFinite(A.I.u)?' ± '+sig(A.I.u/1e11,2):''):'—'} ×10¹¹ C/kg</b></span>
- ${an.fit==='free'&&ft?`<span class="fine">절편을 자기장으로 바꾸면 코일 말고 축 방향으로 더해진 자기장 ≈ ${fx(A.I.Bres*1e6,1)} μT</span>`:''}</div></div>`);}
+ ${an.fit==='free'&&ft?`<span class="fine">절편을 자기장으로 바꾸면 ${A.BEs?`센서로 잰 값(${fx(A.BEs*1e6,1)} μT) 말고 아직 남은 자기장`:'코일 말고 축 방향으로 더해진 자기장'} ≈ ${fx(A.I.Bres*1e6,1)}${isFinite(A.I.uB)?' ± '+fx(A.I.uB*1e6,1):''} μT</span>`:''}</div></div>`);}
  if(A.V){const ft=A.V.ft;blocks.push(`<div class="field"><h3>전류 ${fx(d.I0,1)} A 고정 · r² – V</h3>
  <p class="fine">r² = (2/((e/m)·B²))·V예요. r²를 V에 대해 그리면 직선이 되고, 기울기 s로 e/m = 2/(s·B²)예요. B = k·I${A.BEs?' + 센서로 잰 바깥 자기장':''}.</p>
  ${plot({series:[{pts:A.V.pts.map(x=>({x:x.V,y:x.rr*x.rr*1e4})),color:'var(--pos)',line:ft?{a:ft.a*1e4,b:ft.b*1e4}:null}],xl:'V (V)',yl:'r² (cm²)',aria:'r제곱과 가속 전압 V의 그래프와 맞춤 직선'})}
@@ -601,7 +601,7 @@ function renderAna(){
  <div class="chips"><span class="fine">맞춤 직선</span>${Object.keys(LAB.fit).map(k=>chip('fit',k,LAB.fit[k],an.fit===k)).join('')}</div>
  ${blocks.join('')}
  ${A.corrI?`<div class="field"><h3>두 실험으로 서로 보정하기</h3>
- <p class="fine">전압을 바꾼 실험의 V축 절편(${fx(A.V.dV,1)} V)을 빼고 전류를 바꾼 실험을 다시 계산하면 e/m = <b class="mono">${E11(A.corrI)}</b> ×10¹¹ C/kg예요. 전류를 바꾼 실험의 절편에서 구한 바깥 자기장(${fx(A.I.Bres*1e6,1)} μT)을 더해 전압을 바꾼 실험을 다시 계산하면 e/m = <b class="mono">${E11(A.corrV)}</b> ×10¹¹ C/kg예요.</p></div>`:''}
+ <p class="fine">전압을 바꾼 실험의 V축 절편(${fx(A.V.dV,1)} V)을 빼고 전류를 바꾼 실험을 다시 계산하면 e/m = <b class="mono">${E11(A.corrI)}</b> ×10¹¹ C/kg예요. 전류를 바꾼 실험의 절편에서 구한 ${A.BEs?'아직 남은 자기장':'바깥 자기장'}(${fx(A.I.Bres*1e6,1)}${isFinite(A.I.uB)?' ± '+fx(A.I.uB*1e6,1):''} μT)을 ${A.BEs?'센서로 잰 값에 ':''}더해 전압을 바꾼 실험을 다시 계산하면 e/m = <b class="mono">${E11(A.corrV)}</b> ×10¹¹ C/kg예요.</p></div>`:''}
  <div class="field"><h3>점마다 계산한 e/m = 2V/(B²r²)</h3>
  <div class="tablewrap"><table><thead><tr><th>실험</th><th>V (V)</th><th>I (A)</th><th>r (cm)</th><th>B (mT)</th><th>e/m (×10¹¹ C/kg)</th></tr></thead><tbody>
  ${g.map(x=>`<tr><td>${SHORT[x.scan]}</td><td class="mono">${x.V}</td><td class="mono">${fx(x.I,2)}</td><td class="mono">${fx(x.rr*100,2)}</td><td class="mono">${fx(x.B*1e3,3)}</td><td class="mono">${E11(x.em)}</td></tr>`).join('')}

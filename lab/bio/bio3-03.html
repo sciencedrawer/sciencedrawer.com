@@ -650,10 +650,11 @@ function renderAnalysis(){
     const sc=v=>v>1.5?v/100:v; // % 입력 허용
     const ok=(v,ref,tol)=>isFinite(v)&&Math.abs(v-ref)<=Math.max(0.01,Math.abs(ref)*tol);
     const out=[];
-    out.push(ok(sc(a1),fit.st,0.03)?'① 맞아요.':`① ${fit.a} ÷ ${fit.A} = ${fx(fit.st,2)}`);
-    out.push(ok(sc(a2),fit.so,0.03)?'② 맞아요.':`② ${fit.o} ÷ ${fit.O} = ${fx(fit.so,2)}`);
-    const wr=isFinite(a1)&&isFinite(a2)&&sc(a2)?sc(a1)/sc(a2):fit.w;
-    out.push(ok(a3,wr,0.04)?'③ 맞아요.':`③ ① ÷ ② = ${fx(wr,2)}`);
+    const r1=ok(sc(a1),fit.st,0.03),r2=ok(sc(a2),fit.so,0.03);
+    out.push(r1?'① 맞아요.':`① ${fit.a} ÷ ${fit.A} = ${fx(fit.st,2)}`);
+    out.push(r2?'② 맞아요.':`② ${fit.o} ÷ ${fit.O} = ${fx(fit.so,2)}`);
+    const mine=r1&&r2&&sc(a2)>0,wr=mine?sc(a1)/sc(a2):fit.w; // ①②가 맞을 때만 적은 값으로 ③을 봄
+    out.push(ok(a3,wr,0.04)||ok(a3,fit.w,0.04)?'③ 맞아요.':`③ ${mine?'':'바른 '}① ÷ ② = ${fx(wr,2)}`);
     $('#chkout').innerHTML=out.map(esc).join('<br>');log('상대 적합도 계산 확인');renderNotebook();
   };
   const rev=$('#rev'); if(rev) rev.onclick=()=>{S.reveal=true;log('자동 포식자 규칙 확인');renderAnalysis();renderNotebook();};

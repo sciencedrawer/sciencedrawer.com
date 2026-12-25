@@ -645,9 +645,14 @@ function revealHTML(C){
   const c=C[m];
   return `<li><b>${M.short}</b> · 알갱이 열용량 mc ${fx(mc,0)} J/K에 관 벽 ${fx(ses.Cw,0)} J/K가 더해져 열을 나눠 가졌어요(J를 약 ${fx(wall*100,0)} % 키움). 실제 층 높이 ${fx(h*100,1)} cm${c.useH?'':`, L을 그대로 쓰면 J를 약 ${fx(h/(L-h)*100,0)} % 키움`}. 측정 J = ${c.J?fx(c.J,2):'—'} J/cal.</li>`;}).join('');
  const C0=d.mass*MAT[d.mats[0]].c+ses.Cw;
+ // 실온보다 낮게 시작했을 때: 끝 온도가 실온을 넘었는지에 따라 글을 나눔
+ const coolTxt=()=>d.mats.map(m=>{
+  const rs=r.per[m].runs.filter(x=>x.on&&x.pts.length>1);if(!rs.length)return '';
+  const a=ses.Troom-mean(rs.map(x=>x.pts[0].T)),b=mean(rs.map(x=>x.pts[x.pts.length-1].T))-ses.Troom;
+  return `${MAT[m].short}은 실온보다 ${fx(a,1)} °C 낮게 시작해 `+(b<=0.05?`끝까지 실온을 넘지 못했어요(끝 온도 ${fx(b+ses.Troom,1)} °C). 내내 공기에서 열을 얻어 ΔT를 키웠어요(J를 줄임).`:`실온보다 ${fx(b,1)} °C 높게 끝났어요. 처음에는 열을 얻고 실온을 넘은 뒤에는 잃어 ${Math.min(a,b)>=0.7*Math.max(a,b)?'상당 부분 상쇄됐어요.':`일부만 상쇄되고 ${b>a?'잃은 열이 더 많았어요(J를 키움)':'얻은 열이 더 많았어요(J를 줄임)'}. 두 폭이 비슷할수록 잘 상쇄돼요.`}`);}).filter(Boolean).join(' ');
  return `<div class="verdict off"><span>이 실험대: 실온 ${fx(ses.Troom,2)} °C · 관 벽이 함께 데워지는 열용량 ${fx(ses.Cw,0)} J/K · 관과 공기 사이 열 전달 ${fx(ses.hA,3)} W/K · ${d.gloves?'장갑으로 손의 열을 막음':`손에서 들어온 열 ${fx(ses.hand,2)} W`} · ${PACE[d.pace].name} 뒤집기에서 알갱이가 끝까지 떨어진 비율 ${fx(eta*100,0)} %(J를 약 ${fx((1/eta-1)*100,0)} % 키움).</span>
  <ul class="notes">${items}</ul>
- <span>열 손실은 ${d.cool?'시작이 실온보다 낮아서 처음에는 열을 얻고 나중에 잃어 상당 부분 상쇄됐어요.':`알갱이가 실온보다 따뜻해질수록 커져 ΔT를 줄였어요(J를 키움). ${MAT[d.mats[0]].short}이면 1 °C 높을 때 1분에 약 ${fx(ses.hA*60/C0,2)} °C씩 식는 정도예요.`} 손의 열은 반대로 ΔT를 키워 J를 줄여요. 이 값들은 자료 외 값으로 정한 모형 값이에요.</span></div>`;
+ <span>${d.cool?'공기와 주고받은 열: '+coolTxt():`열 손실은 알갱이가 실온보다 따뜻해질수록 커져 ΔT를 줄였어요(J를 키움). ${MAT[d.mats[0]].short}이면 1 °C 높을 때 1분에 약 ${fx(ses.hA*60/C0,2)} °C씩 식는 정도예요.`} 손의 열은 ${d.cool?'':'반대로 '}ΔT를 키워 J를 줄여요. 이 값들은 자료 외 값으로 정한 모형 값이에요.</span></div>`;
 }
 function QS(){
  const d=S.run.design;

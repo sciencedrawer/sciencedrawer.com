@@ -613,17 +613,18 @@ function viewAna(){
  }
  const M=r.recs.filter(x=>x.p.type==='M');
  if(M.length){
-  let nMatch=0,nAns=0;
-  const rowsM=M.map((x,i)=>{const pv=a.pred[i]||'';if(pv){nAns++;if(pv===x.dir)nMatch++;}
+  let nMatch=0,nAns=0,nOpp=0;const OPP={up:'down',down:'up',left:'right',right:'left'};
+  const rowsM=M.map((x,i)=>{const pv=a.pred[i]||'';if(pv){nAns++;if(pv===x.dir)nMatch++;if(OPP[pv]===x.dir)nOpp++;}
    return `<tr><td>${esc(mposName(x.p.pos))}</td><td class="mono">${DIRN[x.dir]} ${fx(x.mm,1)} mm</td><td><select data-p="${i}" aria-label="음전하라면 휘는 방향"><option value="">고르기</option>${Object.keys(DIRN).map(k=>`<option value="${k}" ${pv===k?'selected':''}>${DIRN[k]}</option>`).join('')}</select></td><td>${pv?`<span class="match ${pv===x.dir?'good':'bad'}">${pv===x.dir?'관찰과 같음':'관찰과 다름'}</span>`:''}</td></tr>`;}).join('');
   h+=`<section class="panel"><h2>자기장 속에서 휜 방향</h2>
   <p class="help">자석 극에서 나온 자기장 방향을 정하고, F = q·v × B로 음전하라면 점이 어느 쪽으로 움직여야 하는지 예측해 고르세요. 빔은 나를 향해 와요(스크린 밖으로 나오는 방향). 자기장은 N극에서 나와 S극으로 들어가요.</p>
   ${r.compass?`<p class="fine">나침반: ${esc(r.compass)}</p>`:''}
   <div class="tablewrap mtab"><table><thead><tr><th>자석</th><th>관찰</th><th>음전하라면</th><th></th></tr></thead><tbody>${rowsM}</tbody></table></div>
   <div class="field"><h3>전하 부호: 자기장 증거</h3><div class="chips">${chip('signM','neg','빔은 음전하',a.signM==='neg')}${chip('signM','pos','빔은 양전하',a.signM==='pos')}${chip('signM','unk','이것만으로는 정할 수 없다',a.signM==='unk')}</div>
-  ${nAns===M.length&&nMatch===0&&ed&&a.signE==='neg'?'<div class="verdict off">음전하로 예측한 방향과 관찰이 모두 반대예요. 전기장 증거와 자기장 증거가 서로 다른 결론을 가리켜요. 예측에 쓴 것 가운데 확인하지 않고 믿은 것이 있나요?</div>':''}
+  ${nAns===M.length&&nOpp===M.length?'<div class="verdict off">음전하로 예측한 방향과 관찰이 모두 반대예요. '+(ed&&a.signE==='neg'?'전기장 증거와 자기장 증거가 서로 다른 결론을 가리켜요. ':'')+'예측에 쓴 것 가운데 확인하지 않고 믿은 것이 있나요?</div>':''}
   ${nAns===M.length&&nMatch===M.length?'<div class="verdict good">예측한 방향과 관찰이 모두 같아요.</div>':''}
-  ${nAns===M.length&&nMatch>0&&nMatch<M.length?'<div class="verdict off">일부만 맞았어요. v × B의 순서와 자기장 방향을 다시 확인해 보세요.</div>':''}</div></section>`;
+  ${nAns===M.length&&nMatch===M.length&&a.signM==='pos'?'<p class="msg bad">음전하라고 보고 예측한 방향이 관찰과 모두 같았어요. 양전하라면 모두 반대로 휘어야 해요. 어느 쪽 전하일까요?</p>':''}
+  ${nAns===M.length&&nMatch<M.length&&nOpp<M.length?'<div class="verdict off">'+(nMatch?'일부만 맞았어요.':'예측한 방향과 관찰이 맞지 않아요.')+' v × B의 순서와 자기장 방향을 다시 확인해 보세요.</div>':''}</div></section>`;
  }
  h+=`<section class="panel"><h2>기준값과 견주기</h2><p class="help">C를 정하고 전하 부호를 고른 뒤에 실험실 기준값을 열어 보세요.</p>
  <div class="row"><button class="btn" id="rev" ${(ed?a.cIn&&a.signE:true)&&(M.length?a.signM:true)?'':'disabled'}>${a.rev?'기준값 닫기':'기준값 보기'}</button></div>${a.rev?reveal(ed):''}</section>`;

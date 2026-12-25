@@ -868,7 +868,7 @@ function liveSVG(rec,tNow,win){
   const pad=(hi-lo)*0.08;lo-=pad;hi+=pad;
   const X=t=>L+(Wd-L-Rm)*t/dur, Y=v=>T+(H-T-B)*(1-(v-lo)/(hi-lo));
   let s=`<svg viewBox="0 0 ${Wd} ${H}" role="img" aria-label="시간에 따른 ${key==='co2'?'CO₂ 농도':'O₂ 농도'}">`;
-  const yst=niceStep((hi-lo)/4),ydec=key==='co2'?Math.max(0,-Math.floor(Math.log10(yst))):Math.max(2,-Math.floor(Math.log10(yst)));
+  const yst=niceStep((hi-lo)/4),ydec=Math.max(key==='co2'?0:2,stepDec(yst));
   for(let v=Math.ceil(lo/yst)*yst;v<=hi+1e-9;v+=yst){s+=`<line x1="${L}" x2="${Wd-Rm}" y1="${fx(Y(v),1)}" y2="${fx(Y(v),1)}" stroke="var(--line)"/><text x="${L-5}" y="${fx(Y(v)+4,1)}" text-anchor="end" font-size="10" font-family="var(--f-mono)" fill="var(--muted)">${fx(v,ydec)}</text>`;}
   for(let k=0;k<=4;k++){const t=dur*k/4;s+=`<text x="${fx(X(t),1)}" y="${H-12}" text-anchor="middle" font-size="10" font-family="var(--f-mono)" fill="var(--muted)">${Math.round(t)}</text>`;}
   s+=`<text x="${Wd-Rm}" y="${H-1}" text-anchor="end" font-size="10" fill="var(--muted)">시간 (s)</text><text x="4" y="10" font-size="10" fill="var(--muted)">${key==='co2'?'CO₂ (ppm)':'O₂ (%)'}</text>`;
@@ -1157,6 +1157,7 @@ function fitOf(G,F,axis){
 }
 const GCOL=['var(--accent)','var(--s2)'];
 function niceStep(r){const p=Math.pow(10,Math.floor(Math.log10(r)));for(const m of [1,2,2.5,5,10])if(m*p>=r)return m*p;return 10*p;}
+function stepDec(st){let k=0;while(k<6&&Math.abs(st*10**k-Math.round(st*10**k))>1e-6)k++;return k;} /* 눈금 간격을 그대로 적는 데 필요한 소수 자릿수 */
 function chartSVG(G,FITS,axis,d){
   const Wd=600,H=340,L=64,Rm=16,T=16,B=46;
   const xs=G.flatMap(g=>g.pts.filter(p=>p.n).map(p=>xOf(p,axis))).filter(isFinite);
@@ -1169,9 +1170,9 @@ function chartSVG(G,FITS,axis,d){
   const xst=niceStep(xmax/5),yst=niceStep((ymax-ymin)/6);
   const X=v=>L+(Wd-L-Rm)*v/xmax, Y=v=>T+(H-T-B)*(1-(v-ymin)/(ymax-ymin));
   let s=`<svg viewBox="0 0 ${Wd} ${H}" role="img" aria-label="빛의 세기에 따른 광합성 속도">`;
-  const ydec=yst>=1?0:Math.ceil(-Math.log10(yst)-1e-9)+(Math.abs(Math.round(yst*Math.pow(10,Math.ceil(-Math.log10(yst))))-yst*Math.pow(10,Math.ceil(-Math.log10(yst))))>1e-6?1:0);
+  const ydec=stepDec(yst);
   for(let v=Math.ceil(ymin/yst)*yst;v<=ymax+1e-9;v+=yst){s+=`<line x1="${L}" x2="${Wd-Rm}" y1="${fx(Y(v),1)}" y2="${fx(Y(v),1)}" stroke="var(--line)"/><text x="${L-6}" y="${fx(Y(v)+4,1)}" text-anchor="end" font-size="11" fill="var(--muted)" font-family="var(--f-mono)">${fx(v,Math.max(0,ydec))}</text>`;}
-  for(let v=0;v<=xmax+1e-9;v+=xst){s+=`<line x1="${fx(X(v),1)}" x2="${fx(X(v),1)}" y1="${T}" y2="${H-B}" stroke="var(--line)" opacity=".5"/><text x="${fx(X(v),1)}" y="${H-B+16}" text-anchor="middle" font-size="11" fill="var(--muted)" font-family="var(--f-mono)">${axis==='lux'?(v>=1000?fx(v/1000,v%1000?1:0)+'k':Math.round(v)):fx(v,xst<1?1:0)}</text>`;}
+  for(let v=0;v<=xmax+1e-9;v+=xst){s+=`<line x1="${fx(X(v),1)}" x2="${fx(X(v),1)}" y1="${T}" y2="${H-B}" stroke="var(--line)" opacity=".5"/><text x="${fx(X(v),1)}" y="${H-B+16}" text-anchor="middle" font-size="11" fill="var(--muted)" font-family="var(--f-mono)">${axis==='lux'?(v>=1000?fx(v/1000,v%1000?stepDec(xst/1000):0)+'k':fx(v,stepDec(xst))):fx(v,stepDec(xst))}</text>`;}
   s+=`<line x1="${L}" x2="${Wd-Rm}" y1="${fx(Y(0),1)}" y2="${fx(Y(0),1)}" stroke="var(--ink)" stroke-width="1.2"/>`;
   s+=`<text x="${(L+Wd-Rm)/2}" y="${H-8}" text-anchor="middle" font-size="12" fill="var(--ink)">${esc(AXN[axis])}</text>`;
   s+=`<text x="14" y="${(H-B+T)/2}" font-size="11.5" fill="var(--ink)" transform="rotate(-90 14 ${(H-B+T)/2})" text-anchor="middle">${esc(yUnit(d))}</text>`;

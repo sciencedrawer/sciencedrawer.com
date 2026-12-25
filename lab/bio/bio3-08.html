@@ -390,6 +390,9 @@ function respHand(c,t){if(t<0)return 0;if(c.stim==='cold')return -9*Math.exp(-t/
 function respHead(c,t){if(t<0)return 0;if(c.stim==='squat')return 0.2*Math.min(1,c.squats/30)*Math.exp(-t/300);return 0;}
 const RESP={hr:respHR,hand:respHand,head:respHead};
 function base0(c){const p=PERSON[c.person];return c.meas==='hr'?p.HR0:c.meas==='hand'?p.sk:36.6;}
+const isLow=c=>c.meas==='hand'&&c.stim!=='warm'; // 손등 온도가 내려가는 자극
+const exName=c=>c.base?'최대 변화':isLow(c)?'최저값':'최고값';
+const rfx=(v,d,c)=>(c.base&&v>0?'+':'')+fx(v,d); // 안정값과의 차이는 + 오름, − 내림
 function simulate(c,R){
   const f=RESP[c.meas];const prev=R.prev&&R.prev.person===c.person?R.prev:null;
   const resid=t=>prev?prev.f(prev.c,prev.end+c.rest*60+(t+60)):0;
@@ -401,9 +404,10 @@ function simulate(c,R){
     vals.push(c.meas==='hr'?Math.round(v):Math.round(v*10)/10);});
   const bl=c.base?mean(vals.filter((_,i)=>ts[i]<0)):null;
   const post=vals.filter((_,i)=>ts[i]>=0);
-  const sign=c.meas==='hand'&&c.stim==='cold'?-1:1;
+  /* 자극 뒤 2분 평균이 안정값보다 높은지 낮은지로 변한 방향을 정하고, 그 방향으로 가장 멀리 벗어난 값을 찾음. 안정값이 없으면 자극에 따라 최고·최저 */
+  const sign=bl!==null?(mean(vals.filter((_,i)=>ts[i]>=0&&ts[i]<=120))<bl?-1:1):isLow(c)?-1:1;
   const peak=sign>0?Math.max(...post):Math.min(...post);
-  const reading=bl!==null?Math.abs(peak-bl):peak;
+  const reading=bl!==null?peak-bl:peak;
   R.prev={f,c,end:c.dur*60,person:c.person};
   return {ts,vals,bl,reading,carry:prev?Math.abs(resid(0)):0};
 }
@@ -411,7 +415,7 @@ function condFor(lv){const d=S.run.design;const c=Object.assign({},d.ctrl);c[d.i
 function startRun(){const d=JSON.parse(JSON.stringify(S.design));const queue=[];let i=0;for(let r=0;r<d.n;r++)d.levels.forEach(lv=>queue.push({i:++i,lv}));
   S.run={design:d,queue,trials:[],cur:null,prev:null};S.ans={};S.reveal=false;log(`실험 시작: ${VARS[d.iv].short} ${d.levels.length}가지 × ${d.n}회, ${MEAS[d.ctrl.meas].name}`);go(2);}
 function runOne(){const R=S.run;const q=R.queue.shift();const c=condFor(q.lv);const s=simulate(c,R);const t=Object.assign({i:q.i,lv:q.lv,c,excluded:false},s);R.trials.push(t);R.cur=t;
-  const m=MEAS[c.meas];log(`#${t.i} ${VARS[R.design.iv].ax(q.lv)} → ${c.base?'최대 변화 ':'최고값 '}${fx(t.reading,m.d)} ${m.unit}${t.carry>(c.meas==='hr'?3:0.5)?' (앞 측정 영향 남음)':''}`);}
+  const m=MEAS[c.meas];log(`#${t.i} ${VARS[R.design.iv].ax(q.lv)} → ${exName(c)} ${rfx(t.reading,m.d,c)} ${m.unit}${t.carry>(c.meas==='hr'?3:0.5)?' (앞 측정 영향 남음)':''}`);}
 function traceSVG(t){
   const W=420,H=200,L=40,B=26,T=10,Rr=8;const c=t.c;const xs=t.ts,ys=t.vals;const x0=xs[0],x1=xs[xs.length-1];
   let lo=Math.min(...ys),hi=Math.max(...ys);const pad=(hi-lo)*0.15+(c.meas==='hr'?3:0.3);lo-=pad;hi+=pad;
@@ -433,7 +437,7 @@ function renderRun(){
     <div class="timebar" aria-hidden="true"><i style="width:${100*done/total}%"></i></div>
     <div class="trial-wrap"><div class="vis">${t?traceSVG(t):'<p class="fine">첫 측정을 시작해 보세요.</p>'}${t?`<p class="fine">#${t.i} · ${esc(VARS[d.iv].fmt(t.lv))} · 가로축: 자극 끝난 뒤 시간(초)</p>`:''}</div>
     <div style="display:flex;flex-direction:column;gap:10px">
-      ${t?`<div class="readout"><span class="lcd">${fx(t.reading,m.d)}</span><span>${m.unit} · ${c.base?'안정 대비 최대 변화':'자극 뒤 최고값 (안정값 없음)'}</span></div>
+      ${t?`<div class="readout"><span class="lcd">${rfx(t.reading,m.d,c)}</span><span>${m.unit} · ${c.base?'안정 대비 최대 변화':`자극 뒤 ${exName(t.c)} (안정값 없음)`}</span></div>
         ${t.carry>(c.meas==='hr'?3:0.5)?'<p class="note fine">앞 측정에서 다 돌아오기 전에 시작했어요. 출발점이 이미 달라져 있어요.</p>':''}
         <span class="tag ${t.excluded?'bad':''}">${t.excluded?'분석에서 제외됨':'분석에 포함'}</span><button class="btn ghost" id="excl">${t.excluded?'다시 포함하기':'이 측정 제외하기'}</button>`:''}
       <p class="fine">진행 <span class="mono">${done}/${total}</span>${R.queue.length?` · 다음: ${esc(VARS[d.iv].fmt(R.queue[0].lv))}`:''}</p>
@@ -449,7 +453,7 @@ function renderNotebook(){
   let h=`<section><h3>준비물 <span class="fine mono">${picked.length}</span></h3>${picked.length?`<ul class="kit">${picked.map(id=>`<li>${ico(id)}<span>${esc(ITEMS[id].name)}</span></li>`).join('')}</ul>`:`<p class="fine">고르는 대로 여기에 쌓여요.</p>`}</section>`;
   const d=S.run?S.run.design:(S.step>=1?S.design:null);
   if(d&&d.iv){const c=d.ctrl;h+=`<section><h3>설계 조건</h3><dl class="dl"><dt>조작</dt><dd>${esc(VARS[d.iv].short)}: ${esc(d.levels.map(v=>VARS[d.iv].ax(v)).join(' / '))}</dd>${IV_ORDER.filter(k=>k!==d.iv).map(k=>`<dt>${esc(VARS[k].short)}</dt><dd>${esc(VARS[k].ax(c[k]))}</dd>`).join('')}<dt>측정</dt><dd>${esc(MEAS[c.meas].name)}${c.meas==='hr'?' · '+ITEMS[c.dev].name:''}</dd><dt>안정값</dt><dd>${c.base?'잼':'안 잼'}</dd><dt>기록</dt><dd>${c.dur}분</dd><dt>반복</dt><dd>${d.n}회</dd></dl>${d.hypo?`<p class="fine">가설: ${esc(d.hypo)}</p>`:''}</section>`;}
-  if(S.run&&S.run.trials.length){const dd=S.run.design,m=MEAS[dd.ctrl.meas];h+=`<section><h3>측정값</h3><table class="nbtable"><thead><tr><th>#</th><th>${esc(VARS[dd.iv].short)}</th><th>${m.unit}</th></tr></thead><tbody>${S.run.trials.map(x=>`<tr class="${x.excluded?'ex':''}"><td class="mono">${x.i}</td><td>${esc(VARS[dd.iv].ax(x.lv))}</td><td class="mono">${fx(x.reading,m.d)}</td></tr>`).join('')}</tbody></table></section>`;}
+  if(S.run&&S.run.trials.length){const dd=S.run.design,m=MEAS[dd.ctrl.meas];h+=`<section><h3>측정값</h3><table class="nbtable"><thead><tr><th>#</th><th>${esc(VARS[dd.iv].short)}</th><th>${m.unit}</th></tr></thead><tbody>${S.run.trials.map(x=>`<tr class="${x.excluded?'ex':''}"><td class="mono">${x.i}</td><td>${esc(VARS[dd.iv].ax(x.lv))}</td><td class="mono">${rfx(x.reading,m.d,dd.ctrl)}</td></tr>`).join('')}</tbody></table></section>`;}
   h+=`<section><h3>기록</h3>${S.log.length?`<ul class="entries">${S.log.map(e=>`<li class="${e.kind}"><time>${e.t}</time><div><span>${esc(e.text)}</span> <small>· ${esc(e.where)}</small></div></li>`).join('')}</ul>`:`<p class="fine">실험하면서 생긴 일과 메모가 시간순으로 남아요.</p>`}</section>`;
   $('#nbdyn').innerHTML=h;const memos=S.log.filter(e=>e.kind==='memo').length;$('#nbtoggle').textContent=`기록지 열기${memos?` · 메모 ${memos}`:''}`;
 }
@@ -473,7 +477,7 @@ function chartSVG(G,d){
 }
 function lnFit(G,d){
   if(!d.ctrl.base||d.ctrl.meas==='head')return null;
-  const g=G.filter(x=>x.n&&x.stim!=='stand').sort((a,b)=>b.m-a.m)[0];if(!g)return null;
+  const g=G.filter(x=>x.n&&x.stim!=='stand').sort((a,b)=>Math.abs(b.m)-Math.abs(a.m))[0];if(!g)return null;
   const thr=d.ctrl.meas==='hr'?2:0.3;const pts=[];
   /* 피부 온도 센서는 늦게 따라와서(약 20초) 자극이 끝난 뒤에도 한동안 더 변함. 가장 크게 변한 때의 20초 뒤부터 5분까지만 씀 */
   let from=0,end=180;
@@ -506,10 +510,10 @@ function questions(d){const q=['자극을 준 뒤 값이 다시 처음 수준으
   if(d.iv==='rest') q.push('쉬는 시간이 짧을 때 반복 측정값이 어떻게 달라졌나요? 실험에서 반복 사이 간격을 정하는 기준은 무엇이어야 할까요?');
   q.push('혈당량도 식사나 운동 뒤 약 0.1 % 근처로 돌아와요. 오늘 잰 심박·체온 조절과 혈당 조절의 공통점과 차이점을 적어 보세요.');return q;}
 function renderAnalysis(){
-  const R=S.run,d=R.design,c=d.ctrl,G=groupsOf(),m=MEAS[c.meas],f=lnFit(G,d);
+  const R=S.run,d=R.design,c=d.ctrl,G=groupsOf(),m=MEAS[c.meas],f=lnFit(G,d),exs=[...new Set(d.levels.map(lv=>exName(condFor(lv))))];
   app.innerHTML=`<section class="panel"><div><span class="eyebrow">4단계</span><h2>결과 분석</h2></div>
-    <div class="tablewrap"><table><thead><tr><th>${esc(VARS[d.iv].short)}</th><th>n</th><th>${c.base?'최대 변화':'최고값'} 평균 (${m.unit})</th><th>표준편차</th><th>측정값</th></tr></thead><tbody>
-    ${G.map(g=>`<tr><td>${esc(VARS[d.iv].fmt(g.lv))}</td><td class="mono">${g.n}</td><td class="mono">${g.n?fx(g.m,m.d+1):'–'}</td><td class="mono">${g.n>1?fx(g.s,m.d+1):'–'}</td><td class="mono">${esc(g.v.map(v=>fx(v,m.d)).join(', '))}</td></tr>`).join('')}</tbody></table></div>
+    <div class="tablewrap"><table><thead><tr><th>${esc(VARS[d.iv].short)}</th><th>n</th><th>${exs.join(' · ')} 평균 (${m.unit}${c.base?', + 오름 · − 내림':''})</th><th>표준편차</th><th>측정값</th></tr></thead><tbody>
+    ${G.map(g=>`<tr><td>${esc(VARS[d.iv].fmt(g.lv))}${exs.length>1?` (${exName(condFor(g.lv))})`:''}</td><td class="mono">${g.n}</td><td class="mono">${g.n?rfx(g.m,m.d+1,c):'–'}</td><td class="mono">${g.n>1?fx(g.s,m.d+1):'–'}</td><td class="mono">${esc(g.v.map(v=>rfx(v,m.d,c)).join(', '))}</td></tr>`).join('')}</tbody></table></div>
     <div class="chart">${chartSVG(G,d)}</div></section>
   ${f?`<section class="panel calc"><h3>회복 속도를 직선으로 바꿔 구하기 · ${esc(VARS[d.iv].fmt(f.g.lv))}</h3>
     <p class="fine">회복이 지수함수 Δ = Δ₀·e^(−t/τ)를 따르면 ln|Δ| = ln Δ₀ − t/τ 로 직선이 돼요. ${c.meas==='hand'?`피부 온도 센서는 조금 늦게 따라와서 자극이 끝난 뒤에도 값이 한동안 더 변해요. 그래서 가장 크게 변하고 20초 지난 ${f.from}초부터 ${f.end}초까지의 평균 기록만 썼어요.`:'처음 3분 동안의 평균 기록으로 그린 그래프예요.'} 기울기 = ${fx(f.m,4)} /초</p>
@@ -524,7 +528,8 @@ function renderAnalysis(){
     <pre class="report" id="report">${esc(report(G,d,f))}</pre><div class="row end"><button class="btn ghost" id="sel">보고서 초안 선택</button></div></section>`;
   ['a1','a2'].forEach(k=>{const el=$('#'+k);if(el)el.oninput=()=>{S.ans[k]=el.value;$('#chkout').innerHTML='';};});
   const chk=$('#chk');if(chk)chk.onclick=()=>{S.ans.a1=$('#a1').value;S.ans.a2=$('#a2').value;const a1=num(S.ans.a1),a2=num(S.ans.a2),out=[];const ok=(v,r,t)=>isFinite(v)&&Math.abs(v-r)<=Math.abs(r)*t;
-    out.push(ok(a1,f.tau,0.05)?'① 맞아요.':`① −1 ÷ (${fx(f.m,4)}) = ${fx(f.tau,0)}초`);const h=isFinite(a1)?a1*Math.LN2:f.half;out.push(ok(a2,h,0.05)?'② 맞아요.':`② ${isFinite(a1)?fx(a1,0):fx(f.tau,0)} × 0.693 = ${fx(h,0)}초`);
+    out.push(ok(a1,f.tau,0.05)?'① 맞아요.':`① −1 ÷ (${fx(f.m,4)}) = ${fx(f.tau,0)}초`);/* ①이 맞을 때만 적은 값으로 ②를 봄 */
+    out.push(ok(a2,f.half,0.05)||(ok(a1,f.tau,0.05)&&ok(a2,a1*Math.LN2,0.05))?'② 맞아요.':`② ${fx(f.tau,0)} × 0.693 = ${fx(f.half,0)}초`);
     $('#chkout').innerHTML=out.map(esc).join('<br>');log('회복 시간 상수 계산 확인');renderNotebook();};
   const rev=$('#rev');if(rev)rev.onclick=()=>{S.reveal=true;log('가상 참가자 설정값 확인');renderAnalysis();renderNotebook();};
   $('#sel').onclick=()=>{const r=document.createRange();r.selectNodeContents($('#report'));const s=window.getSelection();s.removeAllRanges();s.addRange(r);};
@@ -532,7 +537,7 @@ function renderAnalysis(){
 function report(G,d,f){const c=d.ctrl,m=MEAS[c.meas],L=[];L.push('[탐구 보고서 초안] 스마트 기기로 본 항상성');L.push('가설: '+(d.hypo||'(적지 않음)'));
   L.push(`조작 변인: ${VARS[d.iv].label} — ${d.levels.map(v=>VARS[d.iv].ax(v)).join(', ')}`);L.push(`통제 변인: ${IV_ORDER.filter(k=>k!==d.iv).map(k=>VARS[k].short+' '+VARS[k].ax(c[k])).join(', ')}`);
   L.push(`측정: ${m.name}${c.meas==='hr'?' ('+ITEMS[c.dev].name+')':''}, 안정값 ${c.base?'측정':'미측정'}, 자극 뒤 ${c.dur}분, 반복 ${d.n}회`);
-  L.push('결과:');G.forEach(g=>L.push(`  ${VARS[d.iv].ax(g.lv)}: ${c.base?'최대 변화':'최고값'} 평균 ${g.n?fx(g.m,m.d+1):'–'} ${m.unit} (n=${g.n}${g.n>1?', SD '+fx(g.s,m.d+1):''})`));
+  L.push('결과:');G.forEach(g=>L.push(`  ${VARS[d.iv].ax(g.lv)}: ${exName(condFor(g.lv))} 평균 ${g.n?rfx(g.m,m.d+1,c):'–'} ${m.unit} (n=${g.n}${g.n>1?', SD '+fx(g.s,m.d+1):''})`));
   if(f)L.push(`회복 시간 상수(${VARS[d.iv].ax(f.g.lv)}): 약 ${fx(f.tau,0)}초, 반 회복 시간 약 ${fx(f.half,0)}초`);
   L.push('설계 이유: '+(d.why||'(적지 않음)'));const memos=S.log.filter(e=>e.kind==='memo').map(e=>'  - '+e.text);if(memos.length){L.push('메모:');L.push(...memos);}return L.join('\n');}
 setSteps();render();

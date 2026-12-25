@@ -626,7 +626,7 @@ function viewAna(){
   <p>P(V + V₀)가 일정하면 V = k·(1/P) − V₀예요. 주사기 눈금 V를 1/P에 대해 그리면 직선이 되고, 1/P = 0까지 늘였을 때의 세로 절편이 −V₀예요.</p>
   <div class="chart">${chartSVG({label:'주사기 눈금과 1/P',x0:0,x1,y0:Math.min(-3,A.f.a-1),y1:Math.max(...A.pts.map(p=>p.y))+2,xl:'1/P (MPa⁻¹)',yl:'주사기 눈금 V (mL)',series:[{pts:A.pts,f:A.f,lx0:0}]})}</div>
   <div class="stats"><div class="stat"><span class="k">기울기 k</span><span class="v">${fx(A.f.b,2)}</span></div><div class="stat"><span class="k">세로 절편</span><span class="v">${fx(A.f.a,2)} mL</span></div><div class="stat"><span class="k">R²</span><span class="v">${fx(A.f.r2,5)}</span></div></div>
-  <div class="calc"><label for="c1">세로 절편으로 구한 V₀ (mL)</label><div class="row"><input type="text" id="c1" inputmode="decimal" value="${esc(an.c1||'')}" class="${an.c1ok===true?'good':an.c1ok===false?'bad':''}"><button class="btn sm" data-chk="c1">확인</button></div><p class="msg ${an.c1ok?'good':'bad'}">${an.c1ok===true?'맞아요. 이 부피만큼의 공기가 주사기 눈금에 안 잡혀요.':an.c1ok===false?'절편의 부호를 다시 보세요. V₀는 양수예요.':''}</p></div>
+  <div class="calc"><label for="c1">세로 절편으로 구한 V₀ (mL)</label><div class="row"><input type="text" id="c1" inputmode="decimal" value="${esc(an.c1||'')}" class="${an.c1ok===true?'good':an.c1ok===false?'bad':''}"><button class="btn sm" data-chk="c1">확인</button></div><p class="msg ${an.c1ok?'good':'bad'}">${an.c1ok===true?'맞아요. 이 부피만큼의 공기가 주사기 눈금에 안 잡혀요.':an.c1ok===false?(A.V0>0?'절편의 부호를 다시 보세요. V₀는 양수예요.':'세로 절편이 음수가 아니라서 이 측정으로는 V₀를 정할 수 없어요. 읽을 눈금 범위를 넓혀 다시 재 보세요.'):''}</p></div>
   ${A.pts.length<S.Afull.length?`<p class="fine">210 kPa를 넘어 읽지 못한 점 ${S.Afull.length-A.pts.length}개는 빠졌어요.</p>`:''}
   </section>`;
  }else if(A)aHTML=`<section class="panel"><h2>4-A. 숨은 부피 V₀</h2><p class="fine">읽은 점이 2개보다 적어 직선을 그을 수 없어요. 설계로 돌아가 센서 범위 안의 눈금을 골라 보세요.</p></section>`;
@@ -685,7 +685,7 @@ function report(A,Bn){
  const d=S.d,L=[];
  L.push(`PHY3-14 센서 값으로 절대 영도 찾기 · v${VER}`);
  L.push(`가설: ${d.hyp||'(없음)'}`);L.push(`설계 이유: ${d.why||'(없음)'}`);
- if(A&&A.f)L.push(`A 숨은 부피: 점 ${A.pts.length}개, 절편 ${fx(A.f.a,2)} mL → V₀ = ${fx(A.V0,2)} mL (R² ${fx(A.f.r2,5)})`);
+ if(A&&A.f)L.push(`A 숨은 부피: 점 ${A.pts.length}개, 절편 ${fx(A.f.a,2)} mL → V₀ ${A.V0>0?`= ${fx(A.V0,2)} mL`:'정할 수 없음'} (R² ${fx(A.f.r2,5)})`);
  L.push(`B 방법: ${d.method==='P'?'부피 고정·압력':'압력 고정·주사기 부피'} / 관 ${d.tube} cm / 기다림 ${d.wait} s / 마개 ${d.stopper==='S'?'센서용':'구멍 뚫린'} / 온도 ${d.meter==='therm'?'알코올 온도계':'온도 센서'}(${d.probeAt==='flask'?'플라스크 안':'물속'}) / 담금 ${d.depth==='neck'?'목까지':'절반'} / ${d.wet==='wet'?'물기 있음':'말림'}`);
  Bn.reps.forEach((r,i)=>{if(r.f)L.push(`B ${i+1}번째: 기울기 ${fx(r.f.b,4)}, 절편 ${fx(r.f.a,2)}, t₀ = ${fx(r.z.t0,1)} °C`);});
  if(Bn.t0!=null)L.push(`t₀ 평균 ${fx(Bn.t0,1)} °C (−273.15 °C와 ${fx(Bn.t0+273.15,1)} °C 차이)`);
@@ -698,7 +698,7 @@ function bindAna(){
  $$('textarea[data-q]').forEach(t=>t.oninput=()=>{an.q[t.dataset.q]=t.value;const p=$('pre.report');if(p)p.textContent=report(anaA(),anaB());});
  $$('[data-chk]').forEach(b=>b.onclick=()=>{
   const id=b.dataset.chk,raw=$('#'+id).value,v=parseFloat((raw||'').replace(/,/g,'').replace(/[−–]/g,'-'));an[id]=raw;
-  if(id==='c1')an.c1ok=!!(A&&A.f)&&isFinite(v)&&Math.abs(v-A.V0)<=Math.max(0.05,Math.abs(A.V0)*0.05);
+  if(id==='c1')an.c1ok=!!(A&&A.f)&&A.V0>0&&isFinite(v)&&Math.abs(v-A.V0)<=Math.max(0.05,Math.abs(A.V0)*0.05);
   if(id==='c2'){const r=Bn.reps[0];an.c2ok=!!(r&&r.z)&&isFinite(v)&&Math.abs(v-r.z.t0)<=Math.max(1,Math.abs(r.z.t0)*0.01);}
   log(`계산 ${id==='c1'?'V₀':'t₀'} ${an[id+'ok']?'맞음':'다시'} · ${raw}`);render();renderNotebook();});
  $('#bReveal').onclick=()=>{an.rev=!an.rev;if(an.rev)log('숨겨진 값 확인');render();renderNotebook();};
