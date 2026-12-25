@@ -601,28 +601,28 @@ function chart(o){
 /* ── 4. 분석 ── */
 const mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
 const sdv=a=>a.length>1?Math.sqrt(a.reduce((s,v)=>s+(v-mean(a))**2,0)/(a.length-1)):null;
-function limitOf(pts){const b=pts[0][1];for(let j=1;j<pts.length;j++){const e=Math.abs(pts[j][1]-b),e0=Math.abs(pts[j-1][1]-b);if(e>=1){const f=e===e0?1:(1-e0)/(e-e0);return {x:pts[j-1][0]+f*(pts[j][0]-pts[j-1][0]),ok:true};}}return {x:pts[pts.length-1][0],ok:false};}
+function limitOf(pts){const b=pts[0][1];for(let j=1;j<pts.length;j++){const e=Math.abs(pts[j][1]-b),e0=Math.abs(pts[j-1][1]-b);if(e>=1){const f=e===e0?1:(1-e0)/(e-e0);return {x:pts[j-1][0]+f*(pts[j][0]-pts[j-1][0]),ok:true,over1:j===1};}}return {x:pts[pts.length-1][0],ok:false};}
 function curve(sid,side){
  const ps=S.r.ports.filter(p=>p.sid===sid&&p.side===side&&p.done);if(!ps.length)return null;
  const n=ps[0].pts.length,pts=[];
  for(let j=0;j<n;j++){const v=ps.map(p=>p.pts[j][1]);pts.push([ps[0].pts[j][0],mean(v),sdv(v)]);}
  const lims=ps.map(p=>limitOf(p.pts));
- return {pts,lims,lim:mean(lims.map(l=>l.x)),limSd:sdv(lims.map(l=>l.x)),ok:lims.every(l=>l.ok),start:mean(ps.map(p=>p.pts[0][1])),first:mean(ps.map(p=>p.pts[1][1]-p.pts[0][1]))};
+ return {pts,lims,lim:mean(lims.map(l=>l.x)),limSd:sdv(lims.map(l=>l.x)),ok:lims.every(l=>l.ok),over1:lims.some(l=>l.over1),start:mean(ps.map(p=>p.pts[0][1])),first:mean(ps.map(p=>p.pts[1][1]-p.pts[0][1]))};
 }
 function toMM(n){const v=knownDrop();return v==null?null:n*v*1.0/(S.d.vol/1000);}
 function viewAna(){
  const a=S.a,d=S.d,isM=d.meth==='meter',kd=knownDrop();
  const sids=SORDER.filter(x=>d.samples.includes(x));
  const C=Object.fromEntries(sids.map(sid=>[sid,{hcl:d.sides.includes('hcl')?curve(sid,'hcl'):null,naoh:d.sides.includes('naoh')?curve(sid,'naoh'):null}]));
- const limTxt=c=>!c?'–':c.ok&&c.lim<1?'< 1':`${c.ok?'':'> '}${fx(c.lim,c.lim<10?1:0)}${c.limSd!=null&&c.ok?' ±'+fx(c.limSd,1):''}`;
- const mmTxt=c=>!c||kd==null?'':`${c.ok?'':'> '}${fx(toMM(c.lim),1)}`;
+ const limTxt=c=>!c?'–':c.over1?`< ${d.step}`:`${c.ok?'':'> '}${fx(c.lim,c.lim<10?1:0)}${c.limSd!=null&&c.ok?' ±'+fx(c.limSd,1):''}`;
+ const mmTxt=c=>!c||kd==null?'':c.over1?`< ${(v=>fx(v,v<1?2:1))(toMM(d.step))}`:`${c.ok?'':'> '}${fx(toMM(c.lim),1)}`;
  const startOf=sid=>{const v=['hcl','naoh'].map(s=>C[sid][s]).filter(Boolean).map(c=>c.start);return v.length?mean(v):null;};
  const tbl=`<div class="tablewrap"><table><tr><th class="l">용액</th><th>처음 pH</th>${d.sides.map(s=>`<th>${SIDEF[s]} 첫 ${d.step}${unit()} ΔpH</th><th>${SIDEF[s]} 한계(${unit()})</th>${kd!=null?`<th>${SIDEF[s]} 한계(mmol/L)</th>`:''}`).join('')}</tr>
  ${sids.map(sid=>`<tr><td class="l"><span class="sw" style="background:${SMP[sid].c}"></span>${esc(shortLab(sid))}</td><td class="mono">${fx(startOf(sid),isM?2:1)}</td>${d.sides.map(s=>{const c=C[sid][s];return `<td class="mono">${c?(c.first>0?'+':'')+fx(c.first,isM?2:0):'–'}</td><td class="mono">${limTxt(c)}</td>${kd!=null?`<td class="mono">${mmTxt(c)}</td>`:''}`;}).join('')}</tr>`).join('')}</table></div>
- <p class="fine">한계는 처음보다 pH가 1 변할 때까지 넣은 ${unit()} 수예요. 두 측정 사이는 직선으로 이어 어림했고, 반복한 값의 평균(± 표준편차)이에요. '< 1'은 첫 한 ${unit()}에 이미 1 넘게 변했다는 뜻이고, '>'는 정한 최대 양까지 넣어도 1만큼 변하지 않았다는 뜻이에요.${kd!=null?` mmol/L는 한 ${unit()} ${fx(kd,3)} mL, 1.0 M, 용액 ${d.vol} mL로 바꾼 값이에요.`:''}</p>`;
+ <p class="fine">한계는 처음보다 pH가 1 변할 때까지 넣은 ${unit()} 수예요. 두 측정 사이는 직선으로 이어 어림했고, 반복한 값의 평균(± 표준편차)이에요. '< ${d.step}'은 첫 ${d.step}${unit()}에 이미 1 넘게 변해서 정확한 한계를 알 수 없다는 뜻이고, '>'는 정한 최대 양까지 넣어도 1만큼 변하지 않았다는 뜻이에요.${kd!=null?` mmol/L는 한 ${unit()} ${fx(kd,3)} mL, 1.0 M, 용액 ${d.vol} mL로 바꾼 값이에요.`:''}</p>`;
  const useMM=a.x==='mm'&&kd!=null;
  const xv=n=>useMM?toMM(n):n;
- const series=sids.flatMap(sid=>['hcl','naoh'].filter(s=>C[sid][s]).map(s=>{const c=C[sid][s];return {c:SMP[sid].c,dash:s==='naoh',pts:c.pts.map(p=>[s==='hcl'?xv(p[0]):-xv(p[0]),p[1],p[2]]),marks:c.ok?[s==='hcl'?xv(c.lim):-xv(c.lim)]:[]};}));
+ const series=sids.flatMap(sid=>['hcl','naoh'].filter(s=>C[sid][s]).map(s=>{const c=C[sid][s];return {c:SMP[sid].c,dash:s==='naoh',pts:c.pts.map(p=>[s==='hcl'?xv(p[0]):-xv(p[0]),p[1],p[2]]),marks:c.ok&&!c.over1?[s==='hcl'?xv(c.lim):-xv(c.lim)]:[]};}));
  const allY=series.flatMap(s=>s.pts.map(p=>p[1]));
  const xl=useMM?'← 넣은 OH⁻ (mmol/L) · 넣은 H⁺ (mmol/L) →':`← NaOH ${unit()} 수 · HCl ${unit()} 수 →`;
  const g=chart({series,xmin:d.sides.includes('naoh')?-xv(d.max):0,xmax:d.sides.includes('hcl')?xv(d.max):0,ymin:Math.max(0,Math.floor(Math.min(...allY))-1),ymax:Math.min(14,Math.ceil(Math.max(...allY))+1),yl:'pH',xl});
@@ -669,14 +669,16 @@ function viewAna(){
 }
 function theo(sid,side,dv){
  const d=S.d,z=baseConc(sid,null,false),V=d.vol;const mol={Na:z.Na*V,Cl:z.Cl*V,A:z.A*V,T:z.T*V};let Vt=V;
- const p0=solve(conc(mol,Vt));let n=0,prevE=0,ph=p0;
- while(n<400){const k=side==='hcl'?'Cl':'Na';mol[k]+=dv;Vt+=dv;n++;ph=solve(conc(mol,Vt));const e=Math.abs(ph-p0);if(e>=1)return {p0,lim:n-1+(1-prevE)/(e-prevE)};prevE=e;}
+ const p0=solve(conc(mol,Vt));let n=0,ph=p0;
+ while(n<400){const k=side==='hcl'?'Cl':'Na';mol[k]+=dv;Vt+=dv;n++;ph=solve(conc(mol,Vt));const e=Math.abs(ph-p0);if(e>=1){ /* 한계가 들어 있는 한 번을 잘게 나눠 찾음 */
+   mol[k]-=dv;Vt-=dv;let lo=0,hi=dv;for(let i=0;i<40;i++){const m=(lo+hi)/2,q={...mol};q[k]+=m;if(Math.abs(solve(conc(q,Vt+m))-p0)>=1)hi=m;else lo=m;}
+   return {p0,lim:n-1+hi/dv};}}
  return {p0,lim:null};
 }
 function reveal(){
  const d=S.d,s=S.r.sess,sids=SORDER.filter(x=>d.samples.includes(x));
- const th=sids.map(sid=>{const r0=d.sides.map(sd=>[theo(sid,sd,0.05),theo(sid,sd,s.dropV)]);
-  return `<tr><td class="l">${esc(shortLab(sid))}</td><td class="mono">${fx(r0[0][0].p0,2)}</td>${r0.map(([a,b])=>`<td class="mono">${a.lim==null?'> 400':fx(a.lim,1)}</td><td class="mono">${b.lim==null?'> 400':fx(b.lim,1)}</td>`).join('')}</tr>`;}).join('');
+ const lt=v=>v==null?'> 400':v<0.1?String(+v.toPrecision(1)):fx(v,v<1?2:1);const th=sids.map(sid=>{const r0=d.sides.map(sd=>[theo(sid,sd,0.05),theo(sid,sd,s.dropV)]);
+  return `<tr><td class="l">${esc(shortLab(sid))}</td><td class="mono">${fx(r0[0][0].p0,2)}</td>${r0.map(([a,b])=>`<td class="mono">${lt(a.lim)}</td><td class="mono">${lt(b.lim)}</td>`).join('')}</tr>`;}).join('');
  return `<div class="reveal"><p>${d.add==='drop'?`이 스포이트의 실제 한 방울은 평균 <span class="mono">${fx(s.dropV,3)} mL</span>였고, 방울마다 약 7 % 들쭉날쭉했어요.`:'마이크로피펫은 50 µL를 약 1 % 오차로 옮겼어요.'} ${d.meth==='meter'?`pH 미터는 ${CAL[d.cal]} 상태였고, 모든 값에 약 <span class="mono">${s.off>=0?'+':''}${fx(s.off,2)}</span>만큼 어긋남이 더해졌어요.`:''} 증류수에 녹아 있던 이산화 탄소(탄산)는 <span class="mono">${sci(s.co2o,1)} M</span>${d.samples.includes('wb')?`, 끓여 식힌 물은 <span class="mono">${sci(s.co2b,1)} M</span>`:''}였어요.</p>
  <p class="fine">오차 없는 모델의 처음 pH와 한계(pH가 1 변할 때까지, ${d.vol} mL 기준)</p>
  <div class="tablewrap"><table><tr><th class="l">용액</th><th>처음 pH</th>${d.sides.map(sd=>`<th>${SIDEF[sd]} 한계 (0.050 mL씩)</th><th>${SIDEF[sd]} 한계 (${d.add==='drop'?'이 스포이트':'이 피펫'})</th>`).join('')}</tr>${th}</table></div>
@@ -688,7 +690,7 @@ function report(C,startOf){
   `설계: ${sids.map(lab).join(', ')} · ${d.sides.map(s=>'1.0 M '+SIDEF[s]).join(', ')} · ${d.add==='drop'?'스포이트':'마이크로피펫 50 µL'} ${d.step}${unit()}씩 ${d.max}${unit()}까지 · ${CONT[d.cont]} ${d.vol} mL · ${d.meth==='meter'?`pH 미터(${CAL[d.cal]}, 전극 ${d.rinse==='yes'?'헹굼':'안 헹굼'})`:'만능 지시약'} · ${d.stir==='yes'?'저은 뒤 읽음':'젓지 않음'} · 반복 ${d.reps}번`,
   `설계 이유: ${d.why||'(비어 있음)'}`,''];
  if(S.r.sess.dcalV!=null)L.push(`스포이트 40방울 = ${fx(S.r.sess.dcalV,1)} mL`);
- sids.forEach(sid=>L.push(`${shortLab(sid)}  처음 pH ${fx(startOf(sid),2)}${d.sides.map(s=>{const c=C[sid][s];return c?` · ${SIDEF[s]} 한계 ${c.ok?'':'> '}${fx(c.lim,1)}${unit()}`:'';}).join('')}`));
+ sids.forEach(sid=>L.push(`${shortLab(sid)}  처음 pH ${fx(startOf(sid),2)}${d.sides.map(s=>{const c=C[sid][s];return c?` · ${SIDEF[s]} 한계 ${c.over1?`< ${d.step}`:(c.ok?'':'> ')+fx(c.lim,1)}${unit()}`:'';}).join('')}`));
  L.push('',`물의 pH: ${a.q1||''}`,`버티는 힘: ${a.q2||''}`,`비율과 농도: ${a.q3||''}`,`예측과 측정: ${a.q4||''}`,`부피: ${a.q5||''}`,`오차: ${a.q6||''}`,`pH 7 근처: ${a.q7||''}`);
  return L.join('\n');
 }

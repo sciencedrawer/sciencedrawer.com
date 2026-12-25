@@ -688,6 +688,13 @@ function minSet(){
  const g={};BOT.forEach(b=>{const v=vec(b,T);(g[v]=g[v]||[]).push(b);});
  return {T,min:null,groups:Object.values(g).filter(x=>x.length>1)};
 }
+/* 관찰과 어긋난 판정: 변화가 뚜렷한데 '반응 안 함', 그대로인데 '반응함'으로 고른 칸(조금 변한 칸은 세지 않음). 기준은 describe()의 글이 나뉘는 값 */
+const CLEAR={br:[0.15,0.5],mn:[0.12,0.4],to:[0.12,0.35],io:[0.12,0.4],fe:[0.12,0.35],dn:[0.12,0.4]};
+function oddCells(){
+ const out=[];doneTests().forEach(t=>BOT.forEach(b=>{const xs=runOf(t).sim.tubes.filter(x=>x.b===b),j=S.a.judge[b+'|'+t];if(!xs.length)return;
+  if((j==='-'&&xs.every(x=>x.seen>=CLEAR[t][1]))||(j==='+'&&xs.every(x=>x.seen<CLEAR[t][0])))out.push({b,t,j,s:describe(t,xs[0])});}));
+ return out;
+}
 const QS=[
  ['q1','브로민 시험과 과망가니즈산 칼륨 시험의 결과가 서로 다르게 나온 병이 있었나요? 두 시약이 각각 무엇과 반응하는지, 그 병의 작용기와 함께 설명해 보세요.'],
  ['q2','은거울이 생긴 병이 둘이었다면, 교재의 네 시험(브로민·KMnO₄·톨렌스·아이오도폼)만으로 두 병을 가를 수 있었나요? 갈랐다면 어떤 시험으로, 왜 갈렸을까요?'],
@@ -728,6 +735,7 @@ function viewAna(){
  const allG=BOT.every(b=>S.a.guess[b]);
  const dup=allG&&new Set(BOT.map(b=>S.a.guess[b])).size<BOT.length;
  const rev=S.a.rev?`<div class="tablewrap"><table><thead><tr><th class="l">병</th><th class="l">내 판단</th><th class="l">실제</th><th class="l">작용기</th></tr></thead><tbody>${BOT.map(b=>{const t=S.hid.map[b],g=S.a.guess[b];return `<tr><td class="l">${b}</td><td class="l">${g?SUB[g].name:'—'}${g===t?' ✓':''}</td><td class="l">${SUB[t].name} ${SUB[t].f}</td><td class="l">${SUB[t].fg}</td></tr>`;}).join('')}</tbody></table></div>
+  ${oddCells().length?`<p class="fine"><b>관찰한 글과 어긋나는 판정이 있어요.</b> ${oddCells().map(o=>`병 ${o.b} · ${TEST[o.t].short}: “${esc(o.s)}”인데 ‘${o.j==='+'?'반응함':'반응 안 함'}’으로 골랐어요.`).join(' ')}</p>`:''}
   <p class="fine">이 시뮬레이션에서 교재 조건대로 했을 때의 반응: 브로민은 사이클로헥센이 몇 초 만에 탈색하고 나머지는 거의 그대로예요. KMnO₄는 사이클로헥센·3-메틸뷰탄알·벤즈알데하이드가 갈색 침전을 만들고, 에탄올은 5분 안에 조금만 옅어져요. 톨렌스는 두 알데하이드, 아이오도폼은 2-뷰탄온이 많이·에탄올이 조금 반응해요. 펠링은 3-메틸뷰탄알만, 2,4-DNPH는 두 알데하이드와 두 케톤이 반응해요. 실제 결과는 농도·온도·시간에 따라 달라져요.</p>`:'';
  return `<section class="panel"><h2>결과 분석</h2>
  <h3>병별 결과와 판정</h3><p class="help">관찰한 내용을 보고 칸마다 ‘반응함’, ‘반응 안 함’, ‘애매함’ 가운데 골라요. ${d.ctrl?'대조 시험관과 비교해서 판정해요.':'대조 시험관이 없어서 무엇과 비교할지 스스로 정해야 해요.'}</p>
@@ -777,8 +785,8 @@ function bindAna(){
   const vec=b=>sel.map(t=>S.a.judge[b+'|'+t]).join('');
   const g={};BOT.forEach(b=>{(g[vec(b)]=g[vec(b)]||[]).push(b);});const same=Object.values(g).filter(x=>x.length>1);
   if(same.length){m.className='msg bad';m.textContent=`이 조합으로는 ${same.map(x=>x.join('·')+' 병').join(', ')}의 판정이 같아서 갈리지 않아요.${ms.min===null?' 내 판정으로는 고른 시험을 모두 써도 갈리지 않는 병이 있어요. 어떤 시험을 더하면 될까요?':''}`;}
-  else if(sel.length>ms.min){m.className='msg bad';m.textContent=`여섯 병이 모두 갈려요. 그런데 ${ms.min}가지만으로도 가를 수 있어요. 하나씩 빼 보세요.`;}
-  else{m.className='msg good';m.textContent=`맞아요. ${sel.map(t=>TEST[t].short).join(' + ')} ${sel.length}가지면 여섯 병의 판정 조합이 모두 달라요.${ms.sets.length>1?` 같은 개수로 되는 조합이 ${ms.sets.length}가지 있어요.`:''}`;S.a.calc.msOk=sel.map(t=>TEST[t].short).join(' + ');log(`가장 적은 시험 조합: ${S.a.calc.msOk}`);renderNotebook();}
+  else if(sel.length>ms.min){m.className='msg bad';m.textContent=`내 판정대로라면 여섯 병이 모두 갈려요. 그런데 ${ms.min}가지만으로도 가를 수 있어요. 하나씩 빼 보세요.`;}
+  else{m.className='msg good';const od=oddCells().length;m.textContent=`내 판정대로라면 ${sel.map(t=>TEST[t].short).join(' + ')} ${sel.length}가지로 여섯 병의 판정 조합이 모두 달라요.${ms.sets.length>1?` 같은 개수로 되는 조합이 ${ms.sets.length}가지 있어요.`:''}${od?` 그런데 관찰한 글과 어긋나는 판정이 ${od}칸 있어요. 표를 다시 살펴봐요.`:''}`;S.a.calc.msOk=sel.map(t=>TEST[t].short).join(' + ');log(`가장 적은 시험 조합: ${S.a.calc.msOk}`);renderNotebook();}
  };
  const rv=$('#reveal');if(rv)rv.onclick=()=>{S.a.rev=true;const ok=BOT.filter(b=>S.a.guess[b]===S.hid.map[b]).length;log(`정체 확인: 여섯 병 중 ${ok}병을 맞힘`);render();renderNotebook();};
 }

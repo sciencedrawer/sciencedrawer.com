@@ -418,13 +418,15 @@ function burette(Vtrue,cfg){
   else end=0.05+0.12*gauss();
   let V=Math.max(0,Vtrue+end);
   const init=Math.round(U(0,1.5)*100)/100;
-  let refill=false;
-  if(init+V>50){refill=true;notes.push('50 mL를 넘어 뷰렛을 한 번 다시 채웠어요. 눈금을 네 번 읽었어요.');}
+  let refill=0;
   const rd=()=>0.02*gauss();
-  let fin,Vrec;
-  if(!refill){fin=Math.round((init+V+rd())*100)/100;Vrec=fin-init;}
-  else{const first=50-init;const rest=V-first;const init2=Math.round(U(0,0.6)*100)/100;fin=Math.round((init2+rest+rd())*100)/100;Vrec=(Math.round((50+rd())*100)/100-init)+(fin-init2);}
-  return {init,fin,V:Math.max(0,Vrec),refill,notes};
+  /* 50 mL 눈금까지 쓰면 다시 채우고 이어서 넣음. reads = [처음 눈금, 나중 눈금] */
+  const reads=[];let from=init,left=V;
+  while(from+left>50){const f=Math.min(50,Math.round((50+rd())*100)/100);reads.push([from,f]);left-=50-from;from=Math.round(U(0,0.6)*100)/100;refill++;}
+  const fin=Math.min(50,Math.round((from+left+rd())*100)/100);reads.push([from,fin]);
+  const Vrec=reads.reduce((s,q)=>s+q[1]-q[0],0);
+  if(refill)notes.push(`50 mL를 넘어 뷰렛을 ${refill}번 다시 채웠어요. 눈금을 ${2*(refill+1)}번 읽었어요.${refill>1?` 용액을 너무 많이 써요.${cfg.thio==='thio1'?' 싸이오황산 나트륨을 0.0500 M로 바꾸면 5분의 1만 써도 돼요.':''}`:''}`);
+  return {init,fin,reads,V:Math.max(0,Vrec),refill,notes};
 }
 function simulate(job){
   const c=S.cfg,sv=SOLV[c.solv],r={ki:job.ki,rep:job.rep,notes:[],fail:''};
@@ -493,7 +495,7 @@ function runHTML(r,i){
   const head=`<div class="res-h"><h3>시행 ${i+1} · KI ${fx(r.ki,2)} M${S.cfg.reps>1?` · 반복 ${r.rep}`:''}</h3></div>`;
   if(r.fail)return `<div class="res">${head}<div class="bench">${funnelSVG(r)}<div class="fail">${r.fail}</div></div></div>`;
   let body='';
-  if(r.tit){const t=r.tit;const row=(nm,b)=>`<tr><td>${nm}</td><td class="mono">${fx(b.init,2)}</td><td class="mono">${fx(b.fin,2)}</td><td class="mono">${b.refill?'다시 채움':''}</td><td class="mono">${fx(b.V,2)}</td></tr>`;
+  if(r.tit){const t=r.tit;const row=(nm,b)=>`<tr><td>${nm}</td><td class="mono">${b.reads.map(q=>fx(q[0],2)).join('<br>')}</td><td class="mono">${b.reads.map(q=>fx(q[1],2)).join('<br>')}</td><td class="mono">${b.refill?`${b.refill}번 다시 채움`:''}</td><td class="mono">${fx(b.V,2)}</td></tr>`;
     body=`<div class="tablewrap"><table><thead><tr><th>10 mL 덜어 낸 층</th><th>처음 눈금 (mL)</th><th>나중 눈금 (mL)</th><th></th><th>쓴 부피 (mL)</th></tr></thead><tbody>${row('유기층',t.org)}${row('물층',t.aq)}</tbody></table></div><p class="fine">싸이오황산 나트륨 ${fx(t.ct,4)} M · I₂ + 2S₂O₃²⁻ → 2I⁻ + S₄O₆²⁻ (I₃⁻도 I₂ 하나로 반응해요)</p>`;}
   else body=`<div class="lcd"><span class="t">앱 · 유기층 I₂</span><span>${fx(r.app.cm*1000,2)} <small>mM</small></span></div><p class="fine">물층 = (넣은 I₂ ${fx(r.app.nw,4)} mmol − 유기층 농도 × 유기층 부피 ${S.cfg.vorg} mL) ÷ 수층 부피 ${S.cfg.vaq} mL</p>`;
   return `<div class="res">${head}<div class="bench">${funnelSVG(r)}<div style="display:flex;flex-direction:column;gap:8px;min-width:0">${body}${r.notes.length?`<ul class="notes">${r.notes.map(t=>note('note',t)).join('')}</ul>`:''}</div></div></div>`;

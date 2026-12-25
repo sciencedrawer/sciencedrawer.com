@@ -491,14 +491,19 @@ function makeSamples(){
   return {tag:'ABCD'[i],name:s.name,cells,truePH:bare,met:d.sampMeter?meterRead(bare,ionicOf(w)):null};});
 }
 const LADN={dil:'희석',buf:'완충'};
+const newLab=(rows,i)=>!i||rows[i].cells.some((c,k)=>c.label!==rows[i-1].cells[k].label);
+/* 표: 이름표가 바뀌는 줄 앞에 머리줄을 다시 넣음 */
+const labRows=(rows,head,fn)=>rows.map((r,i)=>(newLab(rows,i)?`<tr>${head}${r.cells.map(c=>`<th>${c.label}</th>`).join('')}</tr>`:'')+fn(r)).join('');
 function plateSVG(p){
- const rows=p.rows,cw=34,lw=104,top=26,rh=34,W=lw+cw*12+8,H=top+rh*rows.length+8;
+ const rows=p.rows,cw=34,lw=104,rh=34,W=lw+cw*12+8;
+ /* 사다리마다 이름표가 다를 수 있어 이름표가 바뀌는 줄 위에 새로 적음 */
+ const ys=[];let H=0;rows.forEach((r,i)=>{if(newLab(rows,i))H+=26;ys.push(H+rh/2);H+=rh;});H+=8;
  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="판 ${p.n} 홈판 색"><rect x="2" y="2" width="${W-4}" height="${H-4}" rx="10" fill="${has('paper')?'#FAF9F6':'#D6D8D4'}" stroke="#A9AEB6"/>`;
- rows.forEach((r,ri)=>{const y=top+ri*rh+rh/2;
+ rows.forEach((r,ri)=>{const y=ys[ri];
+  if(newLab(rows,ri)){const ly=y-rh/2-9;s+=`<text x="10" y="${ly}" class="pl">이름표 pH</text>`;r.cells.forEach((c,ci)=>{s+=`<text x="${lw+ci*cw+cw/2}" y="${ly}" text-anchor="middle" class="pl m">${c.label}</text>`;});}
   s+=`<text x="10" y="${y+4}" class="pl">${IND[r.ind].short} · ${LADN[r.kind]}</text>`;
   r.cells.forEach((c,ci)=>{const x=lw+ci*cw+cw/2;s+=`<circle cx="${x}" cy="${y}" r="13" fill="${rgb(c.col)}" stroke="#8E949C" stroke-width="1"/>`;});});
- const lab=rows[0].cells;lab.forEach((c,ci)=>{s+=`<text x="${lw+ci*cw+cw/2}" y="17" text-anchor="middle" class="pl m">${c.label}</text>`;});
- s+=`<text x="10" y="17" class="pl">이름표 pH</text></svg>`;
+ s+='</svg>';
  return s;
 }
 function viewRun(){
@@ -517,8 +522,8 @@ function viewRun(){
   <div class="row end"><button class="btn" id="toAna" ${runOK()?'':'disabled'}>결과 분석으로 →</button></div></section>`;
 }
 function bareTable(b){return b.map(L=>`<div class="tablewrap"><table><tr><th class="l">${LADN[L.kind]} 사다리 (지시약 전) 이름표</th>${L.vals.map(v=>`<th>${v.label}</th>`).join('')}</tr><tr><td class="l">pH 미터</td>${L.vals.map(v=>`<td class="mono">${fx(v.met,2)}</td>`).join('')}</tr></table></div>`).join('');}
-function meterTable(p){return `<div class="tablewrap"><table><tr><th class="l">pH 미터 (지시약 뒤)</th>${p.rows[0].cells.map(c=>`<th>${c.label}</th>`).join('')}</tr>${p.rows.map(r=>`<tr><td class="l">${IND[r.ind].short} · ${LADN[r.kind]}</td>${r.cells.map(c=>`<td class="mono">${fx(c.met,2)}</td>`).join('')}</tr>`).join('')}</table></div>`;}
-function appTable(p){return `<details><summary class="fine">색상 앱으로 읽은 RGB 보기 (흰 종이 기준값 포함)</summary><div class="tablewrap"><table><tr><th class="l">줄</th><th class="l">기준(흰 바탕)</th>${p.rows[0].cells.map(c=>`<th>${c.label}</th>`).join('')}</tr>${p.rows.map(r=>`<tr><td class="l">${IND[r.ind].short} · ${LADN[r.kind]}</td><td class="mono l">${r.cells[0].app.ref.join(',')}</td>${r.cells.map(c=>`<td class="mono">${c.app.px.join(',')}</td>`).join('')}</tr>`).join('')}</table></div></details>`;}
+function meterTable(p){return `<div class="tablewrap"><table>${labRows(p.rows,'<th class="l">pH 미터 (지시약 뒤)</th>',r=>`<tr><td class="l">${IND[r.ind].short} · ${LADN[r.kind]}</td>${r.cells.map(c=>`<td class="mono">${fx(c.met,2)}</td>`).join('')}</tr>`)}</table></div>`;}
+function appTable(p){return `<details><summary class="fine">색상 앱으로 읽은 RGB 보기 (흰 종이 기준값 포함)</summary><div class="tablewrap"><table>${labRows(p.rows,'<th class="l">줄</th><th class="l">기준(흰 바탕)</th>',r=>`<tr><td class="l">${IND[r.ind].short} · ${LADN[r.kind]}</td><td class="mono l">${r.cells[0].app.ref.join(',')}</td>${r.cells.map(c=>`<td class="mono">${c.app.px.join(',')}</td>`).join('')}</tr>`)}</table></div></details>`;}
 function eyeForm(){
  const p=S.r.plates[0];
  return `<div class="sub"><h3>눈으로 정한 변색 구간 (판 1)</h3><p class="help">줄마다 색이 바뀌기 시작한 칸과 다 바뀐 칸을 골라요. 바뀌는 구간이 두 번이면 두 번째 칸도 골라요.</p>
@@ -613,7 +618,7 @@ function viewAna(){
  const samp=S.r.samp?`<div class="field"><h3>3. 시료 A~D</h3><div class="tablewrap"><table><tr><th class="l">시료</th><th>내 추정</th>${d.sampMeter?'<th>pH 미터</th>':''}<th>실제 pH(${d.tmin}분 뒤)</th><th class="l">정체</th></tr>
   ${S.r.samp.map(r=>{const e=S.r.est[r.tag];return `<tr><td class="l">${r.tag}</td><td class="mono">${esc(e.lo)}–${esc(e.hi)}</td>${d.sampMeter?`<td class="mono">${fx(r.met,2)}</td>`:''}<td class="mono">${A.revS?fx(r.truePH,2):'?'}</td><td class="l">${A.revS?esc(r.name):''}</td></tr>`;}).join('')}</table></div>
   ${A.revS?'':'<button class="btn ghost sm" id="revS">실제 pH와 정체 보기</button>'}</div>`:'';
- const trueTbl=A.revT?`<div class="tablewrap"><table><tr><th class="l">실제 pH (판 1)</th>${p.rows[0].cells.map(c=>`<th>${c.label}</th>`).join('')}</tr>${p.rows.map(r=>`<tr><td class="l">${IND[r.ind].short} · ${LADN[r.kind]}</td>${r.cells.map(c=>`<td class="mono ${Math.abs(c.pH-c.label)>0.5?'flag':''}">${fx(c.pH,2)}</td>`).join('')}</tr>`).join('')}</table></div><p class="fine">빨간 글씨는 이름표와 0.5 넘게 차이 나는 칸이에요.</p>`:'<button class="btn ghost sm" id="revT">사다리 칸의 실제 pH 보기</button>';
+ const trueTbl=A.revT?`<div class="tablewrap"><table>${labRows(p.rows,'<th class="l">실제 pH (판 1)</th>',r=>`<tr><td class="l">${IND[r.ind].short} · ${LADN[r.kind]}</td>${r.cells.map(c=>`<td class="mono ${Math.abs(c.pH-c.label)>0.5?'flag':''}">${fx(c.pH,2)}</td>`).join('')}</tr>`)}</table></div><p class="fine">빨간 글씨는 이름표와 0.5 넘게 차이 나는 칸이에요.</p>`:'<button class="btn ghost sm" id="revT">사다리 칸의 실제 pH 보기</button>';
  const Q=[['q1','눈으로 정한 변색 구간의 가운데가 pKa와 가까운 까닭을 [In⁻]/[HIn] 비로 설명해 보세요. 사람 눈이 구별하는 비는 어느 정도일까요?'],
   ['q2','희석 사다리를 썼다면 pH 5~9 칸이 이름표와 다르게 나온 까닭은 무엇일까요? 공기 중 CO₂와 지시약 자체의 산·염기 성질을 함께 생각해 보세요.'],
   ['q3','지시약 방울 수나 읽는 시점을 바꾸면 무엇이 달라질까요? 내 결과에서 근거를 찾아 적어요.'],

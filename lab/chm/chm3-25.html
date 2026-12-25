@@ -214,12 +214,15 @@ const sup=n=>String(n).split('').map(c=>SUPD[c]||c).join('');
 const cLabel=k=>k===0?'0.1 M':`1.0×10${sup(-(k+1))} M`;
 const cShort=k=>k===0?'0.1':`10${sup(-(k+1))}`;
 const sci=(x,d=1)=>{if(!isFinite(x)||x<=0)return '—';const e=Math.floor(Math.log10(x));const m=x/Math.pow(10,e);return `${m.toFixed(d)}×10${sup(e)}`;};
-/* 1.8e-5, 1.8×10^-5, 1.8x10-5, 1.8×10⁻⁵ 모두 읽기 */
+/* 1.8e-5, 1.8×10^-5, 1.8×10^(-5), 1.8x10-5, 1.8×10⁻⁵ 모두 읽기. 뒤에 붙은 M은 뗌. 못 읽은 꼴은 NaN */
 function sciIn(v){
   let s=String(v).trim().replace(/[⁻⁰¹²³⁴⁵⁶⁷⁸⁹⁺]/g,c=>'^'+UNSUP[c]).replace(/\^+/g,'^').replace(/\^(\d)\^/g,'^$1').replace(/[−–]/g,'-').replace(/,/g,'.').replace(/\s+/g,'');
-  s=s.replace(/\^([-+]?)\^?/g,'^$1');
-  const m=s.match(/^([-+]?\d*\.?\d+)[x×*]10\^?([-+]?\d+)$/i);
+  s=s.replace(/[()（）]/g,'').replace(/(M|mol\/L)$/i,'').replace(/\^([-+]?)\^?/g,'^$1');
+  const m=s.match(/^([-+]?\d*\.?\d+)[x×*·]10\^?([-+]?\d+)$/i);
   if(m)return parseFloat(m[1])*Math.pow(10,parseInt(m[2],10));
+  const p=s.match(/^10\^([-+]?\d*\.?\d+)$/);
+  if(p)return Math.pow(10,parseFloat(p[1]));
+  if(/[x×*·^]/i.test(s))return NaN;
   const n=parseFloat(s.replace(/[^\d.\-eE+]/g,''));
   return n;
 }
@@ -781,7 +784,7 @@ function chartSVG(rows,d,guide){
     arr.forEach(z=>{g+=`<circle cx="${X(z.x)}" cy="${Y(z.m)}" r="4.5" fill="var(--surface)" stroke="${BCOL[b]}" stroke-width="2"/>`;});
     const last=arr[arr.length-1];g+=`<text x="${X(last.x)+8}" y="${Y(last.m)+4}" font-size="11" font-weight="600" fill="${BCOL[b]}" font-family="IBM Plex Mono,monospace">${b}</text>`;
   });
-  g+=`<text x="${(pl+W-pr)/2}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--ink)" font-family="IBM Plex Sans KR,sans-serif">−log c  (c = 묽히기 전 계획 농도, M)</text>
+  g+=`<text x="${(pl+W-pr)/2}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--ink)" font-family="IBM Plex Sans KR,sans-serif">−log c  (c = 묽힌 뒤의 계획 농도, M)</text>
      <text x="12" y="${(pt+H-pb)/2}" text-anchor="middle" font-size="11" fill="var(--ink)" font-family="IBM Plex Sans KR,sans-serif" transform="rotate(-90 12 ${(pt+H-pb)/2})">측정 pH</text>`;
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="−log c에 따른 병별 측정 pH 그래프">${g}</svg>`;
 }
@@ -941,12 +944,14 @@ function renderAnalysis(){
     const okE=isFinite(x)&&Math.abs(x-KA.exact)/KA.exact<=0.06,okA=isFinite(x)&&Math.abs(x-KA.approx)/KA.approx<=0.06;
     A.s2ok=okE||okA;
     A.s2fb=A.s2ok?`맞아요. x = ${sci(KA.x,2)} M, Ka = ${sci(KA.exact,2)}${KA.k>0||KA.x/KA.c>0.02?'':` (c − x ≈ c로 근사하면 ${sci(KA.approx,2)})`}. 교과서 값 1.8×10⁻⁵와 ${fx(Math.abs(Math.log10(KA.exact/1.8e-5)),2)}만큼(log 단위) 차이 나요. pH가 0.01 틀리면 Ka는 약 4.7 % 달라져요.`
+      :!isFinite(x)?'적은 값을 읽지 못했어요. 1.8e-5나 1.8×10^-5처럼 써 주세요.'
       :`다시 해 보세요. 먼저 x = 10^(−${fx(KA.pH,2)})를 구하고, Ka = x² / (${KA.c} − x)에 넣어요. 지수 부호를 확인해 보세요.`;
     log('② Ka 계산');renderAnalysis();});
   on('chk3',()=>{keep();const x=sciIn(A.s3);
     const okE=isFinite(x)&&Math.abs(x-KB.exact)/KB.exact<=0.06,okA=isFinite(x)&&Math.abs(x-KB.approx)/KB.approx<=0.06;
     A.s3ok=okE||okA;
     A.s3fb=A.s3ok?`맞아요. pOH = ${fx(14-KB.pH,2)}, y = ${sci(KB.x,2)} M, Kb = ${sci(KB.exact,2)}. 교과서 값 1.8×10⁻⁵와 비교해 보세요. 그래프에서 이 병의 점들이 약산 병과 pH 7을 사이에 두고 거의 거울처럼 놓인 까닭도 Ka ≈ Kb에서 나와요.`
+      :!isFinite(x)?'적은 값을 읽지 못했어요. 1.8e-5나 1.8×10^-5처럼 써 주세요.'
       :`다시 해 보세요. pOH = 14.00 − ${fx(KB.pH,2)}, y = 10^(−pOH)를 구한 뒤 Kb = y² / (${KB.c} − y)에 넣어요.`;
     log('③ Kb 계산');renderAnalysis();});
   app.querySelectorAll('.chip[data-f="act"]').forEach(b=>b.onclick=()=>{A.act=b.dataset.v;

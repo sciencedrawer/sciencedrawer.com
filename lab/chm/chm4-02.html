@@ -565,6 +565,12 @@ function analysis(){
  const pureMean=pure.length?pure.reduce((a,b)=>a+b,0)/pure.length:NaN;
  return{Tf0,pure,pureMean,rows,slope,Mfit,Mmean,sd,fit2};
 }
+/* 화면에 보이는 값에서 유효숫자를 셈 */
+const nSig=s=>Math.max(1,s.replace('.','').replace(/^0+/,'').length);
+function sigTxt(ex,dp){
+ const isS=inst()==='sensor',w=fx(ex.t.wX,dp),t=fx(ex.dT,isS?2:1),a=nSig(w),b=nSig(t);
+ return `유효숫자를 세어 봐요. 시료 질량 ${w} g은 ${a}자리이고, K<sub>f</sub> 3.9는 2자리예요. ${isS?`온도 센서는 0.01 °C까지 읽었으므로 ΔT<sub>f</sub> ${t} °C는 ${b}자리예요.`:`알코올 온도계는 0.5 °C까지만 읽었으므로 ΔT<sub>f</sub>는 소수 첫째 자리까지만 써서 ${t} °C, ${b}자리예요.`} M은 이 가운데 가장 적은 ${Math.min(a,b,2)}자리까지만 믿을 수 있어요.`;
+}
 function rStep4(){
  const A=analysis(),m=S.view.method,dp=bal()===0.01?2:1;
  const chip=(g,v,l,on)=>`<button class="chip txt" data-g="${g}" data-v="${v}" aria-pressed="${on}">${l}</button>`;
@@ -587,7 +593,7 @@ function rStep4(){
   <div class="stat"><span class="k">M (시행별 평균 ± 표준편차)</span><span class="v">${isFinite(A.Mmean)?fx(A.Mmean,0):'—'}${isFinite(A.sd)?' ± '+fx(A.sd,0):''}</span></div>
   ${A.fit2?`<div class="stat"><span class="k">자유 직선의 y절편</span><span class="v">${fx(A.fit2.c,2)} °C</span><span class="fine">0에서 멀수록 기준 어는점을 의심해 봐요</span></div>`:''}
  </div>
- ${ex&&isFinite(ex.M)?`<div class="field"><h3>계산 과정 · ${esc(trialLabel(ex.t))}</h3><div class="calc">ΔT<sub>f</sub> = ${fx(A.Tf0,2)} − ${fx(ex.t.read[m],2)} = ${fx(ex.dT,2)} °C<br>b = ΔT<sub>f</sub> / K<sub>f</sub> = ${fx(ex.dT,2)} / 3.9 = ${fx(ex.dT/KF,4)} mol/kg<br>n<sub>X</sub> = b × w<sub>용매</sub> = ${fx(ex.dT/KF,4)} × ${fx(ex.t.wLA/1000,5)} kg = ${(ex.dT/KF*ex.t.wLA/1000).toExponential(3)} mol<br>M = ${fx(ex.t.wX,dp)} g / ${(ex.dT/KF*ex.t.wLA/1000).toExponential(3)} mol = ${fx(ex.M,0)} g/mol</div><p class="help">ΔT<sub>f</sub>는 소수 둘째 자리까지 쟀지만, 시료 질량이 ${dp===1?'유효숫자 2자리':'유효숫자 3자리'}라 M도 그만큼만 믿을 수 있어요.</p></div>`:''}
+ ${ex&&isFinite(ex.M)?`<div class="field"><h3>계산 과정 · ${esc(trialLabel(ex.t))}</h3><div class="calc">ΔT<sub>f</sub> = ${fx(A.Tf0,2)} − ${fx(ex.t.read[m],2)} = ${fx(ex.dT,2)} °C<br>b = ΔT<sub>f</sub> / K<sub>f</sub> = ${fx(ex.dT,2)} / 3.9 = ${fx(ex.dT/KF,4)} mol/kg<br>n<sub>X</sub> = b × w<sub>용매</sub> = ${fx(ex.dT/KF,4)} × ${fx(ex.t.wLA/1000,5)} kg = ${(ex.dT/KF*ex.t.wLA/1000).toExponential(3)} mol<br>M = ${fx(ex.t.wX,dp)} g / ${(ex.dT/KF*ex.t.wLA/1000).toExponential(3)} mol = ${fx(ex.M,0)} g/mol</div><p class="help">${sigTxt(ex,dp)}</p></div>`:''}
  </section>
  <section class="panel"><h3>생각해 볼 질문</h3><ol class="qs">
   <li>순수한 라우르산의 냉각 곡선은 평평한 구간이 있는데, X를 녹인 용액은 얼기 시작한 뒤에도 온도가 계속 내려가요. 얼면서 남은 액체에 무슨 일이 일어나기 때문일까요?</li>
